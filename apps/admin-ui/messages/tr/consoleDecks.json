@@ -1,0 +1,83 @@
+{
+  "investor": {
+    "title": "Yatırımcı sunumu",
+    "description": "Gizlidir. Amber renkli değerler, sahibin henüz doldurması gereken girdilerdir. PowerPoint, Word veya PDF olarak dışa aktarın.",
+    "emptyHint": "Henüz kayıtlı yatırımcı sunumu yok. “Kaynağı düzenle” ile başlangıç dosyasını yükleyin (operatörün çalışma kopyasında docs/internal/decks/investor.json)."
+  },
+  "product": {
+    "title": "Ürün sunumu",
+    "description": "Müşteriler ve iş ortakları için basefyio’nun ne olduğu ve ne yaptığı. PowerPoint, Word veya PDF olarak dışa aktarın."
+  },
+  "page": {
+    "loadFailed": "Sunum yüklenemedi",
+    "saved": "Sunum kaydedildi",
+    "resetDialog": {
+      "title": "Yerleşik sunuma sıfırlansın mı?",
+      "description": "Kayıtlı sürümün yerine konsolla birlikte gelen yerleşik sunum geçer. Bu işlem geri alınamaz.",
+      "confirm": "Sıfırla"
+    },
+    "wasReset": "Yerleşik sunuma dönüldü",
+    "resetFailed": "Sıfırlama başarısız",
+    "editSource": "Kaynağı düzenle",
+    "resetToBuiltIn": "Yerleşiğe sıfırla",
+    "refresh": "Yenile",
+    "invalidShowingBuiltIn": "Kayıtlı sunum ayrıştırılamıyor; yerine yerleşik sunum gösteriliyor.",
+    "invalidShowingNothing": "Kayıtlı sunum ayrıştırılamıyor; hiçbir şey gösterilmiyor.",
+    "showingBuiltIn": "Yerleşik sunum gösteriliyor. Kendi sürümünüzü kaydetmek için kaynağı düzenleyin.",
+    "empty": "Henüz kayıtlı sunum yok."
+  },
+  "editor": {
+    "saveFailed": "Kaydetme başarısız",
+    "title": "Sunum kaynağını düzenle",
+    "description": "JSON olarak sunum. Yapıştırın veya bir dosya yükleyin; siz yazarken denetlenir ve yalnızca root kullanıcılar için kaydedilir.",
+    "loadFile": ".json dosyası yükle",
+    "valid": "Geçerli: {slides, plural, one {{slides} slayt} other {{slides} slayt}}.",
+    "validWithGaps": "Geçerli: {slides, plural, one {{slides} slayt} other {{slides} slayt}}, {gaps, plural, one {{gaps} sahip girdisi} other {{gaps} sahip girdisi}} eksik.",
+    "cancel": "İptal",
+    "saving": "Kaydediliyor...",
+    "save": "Kaydet"
+  },
+  "viewer": {
+    "noFullscreen": "Bu tarayıcıda tam ekran kullanılamıyor",
+    "exported": "{name} kaydedildi",
+    "exportFailed": "Dışa aktarma başarısız: {message}",
+    "unknownError": "bilinmeyen hata",
+    "version": "Sürüm {version} · bilgiler {date} tarihinde denetlendi",
+    "openInputs": "{count, plural, one {{count} sahip girdisi eksik} other {{count} sahip girdisi eksik}}",
+    "hideNotes": "Notları gizle",
+    "notes": "Notlar",
+    "present": "Sun",
+    "export": "Dışa aktar",
+    "downloadAs": "Farklı indir",
+    "slide": "Slayt {number}: {title}",
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "speakerNotes": "Konuşmacı notları",
+    "noNotes": "Bu slayt için not yok.",
+    "keys": "Ok tuşları slaytlar arasında gezinir, F tam ekran sunar, N notları gösterir."
+  },
+  "managementDoc": {
+    "loadFailed": "Yüklenemedi",
+    "back": "Konsol",
+    "refresh": "Yenile",
+    "empty": "{doc, select, gamification {Oyunlaştırma planı boş.} go_to_market {Pazara giriş planı boş.} marketing_strategy {Pazarlama stratejisi planı boş.} other {Bu plan boş.}}"
+  },
+  "invalid": {
+    "notJson": "Geçerli JSON değil: {message}",
+    "slide": "slayt {number}{hasId, select, yes { ({id})} other {}}",
+    "needs": "“{kind}” slaytında {field} olmalı",
+    "cells": "Satırda {cells} hücre var, tabloda {columns} sütun var",
+    "duplicateId": "Yinelenen slayt kimliği “{id}”",
+    "idFormat": "Küçük harf, rakam ve tire kullanın",
+    "titleMissing": "Her slaytın bir başlığı olmalı",
+    "dateFormat": "yyyy-mm-dd biçimini kullanın",
+    "type": "Geçersiz girdi: beklenen {expected}, gelen {received}",
+    "value": "Geçersiz girdi: beklenen {value}",
+    "option": "Geçersiz seçenek: şunlardan biri beklenir: {values}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Çok kısa: metin tam {limit} karakter olmalı} array {Çok az: dizide tam {limit} öğe olmalı} other {Çok küçük: {kind} tam {limit} olmalı}}} other {{origin, select, string {Çok kısa: metin >={limit} karakter olmalı} array {Çok az: dizide >={limit} öğe olmalı} other {Çok küçük: {kind} >={limit} olmalı}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Çok uzun: metin tam {limit} karakter olmalı} array {Çok fazla: dizide tam {limit} öğe olmalı} other {Çok büyük: {kind} tam {limit} olmalı}}} other {{origin, select, string {Çok uzun: metin <={limit} karakter olmalı} array {Çok fazla: dizide <={limit} öğe olmalı} other {Çok büyük: {kind} <={limit} olmalı}}}}",
+    "pattern": "Geçersiz metin: {pattern} kalıbına uymalı",
+    "unknownKeys": "{count, plural, one {Tanınmayan anahtar: {keys}} other {Tanınmayan anahtarlar: {keys}}}",
+    "other": "Geçersiz girdi"
+  }
+}

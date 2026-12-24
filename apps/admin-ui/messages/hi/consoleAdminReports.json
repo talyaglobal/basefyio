@@ -1,0 +1,70 @@
+{
+  "title": "ईमेल रिपोर्ट",
+  "intro": "{email} पर भेजे जाने वाले ऑटोमैटिक ईमेल सारांश कॉन्फ़िगर करें",
+  "content": {
+    "saved": "रिपोर्ट की सामग्री सेव की गई",
+    "title": "रिपोर्ट की सामग्री",
+    "newUsers": {
+      "label": "नए यूज़र",
+      "description": "इस अवधि में यूज़र साइन अप"
+    },
+    "newProjects": {
+      "label": "नए प्रोजेक्ट",
+      "description": "इस अवधि में बनाए गए प्रोजेक्ट"
+    },
+    "deletedProjects": {
+      "label": "डिलीट किए गए प्रोजेक्ट",
+      "description": "इस अवधि में डिलीट किए गए प्रोजेक्ट"
+    },
+    "newTeams": {
+      "label": "नए ऑर्गनाइज़ेशन",
+      "description": "इस अवधि में बनाए गए ऑर्गनाइज़ेशन"
+    },
+    "deletedTeams": {
+      "label": "डिलीट किए गए ऑर्गनाइज़ेशन",
+      "description": "इस अवधि में डिलीट किए गए ऑर्गनाइज़ेशन"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Google Search Console का सारांश"
+    },
+    "analytics": {
+      "label": "एनालिटिक्स",
+      "description": "Google Analytics (GA4) का सारांश"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "आय, सब्सक्रिप्शन और चार्ज का ओवरव्यू"
+    }
+  },
+  "updateFailed": "अपडेट नहीं हो सका",
+  "schedule": {
+    "title": "शेड्यूल",
+    "hint": "बॉक्स पर टिक करते ही बदलाव सेव हो जाते हैं। रिपोर्ट सर्वर पर {variable} में सेट पते पर जाती हैं।",
+    "none": "कोई शेड्यूल चालू नहीं है। रिपोर्ट पाने के लिए कम से कम एक चालू करें।",
+    "daily": {
+      "label": "रोज़ाना",
+      "description": "हर दिन {time} पर",
+      "enabled": "दैनिक रिपोर्ट चालू की गई",
+      "disabled": "दैनिक रिपोर्ट बंद की गई"
+    },
+    "weekly": {
+      "label": "साप्ताहिक",
+      "description": "हर शुक्रवार {time} पर",
+      "enabled": "साप्ताहिक रिपोर्ट चालू की गई",
+      "disabled": "साप्ताहिक रिपोर्ट बंद की गई"
+    },
+    "monthly": {
+      "label": "मासिक",
+      "description": "हर महीने के आखिरी दिन {time} पर",
+      "enabled": "मासिक रिपोर्ट चालू की गई",
+      "disabled": "मासिक रिपोर्ट बंद की गई"
+    },
+    "yearly": {
+      "label": "वार्षिक",
+      "description": "31 दिसंबर को {time} पर",
+      "enabled": "वार्षिक रिपोर्ट चालू की गई",
+      "disabled": "वार्षिक रिपोर्ट बंद की गई"
+    }
+  }
+}

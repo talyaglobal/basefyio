@@ -1,0 +1,25 @@
+{
+  "title": "Матрица прав ролей",
+  "intro": "Root-пользователь может настроить, что разрешено USER и ADMIN. Права ROOT не меняются. Каждое изменение сохраняется сразу, как только вы ставите флажок.",
+  "role": "Роль",
+  "column": {
+    "canAccessManagement": "Доступ админа",
+    "canManageUsers": "Управление пользователями",
+    "canManageTeams": "Управление организациями",
+    "canManagePlans": "Управление тарифами",
+    "canManageUserPackages": "Пакеты пользователей",
+    "canModerateFeedback": "Модерация отзывов",
+    "canViewAuditLogs": "Журналы аудита",
+    "canViewRootAlerts": "Root-оповещения"
+  },
+  "grant": {
+    "title": "Выдать право «{permission}» роли {role}?",
+    "description": "Все аккаунты с ролью {role} сразу смогут пользоваться правом «{permission}». Это затрагивает аккаунты клиентов, тарифы и оплату.",
+    "confirm": "Выдать право"
+  },
+  "saved": "Сохранено",
+  "updated": "Права роли {role} обновлены",
+  "failed": "Не удалось обновить права роли",
+  "saving": "Сохранение…",
+  "checkbox": "{role}: {permission}"
+}

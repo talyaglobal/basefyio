@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "Proyek",
+    "description": "{total, plural, other {{shown} dari {total} proyek · biaya kami dibanding harga pelanggan, diproyeksikan ke akhir bulan · bucket diukur {ago}}}",
+    "descriptionEmpty": "Semua proyek di platform",
+    "loadFailed": "Tidak dapat memuat proyek",
+    "csv": "CSV",
+    "refresh": "Segarkan",
+    "searchPlaceholder": "Proyek, tim, atau pemilik",
+    "filter": {
+      "ALL": "Semua",
+      "ACTIVE": "Aktif",
+      "PAUSED": "Nonaktif",
+      "DELETED": "Dihapus"
+    },
+    "columns": {
+      "project": "Proyek",
+      "teamOwner": "Tim · pemilik",
+      "plan": "Paket",
+      "database": "Database",
+      "files": "File",
+      "total": "Total",
+      "buckets": "Bucket",
+      "apiRequests": "Req API",
+      "egress": "Egress",
+      "costPrice": "Biaya · harga"
+    },
+    "loadingDeleted": "Memuat proyek terhapus…",
+    "deletedFailed": "Proyek terhapus tidak dapat dimuat.",
+    "noMatch": "Tidak ada proyek yang cocok.",
+    "totalRow": "{count, plural, other {Total · {count} proyek}}"
+  },
+  "detail": {
+    "loadFailed": "Tidak dapat memuat proyek",
+    "back": "Proyek",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · dibuat {date}} other {{slug} · {team} · dibuat {date}}}",
+    "remeasure": "Ukur ulang",
+    "footprint": "Jejak disk",
+    "footprintHint": "{database} database · {files} file",
+    "fileStorage": "Penyimpanan file",
+    "fileStorageHint": "{buckets, plural, other {{buckets} bucket}} · {objectCount, plural, other {{objects} objek}}",
+    "ourCost": "Biaya kami, bulan",
+    "costSoFar": "{amount} sejauh ini · {tier}",
+    "notBillable": "Tidak ditagih dalam status ini",
+    "priced": "Harga, bulan",
+    "teamPays": "Tim membayar {amount} pada {plan}",
+    "noSubscription": "Tanpa langganan",
+    "breakdown": {
+      "title": "Rincian biaya",
+      "description": "Bulan kalender, diproyeksikan linear ke akhir bulan",
+      "line": "Baris",
+      "usage": "Pemakaian",
+      "soFar": "Biaya kami s.d. kini",
+      "projected": "Biaya kami, proyeksi",
+      "priced": "Harga, proyeksi",
+      "total": "Total"
+    },
+    "buckets": {
+      "title": "Bucket",
+      "live": "Diukur langsung baru saja",
+      "fromPass": "Dari pemeriksaan penyimpanan {ago}",
+      "notMeasured": "Belum diukur",
+      "none": "Proyek ini tidak memiliki bucket.",
+      "bucket": "Bucket",
+      "objects": "Objek",
+      "size": "Ukuran",
+      "public": "Publik",
+      "private": "Privat"
+    },
+    "tables": {
+      "title": "Tabel terbesar",
+      "description": "Database {name} · {size} · diukur {ago}",
+      "readFailed": "Tidak dapat membaca ukuran tabel: {error}",
+      "none": "Belum ada tabel.",
+      "table": "Tabel",
+      "rows": "Baris (perk.)",
+      "indexes": "Indeks",
+      "total": "Total"
+    },
+    "team": {
+      "title": "Tim",
+      "description": "{count, plural, other {{team} · {count} proyek}}",
+      "plan": "Paket: {plan}",
+      "planRenews": "Paket: {plan} · diperpanjang {date}",
+      "noPlan": "tidak ada"
+    },
+    "role": {
+      "owner": "pemilik",
+      "admin": "admin",
+      "member": "anggota"
+    },
+    "planStatus": {
+      "active": "aktif",
+      "past_due": "jatuh tempo",
+      "canceled": "dibatalkan",
+      "trialing": "uji coba"
+    },
+    "setup": {
+      "title": "Penyiapan",
+      "dataModel": "Model data",
+      "origin": "Asal",
+      "compute": "Compute",
+      "shared": "Bersama",
+      "sharedTier": "Bersama · {tier}",
+      "apiRequests": "Request API",
+      "egress": "Egress",
+      "thisMonth": "{value} bulan ini",
+      "deactivated": "Nonaktif",
+      "deleted": "Dihapus"
+    },
+    "databaseType": {
+      "relational": "relasional",
+      "nosql": "nosql"
+    },
+    "origin": {
+      "manual": "manual",
+      "branch": "branch"
+    },
+    "history": {
+      "title": "Riwayat bulanan",
+      "description": "Bulan yang sudah ditutup dari buku pemakaian",
+      "none": "Belum ada bulan yang ditutup.",
+      "month": "Bulan",
+      "database": "DB",
+      "files": "File",
+      "api": "API"
+    },
+    "activity": {
+      "title": "Aktivitas",
+      "description": "Siapa melakukan apa, terbaru lebih dulu (disimpan selama proyek ada di sampah)",
+      "none": "Tidak ada aktivitas tercatat.",
+      "when": "Waktu",
+      "who": "Siapa",
+      "what": "Apa"
+    }
+  }
+}

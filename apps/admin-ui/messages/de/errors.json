@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "Verbindung zum Echtzeit-Inspektor fehlgeschlagen",
   "IMPORT_STREAM_FAILED": "Verbindung zum Stream des Import-Auftrags fehlgeschlagen",
   "REALTIME_STREAM_FAILED": "Verbindung zum Echtzeit-Stream fehlgeschlagen",
-  "PROXY_FAILURE": "Proxy-Fehler beim Weiterleiten an platform-api: {detail}"
+  "PROXY_FAILURE": "Proxy-Fehler beim Weiterleiten an platform-api: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "Nicht autorisiert",
+  "SEO_AUDIT_FORBIDDEN": "Zugriff verweigert",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "Sitzung konnte nicht geprüft werden",
+  "SEO_AUDIT_FAILED": "Audit fehlgeschlagen"
 }

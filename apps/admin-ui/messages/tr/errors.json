@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "Gerçek zamanlı denetleyiciye bağlanılamadı",
   "IMPORT_STREAM_FAILED": "İçe aktarma iş akışına bağlanılamadı",
   "REALTIME_STREAM_FAILED": "Gerçek zamanlı akışa bağlanılamadı",
-  "PROXY_FAILURE": "platform-api’ye iletirken proxy hatası: {detail}"
+  "PROXY_FAILURE": "platform-api’ye iletirken proxy hatası: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "Yetkisiz",
+  "SEO_AUDIT_FORBIDDEN": "Erişim engellendi",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "Oturum doğrulanamadı",
+  "SEO_AUDIT_FAILED": "Denetim başarısız"
 }

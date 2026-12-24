@@ -1,0 +1,83 @@
+{
+  "investor": {
+    "title": "Investorenpräsentation",
+    "description": "Vertraulich. Bernsteinfarbene Werte sind Angaben des Eigentümers, die noch auszufüllen sind. Export als PowerPoint, Word oder PDF.",
+    "emptyHint": "Noch keine Investorenpräsentation gespeichert. Laden Sie über „Quelle bearbeiten“ die Ausgangsdatei (docs/internal/decks/investor.json im Checkout des Betreibers)."
+  },
+  "product": {
+    "title": "Produktpräsentation",
+    "description": "Was basefyio ist und kann, für Kunden und Partner. Export als PowerPoint, Word oder PDF."
+  },
+  "page": {
+    "loadFailed": "Präsentation konnte nicht geladen werden",
+    "saved": "Präsentation gespeichert",
+    "resetDialog": {
+      "title": "Auf die eingebaute Präsentation zurücksetzen?",
+      "description": "Die gespeicherte Version wird durch die eingebaute Präsentation ersetzt, die mit der Konsole ausgeliefert wird. Dies kann nicht rückgängig gemacht werden.",
+      "confirm": "Zurücksetzen"
+    },
+    "wasReset": "Zurück zur eingebauten Präsentation",
+    "resetFailed": "Zurücksetzen fehlgeschlagen",
+    "editSource": "Quelle bearbeiten",
+    "resetToBuiltIn": "Auf eingebaute zurücksetzen",
+    "refresh": "Aktualisieren",
+    "invalidShowingBuiltIn": "Die gespeicherte Präsentation lässt sich nicht einlesen; stattdessen wird die eingebaute angezeigt.",
+    "invalidShowingNothing": "Die gespeicherte Präsentation lässt sich nicht einlesen; es wird nichts angezeigt.",
+    "showingBuiltIn": "Die eingebaute Präsentation wird angezeigt. Bearbeiten Sie die Quelle, um eine eigene Version zu speichern.",
+    "empty": "Noch keine Präsentation gespeichert."
+  },
+  "editor": {
+    "saveFailed": "Speichern fehlgeschlagen",
+    "title": "Quelle der Präsentation bearbeiten",
+    "description": "Die Präsentation als JSON. Fügen Sie den Text ein oder laden Sie eine Datei; die Eingabe wird beim Tippen geprüft und nur für Root-Nutzer gespeichert.",
+    "loadFile": ".json-Datei laden",
+    "valid": "Gültig: {slides, plural, one {{slides} Folie} other {{slides} Folien}}.",
+    "validWithGaps": "Gültig: {slides, plural, one {{slides} Folie} other {{slides} Folien}}, {gaps, plural, one {{gaps} Eigentümerangabe} other {{gaps} Eigentümerangaben}} offen.",
+    "cancel": "Abbrechen",
+    "saving": "Wird gespeichert...",
+    "save": "Speichern"
+  },
+  "viewer": {
+    "noFullscreen": "Vollbild ist in diesem Browser nicht verfügbar",
+    "exported": "{name} gespeichert",
+    "exportFailed": "Export fehlgeschlagen: {message}",
+    "unknownError": "unbekannter Fehler",
+    "version": "Version {version} · Fakten geprüft am {date}",
+    "openInputs": "{count, plural, one {{count} Eigentümerangabe offen} other {{count} Eigentümerangaben offen}}",
+    "hideNotes": "Notizen ausblenden",
+    "notes": "Notizen",
+    "present": "Präsentieren",
+    "export": "Exportieren",
+    "downloadAs": "Laden als",
+    "slide": "Folie {number}: {title}",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "speakerNotes": "Sprechernotizen",
+    "noNotes": "Keine Notizen zu dieser Folie.",
+    "keys": "Pfeiltasten wechseln die Folien, F startet den Vollbildmodus, N zeigt die Notizen."
+  },
+  "managementDoc": {
+    "loadFailed": "Laden fehlgeschlagen",
+    "back": "Konsole",
+    "refresh": "Aktualisieren",
+    "empty": "{doc, select, gamification {Der Gamification-Plan ist leer.} go_to_market {Der Go-to-Market-Plan ist leer.} marketing_strategy {Der Plan zur Marketingstrategie ist leer.} other {Dieser Plan ist leer.}}"
+  },
+  "invalid": {
+    "notJson": "Kein gültiges JSON: {message}",
+    "slide": "Folie {number}{hasId, select, yes { ({id})} other {}}",
+    "needs": "Eine Folie vom Typ „{kind}“ braucht {field}",
+    "cells": "Die Zeile hat {cells} Zellen, die Tabelle {columns} Spalten",
+    "duplicateId": "Doppelte Folien-ID „{id}“",
+    "idFormat": "Verwenden Sie Kleinbuchstaben, Ziffern und Bindestriche",
+    "titleMissing": "Jede Folie braucht einen Titel",
+    "dateFormat": "Format jjjj-mm-tt verwenden",
+    "type": "Ungültige Eingabe: {expected} erwartet, {received} erhalten",
+    "value": "Ungültige Eingabe: {value} erwartet",
+    "option": "Ungültige Option: erwartet wird eine von {values}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Zu klein: Zeichenfolge muss genau {limit} Zeichen haben} array {Zu klein: Array muss genau {limit} Elemente haben} other {Zu klein: {kind} muss genau {limit} sein}}} other {{origin, select, string {Zu klein: Zeichenfolge muss >={limit} Zeichen haben} array {Zu klein: Array muss >={limit} Elemente haben} other {Zu klein: {kind} muss >={limit} sein}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Zu groß: Zeichenfolge muss genau {limit} Zeichen haben} array {Zu groß: Array muss genau {limit} Elemente haben} other {Zu groß: {kind} muss genau {limit} sein}}} other {{origin, select, string {Zu groß: Zeichenfolge darf <={limit} Zeichen haben} array {Zu groß: Array darf <={limit} Elemente haben} other {Zu groß: {kind} muss <={limit} sein}}}}",
+    "pattern": "Ungültige Zeichenfolge: muss dem Muster {pattern} entsprechen",
+    "unknownKeys": "{count, plural, one {Unbekannter Schlüssel: {keys}} other {Unbekannte Schlüssel: {keys}}}",
+    "other": "Ungültige Eingabe"
+  }
+}

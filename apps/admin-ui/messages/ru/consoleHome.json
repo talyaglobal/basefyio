@@ -1,0 +1,129 @@
+{
+  "title": "Обзор",
+  "description": "{days, plural, one {Календарный месяц {month} · остался {days} день · обновлено {updated}} few {Календарный месяц {month} · осталось {days} дня · обновлено {updated}} many {Календарный месяц {month} · осталось {days} дней · обновлено {updated}} other {Календарный месяц {month} · осталось {days} дня · обновлено {updated}}}",
+  "refresh": "Обновить",
+  "loadFailed": "Не удалось загрузить обзор",
+  "stats": {
+    "mrr": {
+      "label": "Договорный MRR",
+      "hint": "Только клиентские команды · цена тарифов по прайсу, не полученные деньги · {teams, plural, one {платящих: {paying} из {teams} команды (ACTIVE, TRIALING или PAST_DUE на платном тарифе)} few {платящих: {paying} из {teams} команд (ACTIVE, TRIALING или PAST_DUE на платном тарифе)} many {платящих: {paying} из {teams} команд (ACTIVE, TRIALING или PAST_DUE на платном тарифе)} other {платящих: {paying} из {teams} команды (ACTIVE, TRIALING или PAST_DUE на платном тарифе)}}",
+      "pastDue": "{count, plural, one {{count} просрочена} few {{count} просрочены} many {{count} просрочено} other {{count} просрочены}}",
+      "pastDueWithAmount": "{count, plural, one {{count} просрочена, из них {amount}} few {{count} просрочены, из них {amount}} many {{count} просрочено, из них {amount}} other {{count} просрочены, из них {amount}}}",
+      "billedNote": "что выставлено к оплате, показывает платёжный провайдер"
+    },
+    "bill": {
+      "label": "Счёт за инфраструктуру",
+      "hint": "На проекты приходится {amount} из него в этом месяце (их доля, не больше счёта)"
+    },
+    "margin": {
+      "label": "Маржа к счёту",
+      "hint": "Договорный MRR (по прайсу) минус ежемесячный счёт за инфраструктуру"
+    },
+    "priced": {
+      "label": "Использование по цене",
+      "hint": "Сколько стоит использование с наценкой {markup}×, прогноз"
+    },
+    "users": {
+      "label": "Пользователи",
+      "hint": "Все зарегистрированные пользователи · +{recent} за 30 дней · входили за последние 30 дней: {active}"
+    },
+    "projects": {
+      "label": "Активные проекты",
+      "hint": "Только настоящие проекты, без preview · на паузе: {paused} · деактивировано: {deactivated} · в корзине: {deleted} · удалено безвозвратно: {gone}"
+    },
+    "databases": {
+      "label": "Базы данных",
+      "hint": "Проекты ACTIVE + PAUSED · API-запросов за этот календарный месяц: {requests} (те же проекты)"
+    },
+    "storage": {
+      "label": "Файловое хранилище",
+      "hint": "{bucketCount, plural, one {Единственный бакет ({buckets}):} few {Все {buckets} бакета:} many {Все {buckets} бакетов:} other {Все {buckets} бакета:}} активные и деактивированные проекты: {live}, удалённые проекты: {deleted}, бэкапы: {backups}, платформа: {platform}, без владельца: {orphan} · исходящий трафик: {egress}"
+    }
+  },
+  "internalLine": "Внутренние (не входят в KPI): {teams, plural, one {{teams} организация} few {{teams} организации} many {{teams} организаций} other {{teams} организации}} · {projects, plural, one {{projects} проект} few {{projects} проекта} many {{projects} проектов} other {{projects} проекта}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} платная подписка} few {{subscriptions} платные подписки} many {{subscriptions} платных подписок} other {{subscriptions} платной подписки}}} other {}}. Цифры выше по деньгам, командам, проектам, базам данных и использованию охватывают только клиентские организации.",
+  "growth": {
+    "title": "Рост",
+    "description": "Новые пользователи и новые проекты по месяцам",
+    "newUsers": "Новые пользователи",
+    "newProjects": "Новые проекты"
+  },
+  "fileStorage": {
+    "title": "Куда уходит файловое хранилище",
+    "measured": "Все бакеты, измерено {when}",
+    "notMeasured": "Ещё не измерено",
+    "bucketsLink": "Бакеты",
+    "categories": {
+      "project": "Активные и деактивированные проекты",
+      "deleted_project": "Удалённые проекты",
+      "backups": "Бэкапы и архив WAL",
+      "platform": "Бакеты платформы",
+      "orphan": "Без проекта-владельца"
+    },
+    "reclaimable": "{size} лежит в бакетах удалённых проектов или в бакетах без проекта, и это место, вероятно, можно освободить. Деактивированные проекты, бакеты платформы и бэкапы не учитываются.",
+    "empty": "Список бакетов заполнится после следующего прохода по хранилищу. Запустите его в разделе «Хранилище»."
+  },
+  "top": {
+    "costTitle": "Самые дорогие проекты",
+    "costDescription": "Наши прямые расходы, прогноз на конец месяца",
+    "sizeTitle": "Крупнейшие проекты",
+    "sizeDescription": "База данных плюс файловое хранилище",
+    "ourCost": "Наши расходы",
+    "priced": "По цене",
+    "total": "Всего",
+    "database": "База данных",
+    "project": "Проект",
+    "empty": "Пока нет проектов для оплаты."
+  },
+  "plans": {
+    "title": "Структура тарифов",
+    "description": "Нажмите на тариф, чтобы увидеть его команды",
+    "plan": "Тариф",
+    "price": "Цена",
+    "teams": "Команды",
+    "paying": "Платящие",
+    "revenue": "Выручка в месяц"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, one {{count} команда} few {{count} команды} many {{count} команд} other {{count} команды}}",
+    "description": "{paying, plural, one {{price} в месяц · платящих: {paying} · их проекты обойдутся нам в этом месяце в {cost}, прогноз} few {{price} в месяц · платящих: {paying} · их проекты обойдутся нам в этом месяце в {cost}, прогноз} many {{price} в месяц · платящих: {paying} · их проекты обойдутся нам в этом месяце в {cost}, прогноз} other {{price} в месяц · платящих: {paying} · их проекты обойдутся нам в этом месяце в {cost}, прогноз}}",
+    "team": "Команда",
+    "owner": "Владелец",
+    "status": "Статус",
+    "projects": "Проекты",
+    "members": "Участники",
+    "footprint": "Объём на диске",
+    "ourCost": "Наши расходы",
+    "since": "На тарифе с",
+    "renews": "Продление",
+    "showProjects": "Показать проекты этой команды",
+    "lapsedHint": "Расчётный период закончился и не был продлён",
+    "lapsed": "Истёк {date}"
+  },
+  "disk": {
+    "title": "Диск сервера",
+    "overLine": "Выше порога оповещения",
+    "filling": "Заполняется",
+    "measuredLive": "Измерено напрямую на хосте",
+    "guard": "Измерено напрямую · guard очищает кэш сборки и старые образы {schedule} и оповещает при {percent} %",
+    "guardWithBreakdown": "Измерено напрямую · guard очищает кэш сборки и старые образы {schedule} и оповещает при {percent} % · разбивка {when}",
+    "alertAt": "Оповещение при {percent} %",
+    "used": "Занято {used} из {total}",
+    "free": "Свободно {size}",
+    "notMeasured": "Не измерено",
+    "refresh": "Обновить",
+    "reading": "Чтение файловых систем…",
+    "readFailed": "Не удалось прочитать использование диска",
+    "fills": "Чем занят том данных",
+    "loading": "Загрузка…",
+    "pending": "Измеряется, чем занят том… в первый раз это занимает несколько секунд.",
+    "other": {
+      "label": "Всё остальное",
+      "hintDocker": "{volumes, plural, one {{volumes} том Docker} few {{volumes} тома Docker} many {{volumes} томов Docker} other {{volumes} тома Docker}} не измеряются по отдельности ({dedicated, plural, one {{dedicated} выделенный том базы данных} few {{dedicated} выделенных тома баз данных} many {{dedicated} выделенных томов баз данных} other {{dedicated} выделенного тома баз данных}}), MongoDB, Redis, WAL Postgres, логи",
+      "hint": "Тома, WAL, логи"
+    },
+    "objectStorageS3": "Объектное хранилище (S3-совместимое, не на этом томе) · {size}",
+    "objectStorageMinio": "Объектное хранилище (MinIO, не на этом томе) · {size}",
+    "unreadable": "Не удалось прочитать: {items}.",
+    "unreadableNoDocker": "Не измеряется в этой установке (нет хоста Docker): {items}."
+  }
+}

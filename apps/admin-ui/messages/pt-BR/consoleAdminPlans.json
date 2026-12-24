@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan}: o nome de exibição está vazio",
+    "price": "{plan}: informe o preço mensal, ou 0 para um plano gratuito",
+    "projects": "{plan}: o limite de projetos deve ser um número inteiro, ou vazio para ilimitado",
+    "members": "{plan}: o limite de membros da equipe deve ser um número inteiro, ou vazio para ilimitado",
+    "apiRequests": "{plan}: o limite de requisições de API deve ser um número inteiro, ou vazio para ilimitado",
+    "storage": "{plan}: o limite de armazenamento deve ser um número, ou vazio para ilimitado",
+    "database": "{plan}: o limite de tamanho do banco de dados deve ser um número, ou vazio para ilimitado",
+    "bandwidth": "{plan}: o limite de banda deve ser um número, ou vazio para ilimitado"
+  },
+  "saved": "Mudanças nos planos salvas",
+  "saveFailed": "Não foi possível salvar as mudanças nos planos",
+  "new": {
+    "incomplete": "Nome do plano e nome de exibição são obrigatórios",
+    "priceMissing": "Informe o preço mensal, ou 0 para um plano gratuito",
+    "created": "Novo plano criado",
+    "failed": "Não foi possível criar o plano",
+    "name": "nome-do-plano (ex.: enterprise)",
+    "displayName": "Nome de exibição",
+    "price": "USD mensal",
+    "creating": "Criando...",
+    "add": "Adicionar plano"
+  },
+  "title": "Planos e preços",
+  "intro": "Edite as linhas e pressione Salvar alterações. Um limite deixado vazio significa ilimitado.",
+  "save": "Salvar alterações",
+  "noChanges": "Sem alterações",
+  "column": {
+    "name": "Nome do plano",
+    "price": "Preço mensal (USD)",
+    "projects": "Projetos",
+    "storage": "Armazenamento (MB/GB)",
+    "database": "Tam. do banco (MB/GB)",
+    "members": "Membros da organização",
+    "apiRequests": "Req. API/mês",
+    "bandwidth": "Banda (MB/GB)",
+    "public": "Público",
+    "delete": "Excluir"
+  },
+  "field": {
+    "displayName": "{plan}: nome de exibição",
+    "price": "{plan}: preço mensal (USD)",
+    "projects": "{plan}: projetos",
+    "storage": "{plan}: armazenamento",
+    "storageUnit": "{plan}: unidade do armazenamento",
+    "database": "{plan}: tamanho do banco",
+    "databaseUnit": "{plan}: unidade do tamanho do banco",
+    "members": "{plan}: membros da organização",
+    "apiRequests": "{plan}: requisições de API por mês",
+    "bandwidth": "{plan}: banda",
+    "bandwidthUnit": "{plan}: unidade da banda",
+    "public": "{plan}: público"
+  },
+  "unlimited": "Ilimitado",
+  "public": {
+    "yes": "Sim",
+    "no": "Não"
+  },
+  "delete": {
+    "inUse": "{count, plural, one {{count} organização está neste plano; mova-a para outro plano primeiro.} many {{count} de organizações estão neste plano; mova-as para outro plano primeiro.} other {{count} organizações estão neste plano; mova-as para outro plano primeiro.}}",
+    "title": "Excluir plano",
+    "confirm": "Excluir plano",
+    "description": "Excluir o plano “{plan}”? Isso não pode ser desfeito.",
+    "done": "{plan} excluído.",
+    "failed": "Não foi possível excluir o plano",
+    "button": "Excluir"
+  }
+}

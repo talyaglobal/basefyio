@@ -1,0 +1,50 @@
+{
+  "title": "Penyimpanan",
+  "loadFailed": "Tidak dapat memuat penyimpanan",
+  "measureStarted": "Mengukur setiap bucket — bisa memakan waktu beberapa menit",
+  "measureRunning": "Pengukuran sudah berjalan",
+  "measureFailed": "Tidak dapat memulai pengukuran",
+  "summary": "{size} dalam {buckets, plural, other {{bucketsText} bucket}} · {objects, plural, other {{objectsText} objek}} · diukur {ago} (tiap 6 jam)",
+  "notMeasured": "Belum ada pengukuran penuh",
+  "measuring": "Mengukur…",
+  "measureNow": "Ukur sekarang",
+  "category": {
+    "project": {
+      "label": "Proyek live",
+      "hint": "Proyek aktif dan nonaktif"
+    },
+    "deleted_project": {
+      "label": "Proyek terhapus",
+      "hint": "Ditinggalkan proyek terhapus (dapat dibebaskan)"
+    },
+    "backups": {
+      "label": "Backup",
+      "hint": "Arsip pemulihan point-in-time, backup otomatis"
+    },
+    "platform": {
+      "label": "Platform",
+      "hint": "Ekspor, impor, lampiran masukan"
+    },
+    "orphan": {
+      "label": "Tanpa pemilik",
+      "hint": "Tidak cocok dengan proyek mana pun dan bukan bucket platform"
+    }
+  },
+  "allBuckets": "Semua bucket",
+  "listSummary": "{count, plural, other {# bucket}} · {size}",
+  "searchPlaceholder": "Cari bucket, proyek, atau tim…",
+  "searchLabel": "Cari bucket",
+  "showAll": "Tampilkan semua",
+  "empty": "Inventaris kosong sampai pemeriksaan penyimpanan penuh dijalankan. Gunakan “Ukur sekarang”.",
+  "columns": {
+    "bucket": "Bucket",
+    "owner": "Pemilik",
+    "objects": "Objek",
+    "size": "Ukuran",
+    "created": "Dibuat"
+  },
+  "noMatchQuery": "Tidak ada bucket yang cocok dengan “{query}”.",
+  "noMatchFilter": "Tidak ada bucket yang cocok dengan filter ini.",
+  "noOwningProject": "Tanpa proyek pemilik",
+  "showMore": "Tampilkan {count} lagi ({left} tersisa)"
+}

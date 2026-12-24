@@ -1,0 +1,33 @@
+{
+  "title": "SEO मैनेजर",
+  "intro": "लाइव साइट की वैसे ही जाँच करता है जैसे क्रॉलर उसे देखता है — Search Console या पेड रिसर्च अकाउंट की ज़रूरत नहीं। क्लिक और इंप्रेशन के डेटा के लिए <link>यूज़र और बिलिंग → Search Console</link> देखें।",
+  "back": "कंसोल",
+  "run": "ऑडिट चलाएँ",
+  "none": "इस सेशन में कोई ऑडिट नहीं चला। लाइव साइट जाँचने के लिए “ऑडिट चलाएँ” इस्तेमाल करें।",
+  "failed": "ऑडिट विफल",
+  "failedStatus": "ऑडिट विफल ({status})",
+  "incomplete": "अधूरा रन",
+  "serving": "सर्व हो रहा",
+  "sitemapUrls": "साइटमैप URL",
+  "pagesSampled": "सैंपल किए गए पेज",
+  "checked": "{date} को जाँचा",
+  "slowest": "सबसे धीमा पेज {ms} ms",
+  "noFindings": "कोई समस्या नहीं मिली। बाहर से हो सकने वाली हर जाँच पास हुई।",
+  "openPage": "पेज खोलें",
+  "severity": {
+    "high": "ऊँची",
+    "medium": "मध्यम",
+    "low": "कम"
+  },
+  "severityCount": {
+    "high": "{count} ऊँची",
+    "medium": "{count} मध्यम",
+    "low": "{count} कम"
+  },
+  "category": {
+    "crawlability": "क्रॉलेबिलिटी",
+    "on-page": "ऑन-पेज",
+    "geo": "AI सर्च (GEO)",
+    "performance": "परफ़ॉर्मेंस"
+  }
+}

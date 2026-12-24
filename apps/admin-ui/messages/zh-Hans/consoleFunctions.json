@@ -1,0 +1,94 @@
+{
+  "title": "函数",
+  "description": "每个套餐都包含函数及其限额；达到限额后调用停止（硬停止，不计费）。信号仅供参考；这里不会自动执行任何操作。",
+  "loadFailed": "无法加载函数",
+  "columns": {
+    "project": "项目",
+    "action": "操作"
+  },
+  "severity": {
+    "high": "高",
+    "warning": "警告",
+    "info": "信息"
+  },
+  "decision": {
+    "allow": "放行",
+    "deny": "拒绝"
+  },
+  "stats": {
+    "server": "服务器与总开关",
+    "open": "放行中",
+    "closed": "已关闭",
+    "enabledProjects": "已开启函数的项目",
+    "inflight": "执行中（本副本）",
+    "inflightFree": "Free 套餐：{free} / {max}",
+    "suspended": "已暂停使用"
+  },
+  "suspend": {
+    "title": "暂停 {name} 的函数？",
+    "description": "从下一个请求起，此项目的所有调用、定时任务和部署都会被拒绝；其沙箱会停止。所有者能看到原因，且无法自行重新开启。",
+    "placeholder": "向所有者显示的原因",
+    "action": "暂停使用",
+    "done": "已暂停使用；沙箱已停止",
+    "doneLater": "已暂停使用；沙箱将在下一次清理时停止",
+    "failed": "无法暂停使用"
+  },
+  "lift": {
+    "title": "解除暂停？",
+    "description": "如果项目开关处于开启状态，函数将重新响应。",
+    "action": "解除",
+    "done": "已解除暂停",
+    "failed": "无法解除暂停"
+  },
+  "newProjects": {
+    "title": "新项目",
+    "summary": "Free 账户在其 Free 团队中合计最多可在{count, plural, other { # 个项目}}上开启函数（先到先占规则）。",
+    "label": "新项目默认开启函数",
+    "onTitle": "让新项目默认开启函数？",
+    "offTitle": "让新项目默认关闭函数？",
+    "onDescription": "仅在 GA 门槛（路线图第 21 阶段）时使用。现有项目不变；由 scripts/ops/functions-enable-projects.mjs 分批补开。",
+    "offDescription": "此后创建的项目默认关闭函数。现有项目保留各自的开关状态。",
+    "turnOn": "开启",
+    "turnOff": "关闭",
+    "failed": "无法更改默认设置"
+  },
+  "signals": {
+    "title": "滥用信号",
+    "description": "配额、被拒和失败的调用（24 小时）、频繁部署、出站拒绝、集中开启、超过上限的 Free 账户。",
+    "empty": "没有信号。",
+    "severity": "严重级别",
+    "signal": "信号",
+    "subject": "项目或账户",
+    "detail": "详情",
+    "platform": "平台"
+  },
+  "consumers": {
+    "title": "本月用量最多",
+    "description": "调用次数（含被拒）对比套餐中每个项目的月调用限额。",
+    "empty": "本月没有调用。",
+    "plan": "套餐",
+    "calls": "调用次数",
+    "ofLimit": "占限额",
+    "compute": "计算",
+    "freeShare": "（Free 份额）"
+  },
+  "suspended": {
+    "title": "已暂停使用的项目",
+    "empty": "无。",
+    "since": "起始时间",
+    "reason": "原因"
+  },
+  "egress": {
+    "title": "出站主机日志",
+    "description": "出站代理记录的各项目出站主机（仅主机名和次数）。",
+    "loadFailed": "无法加载出站主机日志",
+    "today": "今天",
+    "sevenDays": "7 天",
+    "empty": "没有上报记录。只有设置了 FN_EGRESS_REPORT_URL，代理才会上报。",
+    "host": "主机",
+    "port": "端口",
+    "decision": "判定",
+    "count": "次数",
+    "noToken": "无令牌"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "title": "Matriz de permissões por função",
+  "intro": "O usuário Root pode configurar o que USER e ADMIN podem fazer. As permissões de ROOT são fixas. Cada mudança é salva no momento em que você marca a caixa.",
+  "role": "Função",
+  "column": {
+    "canAccessManagement": "Acesso admin",
+    "canManageUsers": "Gerenciar usuários",
+    "canManageTeams": "Gerenciar organizações",
+    "canManagePlans": "Gerenciar planos",
+    "canManageUserPackages": "Gerenciar pacotes de usuários",
+    "canModerateFeedback": "Moderar feedback",
+    "canViewAuditLogs": "Ver logs de auditoria",
+    "canViewRootAlerts": "Ver alertas ROOT"
+  },
+  "grant": {
+    "title": "Conceder “{permission}” a {role}?",
+    "description": "Todas as contas {role} poderão usar “{permission}” imediatamente. Isso afeta contas de clientes, planos e faturamento.",
+    "confirm": "Conceder permissão"
+  },
+  "saved": "Salvo",
+  "updated": "Permissões de {role} atualizadas",
+  "failed": "Não foi possível atualizar as permissões da função",
+  "saving": "Salvando…",
+  "checkbox": "{role}: {permission}"
+}

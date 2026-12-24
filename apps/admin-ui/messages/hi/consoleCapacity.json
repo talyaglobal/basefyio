@@ -1,0 +1,125 @@
+{
+  "title": "कैपेसिटी",
+  "description": "प्लेटफ़ॉर्म कितना भार उठाता है, आज के इस्तेमाल के पैटर्न पर और कितना आ सकता है, और कोई दूसरा प्लेटफ़ॉर्म क्या करता।",
+  "loadFailed": "कैपेसिटी डेटा लोड नहीं हो सका",
+  "warning": {
+    "seed": "मापा नहीं गया: सीड वैल्यू",
+    "incomplete": "माप अधूरा है",
+    "samplerOff": "सैंपलर बंद है (CAPACITY_SAMPLER_ENABLED)। नीचे की संख्याएँ पिछले मैनुअल सर्वे की सीड वैल्यू हैं, मापी हुई नहीं।",
+    "stale": "पिछले 3 मिनट में कोई सैंपल नहीं; लीडर शायद रीस्टार्ट हो रहा है।",
+    "filling": "24 घंटे से कम के सैंपल हैं: प्रति प्रोजेक्ट प्रोफ़ाइल अभी सीड ही है; दिन भर का डेटा भरने पर आँकड़े पक्के होते हैं।",
+    "noBenchmark": "अभी कोई बेंचमार्क नहीं: API थ्रूपुट सीमा एक सतर्क प्लेसहोल्डर है ({rps} req/s प्रति रेप्लिका)।"
+  },
+  "stats": {
+    "projectsServed": "सेवा पा रहे प्रोजेक्ट",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (डिलीट न किए गए, प्रीव्यू सहित)",
+    "documentProjects": "{count, plural, one {{count} डॉक्यूमेंट} other {{count} डॉक्यूमेंट}}",
+    "sampled": "{when} सैंपल लिया",
+    "organizations": "ऑर्गनाइज़ेशन",
+    "organizationsHint": "सभी टीम · {paying} भुगतान करने वाली (कीमत वाला प्लान, ACTIVE, TRIALING या PAST_DUE) · {when} सैंपल लिया",
+    "maxProjects": "आज की प्रोफ़ाइल पर अधिकतम प्रोजेक्ट",
+    "allAwake": "सब जागें तो {count}",
+    "headroom": "बची गुंजाइश",
+    "headroomValue": "{count, plural, one {{projects} प्रोजेक्ट} other {{projects} प्रोजेक्ट}}",
+    "headroomHint": "{estimate, select, yes {बिना माप का अनुमान · } other {}}{percent}% · बॉटलनेक: {resource}"
+  },
+  "meta": {
+    "data": "डेटा {when}",
+    "confidence": "मॉडल भरोसा: {percent}% सीमाएँ मापी गईं",
+    "benchmark": "बेंचमार्क {detail}",
+    "benchmarkNone": "बेंचमार्क कोई नहीं",
+    "hostView": "होस्ट व्यू: {source}"
+  },
+  "utilization": {
+    "title": "उपयोग",
+    "description": "सीमा के मुकाबले मौजूदा स्थिति; निशान लक्ष्य है। हर जागे प्रोजेक्ट का हिस्सा मापी गई इकाई लागत है।",
+    "resource": "रिसोर्स",
+    "now": "अभी",
+    "utilization": "उपयोग",
+    "perProject": "प्रति जागे प्रोजेक्ट",
+    "day": "24 घंटे",
+    "ceiling": "सीमा {value}",
+    "assumed": "(अनुमानित)",
+    "percentTarget": "{percent}% · लक्ष्य {target}%",
+    "fullAt": "~{count} पर भर जाएगा",
+    "last24h": "{resource}, पिछले 24 घंटे",
+    "noHistory": "अभी कोई इतिहास नहीं"
+  },
+  "services": {
+    "host": "होस्ट",
+    "memory": "{used} / {total} MB · लोड {load}",
+    "notRead": "पढ़ा नहीं गया",
+    "postgresHint": "{active} ऐक्टिव · {idle} निष्क्रिय · कैश {cache}%",
+    "pooler": "पूलर",
+    "pools": "{count, plural, one {{count} पूल} other {{count} पूल}}",
+    "poolerHint": "{clients} क्लाइंट · {servers} सर्वर कनेक्शन",
+    "redisHint": "{keyCount, plural, one {{keys} key} other {{keys} key}} · {evicted} evicted"
+  },
+  "recommendations": {
+    "title": "सुझाव",
+    "description": "मॉडल से बने; हर सुझाव रिसोर्स और अगला कदम बताता है।"
+  },
+  "benchmarks": {
+    "title": "बेंचमार्क",
+    "description": "k6 रनर द्वारा अपलोड किए गए लोड टेस्ट रन; सबसे नया सफल rest-read रन थ्रूपुट सीमा तय करता है।",
+    "when": "कब",
+    "scenario": "सिनेरियो",
+    "target": "टारगेट",
+    "errors": "एरर",
+    "empty": "अभी कोई रन नहीं। रिपॉज़िटरी में tools/loadtest देखें।"
+  },
+  "simulation": {
+    "title": "सिमुलेशन",
+    "description": "इनपुट बदलें; हर बार मापी गई बेसलाइन और प्रति प्रोजेक्ट लागत से दोबारा गिनी जाती है। जो रिसोर्स सबसे पहले जवाब देता है, वही संतृप्त होने वाला रिसोर्स है।",
+    "save": "सिनेरियो सेव करें",
+    "dialog": {
+      "title": "सिनेरियो सेव करें",
+      "description": "एक छोटा नाम; अगली बार यह चिप के रूप में दिखेगा।",
+      "confirm": "सेव करें"
+    },
+    "saved": "सिनेरियो सेव किया गया",
+    "saveFailed": "सेव नहीं हो सका",
+    "failed": "सिमुलेशन विफल",
+    "savedScenario": "सेव किया गया सिनेरियो",
+    "presets": {
+      "today": "आज",
+      "everyone_awake": "सभी जागे हुए",
+      "customers_100": "100 ग्राहक",
+      "customers_500": "500 ग्राहक",
+      "customers_1000": "1,000 ग्राहक",
+      "customers_5000": "5,000 ग्राहक"
+    },
+    "fields": {
+      "projects": "प्रोजेक्ट",
+      "awakeShare": "जागे का हिस्सा",
+      "rpsPerProject": "प्रति जागे प्रोजेक्ट रिक्वेस्ट / सेकंड",
+      "dbConnectionsPerProject": "प्रति जागे प्रोजेक्ट DB कनेक्शन",
+      "dbGbPerProject": "प्रति प्रोजेक्ट डेटाबेस GB",
+      "storageGbPerProject": "प्रति प्रोजेक्ट स्टोरेज GB",
+      "sseClientsPerProject": "प्रति जागे प्रोजेक्ट रीयलटाइम क्लाइंट",
+      "apiReplicas": "API रेप्लिका"
+    },
+    "numberField": "{label} (संख्या)",
+    "pgOverride": "Postgres max_connections (ओवरराइड, खाली = मापा हुआ)",
+    "fits": "हर लक्ष्य के भीतर",
+    "over": "लक्ष्य से ऊपर",
+    "first": "पहले",
+    "fullAt": "{projects, plural, one {~{count} प्रोजेक्ट पर भर जाएगा} other {~{count} प्रोजेक्ट पर भर जाएगा}}"
+  },
+  "trend": {
+    "title": "बाकी गुंजाइश",
+    "description": "आज के जागे हिस्से पर कैपेसिटी बनाम सेवा पा रहे प्रोजेक्ट। अंतर ही बाकी गुंजाइश है; किसी रिसोर्स की सीमा या प्रति प्रोजेक्ट लागत बदलने पर रेखा गिरती है।",
+    "chart": "चार्ट",
+    "table": "टेबल",
+    "empty": "मॉडल हर घंटे सेव होता है; कुछ घंटों की सैंपलिंग के बाद रुझान दिखता है।",
+    "when": "कब",
+    "projects": "प्रोजेक्ट",
+    "capacity": "कैपेसिटी",
+    "capacityAllAwake": "कैपेसिटी, सब जागे",
+    "legend": "लेजेंड",
+    "legendCapacity": "आज के जागे हिस्से पर कैपेसिटी"
+  },
+  "units": {
+    "cores": "{value} कोर"
+  }
+}

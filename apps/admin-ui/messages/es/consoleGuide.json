@@ -4,12 +4,12 @@
     "title": "Administración",
     "summary": "Administración de la plataforma para personal autorizado: usuarios, planes, organizaciones, alertas e informes.",
     "items": {
-      "1": "Users: roles, paquetes, estado y restablecimiento de contraseñas",
-      "2": "Permissions: qué puede hacer cada rol en esta área",
-      "3": "Pricing Plans y Organizations",
-      "4": "Root Alerts y Audit Logs",
+      "1": "Usuarios: roles, paquetes, estado y restablecimiento de contraseñas",
+      "2": "Permisos: qué puede hacer cada rol en esta área",
+      "3": "Planes de precios y Organizaciones",
+      "4": "Alertas root y Registros de auditoría",
       "5": "Informes de Search Console, Analytics y Stripe",
-      "6": "Infrastructure Costs y Email Reports"
+      "6": "Costes de infraestructura y Informes por correo"
     },
     "tips": {
       "1": "Cada pestaña tiene su propia dirección, así que un enlace abre la misma pestaña.",

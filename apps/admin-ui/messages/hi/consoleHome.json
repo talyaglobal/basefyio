@@ -1,0 +1,129 @@
+{
+  "title": "ओवरव्यू",
+  "description": "{days, plural, one {कैलेंडर महीना {month} · {days} दिन बाकी · {updated} अपडेट हुआ} other {कैलेंडर महीना {month} · {days} दिन बाकी · {updated} अपडेट हुआ}}",
+  "refresh": "रीफ़्रेश करें",
+  "loadFailed": "ओवरव्यू लोड नहीं हो सका",
+  "stats": {
+    "mrr": {
+      "label": "अनुबंधित MRR",
+      "hint": "सिर्फ़ ग्राहक टीम · प्लान सूची कीमत, वसूली नहीं · {teams, plural, one {{teams} टीम में से {paying} भुगतान करती है (कीमत वाले प्लान पर ACTIVE, TRIALING या PAST_DUE)} other {{teams} टीम में से {paying} भुगतान करती हैं (कीमत वाले प्लान पर ACTIVE, TRIALING या PAST_DUE)}}",
+      "pastDue": "{count, plural, one {{count} बकाया} other {{count} बकाया}}",
+      "pastDueWithAmount": "{count, plural, one {{count} बकाया, इसमें से {amount}} other {{count} बकाया, इसमें से {amount}}}",
+      "billedNote": "बिल की गई रकम पेमेंट प्रोवाइडर दिखाता है"
+    },
+    "bill": {
+      "label": "इन्फ़्रास्ट्रक्चर बिल",
+      "hint": "इस महीने प्रोजेक्ट इसमें से {amount} लेते हैं (उनका हिस्सा, बिल से ज़्यादा कभी नहीं)"
+    },
+    "margin": {
+      "label": "बिल पर मार्जिन",
+      "hint": "अनुबंधित MRR (सूची कीमत) में से मासिक इन्फ़्रास्ट्रक्चर बिल घटाकर"
+    },
+    "priced": {
+      "label": "कीमत लगा इस्तेमाल",
+      "hint": "{markup}× मार्कअप पर इस्तेमाल की अनुमानित कीमत"
+    },
+    "users": {
+      "label": "यूज़र",
+      "hint": "सभी रजिस्टर्ड यूज़र · 30 दिनों में +{recent} · पिछले 30 दिनों में {active} ने साइन इन किया"
+    },
+    "projects": {
+      "label": "ऐक्टिव प्रोजेक्ट",
+      "hint": "सिर्फ़ असली प्रोजेक्ट, प्रीव्यू नहीं · {paused} रुके · {deactivated} डीऐक्टिवेटेड · {deleted} ट्रैश में · {gone} हमेशा के लिए डिलीट"
+    },
+    "databases": {
+      "label": "डेटाबेस",
+      "hint": "ACTIVE + PAUSED प्रोजेक्ट · इस कैलेंडर महीने में {requests} API रिक्वेस्ट (वही प्रोजेक्ट)"
+    },
+    "storage": {
+      "label": "फ़ाइल स्टोरेज",
+      "hint": "{bucketCount, plural, one {इकलौता बकेट ({buckets}):} other {सभी {buckets} बकेट:}} {live} लाइव और डीऐक्टिवेटेड प्रोजेक्ट, {deleted} डिलीट किए गए प्रोजेक्ट, {backups} बैकअप, {platform} प्लेटफ़ॉर्म, {orphan} बिना ओनर · {egress} इग्रेस"
+    }
+  },
+  "internalLine": "आंतरिक (KPI से बाहर): {teams, plural, one {{teams} ऑर्गनाइज़ेशन} other {{teams} ऑर्गनाइज़ेशन}} · {projects, plural, one {{projects} प्रोजेक्ट} other {{projects} प्रोजेक्ट}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} कीमत वाला सब्सक्रिप्शन} other {{subscriptions} कीमत वाले सब्सक्रिप्शन}}} other {}}। ऊपर के पैसे, टीम, प्रोजेक्ट, डेटाबेस और इस्तेमाल के आँकड़े सिर्फ़ ग्राहक ऑर्गनाइज़ेशन के हैं।",
+  "growth": {
+    "title": "ग्रोथ",
+    "description": "हर महीने के नए यूज़र और नए प्रोजेक्ट",
+    "newUsers": "नए यूज़र",
+    "newProjects": "नए प्रोजेक्ट"
+  },
+  "fileStorage": {
+    "title": "फ़ाइल स्टोरेज कहाँ जाता है",
+    "measured": "सभी बकेट, {when} मापे गए",
+    "notMeasured": "अभी मापा नहीं गया",
+    "bucketsLink": "बकेट",
+    "categories": {
+      "project": "लाइव और डीऐक्टिवेटेड प्रोजेक्ट",
+      "deleted_project": "डिलीट किए गए प्रोजेक्ट",
+      "backups": "बैकअप और WAL आर्काइव",
+      "platform": "प्लेटफ़ॉर्म बकेट",
+      "orphan": "बिना प्रोजेक्ट वाले"
+    },
+    "reclaimable": "{size} डिलीट किए गए प्रोजेक्ट के बकेट या बिना ओनर प्रोजेक्ट वाले बकेट में है, और शायद वापस पाया जा सकता है। डीऐक्टिवेटेड प्रोजेक्ट, प्लेटफ़ॉर्म बकेट और बैकअप नहीं गिने गए।",
+    "empty": "बकेट की सूची अगले स्टोरेज पास के बाद भरेगी। इसे स्टोरेज से शुरू करें।"
+  },
+  "top": {
+    "costTitle": "सबसे महँगे प्रोजेक्ट",
+    "costDescription": "हमारी मूल लागत, महीने के अंत तक का अनुमान",
+    "sizeTitle": "सबसे बड़े प्रोजेक्ट",
+    "sizeDescription": "डेटाबेस और फ़ाइल स्टोरेज",
+    "ourCost": "हमारी लागत",
+    "priced": "कीमत",
+    "total": "कुल",
+    "database": "डेटाबेस",
+    "project": "प्रोजेक्ट",
+    "empty": "अभी कोई बिल योग्य प्रोजेक्ट नहीं।"
+  },
+  "plans": {
+    "title": "प्लान मिक्स",
+    "description": "प्लान की टीम देखने के लिए उस पर क्लिक करें",
+    "plan": "प्लान",
+    "price": "कीमत",
+    "teams": "टीम",
+    "paying": "भुगतान",
+    "revenue": "मासिक आय"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, one {{count} टीम} other {{count} टीम}}",
+    "description": "{paying, plural, one {{price} प्रति माह · {paying} भुगतान करती है · इनके प्रोजेक्ट पर इस महीने हमारा अनुमानित खर्च {cost}} other {{price} प्रति माह · {paying} भुगतान करती हैं · इनके प्रोजेक्ट पर इस महीने हमारा अनुमानित खर्च {cost}}}",
+    "team": "टीम",
+    "owner": "ओनर",
+    "status": "स्टेटस",
+    "projects": "प्रोजेक्ट",
+    "members": "सदस्य",
+    "footprint": "डिस्क जगह",
+    "ourCost": "हमारी लागत",
+    "since": "प्लान पर कब से",
+    "renews": "रिन्यू",
+    "showProjects": "इस टीम के प्रोजेक्ट दिखाएँ",
+    "lapsedHint": "बिलिंग अवधि खत्म हो गई और रिन्यू नहीं हुई",
+    "lapsed": "{date} को खत्म"
+  },
+  "disk": {
+    "title": "सर्वर डिस्क",
+    "overLine": "अलर्ट सीमा से ऊपर",
+    "filling": "भर रहा है",
+    "measuredLive": "होस्ट से लाइव मापा गया",
+    "guard": "लाइव मापा गया · गार्ड {schedule} बिल्ड कैश और पुरानी इमेज साफ़ करता है और {percent}% पर अलर्ट करता है",
+    "guardWithBreakdown": "लाइव मापा गया · गार्ड {schedule} बिल्ड कैश और पुरानी इमेज साफ़ करता है और {percent}% पर अलर्ट करता है · ब्रेकडाउन {when}",
+    "alertAt": "{percent}% पर अलर्ट",
+    "used": "{total} में से {used} इस्तेमाल",
+    "free": "{size} खाली",
+    "notMeasured": "मापा नहीं गया",
+    "refresh": "रीफ़्रेश करें",
+    "reading": "फ़ाइल सिस्टम पढ़े जा रहे हैं…",
+    "readFailed": "डिस्क इस्तेमाल पढ़ा नहीं जा सका",
+    "fills": "डेटा वॉल्यूम में क्या भरा है",
+    "loading": "लोड हो रहा है…",
+    "pending": "वॉल्यूम में क्या भरा है, मापा जा रहा है… पहली बार कुछ सेकंड लगते हैं।",
+    "other": {
+      "label": "बाकी सब",
+      "hintDocker": "{volumes, plural, one {{volumes} Docker वॉल्यूम} other {{volumes} Docker वॉल्यूम}} अलग से नहीं मापे गए ({dedicated, plural, one {{dedicated} डेडिकेटेड डेटाबेस वॉल्यूम} other {{dedicated} डेडिकेटेड डेटाबेस वॉल्यूम}}), MongoDB, Redis, Postgres WAL, लॉग",
+      "hint": "वॉल्यूम, WAL, लॉग"
+    },
+    "objectStorageS3": "ऑब्जेक्ट स्टोरेज (S3-संगत स्टोर, इस वॉल्यूम पर नहीं) · {size}",
+    "objectStorageMinio": "ऑब्जेक्ट स्टोरेज (MinIO, इस वॉल्यूम पर नहीं) · {size}",
+    "unreadable": "पढ़ा नहीं जा सका: {items}।",
+    "unreadableNoDocker": "इस डिप्लॉयमेंट पर मापा नहीं गया (कोई Docker होस्ट नहीं): {items}।"
+  }
+}

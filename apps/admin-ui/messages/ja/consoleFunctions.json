@@ -1,0 +1,94 @@
+{
+  "title": "関数",
+  "description": "すべてのプランに関数と上限が含まれます。上限に達すると呼び出しは停止します（ハードストップ、課金なし）。シグナルは通知のみで、ここでは何も自動実行されません。",
+  "loadFailed": "関数を読み込めませんでした",
+  "columns": {
+    "project": "プロジェクト",
+    "action": "操作"
+  },
+  "severity": {
+    "high": "高",
+    "warning": "警告",
+    "info": "情報"
+  },
+  "decision": {
+    "allow": "許可",
+    "deny": "拒否"
+  },
+  "stats": {
+    "server": "サーバーとキルスイッチ",
+    "open": "開放",
+    "closed": "遮断",
+    "enabledProjects": "関数がオンのプロジェクト",
+    "inflight": "実行中（このレプリカ）",
+    "inflightFree": "Freeプラン：{free} / {max}",
+    "suspended": "停止中"
+  },
+  "suspend": {
+    "title": "{name}の関数を停止しますか？",
+    "description": "次のリクエストから、このプロジェクトの呼び出し、スケジュール実行、デプロイはすべて拒否され、サンドボックスは停止します。オーナーには理由が表示され、自分でオンに戻すことはできません。",
+    "placeholder": "オーナーに表示する理由",
+    "action": "停止",
+    "done": "停止しました。サンドボックスも停止しました",
+    "doneLater": "停止しました。サンドボックスは次回のスイープで停止します",
+    "failed": "停止できませんでした"
+  },
+  "lift": {
+    "title": "停止を解除しますか？",
+    "description": "プロジェクトのスイッチがオンなら、関数は再び応答します。",
+    "action": "解除",
+    "done": "停止を解除しました",
+    "failed": "停止を解除できませんでした"
+  },
+  "newProjects": {
+    "title": "新規プロジェクト",
+    "summary": "Freeアカウントは、Freeチーム全体で{count, plural, other {#件のプロジェクト}}まで関数をオンにできます（先着で枠を使うルール）。",
+    "label": "新規プロジェクトは関数オンで開始",
+    "onTitle": "新規プロジェクトを関数オンで開始しますか？",
+    "offTitle": "新規プロジェクトを関数オフで開始しますか？",
+    "onDescription": "GAの判定（ロードマップのStage 21）でのみ使います。既存のプロジェクトは変わりません。scripts/ops/functions-enable-projects.mjsでまとめて順次適用します。",
+    "offDescription": "今後作成するプロジェクトは関数オフで開始します。既存のプロジェクトのスイッチは変わりません。",
+    "turnOn": "オンにする",
+    "turnOff": "オフにする",
+    "failed": "既定値を変更できませんでした"
+  },
+  "signals": {
+    "title": "不正利用のシグナル",
+    "description": "クォータ、拒否と失敗の呼び出し（24時間）、デプロイの多発、送信の拒否、オンにする操作の急増、上限を超えたFreeアカウント。",
+    "empty": "シグナルはありません。",
+    "severity": "重要度",
+    "signal": "シグナル",
+    "subject": "プロジェクトまたはアカウント",
+    "detail": "詳細",
+    "platform": "プラットフォーム"
+  },
+  "consumers": {
+    "title": "今月の利用上位",
+    "description": "呼び出し（拒否分を含む）と、プランのプロジェクトあたり月間呼び出し上限との比較です。",
+    "empty": "今月の呼び出しはありません。",
+    "plan": "プラン",
+    "calls": "呼び出し",
+    "ofLimit": "上限比",
+    "compute": "コンピュート",
+    "freeShare": "（Free枠）"
+  },
+  "suspended": {
+    "title": "停止中のプロジェクト",
+    "empty": "なし。",
+    "since": "開始日時",
+    "reason": "理由"
+  },
+  "egress": {
+    "title": "送信先ホストのログ",
+    "description": "送信プロキシが記録した、プロジェクトごとの送信先ホストです（ホスト名と回数のみ）。",
+    "loadFailed": "送信先ホストのログを読み込めませんでした",
+    "today": "今日",
+    "sevenDays": "7日間",
+    "empty": "レポートはありません。プロキシはFN_EGRESS_REPORT_URLが設定されている場合のみ報告します。",
+    "host": "ホスト",
+    "port": "ポート",
+    "decision": "判定",
+    "count": "回数",
+    "noToken": "トークンなし"
+  }
+}

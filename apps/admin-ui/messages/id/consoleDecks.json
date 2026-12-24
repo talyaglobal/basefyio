@@ -1,0 +1,83 @@
+{
+  "investor": {
+    "title": "Presentasi investor",
+    "description": "Rahasia. Nilai berwarna amber adalah input pemilik yang masih harus diisi. Ekspor ke PowerPoint, Word, atau PDF.",
+    "emptyHint": "Belum ada deck investor tersimpan. Gunakan “Edit sumber” untuk memuat file seed (docs/internal/decks/investor.json di checkout operator)."
+  },
+  "product": {
+    "title": "Presentasi produk",
+    "description": "Apa itu basefyio dan apa yang dilakukannya, untuk pelanggan dan mitra. Ekspor ke PowerPoint, Word, atau PDF."
+  },
+  "page": {
+    "loadFailed": "Gagal memuat deck",
+    "saved": "Deck disimpan",
+    "resetDialog": {
+      "title": "Reset ke deck bawaan?",
+      "description": "Versi tersimpan diganti dengan deck bawaan yang disertakan dengan konsol. Tindakan ini tidak dapat dibatalkan.",
+      "confirm": "Reset"
+    },
+    "wasReset": "Kembali ke deck bawaan",
+    "resetFailed": "Reset gagal",
+    "editSource": "Edit sumber",
+    "resetToBuiltIn": "Reset ke bawaan",
+    "refresh": "Segarkan",
+    "invalidShowingBuiltIn": "Deck tersimpan tidak dapat di-parse; menampilkan deck bawaan sebagai gantinya.",
+    "invalidShowingNothing": "Deck tersimpan tidak dapat di-parse; tidak ada yang ditampilkan.",
+    "showingBuiltIn": "Menampilkan deck bawaan. Edit sumber untuk menyimpan versi Anda sendiri.",
+    "empty": "Belum ada deck tersimpan."
+  },
+  "editor": {
+    "saveFailed": "Gagal menyimpan",
+    "title": "Edit sumber deck",
+    "description": "Deck dalam bentuk JSON. Tempel atau muat file; diperiksa saat Anda mengetik dan hanya disimpan untuk pengguna root.",
+    "loadFile": "Muat file .json",
+    "valid": "Valid: {slides, plural, other {{slides} slide}}.",
+    "validWithGaps": "Valid: {slides, plural, other {{slides} slide}}, {gaps, plural, other {{gaps} input pemilik}} masih terbuka.",
+    "cancel": "Batal",
+    "saving": "Menyimpan...",
+    "save": "Simpan"
+  },
+  "viewer": {
+    "noFullscreen": "Layar penuh tidak tersedia di browser ini",
+    "exported": "{name} disimpan",
+    "exportFailed": "Ekspor gagal: {message}",
+    "unknownError": "error tidak diketahui",
+    "version": "Versi {version} · fakta diperiksa {date}",
+    "openInputs": "{count, plural, other {{count} input pemilik masih terbuka}}",
+    "hideNotes": "Sembunyikan catatan",
+    "notes": "Catatan",
+    "present": "Presentasikan",
+    "export": "Ekspor",
+    "downloadAs": "Unduh sebagai",
+    "slide": "Slide {number}: {title}",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "speakerNotes": "Catatan pembicara",
+    "noNotes": "Tidak ada catatan untuk slide ini.",
+    "keys": "Tombol panah untuk berpindah slide, F untuk presentasi layar penuh, N menampilkan catatan."
+  },
+  "managementDoc": {
+    "loadFailed": "Gagal memuat",
+    "back": "Konsol",
+    "refresh": "Segarkan",
+    "empty": "{doc, select, gamification {Rencana gamifikasi kosong.} go_to_market {Rencana Go-To-Market kosong.} marketing_strategy {Rencana strategi pemasaran kosong.} other {Rencana ini kosong.}}"
+  },
+  "invalid": {
+    "notJson": "Bukan JSON yang valid: {message}",
+    "slide": "slide {number}{hasId, select, yes { ({id})} other {}}",
+    "needs": "Slide \"{kind}\" memerlukan {field}",
+    "cells": "Baris memiliki {cells} sel, tabel memiliki {columns} kolom",
+    "duplicateId": "ID slide ganda \"{id}\"",
+    "idFormat": "Gunakan huruf kecil, angka, dan tanda hubung",
+    "titleMissing": "Setiap slide memerlukan judul",
+    "dateFormat": "Gunakan yyyy-mm-dd",
+    "type": "Input tidak valid: diharapkan {expected}, diterima {received}",
+    "value": "Input tidak valid: diharapkan {value}",
+    "option": "Opsi tidak valid: harus salah satu dari {values}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Terlalu kecil: string harus tepat {limit} karakter} array {Terlalu kecil: array harus tepat {limit} item} other {Terlalu kecil: {kind} harus tepat {limit}}}} other {{origin, select, string {Terlalu kecil: string harus >={limit} karakter} array {Terlalu kecil: array harus >={limit} item} other {Terlalu kecil: {kind} harus >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Terlalu besar: string harus tepat {limit} karakter} array {Terlalu besar: array harus tepat {limit} item} other {Terlalu besar: {kind} harus tepat {limit}}}} other {{origin, select, string {Terlalu besar: string harus <={limit} karakter} array {Terlalu besar: array harus <={limit} item} other {Terlalu besar: {kind} harus <={limit}}}}}",
+    "pattern": "String tidak valid: harus cocok dengan pola {pattern}",
+    "unknownKeys": "{count, plural, other {Key tidak dikenal: {keys}}}",
+    "other": "Input tidak valid"
+  }
+}

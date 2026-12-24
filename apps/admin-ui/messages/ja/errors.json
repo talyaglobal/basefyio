@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "リアルタイムインスペクターに接続できませんでした",
   "IMPORT_STREAM_FAILED": "インポートのジョブストリームに接続できませんでした",
   "REALTIME_STREAM_FAILED": "リアルタイムストリームに接続できませんでした",
-  "PROXY_FAILURE": "platform-apiへの転送でプロキシが失敗しました：{detail}"
+  "PROXY_FAILURE": "platform-apiへの転送でプロキシが失敗しました：{detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "認証されていません",
+  "SEO_AUDIT_FORBIDDEN": "アクセスが禁止されています",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "セッションを確認できませんでした",
+  "SEO_AUDIT_FAILED": "監査に失敗しました"
 }

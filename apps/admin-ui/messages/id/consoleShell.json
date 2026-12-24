@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "Admin",
+  "nav": {
+    "groups": {
+      "platform": "Platform",
+      "operations": "Operasional",
+      "growth": "Pertumbuhan"
+    },
+    "overview": "Ringkasan",
+    "projects": "Proyek",
+    "storage": "Penyimpanan",
+    "costs": "Biaya infrastruktur",
+    "manage": "Pengguna & penagihan",
+    "reliability": "Keandalan",
+    "capacity": "Kapasitas",
+    "functions": "Fungsi",
+    "tests": "Pengujian",
+    "techdocs": "Docs teknis",
+    "marketingStrategy": "Strategi pemasaran",
+    "goToMarket": "Go-to-market",
+    "productPresentation": "Presentasi produk",
+    "investorPresentation": "Presentasi investor",
+    "seo": "Pengelola SEO",
+    "marketingAgency": "Agensi pemasaran",
+    "gamification": "Gamifikasi",
+    "careers": "Karier"
+  },
+  "newApplications": "{count, plural, other {{count} lamaran baru}}",
+  "openApp": "Buka aplikasi",
+  "signOut": "Logout",
+  "load": {
+    "loading": "Memuat konsol",
+    "failed": "Konsol tidak dapat dimuat.",
+    "profileFailed": "Konsol tidak dapat memuat profil Anda.",
+    "stillSignedIn": "Sesi Anda masih login.",
+    "retry": "Coba lagi",
+    "signInAgain": "Login lagi"
+  },
+  "alertBar": {
+    "count": "{count, plural, other {{count} peringatan}}",
+    "acknowledge": "Konfirmasi",
+    "acknowledgeAll": "Konfirmasi semua",
+    "acknowledgeFailed": "Tidak dapat mengonfirmasi: {reason}",
+    "tryAgainReason": "silakan coba lagi",
+    "hide": "Sembunyikan",
+    "details": "Detail",
+    "now": "Kini",
+    "source": {
+      "storageAutopilot": "autopilot penyimpanan",
+      "platform": "platform"
+    }
+  },
+  "status": {
+    "active": "Aktif",
+    "deactivated": "Nonaktif",
+    "deleted": "Dihapus",
+    "pastDue": "Jatuh tempo",
+    "canceled": "Dibatalkan",
+    "trialing": "Uji coba"
+  },
+  "tryAgain": "Coba lagi",
+  "refreshFailed": "Tidak dapat menyegarkan, angka di bawah dari pemuatan terakhir yang berhasil. {message}",
+  "time": {
+    "never": "tidak pernah",
+    "justNow": "baru saja",
+    "minutesAgo": "{count, plural, other {{count} mnt lalu}}",
+    "hoursAgo": "{count, plural, other {{count} jam lalu}}",
+    "daysAgo": "{count, plural, other {{count} hr lalu}}"
+  },
+  "title": {
+    "suffix": "konsol basefyio",
+    "manage": {
+      "users": "Pengguna",
+      "plans": "Paket harga",
+      "organizations": "Organisasi",
+      "rootAlerts": "Peringatan root",
+      "audit": "Log audit",
+      "permissions": "Izin",
+      "deletionReasons": "Alasan hapus proyek",
+      "searchConsole": "Search Console",
+      "analytics": "Analitik",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "Laporan email",
+      "infraCosts": "Biaya infrastruktur"
+    }
+  }
+}

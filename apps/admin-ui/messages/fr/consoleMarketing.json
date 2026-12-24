@@ -1,0 +1,105 @@
+{
+  "title": "Agence marketing",
+  "intro": "Vous fournissez un brief, Claude rédige la publication, fal.ai génère l’image et la vidéo, ElevenLabs dit le script et Pubbler la diffuse. Chaque étape est relue avant que la suivante ne s’exécute.",
+  "back": "Console",
+  "refresh": "Actualiser",
+  "pipeline": {
+    "copy": "Texte · Claude",
+    "visuals": "Visuels · fal.ai",
+    "voice": "Voix · ElevenLabs",
+    "publish": "Publication · Pubbler",
+    "connected": "Connecté",
+    "set": "Définir {env}"
+  },
+  "status": {
+    "DRAFT": "brouillon",
+    "GENERATING": "génération",
+    "READY": "prête",
+    "PUBLISHING": "publication",
+    "PUBLISHED": "publiée",
+    "FAILED": "échec"
+  },
+  "asset": {
+    "renderedImage": "Image générée",
+    "kind": {
+      "IMAGE": "image",
+      "VIDEO": "vidéo",
+      "AUDIO": "audio"
+    },
+    "selected": "Sélectionné",
+    "use": "Utiliser"
+  },
+  "form": {
+    "title": "Nouvelle campagne",
+    "name": "Nom de la campagne",
+    "optional": "Facultatif",
+    "channel": "Canal",
+    "briefLabel": "Brief de campagne",
+    "briefPlaceholder": "Que doit dire cette publication ? P. ex. annoncer que les branches Postgres sont disponibles, à destination des développeurs backend qui nous évaluent cette semaine.",
+    "language": "Langue",
+    "tone": "Ton",
+    "pubblerChannel": "Canal Pubbler",
+    "pickChannel": "Choisir un canal Pubbler",
+    "noChannels": "Aucun canal chargé",
+    "submit": "Rédiger la campagne",
+    "copyOff": "La rédaction de texte est désactivée : ANTHROPIC_API_KEY n’est pas défini sur le serveur."
+  },
+  "campaigns": {
+    "title": "Campagnes",
+    "none": "Rien pour l’instant.",
+    "summary": "{count, plural, one {{channel} · {count} fichier} many {{channel} · {count} fichiers} other {{channel} · {count} fichiers}}",
+    "pick": "Choisissez une campagne ou rédigez-en une nouvelle."
+  },
+  "detail": {
+    "deleteLabel": "Supprimer la campagne",
+    "noCopy": "Pas encore de texte.",
+    "rewrite": "Réécrire le texte",
+    "renderImage": "Générer l’image",
+    "renderVideo": "Générer la vidéo",
+    "recordVoiceover": "Enregistrer la voix off",
+    "voiceLabel": "Voix de la voix off",
+    "defaultVoice": "Voix par défaut",
+    "imagePrompt": "Prompt d’image",
+    "videoPrompt": "Prompt vidéo",
+    "voiceover": "Voix off"
+  },
+  "publish": {
+    "title": "Publication",
+    "explanation": "Un brouillon arrive dans Pubbler pour relecture et n’est jamais publié tout seul. « Publier maintenant » publie immédiatement sur le compte connecté.",
+    "postType": "Type de publication Instagram",
+    "feedPost": "Publication dans le fil",
+    "story": "Story",
+    "sendDraft": "Envoyer le brouillon à Pubbler",
+    "now": "Publier maintenant",
+    "posted": "Publication Pubbler {id} · {mode}",
+    "mode": {
+      "draft": "brouillon",
+      "now": "immédiate",
+      "schedule": "planifiée"
+    }
+  },
+  "dialog": {
+    "publishTitle": "Publier maintenant",
+    "publishDescription": "Ceci publie immédiatement sur le compte connecté. Aucune annulation n’est possible d’ici : la publication doit être supprimée dans Pubbler ou sur la plateforme elle-même.",
+    "publishConfirm": "Publier maintenant",
+    "deleteTitle": "Supprimer la campagne",
+    "deleteDescription": "Supprimer « {name} » et tout ce qui a été généré pour elle ?",
+    "deleteConfirm": "Supprimer"
+  },
+  "toast": {
+    "channelsFailed": "Impossible de lire la liste des canaux Pubbler",
+    "loadFailed": "Impossible de charger l’agence marketing",
+    "stepFailed": "Cette étape a échoué",
+    "briefFirst": "Rédigez d’abord un brief",
+    "written": "Campagne rédigée",
+    "draftCreated": "Brouillon créé dans Pubbler",
+    "published": "Publié",
+    "deleted": "Campagne supprimée",
+    "deleteFailed": "Impossible de supprimer la campagne",
+    "rewritten": "Texte réécrit",
+    "imageRendered": "Image générée",
+    "videoRendered": "Vidéo générée",
+    "voiceRecorded": "Voix off enregistrée",
+    "selectionUpdated": "Sélection mise à jour"
+  }
+}

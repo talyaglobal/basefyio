@@ -1,0 +1,83 @@
+{
+  "investor": {
+    "title": "Presentación para inversores",
+    "description": "Confidencial. Los valores en ámbar son datos del propietario aún por rellenar. Exporta a PowerPoint, Word o PDF.",
+    "emptyHint": "Aún no hay ninguna presentación para inversores guardada. Usa «Editar fuente» para cargar el archivo semilla (docs/internal/decks/investor.json en la copia local del operador)."
+  },
+  "product": {
+    "title": "Presentación del producto",
+    "description": "Qué es y qué hace basefyio, para clientes y socios. Exporta a PowerPoint, Word o PDF."
+  },
+  "page": {
+    "loadFailed": "No se pudo cargar la presentación",
+    "saved": "Presentación guardada",
+    "resetDialog": {
+      "title": "¿Restablecer la presentación integrada?",
+      "description": "La versión guardada se sustituye por la presentación integrada que viene con la consola. No se puede deshacer.",
+      "confirm": "Restablecer"
+    },
+    "wasReset": "Se ha vuelto a la presentación integrada",
+    "resetFailed": "No se pudo restablecer",
+    "editSource": "Editar fuente",
+    "resetToBuiltIn": "Restablecer integrada",
+    "refresh": "Actualizar",
+    "invalidShowingBuiltIn": "La presentación guardada no se puede analizar; se muestra la integrada.",
+    "invalidShowingNothing": "La presentación guardada no se puede analizar; no se muestra nada.",
+    "showingBuiltIn": "Se muestra la presentación integrada. Usa «Editar fuente» para guardar tu propia versión.",
+    "empty": "Aún no hay ninguna presentación guardada."
+  },
+  "editor": {
+    "saveFailed": "No se pudo guardar",
+    "title": "Editar la fuente de la presentación",
+    "description": "La presentación en JSON. Pégala o carga un archivo; se comprueba mientras escribes y solo se guarda para usuarios root.",
+    "loadFile": "Cargar un archivo .json",
+    "valid": "Válida: {slides, plural, one {{slides} diapositiva} many {{slides} de diapositivas} other {{slides} diapositivas}}.",
+    "validWithGaps": "Válida: {slides, plural, one {{slides} diapositiva} many {{slides} de diapositivas} other {{slides} diapositivas}}, {gaps, plural, one {{gaps} dato del propietario pendiente} many {{gaps} de datos del propietario pendientes} other {{gaps} datos del propietario pendientes}}.",
+    "cancel": "Cancelar",
+    "saving": "Guardando...",
+    "save": "Guardar"
+  },
+  "viewer": {
+    "noFullscreen": "La pantalla completa no está disponible en este navegador",
+    "exported": "Se guardó {name}",
+    "exportFailed": "La exportación falló: {message}",
+    "unknownError": "error desconocido",
+    "version": "Versión {version} · datos comprobados el {date}",
+    "openInputs": "{count, plural, one {{count} dato del propietario pendiente} many {{count} de datos del propietario pendientes} other {{count} datos del propietario pendientes}}",
+    "hideNotes": "Ocultar notas",
+    "notes": "Notas",
+    "present": "Presentar",
+    "export": "Exportar",
+    "downloadAs": "Descargar como",
+    "slide": "Diapositiva {number}: {title}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "speakerNotes": "Notas del orador",
+    "noNotes": "No hay notas para esta diapositiva.",
+    "keys": "Las teclas de flecha cambian de diapositiva, F presenta a pantalla completa y N muestra las notas."
+  },
+  "managementDoc": {
+    "loadFailed": "No se pudo cargar",
+    "back": "Consola",
+    "refresh": "Actualizar",
+    "empty": "{doc, select, gamification {El plan de gamificación está vacío.} go_to_market {El plan de salida al mercado está vacío.} marketing_strategy {El plan de estrategia de marketing está vacío.} other {Este plan está vacío.}}"
+  },
+  "invalid": {
+    "notJson": "JSON no válido: {message}",
+    "slide": "diapositiva {number}{hasId, select, yes { ({id})} other {}}",
+    "needs": "Una diapositiva «{kind}» necesita {field}",
+    "cells": "La fila tiene {cells} celdas y la tabla tiene {columns} columnas",
+    "duplicateId": "ID de diapositiva duplicado «{id}»",
+    "idFormat": "Usa minúsculas, dígitos y guiones",
+    "titleMissing": "Cada diapositiva necesita un título",
+    "dateFormat": "Usa yyyy-mm-dd",
+    "type": "Entrada no válida: se esperaba {expected} y se recibió {received}",
+    "value": "Entrada no válida: se esperaba {value}",
+    "option": "Opción no válida: se esperaba una de {values}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Demasiado corto: se esperaba que la cadena tuviera exactamente {limit} caracteres} array {Demasiado corto: se esperaba que la matriz tuviera exactamente {limit} elementos} other {Demasiado corto: se esperaba que {kind} fuera exactamente {limit}}}} other {{origin, select, string {Demasiado corto: se esperaba que la cadena tuviera >={limit} caracteres} array {Demasiado corto: se esperaba que la matriz tuviera >={limit} elementos} other {Demasiado corto: se esperaba que {kind} fuera >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Demasiado largo: se esperaba que la cadena tuviera exactamente {limit} caracteres} array {Demasiado largo: se esperaba que la matriz tuviera exactamente {limit} elementos} other {Demasiado grande: se esperaba que {kind} fuera exactamente {limit}}}} other {{origin, select, string {Demasiado largo: se esperaba que la cadena tuviera <={limit} caracteres} array {Demasiado largo: se esperaba que la matriz tuviera <={limit} elementos} other {Demasiado grande: se esperaba que {kind} fuera <={limit}}}}}",
+    "pattern": "Cadena no válida: debe coincidir con el patrón {pattern}",
+    "unknownKeys": "{count, plural, one {Clave no reconocida: {keys}} many {Claves no reconocidas: {keys}} other {Claves no reconocidas: {keys}}}",
+    "other": "Entrada no válida"
+  }
+}

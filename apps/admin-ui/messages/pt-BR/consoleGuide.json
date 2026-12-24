@@ -4,12 +4,12 @@
     "title": "Administração",
     "summary": "Administração da plataforma para a equipe autorizada: usuários, planos, organizações, alertas e relatórios.",
     "items": {
-      "1": "Users: funções, pacotes, status e redefinição de senhas",
-      "2": "Permissions: o que cada função pode fazer nesta área",
-      "3": "Pricing Plans e Organizations",
-      "4": "Root Alerts e Audit Logs",
+      "1": "Usuários: funções, pacotes, status e redefinição de senhas",
+      "2": "Permissões: o que cada função pode fazer nesta área",
+      "3": "Planos e preços e Organizações",
+      "4": "Alertas ROOT e Logs de auditoria",
       "5": "Relatórios do Search Console, Analytics e Stripe",
-      "6": "Infrastructure Costs e Email Reports"
+      "6": "Custos de infraestrutura e Relatórios por e-mail"
     },
     "tips": {
       "1": "Cada aba tem seu próprio endereço, então um link abre a mesma aba.",

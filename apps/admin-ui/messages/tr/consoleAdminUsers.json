@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "Proje auth kullanıcılarını dışa aktar (CSV)",
+    "busy": "Dışa aktarılıyor...",
+    "partial": "{count, plural, one {{count} proje okunamadı ve dosyada yok} other {{count} proje okunamadı ve dosyada yok}}",
+    "failed": "Dışa aktarma başarısız"
+  },
+  "password": {
+    "required": "Lütfen bir parola girin",
+    "done": "{email} için parola sıfırlandı",
+    "sessionsKept": "Oturumları sonlandırılamadı. Kullanıcıdan hesap sayfasındaki “Tüm cihazlardan çıkış yap” düğmesini kullanmasını isteyin.",
+    "failed": "Parola sıfırlanamadı",
+    "external": "Bu kullanıcı {provider} ile kaydolduğu için parola sıfırlama kapalı.",
+    "reset": "Parolayı sıfırla",
+    "title": "Kullanıcı parolasını sıfırla",
+    "placeholder": "Yeni parola girin",
+    "copy": "Parolayı kopyala",
+    "nothingToCopy": "Kopyalanacak parola yok",
+    "copied": "Parola kopyalandı",
+    "copyFailed": "Parola kopyalanamadı",
+    "generate": "Parola oluştur",
+    "unknownSignIn": "Bu kullanıcının nasıl giriş yaptığı şu anda bilinmediği için parola sıfırlama kapalı."
+  },
+  "title": "Kullanıcılar",
+  "search": "E-posta veya ada göre ara…",
+  "searchLabel": "Kullanıcılarda ara",
+  "pager": "Sayfa {page, number} / {pages, number}",
+  "pagerTotal": "Sayfa {page, number} / {pages, number} · toplam {total, number}",
+  "signInUnavailable": "{count, plural, one {{count} kullanıcının giriş durumu şu anda okunamadı; “Bilinmiyor” olarak görünüyor. Tekrar denemek için sayfayı yenileyin.} other {{count} kullanıcının giriş durumu şu anda okunamadı; “Bilinmiyor” olarak görünüyorlar. Tekrar denemek için sayfayı yenileyin.}}",
+  "column": {
+    "name": "Ad",
+    "email": "E-posta",
+    "signIn": "Giriş yöntemi",
+    "organizations": "Organizasyonlar",
+    "package": "Paket",
+    "created": "Kayıt tarihi",
+    "role": "Rol",
+    "status": "Durum",
+    "password": "Parola"
+  },
+  "loadFailed": "Kullanıcılar yüklenemedi. Tekrar denemek için sayfayı yenileyin.",
+  "empty": "Kullanıcı yok.",
+  "noMatch": "“{search}” ile eşleşen kullanıcı yok.",
+  "signIn": {
+    "unknownHint": "Keycloak bu kullanıcı için zamanında yanıt vermedi.",
+    "unknown": "Bilinmiyor",
+    "password": "Parola"
+  },
+  "package": {
+    "label": "{email} için paket",
+    "confirmTitle": "Paketi değiştir",
+    "confirm": "Paketi değiştir",
+    "confirmDescription": "{email}, {plan} paketine taşınsın mı? Limitler ve faturalandırma hemen değişir.",
+    "updated": "{email} paketi güncellendi",
+    "failed": "Paket güncellenemedi",
+    "select": "Paket seçin"
+  },
+  "role": {
+    "label": "{email} için rol",
+    "confirmTitle": "Rolü değiştir",
+    "confirm": "Rolü değiştir",
+    "confirmDescription": "{email} kullanıcısının rolü {from} rolünden {to} rolüne değiştirilsin mi?",
+    "updated": "Rol {role} olarak güncellendi",
+    "failed": "Rol güncellenemedi"
+  },
+  "status": {
+    "unknown": "Bilinmiyor",
+    "inactive": "Devre dışı",
+    "active": "Etkin",
+    "activateTitle": "Kullanıcıyı etkinleştir",
+    "deactivateTitle": "Kullanıcıyı devre dışı bırak",
+    "activateDescription": "{email} yeniden giriş yapabilsin mi?",
+    "deactivateDescription": "{email} devre dışı bırakılsın mı? Artık giriş yapamaz.",
+    "activate": "Etkinleştir",
+    "deactivate": "Devre dışı bırak",
+    "activated": "{email} etkinleştirildi",
+    "deactivated": "{email} devre dışı bırakıldı",
+    "failed": "Kullanıcı durumu güncellenemedi"
+  },
+  "lock": {
+    "hint": "Çok fazla başarısız giriş denemesi nedeniyle {time} zamanına kadar kilitli",
+    "locked": "Kilitli",
+    "unlocked": "{email} kullanıcısının kilidi açıldı",
+    "failed": "Kullanıcının kilidi açılamadı",
+    "unlocking": "Kilit açılıyor…",
+    "unlock": "Kilidi aç"
+  }
+}

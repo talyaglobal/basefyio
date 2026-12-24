@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Stripe verileri alınamadı",
+  "title": "Stripe genel bakışı",
+  "intro": "Yalnızca basefyio organizasyonlarına ait faturalanan gelir, abonelikler, tahsilatlar ve faturalar. Buradaki MRR, Stripe’ın faturaladığı tutardır; Genel bakış ise planların liste fiyatını gösterir.",
+  "otherProducts": "{count, plural, one {Bu Stripe hesabındaki {count} abonelik hiçbir basefyio organizasyonuna ait değil ve dışarıda bırakıldı.} other {Bu Stripe hesabındaki {count} abonelik hiçbir basefyio organizasyonuna ait değil ve dışarıda bırakıldı.}}",
+  "unavailable": "Stripe kullanılamıyor",
+  "notConfigured": "Stripe yapılandırılmamış.",
+  "summary": {
+    "net": "Net gelir",
+    "gross": "Brüt",
+    "fees": "Stripe ücretleri",
+    "mrr": "MRR",
+    "active": "Etkin abonelik",
+    "pastDue": "Gecikmiş",
+    "canceled": "İptal edilen",
+    "customers": "Müşteriler"
+  },
+  "chart": {
+    "title": "Aylık gelir",
+    "gross": "Brüt",
+    "net": "Net",
+    "fees": "Ücretler"
+  },
+  "subscriptions": {
+    "title": "Etkin abonelikler ({count})",
+    "perMonth": "{amount}/ay",
+    "canceling": "iptal edilecek"
+  },
+  "column": {
+    "organization": "Organizasyon",
+    "customer": "Müşteri",
+    "plan": "Plan",
+    "amount": "Tutar",
+    "status": "Durum",
+    "periodEnd": "Dönem sonu",
+    "date": "Tarih",
+    "description": "Açıklama",
+    "invoice": "Fatura",
+    "actions": "İşlemler"
+  },
+  "charges": {
+    "title": "Son tahsilatlar",
+    "refunded": "{amount} iade edildi"
+  },
+  "invoices": {
+    "title": "Son faturalar",
+    "view": "Görüntüle"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan} : le nom affiché est vide",
+    "price": "{plan} : saisissez le prix mensuel, ou 0 pour une offre gratuite",
+    "projects": "{plan} : la limite de projets doit être un nombre entier, ou vide pour illimité",
+    "members": "{plan} : la limite de membres de l’équipe doit être un nombre entier, ou vide pour illimité",
+    "apiRequests": "{plan} : la limite de requêtes API doit être un nombre entier, ou vide pour illimité",
+    "storage": "{plan} : la limite de stockage doit être un nombre, ou vide pour illimité",
+    "database": "{plan} : la limite de taille de base de données doit être un nombre, ou vide pour illimité",
+    "bandwidth": "{plan} : la limite de bande passante doit être un nombre, ou vide pour illimité"
+  },
+  "saved": "Offres enregistrées",
+  "saveFailed": "Impossible d’enregistrer les modifications des offres",
+  "new": {
+    "incomplete": "Le nom de l’offre et le nom affiché sont obligatoires",
+    "priceMissing": "Saisissez le prix mensuel, ou 0 pour une offre gratuite",
+    "created": "Nouvelle offre créée",
+    "failed": "Impossible de créer l’offre",
+    "name": "nom-offre (p. ex. enterprise)",
+    "displayName": "Nom affiché",
+    "price": "USD par mois",
+    "creating": "Création...",
+    "add": "Ajouter une offre"
+  },
+  "title": "Offres tarifaires",
+  "intro": "Modifiez les lignes, puis cliquez sur « Enregistrer ». Une limite laissée vide signifie illimité.",
+  "save": "Enregistrer",
+  "noChanges": "Aucune modification",
+  "column": {
+    "name": "Nom de l’offre",
+    "price": "Prix mensuel (USD)",
+    "projects": "Projets",
+    "storage": "Stockage (MB/GB)",
+    "database": "Taille de la base (MB/GB)",
+    "members": "Membres de l’organisation",
+    "apiRequests": "Req. API / mois",
+    "bandwidth": "Bande passante (MB/GB)",
+    "public": "Publique",
+    "delete": "Supprimer"
+  },
+  "field": {
+    "displayName": "{plan} : nom affiché",
+    "price": "{plan} : prix mensuel (USD)",
+    "projects": "{plan} : projets",
+    "storage": "{plan} : stockage",
+    "storageUnit": "{plan} : unité de stockage",
+    "database": "{plan} : taille de la base",
+    "databaseUnit": "{plan} : unité de taille de la base",
+    "members": "{plan} : membres de l’organisation",
+    "apiRequests": "{plan} : requêtes API par mois",
+    "bandwidth": "{plan} : bande passante",
+    "bandwidthUnit": "{plan} : unité de bande passante",
+    "public": "{plan} : publique"
+  },
+  "unlimited": "Illimité",
+  "public": {
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "delete": {
+    "inUse": "{count, plural, one {{count} organisation utilise cette offre ; passez-la d’abord à une autre offre.} many {{count} organisations utilisent cette offre ; passez-les d’abord à une autre offre.} other {{count} organisations utilisent cette offre ; passez-les d’abord à une autre offre.}}",
+    "title": "Supprimer l’offre",
+    "confirm": "Supprimer l’offre",
+    "description": "Supprimer l’offre « {plan} » ? Cette action est irréversible.",
+    "done": "{plan} supprimée.",
+    "failed": "Impossible de supprimer l’offre",
+    "button": "Supprimer"
+  }
+}

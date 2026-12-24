@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "项目",
+    "description": "{total, plural, other {显示 {shown} / {total} 个项目 · 我方成本与客户价格对比，预测至月末 · 存储桶测量于 {ago}}}",
+    "descriptionEmpty": "平台上的所有项目",
+    "loadFailed": "无法加载项目",
+    "csv": "CSV",
+    "refresh": "刷新",
+    "searchPlaceholder": "项目、团队或所有者",
+    "filter": {
+      "ALL": "全部",
+      "ACTIVE": "运行中",
+      "PAUSED": "已停用",
+      "DELETED": "已删除"
+    },
+    "columns": {
+      "project": "项目",
+      "teamOwner": "团队 · 所有者",
+      "plan": "套餐",
+      "database": "数据库",
+      "files": "文件",
+      "total": "合计",
+      "buckets": "存储桶",
+      "apiRequests": "API 请求",
+      "egress": "出站流量",
+      "costPrice": "成本 · 价格"
+    },
+    "loadingDeleted": "正在加载已删除的项目…",
+    "deletedFailed": "无法加载已删除的项目。",
+    "noMatch": "没有匹配的项目。",
+    "totalRow": "{count, plural, other {合计 · {count} 个项目}}"
+  },
+  "detail": {
+    "loadFailed": "无法加载项目",
+    "back": "项目",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · 创建于 {date}} other {{slug} · {team} · 创建于 {date}}}",
+    "remeasure": "重新测量",
+    "footprint": "占用空间",
+    "footprintHint": "数据库 {database} · 文件 {files}",
+    "fileStorage": "文件存储",
+    "fileStorageHint": "{buckets, plural, other {{buckets} 个存储桶}} · {objectCount, plural, other {{objects} 个对象}}",
+    "ourCost": "本月我方成本",
+    "costSoFar": "目前累计 {amount} · {tier}",
+    "notBillable": "此状态下不计费",
+    "priced": "本月按价",
+    "teamPays": "团队按 {plan} 支付 {amount}",
+    "noSubscription": "无订阅",
+    "breakdown": {
+      "title": "成本构成",
+      "description": "自然月，按线性预测至月末",
+      "line": "项目",
+      "usage": "用量",
+      "soFar": "我方累计成本",
+      "projected": "我方成本（预测）",
+      "priced": "按价（预测）",
+      "total": "合计"
+    },
+    "buckets": {
+      "title": "存储桶",
+      "live": "刚刚实时测量",
+      "fromPass": "来自 {ago}的存储扫描",
+      "notMeasured": "尚未测量",
+      "none": "此项目没有存储桶。",
+      "bucket": "存储桶",
+      "objects": "对象",
+      "size": "大小",
+      "public": "公开",
+      "private": "私有"
+    },
+    "tables": {
+      "title": "最大的表",
+      "description": "数据库 {name} · {size} · 测量于 {ago}",
+      "readFailed": "无法读取表大小：{error}",
+      "none": "还没有表。",
+      "table": "表",
+      "rows": "行数（估算）",
+      "indexes": "索引",
+      "total": "合计"
+    },
+    "team": {
+      "title": "团队",
+      "description": "{count, plural, other {{team} · {count} 个项目}}",
+      "plan": "套餐：{plan}",
+      "planRenews": "套餐：{plan} · {date} 续订",
+      "noPlan": "无"
+    },
+    "role": {
+      "owner": "所有者",
+      "admin": "管理员",
+      "member": "成员"
+    },
+    "planStatus": {
+      "active": "有效",
+      "past_due": "逾期未付",
+      "canceled": "已取消",
+      "trialing": "试用中"
+    },
+    "setup": {
+      "title": "配置",
+      "dataModel": "数据模型",
+      "origin": "来源",
+      "compute": "计算资源",
+      "shared": "共享",
+      "sharedTier": "共享 · {tier}",
+      "apiRequests": "API 请求",
+      "egress": "出站流量",
+      "thisMonth": "本月 {value}",
+      "deactivated": "停用时间",
+      "deleted": "删除时间"
+    },
+    "databaseType": {
+      "relational": "关系型",
+      "nosql": "nosql"
+    },
+    "origin": {
+      "manual": "手动",
+      "branch": "分支"
+    },
+    "history": {
+      "title": "月度历史",
+      "description": "来自用量台账的已结月份",
+      "none": "还没有已结月份。",
+      "month": "月份",
+      "database": "数据库",
+      "files": "文件",
+      "api": "API"
+    },
+    "activity": {
+      "title": "活动",
+      "description": "谁做了什么，最新的在前（项目在回收站期间保留）",
+      "none": "没有活动记录。",
+      "when": "时间",
+      "who": "操作者",
+      "what": "操作内容"
+    }
+  }
+}

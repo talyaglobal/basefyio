@@ -1,0 +1,25 @@
+{
+  "title": "角色权限矩阵",
+  "intro": "Root 用户可以配置 USER 和 ADMIN 能做什么。ROOT 权限固定不变。每项更改在勾选时立即保存。",
+  "role": "角色",
+  "column": {
+    "canAccessManagement": "管理访问",
+    "canManageUsers": "管理用户",
+    "canManageTeams": "管理组织",
+    "canManagePlans": "管理套餐",
+    "canManageUserPackages": "管理用户套餐包",
+    "canModerateFeedback": "处理反馈",
+    "canViewAuditLogs": "查看审计日志",
+    "canViewRootAlerts": "查看 ROOT 告警"
+  },
+  "grant": {
+    "title": "向 {role} 授予“{permission}”？",
+    "description": "所有 {role} 账户将立即可以使用“{permission}”。这会影响客户账户、套餐和计费。",
+    "confirm": "授予权限"
+  },
+  "saved": "已保存",
+  "updated": "{role} 权限已更新",
+  "failed": "更新角色权限失败",
+  "saving": "保存中…",
+  "checkbox": "{role}：{permission}"
+}

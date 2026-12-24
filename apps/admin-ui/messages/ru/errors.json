@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "Не удалось подключиться к инспектору реального времени",
   "IMPORT_STREAM_FAILED": "Не удалось подключиться к потоку задачи импорта",
   "REALTIME_STREAM_FAILED": "Не удалось подключиться к потоку реального времени",
-  "PROXY_FAILURE": "Ошибка прокси при передаче в platform-api: {detail}"
+  "PROXY_FAILURE": "Ошибка прокси при передаче в platform-api: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "Нет авторизации",
+  "SEO_AUDIT_FORBIDDEN": "Доступ запрещён",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "Не удалось проверить сессию",
+  "SEO_AUDIT_FAILED": "Аудит не удался"
 }

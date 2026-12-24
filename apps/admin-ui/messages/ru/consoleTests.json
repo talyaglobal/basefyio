@@ -1,0 +1,53 @@
+{
+  "title": "Тесты",
+  "description": "Запланированные проверки по спринтам и все записанные прогоны тестов. Обновляется каждые 30 секунд.",
+  "refresh": "Обновить",
+  "loadFailed": "Не удалось загрузить результаты тестов",
+  "status": {
+    "passed": "Пройден",
+    "fixed": "Исправлен",
+    "failed": "Не пройден",
+    "running": "Выполняется",
+    "blocked": "Заблокирован",
+    "planned": "Запланирован"
+  },
+  "stats": {
+    "lastRun": "Последний прогон",
+    "noneYet": "Ещё нет",
+    "skipped": "пропущено: {count}",
+    "version": "Версия {version}",
+    "plannedDone": "Выполнено проверок",
+    "sprints": "{count, plural, one {# спринт} few {# спринта} many {# спринтов} other {# спринта}}"
+  },
+  "runs": {
+    "title": "Прогоны",
+    "description": "Сначала новые. Откройте прогон, чтобы увидеть наборы и ошибки.",
+    "empty": "Прогонов пока не записано.",
+    "caption": "Прогоны тестов",
+    "loadFailed": "Не удалось загрузить этот прогон"
+  },
+  "columns": {
+    "run": "Прогон",
+    "result": "Результат",
+    "where": "Где",
+    "passed": "Пройдено",
+    "failed": "Ошибки",
+    "skipped": "Пропущено",
+    "took": "Длилось",
+    "started": "Начат",
+    "check": "Проверка",
+    "area": "Область",
+    "proves": "Что доказывает",
+    "status": "Статус"
+  },
+  "sprint": {
+    "progress": "выполнено {done} из {total}",
+    "progressFailed": "выполнено {done} из {total}, не пройдено: {failed}"
+  },
+  "suiteSummary": "пройдено: {passed}, не пройдено: {failed}, пропущено: {skipped} · {duration}",
+  "flaky": "Пройден со второй попытки: {name}",
+  "duration": {
+    "seconds": "{seconds} с",
+    "minutes": "{minutes} мин {seconds} с"
+  }
+}

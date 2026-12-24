@@ -1,0 +1,50 @@
+{
+  "title": "Хранилище",
+  "loadFailed": "Не удалось загрузить хранилище",
+  "measureStarted": "Измеряются все бакеты — это может занять несколько минут",
+  "measureRunning": "Измерение уже идёт",
+  "measureFailed": "Не удалось запустить измерение",
+  "summary": "{size} в {buckets, plural, one {{bucketsText} бакете} few {{bucketsText} бакетах} many {{bucketsText} бакетах} other {{bucketsText} бакета}} · {objects, plural, one {{objectsText} объект} few {{objectsText} объекта} many {{objectsText} объектов} other {{objectsText} объекта}} · измерено {ago} (каждые 6 часов)",
+  "notMeasured": "Полного измерения ещё не было",
+  "measuring": "Измерение…",
+  "measureNow": "Измерить сейчас",
+  "category": {
+    "project": {
+      "label": "Действующие проекты",
+      "hint": "Активные и деактивированные проекты"
+    },
+    "deleted_project": {
+      "label": "Удалённые проекты",
+      "hint": "Остались после удалённых проектов (можно освободить)"
+    },
+    "backups": {
+      "label": "Бэкапы",
+      "hint": "Архив восстановления на момент времени, автобэкапы"
+    },
+    "platform": {
+      "label": "Платформа",
+      "hint": "Экспорт, импорт, вложения к отзывам"
+    },
+    "orphan": {
+      "label": "Без владельца",
+      "hint": "Не соответствует ни одному проекту и не является бакетом платформы"
+    }
+  },
+  "allBuckets": "Все бакеты",
+  "listSummary": "{count, plural, one {# бакет} few {# бакета} many {# бакетов} other {# бакета}} · {size}",
+  "searchPlaceholder": "Поиск бакета, проекта или команды…",
+  "searchLabel": "Поиск бакетов",
+  "showAll": "Показать все",
+  "empty": "Список пуст, пока не выполнен полный проход по хранилищу. Нажмите «Измерить сейчас».",
+  "columns": {
+    "bucket": "Бакет",
+    "owner": "Владелец",
+    "objects": "Объекты",
+    "size": "Размер",
+    "created": "Создан"
+  },
+  "noMatchQuery": "Нет бакетов по запросу «{query}».",
+  "noMatchFilter": "Под этот фильтр не подходит ни один бакет.",
+  "noOwningProject": "Нет проекта-владельца",
+  "showMore": "Показать ещё {count} (осталось {left})"
+}

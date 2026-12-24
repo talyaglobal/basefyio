@@ -1,0 +1,25 @@
+{
+  "title": "역할 권한 표",
+  "intro": "루트 사용자는 USER와 ADMIN이 할 수 있는 일을 설정할 수 있습니다. ROOT 권한은 고정됩니다. 변경 사항은 체크박스를 선택하는 즉시 저장됩니다.",
+  "role": "역할",
+  "column": {
+    "canAccessManagement": "관리 접근",
+    "canManageUsers": "사용자 관리",
+    "canManageTeams": "조직 관리",
+    "canManagePlans": "플랜 관리",
+    "canManageUserPackages": "사용자 패키지 관리",
+    "canModerateFeedback": "피드백 검토",
+    "canViewAuditLogs": "감사 로그 보기",
+    "canViewRootAlerts": "루트 경고 보기"
+  },
+  "grant": {
+    "title": "{role}에 ‘{permission}’ 권한을 부여할까요?",
+    "description": "모든 {role} 계정이 즉시 ‘{permission}’ 권한을 사용할 수 있게 됩니다. 고객 계정, 플랜, 결제에 영향을 줍니다.",
+    "confirm": "권한 부여"
+  },
+  "saved": "저장됨",
+  "updated": "{role} 권한이 업데이트되었습니다",
+  "failed": "역할 권한을 업데이트하지 못했습니다",
+  "saving": "저장 중…",
+  "checkbox": "{role}: {permission}"
+}

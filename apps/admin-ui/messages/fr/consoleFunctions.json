@@ -1,0 +1,94 @@
+{
+  "title": "Fonctions",
+  "description": "Chaque offre inclut Fonctions avec ses limites ; à une limite, les appels s’arrêtent (arrêt net, rien n’est facturé). Les signaux informent ; rien ici n’agit de lui-même.",
+  "loadFailed": "Impossible de charger Fonctions",
+  "columns": {
+    "project": "Projet",
+    "action": "Action"
+  },
+  "severity": {
+    "high": "élevée",
+    "warning": "avertissement",
+    "info": "info"
+  },
+  "decision": {
+    "allow": "autorisée",
+    "deny": "refusée"
+  },
+  "stats": {
+    "server": "Serveur et coupe-circuit",
+    "open": "Ouvert",
+    "closed": "Fermé",
+    "enabledProjects": "Projets avec Fonctions activé",
+    "inflight": "En cours (ce réplica)",
+    "inflightFree": "Offres Free : {free} / {max}",
+    "suspended": "Suspendus"
+  },
+  "suspend": {
+    "title": "Suspendre Fonctions de {name} ?",
+    "description": "Tout appel, toute planification et tout déploiement de ce projet sont refusés dès la requête suivante ; son bac à sable est arrêté. Le propriétaire voit le motif et ne peut pas le réactiver.",
+    "placeholder": "Motif affiché au propriétaire",
+    "action": "Suspendre",
+    "done": "Suspendu ; bac à sable arrêté",
+    "doneLater": "Suspendu ; le bac à sable sera arrêté par le prochain balayage",
+    "failed": "Impossible de suspendre"
+  },
+  "lift": {
+    "title": "Lever la suspension ?",
+    "description": "Fonctions répond de nouveau si l’interrupteur du projet est activé.",
+    "action": "Lever",
+    "done": "Suspension levée",
+    "failed": "Impossible de lever la suspension"
+  },
+  "newProjects": {
+    "title": "Nouveaux projets",
+    "summary": "Les comptes Free peuvent avoir Fonctions activé dans {count, plural, one {# projet} many {# projets} other {# projets}} au total dans leurs équipes Free (règle de remplissage du pool).",
+    "label": "Activer Fonctions sur les nouveaux projets",
+    "onTitle": "Activer Fonctions sur les nouveaux projets ?",
+    "offTitle": "Désactiver Fonctions sur les nouveaux projets ?",
+    "onDescription": "Uniquement au jalon GA (étape 21 de la feuille de route). Les projets existants ne sont pas modifiés ; ils sont complétés par lots avec scripts/ops/functions-enable-projects.mjs.",
+    "offDescription": "Les projets créés à partir de maintenant démarrent avec Fonctions désactivé. Les projets existants conservent leur réglage.",
+    "turnOn": "Activer",
+    "turnOff": "Désactiver",
+    "failed": "Impossible de modifier la valeur par défaut"
+  },
+  "signals": {
+    "title": "Signaux d’abus",
+    "description": "Quotas, appels refusés et en échec (24 h), rafales de déploiements, refus de trafic sortant, activations massives, comptes Free au-delà du plafond.",
+    "empty": "Aucun signal.",
+    "severity": "Gravité",
+    "signal": "Signal",
+    "subject": "Projet ou compte",
+    "detail": "Détail",
+    "platform": "plateforme"
+  },
+  "consumers": {
+    "title": "Plus gros consommateurs ce mois-ci",
+    "description": "Appels (refusés inclus) par rapport aux appels mensuels par projet de l’offre.",
+    "empty": "Aucun appel ce mois-ci.",
+    "plan": "Offre",
+    "calls": "Appels",
+    "ofLimit": "De la limite",
+    "compute": "Calcul",
+    "freeShare": "(part gratuite)"
+  },
+  "suspended": {
+    "title": "Projets suspendus",
+    "empty": "Aucun.",
+    "since": "Depuis",
+    "reason": "Motif"
+  },
+  "egress": {
+    "title": "Journal des hôtes sortants",
+    "description": "Hôtes sortants par projet, fournis par le proxy de trafic sortant (noms d’hôte et compteurs uniquement).",
+    "loadFailed": "Impossible de charger le journal des hôtes sortants",
+    "today": "Aujourd’hui",
+    "sevenDays": "7 jours",
+    "empty": "Aucun rapport. Le proxy n’en envoie que si FN_EGRESS_REPORT_URL est défini.",
+    "host": "Hôte",
+    "port": "Port",
+    "decision": "Décision",
+    "count": "Nombre",
+    "noToken": "sans token"
+  }
+}

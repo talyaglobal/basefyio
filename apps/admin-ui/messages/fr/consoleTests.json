@@ -1,0 +1,53 @@
+{
+  "title": "Tests",
+  "description": "Contrôles prévus par sprint et chaque exécution de tests enregistrée. Actualisation toutes les 30 secondes.",
+  "refresh": "Actualiser",
+  "loadFailed": "Impossible de charger les résultats des tests",
+  "status": {
+    "passed": "Réussi",
+    "fixed": "Corrigé",
+    "failed": "En échec",
+    "running": "En cours",
+    "blocked": "Bloqué",
+    "planned": "Prévu"
+  },
+  "stats": {
+    "lastRun": "Dernière exéc.",
+    "noneYet": "Aucune",
+    "skipped": "Ignorés : {count}",
+    "version": "Version {version}",
+    "plannedDone": "Contrôles prévus faits",
+    "sprints": "{count, plural, one {# sprint} many {# sprints} other {# sprints}}"
+  },
+  "runs": {
+    "title": "Exécutions",
+    "description": "Les plus récentes en premier. Ouvrez une exécution pour voir ses suites et ses échecs.",
+    "empty": "Aucune exécution enregistrée pour l’instant.",
+    "caption": "Exécutions de tests",
+    "loadFailed": "Impossible de charger cette exécution"
+  },
+  "columns": {
+    "run": "Exécution",
+    "result": "Résultat",
+    "where": "Où",
+    "passed": "Réussis",
+    "failed": "En échec",
+    "skipped": "Ignorés",
+    "took": "Durée",
+    "started": "Début",
+    "check": "Contrôle",
+    "area": "Domaine",
+    "proves": "Ce qu’il prouve",
+    "status": "Statut"
+  },
+  "sprint": {
+    "progress": "{done} sur {total} faits",
+    "progressFailed": "{done} sur {total} faits, {failed} en échec"
+  },
+  "suiteSummary": "Réussis : {passed}, en échec : {failed}, ignorés : {skipped} · {duration}",
+  "flaky": "Réussi au second essai : {name}",
+  "duration": {
+    "seconds": "{seconds} s",
+    "minutes": "{minutes} min {seconds} s"
+  }
+}

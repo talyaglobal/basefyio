@@ -1,0 +1,125 @@
+{
+  "title": "Capacidade",
+  "description": "Quanto a plataforma suporta, quanto mais cabe no perfil de uso de hoje e o que uma plataforma diferente faria.",
+  "loadFailed": "Não foi possível carregar os dados de capacidade",
+  "warning": {
+    "seed": "Não medido: valores iniciais",
+    "incomplete": "A medição está incompleta",
+    "samplerOff": "O amostrador está desligado (CAPACITY_SAMPLER_ENABLED). Os números abaixo são valores iniciais do último levantamento manual, não medições.",
+    "stale": "Nenhuma amostra nos últimos 3 minutos; o líder pode estar reiniciando.",
+    "filling": "Menos de 24 horas de amostras: o perfil por projeto ainda é o valor inicial; os números se firmam conforme o dia se completa.",
+    "noBenchmark": "Ainda sem benchmark: o teto de throughput da API é um valor conservador provisório ({rps} req/s por réplica)."
+  },
+  "stats": {
+    "projectsServed": "Projetos atendidos",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (não excluídos, previews incluídos)",
+    "documentProjects": "{count, plural, one {{count} de documentos} many {{count} de documentos} other {{count} de documentos}}",
+    "sampled": "amostrado {when}",
+    "organizations": "Organizações",
+    "organizationsHint": "Todas as equipes · {paying} pagantes (plano pago, ACTIVE, TRIALING ou PAST_DUE) · amostrado {when}",
+    "maxProjects": "Máx. de projetos no perfil de hoje",
+    "allAwake": "{count} se todos acordassem",
+    "headroom": "Folga",
+    "headroomValue": "{count, plural, one {{projects} projeto} many {{projects} de projetos} other {{projects} projetos}}",
+    "headroomHint": "{estimate, select, yes {estimativa não medida · } other {}}{percent}% · gargalo: {resource}"
+  },
+  "meta": {
+    "data": "Dados {when}",
+    "confidence": "Confiança do modelo: {percent}% dos tetos medidos",
+    "benchmark": "Benchmark {detail}",
+    "benchmarkNone": "Benchmark: nenhum",
+    "hostView": "Visão do host: {source}"
+  },
+  "utilization": {
+    "title": "Utilização",
+    "description": "Atual em relação ao teto; a marca é a meta. A parcela de cada projeto acordado é o custo unitário medido.",
+    "resource": "Recurso",
+    "now": "Agora",
+    "utilization": "Utilização",
+    "perProject": "Por projeto acordado",
+    "day": "24 h",
+    "ceiling": "teto {value}",
+    "assumed": "(estimado)",
+    "percentTarget": "{percent}% · meta {target}%",
+    "fullAt": "cheio em ~{count}",
+    "last24h": "{resource}, últimas 24 horas",
+    "noHistory": "sem histórico ainda"
+  },
+  "services": {
+    "host": "Host",
+    "memory": "{used} / {total} MB · carga {load}",
+    "notRead": "não lido",
+    "postgresHint": "{active} ativas · {idle} ociosas · cache {cache}%",
+    "pooler": "Pooler",
+    "pools": "{count, plural, one {{count} pool} many {{count} de pools} other {{count} pools}}",
+    "poolerHint": "{clients} clientes · {servers} conexões com o servidor",
+    "redisHint": "{keyCount, plural, one {{keys} chave} many {{keys} de chaves} other {{keys} chaves}} · {evicted} removidas"
+  },
+  "recommendations": {
+    "title": "Recomendações",
+    "description": "Geradas a partir do modelo; cada uma indica o recurso e o próximo passo."
+  },
+  "benchmarks": {
+    "title": "Benchmarks",
+    "description": "Execuções de teste de carga enviadas pelo runner do k6; a última execução verde de rest-read define o teto de throughput.",
+    "when": "Quando",
+    "scenario": "Cenário",
+    "target": "Alvo",
+    "errors": "Erros",
+    "empty": "Nenhuma execução ainda. Veja tools/loadtest no repositório."
+  },
+  "simulation": {
+    "title": "Simulação",
+    "description": "Mova as entradas; cada barra é recalculada a partir da linha de base medida e dos custos por projeto. O recurso que satura é o que se esgota primeiro.",
+    "save": "Salvar cenário",
+    "dialog": {
+      "title": "Salvar cenário",
+      "description": "Um nome curto; ele aparece como um chip da próxima vez.",
+      "confirm": "Salvar"
+    },
+    "saved": "Cenário salvo",
+    "saveFailed": "Não foi possível salvar",
+    "failed": "Falha na simulação",
+    "savedScenario": "Cenário salvo",
+    "presets": {
+      "today": "Hoje",
+      "everyone_awake": "Todos acordados",
+      "customers_100": "100 clientes",
+      "customers_500": "500 clientes",
+      "customers_1000": "1.000 clientes",
+      "customers_5000": "5.000 clientes"
+    },
+    "fields": {
+      "projects": "Projetos",
+      "awakeShare": "Parcela acordada",
+      "rpsPerProject": "Requisições / s por projeto acordado",
+      "dbConnectionsPerProject": "Conexões de BD por projeto acordado",
+      "dbGbPerProject": "GB de banco por projeto",
+      "storageGbPerProject": "GB de armazenamento por projeto",
+      "sseClientsPerProject": "Clientes em tempo real por projeto acordado",
+      "apiReplicas": "Réplicas da API"
+    },
+    "numberField": "{label} (número)",
+    "pgOverride": "max_connections do Postgres (substituir; vazio = medido)",
+    "fits": "Dentro de todas as metas",
+    "over": "Acima da meta",
+    "first": "primeiro",
+    "fullAt": "cheio em ~{projects, plural, one {{count} projeto} many {{count} de projetos} other {{count} projetos}}"
+  },
+  "trend": {
+    "title": "Fôlego",
+    "description": "Capacidade com a parcela acordada de hoje em comparação com os projetos atendidos. A diferença é o fôlego; a linha cai quando o teto de um recurso ou o custo por projeto muda.",
+    "chart": "Gráfico",
+    "table": "Tabela",
+    "empty": "O modelo é armazenado de hora em hora; a tendência aparece após algumas horas de amostragem.",
+    "when": "Quando",
+    "projects": "Projetos",
+    "capacity": "Capacidade",
+    "capacityAllAwake": "Capacidade, todos acordados",
+    "legend": "Legenda",
+    "legendCapacity": "Capacidade com a parcela acordada de hoje"
+  },
+  "units": {
+    "cores": "{value} núcleos"
+  }
+}

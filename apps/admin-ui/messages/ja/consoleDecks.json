@@ -1,0 +1,83 @@
+{
+  "investor": {
+    "title": "投資家向けプレゼン",
+    "description": "社外秘。オレンジ色の値はオーナーが未入力の項目です。PowerPoint、Word、PDFに書き出せます。",
+    "emptyHint": "投資家向けデッキはまだ保存されていません。「ソースを編集」でシードファイル（運営者のチェックアウト内のdocs/internal/decks/investor.json）を読み込んでください。"
+  },
+  "product": {
+    "title": "製品プレゼン",
+    "description": "basefyioが何で、何をするのかを、顧客とパートナー向けに紹介します。PowerPoint、Word、PDFに書き出せます。"
+  },
+  "page": {
+    "loadFailed": "デッキを読み込めませんでした",
+    "saved": "デッキを保存しました",
+    "resetDialog": {
+      "title": "内蔵デッキに戻しますか？",
+      "description": "保存した版は、コンソールに付属する内蔵デッキに置き換わります。この操作は元に戻せません。",
+      "confirm": "リセット"
+    },
+    "wasReset": "内蔵デッキに戻しました",
+    "resetFailed": "リセットに失敗しました",
+    "editSource": "ソースを編集",
+    "resetToBuiltIn": "内蔵版に戻す",
+    "refresh": "更新",
+    "invalidShowingBuiltIn": "保存したデッキを解析できないため、内蔵デッキを表示しています。",
+    "invalidShowingNothing": "保存したデッキを解析できないため、何も表示していません。",
+    "showingBuiltIn": "内蔵デッキを表示しています。ソースを編集すると独自の版を保存できます。",
+    "empty": "デッキはまだ保存されていません。"
+  },
+  "editor": {
+    "saveFailed": "保存に失敗しました",
+    "title": "デッキのソースを編集",
+    "description": "JSON形式のデッキです。貼り付けるかファイルを読み込んでください。入力中に検証し、rootユーザー向けにのみ保存します。",
+    "loadFile": ".jsonファイルを読み込む",
+    "valid": "有効：{slides, plural, other {スライド{slides}枚}}。",
+    "validWithGaps": "有効：{slides, plural, other {スライド{slides}枚}}、{gaps, plural, other {オーナー入力待ち{gaps}件}}。",
+    "cancel": "キャンセル",
+    "saving": "保存中…",
+    "save": "保存"
+  },
+  "viewer": {
+    "noFullscreen": "このブラウザーでは全画面表示を利用できません",
+    "exported": "{name}を保存しました",
+    "exportFailed": "書き出しに失敗しました：{message}",
+    "unknownError": "不明なエラー",
+    "version": "バージョン {version}・事実確認日 {date}",
+    "openInputs": "{count, plural, other {オーナー入力待ち{count}件}}",
+    "hideNotes": "ノートを隠す",
+    "notes": "ノート",
+    "present": "発表",
+    "export": "書き出し",
+    "downloadAs": "ダウンロード形式",
+    "slide": "スライド{number}：{title}",
+    "previous": "前へ",
+    "next": "次へ",
+    "speakerNotes": "発表者ノート",
+    "noNotes": "このスライドにノートはありません。",
+    "keys": "矢印キーでスライド移動、Fで全画面発表、Nでノート表示。"
+  },
+  "managementDoc": {
+    "loadFailed": "読み込めませんでした",
+    "back": "コンソール",
+    "refresh": "更新",
+    "empty": "{doc, select, gamification {ゲーミフィケーション計画は空です。} go_to_market {Go-To-Market計画は空です。} marketing_strategy {マーケティング戦略は空です。} other {この計画は空です。}}"
+  },
+  "invalid": {
+    "notJson": "有効なJSONではありません：{message}",
+    "slide": "スライド{number}{hasId, select, yes {（{id}）} other {}}",
+    "needs": "「{kind}」スライドには{field}が必要です",
+    "cells": "行のセルは{cells}個ですが、表の列は{columns}個です",
+    "duplicateId": "スライドID「{id}」が重複しています",
+    "idFormat": "半角小文字、数字、ハイフンを使用してください",
+    "titleMissing": "すべてのスライドにタイトルが必要です",
+    "dateFormat": "yyyy-mm-dd形式で入力してください",
+    "type": "入力が無効です：{expected}が必要ですが、{received}です",
+    "value": "入力が無効です：{value}が必要です",
+    "option": "選択肢が無効です：{values}のいずれかが必要です",
+    "tooSmall": "{exact, select, yes {{origin, select, string {短すぎます：文字列はちょうど{limit}文字である必要があります} array {少なすぎます：配列はちょうど{limit}件である必要があります} other {小さすぎます：{kind}はちょうど{limit}である必要があります}}} other {{origin, select, string {短すぎます：文字列は>={limit}文字である必要があります} array {少なすぎます：配列は>={limit}件である必要があります} other {小さすぎます：{kind}は>={limit}である必要があります}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {長すぎます：文字列はちょうど{limit}文字である必要があります} array {多すぎます：配列はちょうど{limit}件である必要があります} other {大きすぎます：{kind}はちょうど{limit}である必要があります}}} other {{origin, select, string {長すぎます：文字列は<={limit}文字である必要があります} array {多すぎます：配列は<={limit}件である必要があります} other {大きすぎます：{kind}は<={limit}である必要があります}}}}",
+    "pattern": "無効な文字列です：パターン{pattern}に一致する必要があります",
+    "unknownKeys": "{count, plural, other {認識できないキー：{keys}}}",
+    "other": "入力が無効です"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "Admin",
+  "nav": {
+    "groups": {
+      "platform": "Plataforma",
+      "operations": "Operações",
+      "growth": "Crescimento"
+    },
+    "overview": "Visão geral",
+    "projects": "Projetos",
+    "storage": "Armazenamento",
+    "costs": "Custos de infraestrutura",
+    "manage": "Usuários e faturamento",
+    "reliability": "Confiabilidade",
+    "capacity": "Capacidade",
+    "functions": "Funções",
+    "tests": "Testes",
+    "techdocs": "Documentação técnica",
+    "marketingStrategy": "Estratégia de marketing",
+    "goToMarket": "Go-to-market",
+    "productPresentation": "Apresentação do produto",
+    "investorPresentation": "Apresentação para investidores",
+    "seo": "Gerenciador de SEO",
+    "marketingAgency": "Agência de marketing",
+    "gamification": "Gamificação",
+    "careers": "Carreiras"
+  },
+  "newApplications": "{count, plural, one {{count} nova candidatura} many {{count} de novas candidaturas} other {{count} novas candidaturas}}",
+  "openApp": "Abrir o app",
+  "signOut": "Sair",
+  "load": {
+    "loading": "Carregando o console",
+    "failed": "Não foi possível carregar o console.",
+    "profileFailed": "O console não conseguiu carregar seu perfil.",
+    "stillSignedIn": "Sua sessão continua ativa.",
+    "retry": "Tentar de novo",
+    "signInAgain": "Entrar novamente"
+  },
+  "alertBar": {
+    "count": "{count, plural, one {{count} alerta} many {{count} de alertas} other {{count} alertas}}",
+    "acknowledge": "Confirmar",
+    "acknowledgeAll": "Confirmar todos",
+    "acknowledgeFailed": "Não foi possível confirmar: {reason}",
+    "tryAgainReason": "tente de novo",
+    "hide": "Ocultar",
+    "details": "Detalhes",
+    "now": "Agora",
+    "source": {
+      "storageAutopilot": "piloto automático de armazenamento",
+      "platform": "plataforma"
+    }
+  },
+  "status": {
+    "active": "Ativo",
+    "deactivated": "Desativado",
+    "deleted": "Excluído",
+    "pastDue": "Em atraso",
+    "canceled": "Cancelado",
+    "trialing": "Em avaliação"
+  },
+  "tryAgain": "Tentar de novo",
+  "refreshFailed": "Não foi possível atualizar; os números abaixo são do último carregamento bem-sucedido. {message}",
+  "time": {
+    "never": "nunca",
+    "justNow": "agora mesmo",
+    "minutesAgo": "{count, plural, one {há {count} min} many {há {count} min} other {há {count} min}}",
+    "hoursAgo": "{count, plural, one {há {count} h} many {há {count} h} other {há {count} h}}",
+    "daysAgo": "{count, plural, one {há {count} d} many {há {count} d} other {há {count} d}}"
+  },
+  "title": {
+    "suffix": "console basefyio",
+    "manage": {
+      "users": "Usuários",
+      "plans": "Planos e preços",
+      "organizations": "Organizações",
+      "rootAlerts": "Alertas ROOT",
+      "audit": "Logs de auditoria",
+      "permissions": "Permissões",
+      "deletionReasons": "Motivos de exclusão de projetos",
+      "searchConsole": "Search Console",
+      "analytics": "Analytics",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "Relatórios por e-mail",
+      "infraCosts": "Custos de infraestrutura"
+    }
+  }
+}

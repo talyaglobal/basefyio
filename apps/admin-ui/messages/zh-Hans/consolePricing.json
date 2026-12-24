@@ -1,0 +1,25 @@
+{
+  "title": "首发定价",
+  "description": "结束日期未到时，网站定价页面显示首发优惠价，并附标准价。之后卡片显示标准价。Pro 套餐价格本身（Stripe 实际扣款额）在套餐上编辑，不在此处。",
+  "chargedPrices": "Enterprise 和 Pro 套餐实际收取的价格在“套餐”标签页设置；首发结束后，请在那里改为标准价。",
+  "loadFailedTitle": "无法加载。",
+  "loadFailed": "无法加载首发定价。",
+  "nowWithEnd": "当前：{state, select, launch {显示首发优惠价} other {显示标准价}}（结束于 {end} UTC）。",
+  "nowWithoutEnd": "当前：{state, select, launch {显示首发优惠价} other {显示标准价}}（无结束日期）。",
+  "endDate": "结束日期（UTC）",
+  "noEndDate": "无结束日期",
+  "price": {
+    "proRegularUsd": "Pro 标准价（USD/月）",
+    "enterpriseLaunchFromUsd": "Enterprise 首发起价（USD/月）",
+    "enterpriseRegularFromUsd": "Enterprise 标准起价（USD/月）"
+  },
+  "endMissing": "请输入日期和时间（UTC），或勾选“无结束日期”。",
+  "endInFuture": "结束日期必须在将来。",
+  "priceRange": "请输入 1 到 {max} 之间的整数美元金额。",
+  "notSavedTitle": "未保存。",
+  "saveFailed": "无法保存首发定价。",
+  "savedTitle": "已保存。",
+  "saved": "网站约两分钟内显示此更改。",
+  "saving": "正在保存…",
+  "save": "保存首发定价"
+}

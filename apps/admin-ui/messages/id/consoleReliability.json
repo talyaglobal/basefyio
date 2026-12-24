@@ -1,0 +1,131 @@
+{
+  "title": "Keandalan",
+  "description": "Ketersediaan menurut pemeriksaan otomatis, anggaran error per indikator, dan linimasa insiden yang diterbitkan halaman status.",
+  "loadFailed": "Tidak dapat memuat data keandalan",
+  "updateFailed": "Tidak dapat memperbarui",
+  "announceMaintenance": "Umumkan pemeliharaan",
+  "openIncident": "Buka insiden",
+  "state": {
+    "operational": "beroperasi",
+    "degraded": "tidak optimal",
+    "down": "down",
+    "unknown": "tidak diketahui"
+  },
+  "status": {
+    "INVESTIGATING": "diselidiki",
+    "IDENTIFIED": "teridentifikasi",
+    "MONITORING": "dipantau",
+    "RESOLVED": "teratasi"
+  },
+  "impact": {
+    "NONE": "tidak ada",
+    "MINOR": "rendah",
+    "MAJOR": "tinggi",
+    "CRITICAL": "kritis"
+  },
+  "newIncident": {
+    "maintenanceTitle": "Umumkan pemeliharaan",
+    "incidentTitle": "Buka insiden",
+    "maintenanceDescription": "Menitnya tidak akan dihitung dalam SLO. Umumkan setidaknya 48 jam sebelumnya.",
+    "incidentDescription": "Apa yang terjadi, dalam satu baris. Anda dapat menambahkan pembaruan seiring bertambahnya informasi.",
+    "announce": "Umumkan",
+    "open": "Terbuka",
+    "announced": "Pemeliharaan diumumkan",
+    "opened": "Insiden dibuka",
+    "saveFailed": "Tidak dapat menyimpan"
+  },
+  "advance": {
+    "resolveTitle": "Selesaikan insiden",
+    "markTitle": {
+      "IDENTIFIED": "Tandai teridentifikasi",
+      "MONITORING": "Tandai dipantau",
+      "INVESTIGATING": "Tandai diselidiki"
+    },
+    "note": "Catatan untuk halaman status (opsional).",
+    "resolve": "Selesaikan",
+    "update": "Perbarui",
+    "resolved": "Insiden teratasi",
+    "updated": "Insiden diperbarui"
+  },
+  "maintenance": {
+    "countTitle": "Hitung ini dalam SLO?",
+    "markTitle": "Tandai sebagai pemeliharaan?",
+    "countDescription": "Menitnya akan dihitung lagi sebagai downtime.",
+    "markDescription": "Menitnya akan dikeluarkan dari angka ketersediaan. Hanya untuk pemeliharaan yang diumumkan sebelumnya.",
+    "countConfirm": "Hitung",
+    "markConfirm": "Tandai pemeliharaan"
+  },
+  "incomplete": {
+    "title": "Pengukuran belum lengkap",
+    "proberOff": "Prober internal mati (PLATFORM_STATUS_ENABLED). Tidak ada yang diukur dari dalam.",
+    "noMonitorToken": "Tidak ada token monitor eksternal (PLATFORM_STATUS_PROBE_TOKEN): hanya sampel internal yang bisa masuk, yang tidak dapat melihat host yang mati."
+  },
+  "canary": {
+    "missing": "Belum ada proyek canary: pemeriksaan REST berkunci, database, penyimpanan, dan realtime dilewati.",
+    "confirmTitle": "Buat proyek canary?",
+    "confirmDescription": "Proyek nyata bernama slo-canary di organisasi pribadi Anda (memakai satu slot proyek) dengan satu tabel dan satu objek publik. Pemeriksaan menargetkannya mulai tick berikutnya.",
+    "confirm": "Buat canary",
+    "created": "Proyek canary dibuat",
+    "failed": "Tidak dapat membuat canary",
+    "creating": "Membuat…",
+    "createNow": "Buat sekarang"
+  },
+  "stats": {
+    "overall": "Keseluruhan",
+    "stale": "usang",
+    "updated": "diperbarui {ago}",
+    "noProbe": "tidak ada pemeriksaan dalam 5 menit terakhir",
+    "worst": "Indikator terburuk bulan ini",
+    "worstHint": "ketersediaan terendah dari enam",
+    "latency": "Latensi p95 API",
+    "latencyHint": "target di bawah 300 ms (hari ini)",
+    "errorRate": "Tingkat error",
+    "errorRateHint": "porsi 5xx, 5 menit terakhir, target di bawah 0,1%"
+  },
+  "subscribers": "Pelanggan halaman status: <b>{confirmed}</b> terkonfirmasi{hasPending, select, yes { · {pending} menunggu konfirmasi} other {}}. Setiap insiden yang Anda buka, perbarui, atau selesaikan di sini dikirim ke mereka lewat email.",
+  "indicators": {
+    "title": "Indikator",
+    "description": "Bulan kalender dibanding target; anggaran dalam menit; burn rate 1 = menghabiskan anggaran bulanan secara merata.",
+    "indicator": "Indikator",
+    "now": "Kini",
+    "month": "Bulan",
+    "budgetLeft": "Sisa anggaran",
+    "burn": "Burn 1j / 6j / 24j",
+    "days90": "90 hari",
+    "last90Days": "90 hari terakhir",
+    "target": "target {pct}%",
+    "downObserved": "{down} mnt down / {observed} diamati",
+    "budget": "{remaining} / {budget} mnt",
+    "noData": "tidak ada data"
+  },
+  "incidents": {
+    "title": "Insiden",
+    "summary": "{open} terbuka · {maintenance} pemeliharaan diumumkan",
+    "empty": "Tidak ada yang terbuka dan tidak ada apa pun dalam 30 hari terakhir.",
+    "auto": "otomatis",
+    "maintenance": "pemeliharaan",
+    "ongoing": "berlangsung",
+    "toggleMaintenance": "Alihkan pemeliharaan (tidak dihitung dalam SLO)"
+  },
+  "timeline": {
+    "title": "Linimasa",
+    "description": "Deploy dan peristiwa dari host sendiri, agar gangguan singkat punya penjelasan di sebelahnya.",
+    "empty": "Belum ada penanda deploy atau peristiwa.",
+    "deploy": "Deploy {tag}",
+    "deployNote": "Deploy {tag} — {note}"
+  },
+  "probes": {
+    "title": "Detail pemeriksaan",
+    "description": "Sampel terbaru per indikator dan titik pemantauan ({vantages}).",
+    "noVantage": "belum ada",
+    "when": "Waktu",
+    "vantage": "Titik pantau",
+    "result": "Hasil",
+    "latency": "Latensi",
+    "detail": "Detail",
+    "empty": "Belum ada sampel.",
+    "ok": "ok",
+    "fail": "gagal",
+    "failCode": "gagal {code}"
+  }
+}

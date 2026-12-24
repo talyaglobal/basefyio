@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "Denetim günlüğü hizmetine ulaşılamadı.",
+    "title": "Denetim günlükleri",
+    "summary": "{count, plural, one {# kayıt} other {# kayıt}} · Sayfa {page, number} / {pages, number}{loading, select, yes { · yükleniyor…} other {}}",
+    "summaryAbout": "{count, plural, one {yaklaşık # kayıt} other {yaklaşık # kayıt}} · Sayfa {page, number} / {pages, number}+{loading, select, yes { · yükleniyor…} other {}}",
+    "notLoaded": "Yüklenmedi",
+    "window": "{count, plural, one {Son {count} gün aranıyor. Daha geriye gitmek için bir başlangıç tarihi seçin.} other {Son {count} gün aranıyor. Daha geriye gitmek için bir başlangıç tarihi seçin.}}",
+    "search": "İşlem, yapan, kaynak, iz kimliği ara...",
+    "from": "Başlangıç",
+    "fromDate": "Başlangıç tarihi",
+    "to": "Bitiş",
+    "toDate": "Bitiş tarihi",
+    "severityFilter": "Önem derecesi filtresi",
+    "severity": {
+      "ALL": "Önem: Tümü",
+      "LOW": "Önem: Düşük",
+      "MEDIUM": "Önem: Orta",
+      "HIGH": "Önem: Yüksek",
+      "CRITICAL": "Önem: Kritik"
+    },
+    "resultFilter": "Sonuç filtresi",
+    "result": {
+      "ALL": "Sonuç: Tümü",
+      "SUCCESS": "Sonuç: Başarılı",
+      "FAILED": "Sonuç: Başarısız"
+    },
+    "clear": "Filtreleri temizle",
+    "timeZoneHint": "Tarayıcınızın saat diliminde gösterilir",
+    "column": {
+      "time": "Zaman <zone>({timeZone})</zone>",
+      "severity": "Önem",
+      "result": "Sonuç",
+      "action": "İşlem",
+      "actor": "Yapan",
+      "resource": "Kaynak",
+      "trace": "İz kimliği"
+    },
+    "localTime": "yerel saat",
+    "failed": "Denetim günlükleri yüklenemedi: {reason}",
+    "rangeInvalid": "“Başlangıç” tarihi “Bitiş” tarihinden sonra.",
+    "empty": "Eşleşen denetim kaydı yok.",
+    "success": "BAŞARILI",
+    "failure": "BAŞARISIZ",
+    "openDetails": "{action} — ayrıntılar için tıklayın",
+    "actorId": "İşlemi yapanın kimliği",
+    "resourceId": "Kaynak kimliği",
+    "traceId": "İz kimliği",
+    "range": "{total, number} kaydın {from, number}–{to, number} arası gösteriliyor"
+  },
+  "deletions": {
+    "title": "Proje silme nedenleri",
+    "intro": "{count, plural, one {Son {count} olay. Silinen bir proje 24 saat çöp kutusunda kalır, ardından kalıcı olarak kaldırılır; iki olay da listelenir ve kalıcı olarak silinen projeler bu listede kalır.} other {Son {count} olay. Silinen bir proje 24 saat çöp kutusunda kalır, ardından kalıcı olarak kaldırılır; iki olay da listelenir ve kalıcı olarak silinen projeler bu listede kalır.}}",
+    "column": {
+      "by": "Yapan",
+      "organization": "Organizasyon",
+      "project": "Proje",
+      "event": "Olay",
+      "reason": "Neden",
+      "details": "Ayrıntılar",
+      "status": "Durum",
+      "time": "Zaman"
+    },
+    "empty": "Henüz proje silme nedeni kaydı yok.",
+    "system": "Sistem (24 sa temizliği)",
+    "previewBranch": "önizleme branch’i",
+    "event": {
+      "permanent": "Kalıcı olarak silindi",
+      "restored": "Geri yüklendi",
+      "trashed": "Çöp kutusuna taşındı"
+    },
+    "status": {
+      "trashed": "Çöp kutusunda (24 sa)",
+      "restored": "Geri yüklendi",
+      "permanent": "Kalıcı olarak silindi"
+    },
+    "noReason": "Neden belirtilmedi"
+  },
+  "entry": {
+    "title": "Denetim işlemi",
+    "who": "Kim:",
+    "when": "Ne zaman:",
+    "organization": "Organizasyon:",
+    "project": "Proje:",
+    "resource": "Kaynak:",
+    "trace": "İz:",
+    "http": "HTTP:",
+    "latency": "Gecikme:",
+    "metadata": "Ek meta veriler",
+    "logId": "Günlük kimliği: {id}"
+  }
+}

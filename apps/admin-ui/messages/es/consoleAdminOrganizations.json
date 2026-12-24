@@ -1,0 +1,117 @@
+{
+  "flags": {
+    "onDescription": "Esto se aplica a TODOS los usuarios del panel en unos 30 segundos, no solo a tu cuenta. Puedes volver a desactivarlo en cualquier momento.",
+    "offDescription": "Esto se aplica a TODOS los usuarios del panel en unos 30 segundos, no solo a tu cuenta. Puedes volver a activarlo en cualquier momento.",
+    "onConfirm": "Activar para todos",
+    "offConfirm": "Desactivar para todos",
+    "failed": "No se pudo cambiar el flag",
+    "organizations_ui": {
+      "switch": "Interfaz de organizaciones",
+      "label": "Páginas de organización en el panel",
+      "hint": "Activa en 30 segundos las páginas de organización, el asistente de creación y el selector de la cabecera para todos los usuarios del panel. Las rutas de la API están siempre activas.",
+      "onTitle": "¿Activar las páginas de organización?",
+      "offTitle": "¿Desactivar las páginas de organización?",
+      "onDone": "Páginas de organización activadas",
+      "offDone": "Páginas de organización desactivadas"
+    },
+    "nav_v2": {
+      "switch": "Nueva navegación",
+      "label": "Nueva navegación (nav_v2) para todos",
+      "hint": "Fase 1 de la simplificación: una sola barra lateral, menú de proyecto agrupado, botón Conectar, ⌘K. Activado, llega a todos en 30 segundos; desactivado, vuelve la navegación actual.",
+      "onTitle": "¿Activar la nueva navegación?",
+      "offTitle": "¿Desactivar la nueva navegación?",
+      "onDone": "Nueva navegación activada para todos",
+      "offDone": "Nueva navegación desactivada"
+    },
+    "guided_tours": {
+      "switch": "Recorridos guiados",
+      "label": "Recorridos guiados para todos",
+      "hint": "Recorridos automáticos de página, el botón Recorrido de la cabecera y la tarjeta de la cuenta. Activado, llega a todos en 30 segundos; desactivado, se vuelven a ocultar.",
+      "onTitle": "¿Activar los recorridos guiados?",
+      "offTitle": "¿Desactivar los recorridos guiados?",
+      "onDone": "Recorridos guiados activados para todos",
+      "offDone": "Recorridos guiados desactivados"
+    }
+  },
+  "title": "Organizaciones",
+  "search": "Buscar nombre, propietario, ID…",
+  "searchLabel": "Buscar organizaciones",
+  "sort": {
+    "label": "Ordenar",
+    "newest": "Más recientes",
+    "projects": "Más proyectos",
+    "members": "Más miembros",
+    "name": "Nombre"
+  },
+  "kind": {
+    "label": "Tipo",
+    "all": "Todos"
+  },
+  "mine": {
+    "nav_v2": {
+      "hint": "Prueba la nueva navegación solo en esta cuenta, antes que todos. Después recarga el panel.",
+      "offDone": "Nueva navegación desactivada en tu cuenta",
+      "onDone": "Nueva navegación activada en tu cuenta (recarga el panel)",
+      "on": "Nueva navegación: activada para mí",
+      "try": "Nueva navegación: probar en mi cuenta"
+    },
+    "guided_tours": {
+      "hint": "Prueba los recorridos guiados solo en esta cuenta, antes que todos. Después recarga el panel.",
+      "offDone": "Recorridos guiados desactivados en tu cuenta",
+      "onDone": "Recorridos guiados activados en tu cuenta (recarga el panel)",
+      "on": "Recorridos guiados: activados para mí",
+      "try": "Recorridos guiados: probar en mi cuenta"
+    },
+    "ai_panel_v2": {
+      "hint": "Prueba el nuevo panel del asistente de IA solo en esta cuenta, antes que todos. Después recarga el panel.",
+      "offDone": "Nuevo panel de IA desactivado en tu cuenta",
+      "onDone": "Nuevo panel de IA activado en tu cuenta (recarga el panel)",
+      "on": "Nuevo panel de IA: activado para mí",
+      "try": "Nuevo panel de IA: probar en mi cuenta"
+    },
+    "enrolled": "{count, plural, one {({count} inscrita)} many {({count} de cuentas inscritas)} other {({count} inscritas)}}"
+  },
+  "column": {
+    "organization": "Organización",
+    "kind": "Tipo",
+    "plan": "Plan",
+    "owner": "Propietario",
+    "members": "Miembros",
+    "projects": "Proyectos",
+    "publicId": "ID público",
+    "created": "Creada",
+    "action": "Acción"
+  },
+  "noMatch": "Ninguna organización coincide.",
+  "internal": {
+    "badgeHint": "Organización interna: excluida de los KPI de clientes (MRR, organizaciones de pago, recuento de clientes, perfil de capacidad)",
+    "badge": "Interna",
+    "markTitle": "Marcar organización como interna",
+    "unmarkTitle": "Marcar organización como cliente",
+    "markDescription": "¿Marcar «{name}» como interna? Se quita de los KPI de clientes: el MRR contratado, las organizaciones de pago, los recuentos de clientes y el perfil de capacidad dejan de incluirla (también sus proyectos y suscripciones). Sigue visible, contada en la línea «Interna (excluida de los KPI)», y no cambia nada de su facturación ni de sus miembros.",
+    "unmarkDescription": "¿Volver a marcar «{name}» como organización cliente? A partir de ahora cuenta en los KPI de clientes (MRR contratado, organizaciones de pago, recuentos de clientes y perfil de capacidad).",
+    "markConfirm": "Marcar interna",
+    "unmarkConfirm": "Marcar como cliente",
+    "marked": "«{name}» ahora es interna (excluida de los KPI de clientes)",
+    "unmarked": "«{name}» ahora cuenta como cliente",
+    "failed": "No se pudo cambiar la organización",
+    "unmark": "Marcar como cliente",
+    "mark": "Marcar interna"
+  },
+  "projects": {
+    "hint": "Activos · Desactivados",
+    "counts": "{deactivated, plural, one {({active} · {deactivated} desactivado)} many {({active} · {deactivated} desactivados)} other {({active} · {deactivated} desactivados)}}"
+  },
+  "migrated": "Migrada el {date}",
+  "notMigrated": "Aún sin migrar",
+  "delete": {
+    "hasProjects": "Elimina primero los proyectos para quitar esta organización",
+    "title": "Eliminar organización",
+    "confirm": "Eliminar organización",
+    "description": "¿Eliminar «{name}»? Esta acción no se puede deshacer.",
+    "done": "Organización «{name}» eliminada",
+    "failed": "No se pudo eliminar la organización",
+    "busy": "Eliminando...",
+    "button": "Eliminar"
+  }
+}

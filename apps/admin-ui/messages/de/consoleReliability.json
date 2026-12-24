@@ -1,0 +1,131 @@
+{
+  "title": "Zuverlässigkeit",
+  "description": "Die Verfügbarkeit aus Sicht der Prüfungen, das Fehlerbudget je Indikator und der Störungsverlauf, den die Statusseite veröffentlicht.",
+  "loadFailed": "Zuverlässigkeitsdaten konnten nicht geladen werden",
+  "updateFailed": "Aktualisierung nicht möglich",
+  "announceMaintenance": "Wartung ankündigen",
+  "openIncident": "Störung eröffnen",
+  "state": {
+    "operational": "betriebsbereit",
+    "degraded": "eingeschränkt",
+    "down": "ausgefallen",
+    "unknown": "unbekannt"
+  },
+  "status": {
+    "INVESTIGATING": "wird untersucht",
+    "IDENTIFIED": "identifiziert",
+    "MONITORING": "wird beobachtet",
+    "RESOLVED": "behoben"
+  },
+  "impact": {
+    "NONE": "keine",
+    "MINOR": "gering",
+    "MAJOR": "erheblich",
+    "CRITICAL": "kritisch"
+  },
+  "newIncident": {
+    "maintenanceTitle": "Wartung ankündigen",
+    "incidentTitle": "Störung eröffnen",
+    "maintenanceDescription": "Die Minuten der Wartung zählen nicht gegen das SLO. Kündigen Sie sie mindestens 48 Stunden vorher an.",
+    "incidentDescription": "Was passiert, in einer Zeile. Sie können Updates ergänzen, wenn Sie mehr wissen.",
+    "announce": "Ankündigen",
+    "open": "Eröffnen",
+    "announced": "Wartung angekündigt",
+    "opened": "Störung eröffnet",
+    "saveFailed": "Speichern nicht möglich"
+  },
+  "advance": {
+    "resolveTitle": "Störung beheben",
+    "markTitle": {
+      "IDENTIFIED": "Als identifiziert markieren",
+      "MONITORING": "Als beobachtet markieren",
+      "INVESTIGATING": "Als „wird untersucht“ markieren"
+    },
+    "note": "Eine Notiz für die Statusseite (optional).",
+    "resolve": "Beheben",
+    "update": "Aktualisieren",
+    "resolved": "Störung behoben",
+    "updated": "Störung aktualisiert"
+  },
+  "maintenance": {
+    "countTitle": "Gegen das SLO zählen?",
+    "markTitle": "Als Wartung markieren?",
+    "countDescription": "Die Minuten zählen wieder als Ausfallzeit.",
+    "markDescription": "Die Minuten werden aus den Verfügbarkeitszahlen ausgeschlossen. Nur für im Voraus angekündigte Wartung.",
+    "countConfirm": "Mitzählen",
+    "markConfirm": "Als Wartung markieren"
+  },
+  "incomplete": {
+    "title": "Messung unvollständig",
+    "proberOff": "Der interne Prober ist aus (PLATFORM_STATUS_ENABLED). Von innen wird nichts gemessen.",
+    "noMonitorToken": "Kein Token für den externen Monitor (PLATFORM_STATUS_PROBE_TOKEN): Es können nur interne Stichproben eingehen, die einen toten Host nicht sehen."
+  },
+  "canary": {
+    "missing": "Noch kein Canary-Projekt: Die REST-, Datenbank-, Speicher- und Echtzeit-Prüfungen mit Schlüssel werden übersprungen.",
+    "confirmTitle": "Canary-Projekt erstellen?",
+    "confirmDescription": "Ein echtes Projekt namens slo-canary in Ihrer persönlichen Organisation (es belegt einen Projektplatz) mit einer Tabelle und einem öffentlichen Objekt. Ab dem nächsten Takt prüfen die Prüfungen dieses Projekt.",
+    "confirm": "Canary erstellen",
+    "created": "Canary-Projekt erstellt",
+    "failed": "Canary konnte nicht erstellt werden",
+    "creating": "Wird erstellt…",
+    "createNow": "Jetzt erstellen"
+  },
+  "stats": {
+    "overall": "Gesamt",
+    "stale": "veraltet",
+    "updated": "aktualisiert {ago}",
+    "noProbe": "keine Prüfung in den letzten 5 Minuten",
+    "worst": "Schlechtester Indikator des Monats",
+    "worstHint": "niedrigste Verfügbarkeit der sechs",
+    "latency": "API-Latenz p95",
+    "latencyHint": "Ziel unter 300 ms (heute)",
+    "errorRate": "Fehlerrate",
+    "errorRateHint": "5xx-Anteil, letzte 5 Minuten, Ziel unter 0,1 %"
+  },
+  "subscribers": "Abonnenten der Statusseite: <b>{confirmed}</b> bestätigt{hasPending, select, yes { · {pending} warten auf Bestätigung} other {}}. Jede Störung, die Sie hier eröffnen, aktualisieren oder beheben, wird ihnen per E-Mail geschickt.",
+  "indicators": {
+    "title": "Indikatoren",
+    "description": "Kalendermonat gegenüber dem Ziel; Budget in Minuten; Burn-Rate 1 = das Monatsbudget gleichmäßig verbrauchen.",
+    "indicator": "Indikator",
+    "now": "Aktuell",
+    "month": "Monat",
+    "budgetLeft": "Restbudget",
+    "burn": "Burn 1 Std. / 6 Std. / 24 Std.",
+    "days90": "90 Tage",
+    "last90Days": "Letzte 90 Tage",
+    "target": "Ziel {pct} %",
+    "downObserved": "{down} Min. Ausfall / {observed} beobachtet",
+    "budget": "{remaining} / {budget} Min.",
+    "noData": "keine Daten"
+  },
+  "incidents": {
+    "title": "Störungen",
+    "summary": "{open} offen · {maintenance} Wartungen angekündigt",
+    "empty": "Nichts offen und nichts in den letzten 30 Tagen.",
+    "auto": "auto",
+    "maintenance": "Wartung",
+    "ongoing": "läuft",
+    "toggleMaintenance": "Wartung umschalten (vom SLO ausgeschlossen)"
+  },
+  "timeline": {
+    "title": "Verlauf",
+    "description": "Deployments und Ereignisse des Hosts, damit ein Ausschlag seine Erklärung daneben hat.",
+    "empty": "Noch keine Deployment-Markierungen oder Ereignisse.",
+    "deploy": "Deployment {tag}",
+    "deployNote": "Deployment {tag} — {note}"
+  },
+  "probes": {
+    "title": "Prüfungsdetails",
+    "description": "Neueste Stichproben je Indikator und Messpunkt ({vantages}).",
+    "noVantage": "noch keine",
+    "when": "Wann",
+    "vantage": "Messpunkt",
+    "result": "Ergebnis",
+    "latency": "Latenz",
+    "detail": "Detail",
+    "empty": "Noch keine Stichproben.",
+    "ok": "ok",
+    "fail": "Fehler",
+    "failCode": "Fehler {code}"
+  }
+}

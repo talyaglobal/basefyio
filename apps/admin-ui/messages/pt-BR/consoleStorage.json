@@ -1,0 +1,50 @@
+{
+  "title": "Armazenamento",
+  "loadFailed": "Não foi possível carregar o armazenamento",
+  "measureStarted": "Medindo todos os buckets — isso pode levar alguns minutos",
+  "measureRunning": "Uma medição já está em andamento",
+  "measureFailed": "Não foi possível iniciar a medição",
+  "summary": "{size} em {buckets, plural, one {{bucketsText} bucket} many {{bucketsText} de buckets} other {{bucketsText} buckets}} · {objects, plural, one {{objectsText} objeto} many {{objectsText} de objetos} other {{objectsText} objetos}} · medido {ago} (a cada 6 horas)",
+  "notMeasured": "Ainda sem medição completa",
+  "measuring": "Medindo…",
+  "measureNow": "Medir agora",
+  "category": {
+    "project": {
+      "label": "Projetos em produção",
+      "hint": "Projetos ativos e desativados"
+    },
+    "deleted_project": {
+      "label": "Projetos excluídos",
+      "hint": "Deixados por projetos excluídos (recuperáveis)"
+    },
+    "backups": {
+      "label": "Backups",
+      "hint": "Arquivo de recuperação point-in-time, backups automáticos"
+    },
+    "platform": {
+      "label": "Plataforma",
+      "hint": "Exportações, importações, anexos de feedback"
+    },
+    "orphan": {
+      "label": "Sem proprietário",
+      "hint": "Não corresponde a nenhum projeto e não é um bucket da plataforma"
+    }
+  },
+  "allBuckets": "Todos os buckets",
+  "listSummary": "{count, plural, one {# bucket} many {# de buckets} other {# buckets}} · {size}",
+  "searchPlaceholder": "Buscar bucket, projeto ou equipe…",
+  "searchLabel": "Buscar buckets",
+  "showAll": "Mostrar todos",
+  "empty": "O inventário fica vazio até que uma passagem completa de armazenamento tenha rodado. Use “Medir agora”.",
+  "columns": {
+    "bucket": "Bucket",
+    "owner": "Proprietário",
+    "objects": "Objetos",
+    "size": "Tamanho",
+    "created": "Criado em"
+  },
+  "noMatchQuery": "Nenhum bucket corresponde a “{query}”.",
+  "noMatchFilter": "Nenhum bucket corresponde a este filtro.",
+  "noOwningProject": "Sem projeto proprietário",
+  "showMore": "Mostrar mais {count} (restam {left})"
+}

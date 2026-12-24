@@ -1,0 +1,125 @@
+{
+  "title": "용량",
+  "description": "플랫폼이 감당하는 부하, 현재 사용 패턴에서 더 수용할 수 있는 양, 그리고 다른 플랫폼이라면 어떨지를 보여 줍니다.",
+  "loadFailed": "용량 데이터를 불러올 수 없습니다",
+  "warning": {
+    "seed": "미측정: 시드 값",
+    "incomplete": "측정이 불완전합니다",
+    "samplerOff": "샘플러가 꺼져 있습니다(CAPACITY_SAMPLER_ENABLED). 아래 수치는 측정값이 아니라 마지막 수동 조사의 시드 값입니다.",
+    "stale": "최근 3분간 샘플이 없습니다. 리더가 재시작 중일 수 있습니다.",
+    "filling": "샘플이 24시간 미만입니다. 프로젝트별 프로필은 아직 시드 값이며, 하루 분량이 채워지면 수치가 확정됩니다.",
+    "noBenchmark": "아직 벤치마크가 없습니다. API 처리량 상한은 보수적인 임시값입니다(레플리카당 {rps} req/s)."
+  },
+  "stats": {
+    "projectsServed": "서비스 중인 프로젝트",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep}(삭제 안 된 것, 프리뷰 포함)",
+    "documentProjects": "{count, plural, other {문서형 {count}개}}",
+    "sampled": "{when} 측정",
+    "organizations": "조직",
+    "organizationsHint": "전체 팀 · 유료 {paying}(가격이 있는 플랜, ACTIVE, TRIALING 또는 PAST_DUE) · {when} 측정",
+    "maxProjects": "현재 프로필 기준 최대 프로젝트",
+    "allAwake": "모두 깨어나면 {count}",
+    "headroom": "여유 용량",
+    "headroomValue": "{count, plural, other {프로젝트 {projects}개}}",
+    "headroomHint": "{estimate, select, yes {미측정 추정치 · } other {}}{percent}% · 병목: {resource}"
+  },
+  "meta": {
+    "data": "데이터 {when}",
+    "confidence": "모델 신뢰도: 상한의 {percent}% 측정됨",
+    "benchmark": "벤치마크 {detail}",
+    "benchmarkNone": "벤치마크 없음",
+    "hostView": "호스트 보기: {source}"
+  },
+  "utilization": {
+    "title": "사용률",
+    "description": "상한 대비 현재 값이며, 눈금은 목표치입니다. 깨어 있는 각 프로젝트의 몫은 측정된 단위 비용입니다.",
+    "resource": "리소스",
+    "now": "현재",
+    "utilization": "사용률",
+    "perProject": "깨어 있는 프로젝트당",
+    "day": "24시간",
+    "ceiling": "상한 {value}",
+    "assumed": "(추정)",
+    "percentTarget": "{percent}% · 목표 {target}%",
+    "fullAt": "약 {count}개에서 가득 참",
+    "last24h": "{resource}, 최근 24시간",
+    "noHistory": "아직 기록 없음"
+  },
+  "services": {
+    "host": "호스트",
+    "memory": "{used} / {total} MB · 로드 {load}",
+    "notRead": "읽지 않음",
+    "postgresHint": "활성 {active} · 유휴 {idle} · 캐시 {cache}%",
+    "pooler": "풀러",
+    "pools": "{count, plural, other {풀 {count}개}}",
+    "poolerHint": "클라이언트 {clients} · 서버 연결 {servers}",
+    "redisHint": "{keyCount, plural, other {키 {keys}개}} · {evicted}개 제거됨"
+  },
+  "recommendations": {
+    "title": "권장 사항",
+    "description": "모델에서 생성되며, 각 항목은 리소스와 다음 단계를 알려 줍니다."
+  },
+  "benchmarks": {
+    "title": "벤치마크",
+    "description": "k6 러너가 업로드한 부하 테스트 실행입니다. 가장 최근에 통과한 rest-read 실행이 처리량 상한을 정합니다.",
+    "when": "시각",
+    "scenario": "시나리오",
+    "target": "대상",
+    "errors": "오류",
+    "empty": "아직 실행이 없습니다. 저장소의 tools/loadtest를 참고하세요."
+  },
+  "simulation": {
+    "title": "시뮬레이션",
+    "description": "입력값을 움직이면 측정된 기준선과 프로젝트당 비용으로 모든 막대를 다시 계산합니다. 포화 리소스는 가장 먼저 한계에 이르는 리소스입니다.",
+    "save": "시나리오 저장",
+    "dialog": {
+      "title": "시나리오 저장",
+      "description": "짧은 이름을 입력하세요. 다음부터 칩으로 표시됩니다.",
+      "confirm": "저장"
+    },
+    "saved": "시나리오가 저장되었습니다",
+    "saveFailed": "저장할 수 없습니다",
+    "failed": "시뮬레이션 실패",
+    "savedScenario": "저장된 시나리오",
+    "presets": {
+      "today": "오늘",
+      "everyone_awake": "모두 깨어남",
+      "customers_100": "고객 100",
+      "customers_500": "고객 500",
+      "customers_1000": "고객 1,000",
+      "customers_5000": "고객 5,000"
+    },
+    "fields": {
+      "projects": "프로젝트",
+      "awakeShare": "깨어 있는 비율",
+      "rpsPerProject": "깨어 있는 프로젝트당 초당 요청",
+      "dbConnectionsPerProject": "깨어 있는 프로젝트당 DB 연결",
+      "dbGbPerProject": "프로젝트당 데이터베이스 GB",
+      "storageGbPerProject": "프로젝트당 스토리지 GB",
+      "sseClientsPerProject": "깨어 있는 프로젝트당 실시간 클라이언트",
+      "apiReplicas": "API 레플리카"
+    },
+    "numberField": "{label}(숫자)",
+    "pgOverride": "Postgres max_connections(재정의, 비워 두면 측정값)",
+    "fits": "모든 목표 이내",
+    "over": "목표 초과",
+    "first": "첫 번째",
+    "fullAt": "{projects, plural, other {프로젝트 약 {count}개에서 가득 참}}"
+  },
+  "trend": {
+    "title": "성장 여력",
+    "description": "현재 깨어 있는 비율 기준 용량과 서비스 중인 프로젝트를 비교합니다. 그 차이가 성장 여력이며, 리소스 상한이나 프로젝트당 비용이 바뀌면 선이 내려갑니다.",
+    "chart": "차트",
+    "table": "표",
+    "empty": "모델은 매시간 저장되며, 몇 시간 샘플링한 뒤 추세가 표시됩니다.",
+    "when": "시각",
+    "projects": "프로젝트",
+    "capacity": "용량",
+    "capacityAllAwake": "용량(모두 깨어남)",
+    "legend": "범례",
+    "legendCapacity": "현재 깨어 있는 비율 기준 용량"
+  },
+  "units": {
+    "cores": "{value}코어"
+  }
+}

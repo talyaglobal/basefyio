@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "Админ",
+  "nav": {
+    "groups": {
+      "platform": "Платформа",
+      "operations": "Эксплуатация",
+      "growth": "Рост"
+    },
+    "overview": "Обзор",
+    "projects": "Проекты",
+    "storage": "Хранилище",
+    "costs": "Расходы на инфраструктуру",
+    "manage": "Пользователи и оплата",
+    "reliability": "Надёжность",
+    "capacity": "Мощность",
+    "functions": "Функции",
+    "tests": "Тесты",
+    "techdocs": "Техдокументация",
+    "marketingStrategy": "Маркетинговая стратегия",
+    "goToMarket": "Выход на рынок",
+    "productPresentation": "Презентация продукта",
+    "investorPresentation": "Презентация инвесторам",
+    "seo": "SEO-менеджер",
+    "marketingAgency": "Маркетинговое агентство",
+    "gamification": "Геймификация",
+    "careers": "Карьера"
+  },
+  "newApplications": "{count, plural, one {{count} новый отклик} few {{count} новых отклика} many {{count} новых откликов} other {{count} нового отклика}}",
+  "openApp": "Открыть приложение",
+  "signOut": "Выйти",
+  "load": {
+    "loading": "Загрузка консоли",
+    "failed": "Не удалось загрузить консоль.",
+    "profileFailed": "Консоль не смогла загрузить ваш профиль.",
+    "stillSignedIn": "Вы по-прежнему в системе.",
+    "retry": "Повторить",
+    "signInAgain": "Войти снова"
+  },
+  "alertBar": {
+    "count": "{count, plural, one {{count} оповещение} few {{count} оповещения} many {{count} оповещений} other {{count} оповещения}}",
+    "acknowledge": "Подтвердить",
+    "acknowledgeAll": "Подтвердить все",
+    "acknowledgeFailed": "Не удалось подтвердить: {reason}",
+    "tryAgainReason": "попробуйте ещё раз",
+    "hide": "Скрыть",
+    "details": "Подробности",
+    "now": "Сейчас",
+    "source": {
+      "storageAutopilot": "автопилот хранилища",
+      "platform": "платформа"
+    }
+  },
+  "status": {
+    "active": "Активен",
+    "deactivated": "Деактивирован",
+    "deleted": "Удалён",
+    "pastDue": "Просрочено",
+    "canceled": "Отменено",
+    "trialing": "Пробный период"
+  },
+  "tryAgain": "Повторить",
+  "refreshFailed": "Не удалось обновить, цифры ниже — из последней успешной загрузки. {message}",
+  "time": {
+    "never": "никогда",
+    "justNow": "только что",
+    "minutesAgo": "{count, plural, one {{count} мин назад} few {{count} мин назад} many {{count} мин назад} other {{count} мин назад}}",
+    "hoursAgo": "{count, plural, one {{count} ч назад} few {{count} ч назад} many {{count} ч назад} other {{count} ч назад}}",
+    "daysAgo": "{count, plural, one {{count} дн. назад} few {{count} дн. назад} many {{count} дн. назад} other {{count} дн. назад}}"
+  },
+  "title": {
+    "suffix": "консоль basefyio",
+    "manage": {
+      "users": "Пользователи",
+      "plans": "Тарифы",
+      "organizations": "Организации",
+      "rootAlerts": "Root-оповещения",
+      "audit": "Журналы аудита",
+      "permissions": "Права",
+      "deletionReasons": "Причины удаления проектов",
+      "searchConsole": "Search Console",
+      "analytics": "Аналитика",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "Отчёты по e-mail",
+      "infraCosts": "Расходы на инфраструктуру"
+    }
+  }
+}

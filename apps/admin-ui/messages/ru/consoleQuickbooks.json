@@ -1,0 +1,85 @@
+{
+  "loadFailed": "Не удалось загрузить QuickBooks",
+  "connected": "QuickBooks подключён",
+  "connectionFailed": "Не удалось подключить QuickBooks: {reason}",
+  "startFailed": "Не удалось начать подключение",
+  "disconnectDialog": {
+    "title": "Отключить QuickBooks",
+    "description": "Sales Receipt для новых продаж перестанут создаваться, пока вы не подключитесь снова. Существующие квитанции останутся в QuickBooks.",
+    "confirm": "Отключить"
+  },
+  "disconnected": "Отключено",
+  "retryDialog": {
+    "title": "Повторить эту синхронизацию",
+    "description": "В QuickBooks будет отправлен один Sales Receipt по счёту {invoice} ({amount}). Если квитанция по этому счёту уже есть, ничего нового не создаётся.",
+    "confirm": "Повторить синхронизацию"
+  },
+  "receiptCreated": "Sales Receipt создан",
+  "alreadyInQuickbooks": "Уже есть в QuickBooks, ничего нового не создано",
+  "retryFailed": "Повтор не удался",
+  "testDialog": {
+    "title": "Создать тестовую квитанцию",
+    "description": "Будет создан настоящий Sales Receipt в подключённой компании QuickBooks.",
+    "confirm": "Создать тестовую квитанцию"
+  },
+  "testCreated": "Тестовый Sales Receipt создан (#{number})",
+  "testFailed": "Тест не пройден",
+  "notConfigured": "QuickBooks не настроен",
+  "notConfiguredHint": "Задайте в API QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI, затем подключитесь.",
+  "redirecting": "Перенаправление…",
+  "connect": "Подключить QuickBooks",
+  "connectedTo": "Подключено к <b>{company}</b>",
+  "connectedToYours": "Подключено к <b>вашей компании</b>",
+  "since": "с {date}",
+  "creating": "Создание…",
+  "runTest": "Тестовая квитанция",
+  "refresh": "Обновить",
+  "reconnect": "Переподключить",
+  "disconnect": "Отключить",
+  "stats": {
+    "inQuickbooks": "В QuickBooks",
+    "deleted": "Удалены в QB",
+    "failed": "Ошибки",
+    "total": "Всего синхронизировано"
+  },
+  "autoCreate": "Создавать Sales Receipt при каждой продаже",
+  "autoCreateHint": "Если выключено, документы в QuickBooks не отправляются. Последняя синхронизация: {date}",
+  "autoCreateLabel": "Создавать записи QuickBooks автоматически",
+  "receiptsTitle": "Sales Receipt в QuickBooks",
+  "shown": "{count, plural, one {Показана {count}} few {Показаны {count}} many {Показано {count}} other {Показано {count}}}",
+  "liveUnavailableReason": "Не удалось прочитать актуальные данные QuickBooks: {error}.",
+  "liveUnavailable": "Не удалось прочитать актуальные данные QuickBooks.",
+  "noReceipts": "В QuickBooks пока нет Sales Receipt. Используйте «Тестовая квитанция» или дождитесь следующей оплаченной продажи.",
+  "columns": {
+    "date": "Дата",
+    "docNumber": "№ док.",
+    "customer": "Клиент",
+    "amount": "Сумма",
+    "note": "Примечание",
+    "when": "Когда",
+    "invoice": "Счёт",
+    "status": "Статус",
+    "receipt": "Квитанция"
+  },
+  "openInQuickbooks": "Открыть в QuickBooks ↗",
+  "suspect": {
+    "title": "Подозрительные прошлые синхронизации: {count, plural, one {{count} ({amount})} few {{count} ({amount})} many {{count} ({amount})} other {{count} ({amount})}}",
+    "description": "Они записаны как успешные, но у них нет ID квитанции QuickBooks, то есть квитанция не создана. Список только для чтения; ничего не отправляется повторно автоматически. Проверьте каждый счёт в QuickBooks и при необходимости проведите вручную.",
+    "latest": "{count, plural, one {Показана последняя {count}.} few {Показаны последние {count}.} many {Показаны последние {count}.} other {Показаны последние {count}.}}",
+    "receiptElsewhere": "Квитанция по этому счёту есть в другой записи журнала",
+    "noReceipt": "Квитанция не зафиксирована"
+  },
+  "invoiceId": "ID счёта",
+  "intuitId": "ID Intuit",
+  "activity": "Синхронизация (basefyio → QuickBooks)",
+  "noActivity": "Синхронизаций пока не было.",
+  "status": {
+    "success": "успешно",
+    "deleted": "удалено в QuickBooks",
+    "failed": "ошибка"
+  },
+  "noReason": "Причина не записана",
+  "retrying": "Повтор…",
+  "retry": "Повторить",
+  "intro": "За каждую успешную оплаченную продажу в QuickBooks создаётся <b>Sales Receipt</b> (правильный по правилам учёта США документ для уже оплаченного списания). Данные ниже берутся напрямую из QuickBooks."
+}

@@ -1,0 +1,33 @@
+{
+  "title": "Gestor de SEO",
+  "intro": "Audita el sitio en producción tal como lo ve un rastreador, sin necesidad de Search Console ni de una cuenta de investigación de pago. Para los datos de clics e impresiones, consulta <link>Usuarios y facturación → Search Console</link>.",
+  "back": "Consola",
+  "run": "Ejecutar auditoría",
+  "none": "No se ha ejecutado ninguna auditoría en esta sesión. Usa «Ejecutar auditoría» para comprobar el sitio en producción.",
+  "failed": "La auditoría falló",
+  "failedStatus": "La auditoría falló ({status})",
+  "incomplete": "Ejecución incompleta",
+  "serving": "Se sirve",
+  "sitemapUrls": "URL del sitemap",
+  "pagesSampled": "Páginas muestreadas",
+  "checked": "comprobado {date}",
+  "slowest": "página más lenta: {ms} ms",
+  "noFindings": "No hay hallazgos. Se han superado todas las comprobaciones que la auditoría puede hacer desde fuera.",
+  "openPage": "Abrir página",
+  "severity": {
+    "high": "Alta",
+    "medium": "Media",
+    "low": "Baja"
+  },
+  "severityCount": {
+    "high": "{count} altas",
+    "medium": "{count} medias",
+    "low": "{count} bajas"
+  },
+  "category": {
+    "crawlability": "Rastreabilidad",
+    "on-page": "On-page",
+    "geo": "Búsqueda con IA (GEO)",
+    "performance": "Rendimiento"
+  }
+}

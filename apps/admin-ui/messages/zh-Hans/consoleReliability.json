@@ -1,0 +1,131 @@
+{
+  "title": "可靠性",
+  "description": "探测器观测到的可用性、各指标的错误预算，以及状态页发布的事件时间线。",
+  "loadFailed": "无法加载可靠性数据",
+  "updateFailed": "无法更新",
+  "announceMaintenance": "发布维护公告",
+  "openIncident": "新建事件",
+  "state": {
+    "operational": "正常",
+    "degraded": "性能下降",
+    "down": "中断",
+    "unknown": "未知"
+  },
+  "status": {
+    "INVESTIGATING": "调查中",
+    "IDENTIFIED": "已定位",
+    "MONITORING": "观察中",
+    "RESOLVED": "已解决"
+  },
+  "impact": {
+    "NONE": "无影响",
+    "MINOR": "轻微",
+    "MAJOR": "重大",
+    "CRITICAL": "严重"
+  },
+  "newIncident": {
+    "maintenanceTitle": "发布维护公告",
+    "incidentTitle": "新建事件",
+    "maintenanceDescription": "维护时长不计入 SLO。请至少提前 48 小时公告。",
+    "incidentDescription": "用一行说明正在发生什么。了解更多后可补充更新。",
+    "announce": "发布公告",
+    "open": "新建",
+    "announced": "已发布维护公告",
+    "opened": "事件已创建",
+    "saveFailed": "无法保存"
+  },
+  "advance": {
+    "resolveTitle": "将事件标记为已解决",
+    "markTitle": {
+      "IDENTIFIED": "标记为已定位",
+      "MONITORING": "标记为观察中",
+      "INVESTIGATING": "标记为调查中"
+    },
+    "note": "给状态页的说明（选填）。",
+    "resolve": "解决",
+    "update": "更新",
+    "resolved": "事件已解决",
+    "updated": "事件已更新"
+  },
+  "maintenance": {
+    "countTitle": "将此计入 SLO？",
+    "markTitle": "标记为维护？",
+    "countDescription": "其时长将重新计为停机时间。",
+    "markDescription": "其时长将从可用性数字中排除。仅适用于提前公告的维护。",
+    "countConfirm": "计入",
+    "markConfirm": "标记为维护"
+  },
+  "incomplete": {
+    "title": "测量不完整",
+    "proberOff": "内部探测器已关闭（PLATFORM_STATUS_ENABLED）。内部没有任何测量。",
+    "noMonitorToken": "没有外部监控令牌（PLATFORM_STATUS_PROBE_TOKEN）：只能收到内部样本，无法发现宕机的主机。"
+  },
+  "canary": {
+    "missing": "还没有金丝雀项目：需要密钥的 REST、数据库、存储和实时探测被跳过。",
+    "confirmTitle": "创建金丝雀项目？",
+    "confirmDescription": "在你的个人组织中创建一个名为 slo-canary 的真实项目（占用一个项目名额），包含一张表和一个公开对象。从下一个周期起，探测器会访问它。",
+    "confirm": "创建金丝雀项目",
+    "created": "金丝雀项目已创建",
+    "failed": "无法创建金丝雀项目",
+    "creating": "正在创建…",
+    "createNow": "立即创建"
+  },
+  "stats": {
+    "overall": "总体",
+    "stale": "已过期",
+    "updated": "更新于 {ago}",
+    "noProbe": "最近 5 分钟没有探测",
+    "worst": "本月最差指标",
+    "worstHint": "六项中可用性最低者",
+    "latency": "API p95 延迟",
+    "latencyHint": "目标低于 300 ms（今天）",
+    "errorRate": "错误率",
+    "errorRateHint": "5xx 占比，最近 5 分钟，目标低于 0.1%"
+  },
+  "subscribers": "状态页订阅者：<b>{confirmed}</b> 位已确认{hasPending, select, yes { · {pending} 位待确认} other {}}。你在此创建、更新或解决的每个事件都会邮件通知他们。",
+  "indicators": {
+    "title": "指标",
+    "description": "自然月与目标对比；预算以分钟计；消耗速率 1 = 均匀用完当月预算。",
+    "indicator": "指标",
+    "now": "当前",
+    "month": "本月",
+    "budgetLeft": "剩余预算",
+    "burn": "消耗 1h / 6h / 24h",
+    "days90": "90 天",
+    "last90Days": "最近 90 天",
+    "target": "目标 {pct}%",
+    "downObserved": "中断 {down} 分钟 / 观测 {observed} 分钟",
+    "budget": "{remaining} / {budget} 分钟",
+    "noData": "无数据"
+  },
+  "incidents": {
+    "title": "事件",
+    "summary": "{open} 个未解决 · {maintenance} 个已公告维护",
+    "empty": "没有未解决事件，最近 30 天内也没有。",
+    "auto": "自动",
+    "maintenance": "维护",
+    "ongoing": "进行中",
+    "toggleMaintenance": "切换维护标记（不计入 SLO）"
+  },
+  "timeline": {
+    "title": "时间线",
+    "description": "部署和主机自身的事件，让短暂抖动旁边就能看到原因。",
+    "empty": "还没有部署标记或事件。",
+    "deploy": "部署 {tag}",
+    "deployNote": "部署 {tag} — {note}"
+  },
+  "probes": {
+    "title": "探测详情",
+    "description": "各指标和监测点的最新样本（{vantages}）。",
+    "noVantage": "暂无",
+    "when": "时间",
+    "vantage": "监测点",
+    "result": "结果",
+    "latency": "延迟",
+    "detail": "详情",
+    "empty": "还没有样本。",
+    "ok": "通过",
+    "fail": "失败",
+    "failCode": "失败 {code}"
+  }
+}

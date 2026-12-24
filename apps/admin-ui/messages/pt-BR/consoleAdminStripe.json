@@ -1,0 +1,49 @@
+{
+  "fetchFailed": "Não foi possível buscar os dados do Stripe",
+  "title": "Visão geral do Stripe",
+  "intro": "Receita faturada, assinaturas, cobranças e faturas apenas das organizações do basefyio. O MRR aqui é o que o Stripe cobra; a Visão geral mostra o preço de tabela dos planos.",
+  "otherProducts": "{count, plural, one {{count} assinatura nesta conta do Stripe não pertence a nenhuma organização do basefyio e fica de fora.} many {{count} de assinaturas nesta conta do Stripe não pertencem a nenhuma organização do basefyio e ficam de fora.} other {{count} assinaturas nesta conta do Stripe não pertencem a nenhuma organização do basefyio e ficam de fora.}}",
+  "unavailable": "Stripe indisponível",
+  "notConfigured": "O Stripe não está configurado.",
+  "summary": {
+    "net": "Receita líquida",
+    "gross": "Bruto",
+    "fees": "Taxas do Stripe",
+    "mrr": "MRR",
+    "active": "Assin. ativas",
+    "pastDue": "Em atraso",
+    "canceled": "Canceladas",
+    "customers": "Clientes"
+  },
+  "chart": {
+    "title": "Receita mensal",
+    "gross": "Bruto",
+    "net": "Líquido",
+    "fees": "Taxas"
+  },
+  "subscriptions": {
+    "title": "Assinaturas ativas ({count})",
+    "perMonth": "{amount}/mês",
+    "canceling": "cancelando"
+  },
+  "column": {
+    "organization": "Organização",
+    "customer": "Cliente",
+    "plan": "Plano",
+    "amount": "Valor",
+    "status": "Status",
+    "periodEnd": "Fim do período",
+    "date": "Data",
+    "description": "Descrição",
+    "invoice": "Fatura",
+    "actions": "Ações"
+  },
+  "charges": {
+    "title": "Cobranças recentes",
+    "refunded": "{amount} reembolsados"
+  },
+  "invoices": {
+    "title": "Faturas recentes",
+    "view": "Ver"
+  }
+}

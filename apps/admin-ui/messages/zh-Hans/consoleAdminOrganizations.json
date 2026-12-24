@@ -1,0 +1,117 @@
+{
+  "flags": {
+    "onDescription": "大约 30 秒内对控制台的所有用户生效，而不仅是你的账户。随时可以再次关闭。",
+    "offDescription": "大约 30 秒内对控制台的所有用户生效，而不仅是你的账户。随时可以再次开启。",
+    "onConfirm": "对所有人开启",
+    "offConfirm": "对所有人关闭",
+    "failed": "无法更改开关",
+    "organizations_ui": {
+      "switch": "组织界面",
+      "label": "控制台中的组织页面",
+      "hint": "在 30 秒内为控制台的所有用户开启组织页面、创建向导和页头切换器。API 路由始终开启。",
+      "onTitle": "开启组织页面？",
+      "offTitle": "关闭组织页面？",
+      "onDone": "组织页面已开启",
+      "offDone": "组织页面已关闭"
+    },
+    "nav_v2": {
+      "switch": "新版导航",
+      "label": "对所有人启用新版导航（nav_v2）",
+      "hint": "简化的第 1 阶段：单一侧边栏、分组的项目菜单、Connect 按钮、⌘K。开启后 30 秒内对所有人生效；关闭后恢复当前导航。",
+      "onTitle": "开启新版导航？",
+      "offTitle": "关闭新版导航？",
+      "onDone": "已对所有人开启新版导航",
+      "offDone": "新版导航已关闭"
+    },
+    "guided_tours": {
+      "switch": "功能导览",
+      "label": "对所有人启用功能导览",
+      "hint": "页面自动导览、页头的 Tour 按钮和 Account 卡片。开启后 30 秒内对所有人生效；关闭后重新隐藏。",
+      "onTitle": "开启功能导览？",
+      "offTitle": "关闭功能导览？",
+      "onDone": "已对所有人开启功能导览",
+      "offDone": "功能导览已关闭"
+    }
+  },
+  "title": "组织",
+  "search": "搜索名称、所有者、ID…",
+  "searchLabel": "搜索组织",
+  "sort": {
+    "label": "排序",
+    "newest": "最新",
+    "projects": "项目最多",
+    "members": "成员最多",
+    "name": "名称"
+  },
+  "kind": {
+    "label": "类型",
+    "all": "全部"
+  },
+  "mine": {
+    "nav_v2": {
+      "hint": "仅在此账户上抢先试用新版导航。之后请重新加载控制台。",
+      "offDone": "已为你的账户关闭新版导航",
+      "onDone": "已为你的账户开启新版导航（请重新加载控制台）",
+      "on": "新版导航：已为我开启",
+      "try": "新版导航：在我的账户上试用"
+    },
+    "guided_tours": {
+      "hint": "仅在此账户上抢先试用功能导览。之后请重新加载控制台。",
+      "offDone": "已为你的账户关闭功能导览",
+      "onDone": "已为你的账户开启功能导览（请重新加载控制台）",
+      "on": "功能导览：已为我开启",
+      "try": "功能导览：在我的账户上试用"
+    },
+    "ai_panel_v2": {
+      "hint": "仅在此账户上抢先试用新版 AI 助手面板。之后请重新加载控制台。",
+      "offDone": "已为你的账户关闭新版 AI 面板",
+      "onDone": "已为你的账户开启新版 AI 面板（请重新加载控制台）",
+      "on": "新版 AI 面板：已为我开启",
+      "try": "新版 AI 面板：在我的账户上试用"
+    },
+    "enrolled": "{count, plural, other {（{count} 个已启用）}}"
+  },
+  "column": {
+    "organization": "组织",
+    "kind": "类型",
+    "plan": "套餐",
+    "owner": "所有者",
+    "members": "成员",
+    "projects": "项目",
+    "publicId": "公开 ID",
+    "created": "创建时间",
+    "action": "操作"
+  },
+  "noMatch": "没有匹配的组织。",
+  "internal": {
+    "badgeHint": "内部组织：不计入客户 KPI（MRR、付费组织、客户数量、容量画像）",
+    "badge": "内部",
+    "markTitle": "将组织标记为内部",
+    "unmarkTitle": "将组织标记为客户",
+    "markDescription": "将“{name}”标记为内部？它将从客户 KPI 中移除：合同 MRR、付费组织、客户数量和容量画像不再包含它（其项目和订阅也一样）。它仍然可见，计入“内部（不计入 KPI）”一行，其计费和成员没有任何变化。",
+    "unmarkDescription": "将“{name}”重新标记为客户组织？从现在起它计入客户 KPI（合同 MRR、付费组织、客户数量和容量画像）。",
+    "markConfirm": "标记为内部",
+    "unmarkConfirm": "标记为客户",
+    "marked": "“{name}”现在是内部组织（不计入客户 KPI）",
+    "unmarked": "“{name}”现在按客户计算",
+    "failed": "无法更改组织",
+    "unmark": "标记为客户",
+    "mark": "标记为内部"
+  },
+  "projects": {
+    "hint": "运行中 · 已停用",
+    "counts": "{deactivated, plural, other {（{active} · {deactivated} 个已停用）}}"
+  },
+  "migrated": "已于 {date} 迁移",
+  "notMigrated": "尚未迁移",
+  "delete": {
+    "hasProjects": "请先删除项目，才能移除此组织",
+    "title": "删除组织",
+    "confirm": "删除组织",
+    "description": "删除“{name}”？此操作无法撤销。",
+    "done": "组织“{name}”已删除",
+    "failed": "删除组织失败",
+    "busy": "正在删除…",
+    "button": "删除"
+  }
+}

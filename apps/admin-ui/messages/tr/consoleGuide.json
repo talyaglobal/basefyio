@@ -4,12 +4,12 @@
     "title": "Yönetim",
     "summary": "Yetkili personel için platform yönetimi: kullanıcılar, planlar, organizasyonlar, uyarılar ve raporlar.",
     "items": {
-      "1": "Users: roller, paketler, durum ve parola sıfırlama",
-      "2": "Permissions: her rolün bu alanda neler yapabileceği",
-      "3": "Pricing Plans ve Organizations",
-      "4": "Root Alerts ve Audit Logs",
+      "1": "Kullanıcılar: roller, paketler, durum ve parola sıfırlama",
+      "2": "Yetkiler: her rolün bu alanda neler yapabileceği",
+      "3": "Fiyat planları ve Organizasyonlar",
+      "4": "Root uyarıları ve Denetim günlükleri",
       "5": "Search Console, Analytics ve Stripe raporları",
-      "6": "Infrastructure Costs ve Email Reports"
+      "6": "Altyapı maliyetleri ve E-posta raporları"
     },
     "tips": {
       "1": "Her sekmenin kendi adresi vardır; bağlantı aynı sekmeyi açar.",

@@ -1,0 +1,50 @@
+{
+  "title": "Stockage",
+  "loadFailed": "Impossible de charger le stockage",
+  "measureStarted": "Mesure de tous les buckets : cela peut prendre quelques minutes",
+  "measureRunning": "Une mesure est déjà en cours",
+  "measureFailed": "Impossible de démarrer la mesure",
+  "summary": "{size} dans {buckets, plural, one {{bucketsText} bucket} many {{bucketsText} buckets} other {{bucketsText} buckets}} · {objects, plural, one {{objectsText} objet} many {{objectsText} objets} other {{objectsText} objets}} · mesuré {ago} (toutes les 6 heures)",
+  "notMeasured": "Pas encore de mesure complète",
+  "measuring": "Mesure…",
+  "measureNow": "Mesurer",
+  "category": {
+    "project": {
+      "label": "Projets actifs",
+      "hint": "Projets actifs et désactivés"
+    },
+    "deleted_project": {
+      "label": "Projets supprimés",
+      "hint": "Laissés par des projets supprimés (récupérables)"
+    },
+    "backups": {
+      "label": "Sauvegardes",
+      "hint": "Archive de restauration à un instant donné, sauvegardes automatiques"
+    },
+    "platform": {
+      "label": "Plateforme",
+      "hint": "Exports, imports, pièces jointes des retours"
+    },
+    "orphan": {
+      "label": "Sans propriétaire",
+      "hint": "Ne correspond à aucun projet et n’est pas un bucket de la plateforme"
+    }
+  },
+  "allBuckets": "Tous les buckets",
+  "listSummary": "{count, plural, one {# bucket} many {# buckets} other {# buckets}} · {size}",
+  "searchPlaceholder": "Rechercher bucket, projet ou équipe…",
+  "searchLabel": "Rechercher des buckets",
+  "showAll": "Tout afficher",
+  "empty": "L’inventaire est vide tant qu’aucune passe de stockage complète n’a été exécutée. Utilisez « Mesurer ».",
+  "columns": {
+    "bucket": "Bucket",
+    "owner": "Propriétaire",
+    "objects": "Objets",
+    "size": "Taille",
+    "created": "Créé"
+  },
+  "noMatchQuery": "Aucun bucket ne correspond à « {query} ».",
+  "noMatchFilter": "Aucun bucket ne correspond à ce filtre.",
+  "noOwningProject": "Sans projet propriétaire",
+  "showMore": "Afficher {count} de plus ({left} restants)"
+}

@@ -1,0 +1,85 @@
+{
+  "loadFailed": "QuickBooks 加载失败",
+  "connected": "QuickBooks 已连接",
+  "connectionFailed": "QuickBooks 连接失败：{reason}",
+  "startFailed": "无法开始连接",
+  "disconnectDialog": {
+    "title": "断开 QuickBooks",
+    "description": "在你重新连接之前，新的销售将不再创建 Sales Receipt。现有收据仍保留在 QuickBooks 中。",
+    "confirm": "断开连接"
+  },
+  "disconnected": "已断开",
+  "retryDialog": {
+    "title": "重试此次同步",
+    "description": "这会为账单 {invoice}（{amount}）向 QuickBooks 发送一张 Sales Receipt。如果该账单已有收据，则不会新建任何内容。",
+    "confirm": "重试同步"
+  },
+  "receiptCreated": "Sales Receipt 已创建",
+  "alreadyInQuickbooks": "QuickBooks 中已存在，未新建任何内容",
+  "retryFailed": "重试失败",
+  "testDialog": {
+    "title": "创建测试收据",
+    "description": "这会在已连接的 QuickBooks 公司中创建一张真实的 Sales Receipt。",
+    "confirm": "创建测试收据"
+  },
+  "testCreated": "已创建测试 Sales Receipt（#{number}）",
+  "testFailed": "测试失败",
+  "notConfigured": "未配置 QuickBooks",
+  "notConfiguredHint": "请在 API 上设置 QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI，然后连接。",
+  "redirecting": "正在跳转…",
+  "connect": "连接 QuickBooks",
+  "connectedTo": "已连接到 <b>{company}</b>",
+  "connectedToYours": "已连接到<b>你的公司</b>",
+  "since": "自 {date} 起",
+  "creating": "正在创建…",
+  "runTest": "运行测试收据",
+  "refresh": "刷新",
+  "reconnect": "重新连接",
+  "disconnect": "断开连接",
+  "stats": {
+    "inQuickbooks": "QuickBooks 中",
+    "deleted": "QB 中已删除",
+    "failed": "失败",
+    "total": "已同步总金额"
+  },
+  "autoCreate": "每笔销售创建 Sales Receipt",
+  "autoCreateHint": "关闭时，不向 QuickBooks 推送任何单据。上次同步：{date}",
+  "autoCreateLabel": "自动创建 QuickBooks 记录",
+  "receiptsTitle": "QuickBooks 中的 Sales Receipt",
+  "shown": "{count, plural, other {显示 {count} 条}}",
+  "liveUnavailableReason": "无法读取 QuickBooks 实时数据：{error}。",
+  "liveUnavailable": "无法读取 QuickBooks 实时数据。",
+  "noReceipts": "QuickBooks 中还没有 Sales Receipt。请使用“运行测试收据”，或等待下一笔付款销售。",
+  "columns": {
+    "date": "日期",
+    "docNumber": "单号",
+    "customer": "客户",
+    "amount": "金额",
+    "note": "备注",
+    "when": "时间",
+    "invoice": "账单",
+    "status": "状态",
+    "receipt": "收据"
+  },
+  "openInQuickbooks": "在 QuickBooks 中打开 ↗",
+  "suspect": {
+    "title": "可疑的历史同步：{count, plural, other {{count} 条（{amount}）}}",
+    "description": "这些记录为成功，但没有 QuickBooks 收据 ID，因此并未创建收据。此列表只读；不会自动重发。请在 QuickBooks 中逐一核对账单，必要时手动入账。",
+    "latest": "{count, plural, other {显示最新的 {count} 条。}}",
+    "receiptElsewhere": "另一条日志记录中有此账单的收据",
+    "noReceipt": "没有收据记录"
+  },
+  "invoiceId": "账单 ID",
+  "intuitId": "Intuit ID",
+  "activity": "同步活动（basefyio → QuickBooks）",
+  "noActivity": "还没有同步活动。",
+  "status": {
+    "success": "成功",
+    "deleted": "已在 QuickBooks 中删除",
+    "failed": "失败"
+  },
+  "noReason": "未记录原因",
+  "retrying": "正在重试…",
+  "retry": "重试",
+  "intro": "每笔成功付款的销售都会在 QuickBooks 中创建一张 <b>Sales Receipt</b>（美国会计中已收款交易的正确单据）。下方实时数据直接从 QuickBooks 拉取。"
+}

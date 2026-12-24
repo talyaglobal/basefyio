@@ -1,0 +1,50 @@
+{
+  "title": "存储",
+  "loadFailed": "无法加载存储",
+  "measureStarted": "正在测量所有存储桶——可能需要几分钟",
+  "measureRunning": "已有测量正在进行",
+  "measureFailed": "无法开始测量",
+  "summary": "{size}，{buckets, plural, other {{bucketsText} 个存储桶}} · {objects, plural, other {{objectsText} 个对象}} · 测量于 {ago}（每 6 小时）",
+  "notMeasured": "尚无完整测量",
+  "measuring": "正在测量…",
+  "measureNow": "立即测量",
+  "category": {
+    "project": {
+      "label": "运行中项目",
+      "hint": "运行中和已停用的项目"
+    },
+    "deleted_project": {
+      "label": "已删除项目",
+      "hint": "已删除项目遗留（可回收）"
+    },
+    "backups": {
+      "label": "备份",
+      "hint": "时间点恢复归档、自动备份"
+    },
+    "platform": {
+      "label": "平台",
+      "hint": "导出、导入、反馈附件"
+    },
+    "orphan": {
+      "label": "无归属",
+      "hint": "不匹配任何项目，也不是平台存储桶"
+    }
+  },
+  "allBuckets": "全部存储桶",
+  "listSummary": "{count, plural, other {# 个存储桶}} · {size}",
+  "searchPlaceholder": "搜索存储桶、项目或团队…",
+  "searchLabel": "搜索存储桶",
+  "showAll": "显示全部",
+  "empty": "完整存储扫描运行前，清单为空。请使用“立即测量”。",
+  "columns": {
+    "bucket": "存储桶",
+    "owner": "归属",
+    "objects": "对象",
+    "size": "大小",
+    "created": "创建时间"
+  },
+  "noMatchQuery": "没有匹配“{query}”的存储桶。",
+  "noMatchFilter": "没有匹配此筛选条件的存储桶。",
+  "noOwningProject": "无归属项目",
+  "showMore": "再显示 {count} 条（剩余 {left}）"
+}

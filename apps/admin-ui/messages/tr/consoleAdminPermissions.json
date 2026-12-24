@@ -1,0 +1,25 @@
+{
+  "title": "Rol yetki matrisi",
+  "intro": "Root kullanıcısı USER ve ADMIN rollerinin neler yapabileceğini ayarlayabilir. ROOT yetkileri sabittir. Her değişiklik kutuyu işaretlediğiniz anda kaydedilir.",
+  "role": "Rol",
+  "column": {
+    "canAccessManagement": "Yönetim erişimi",
+    "canManageUsers": "Kullanıcıları yönetme",
+    "canManageTeams": "Organizasyonları yönetme",
+    "canManagePlans": "Planları yönetme",
+    "canManageUserPackages": "Kullanıcı paketlerini yönetme",
+    "canModerateFeedback": "Geri bildirimleri denetleme",
+    "canViewAuditLogs": "Denetim günlüklerini görme",
+    "canViewRootAlerts": "Root uyarılarını görme"
+  },
+  "grant": {
+    "title": "{role} rolüne “{permission}” yetkisi verilsin mi?",
+    "description": "Tüm {role} hesapları “{permission}” yetkisini hemen kullanabilir. Bu, müşteri hesaplarını, planları ve faturalandırmayı etkiler.",
+    "confirm": "Yetki ver"
+  },
+  "saved": "Kaydedildi",
+  "updated": "{role} yetkileri güncellendi",
+  "failed": "Rol yetkileri güncellenemedi",
+  "saving": "Kaydediliyor…",
+  "checkbox": "{role}: {permission}"
+}

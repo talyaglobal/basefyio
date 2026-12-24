@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "Yönetim",
+  "nav": {
+    "groups": {
+      "platform": "Platform",
+      "operations": "Operasyon",
+      "growth": "Büyüme"
+    },
+    "overview": "Genel bakış",
+    "projects": "Projeler",
+    "storage": "Depolama",
+    "costs": "Altyapı maliyetleri",
+    "manage": "Kullanıcılar ve faturalandırma",
+    "reliability": "Güvenilirlik",
+    "capacity": "Kapasite",
+    "functions": "Fonksiyonlar",
+    "tests": "Testler",
+    "techdocs": "Teknik dokümanlar",
+    "marketingStrategy": "Pazarlama stratejisi",
+    "goToMarket": "Pazara giriş",
+    "productPresentation": "Ürün sunumu",
+    "investorPresentation": "Yatırımcı sunumu",
+    "seo": "SEO yöneticisi",
+    "marketingAgency": "Pazarlama ajansı",
+    "gamification": "Oyunlaştırma",
+    "careers": "Kariyer"
+  },
+  "newApplications": "{count, plural, one {{count} yeni başvuru} other {{count} yeni başvuru}}",
+  "openApp": "Uygulamayı aç",
+  "signOut": "Çıkış yap",
+  "load": {
+    "loading": "Konsol yükleniyor",
+    "failed": "Konsol yüklenemedi.",
+    "profileFailed": "Konsol profilinizi yükleyemedi.",
+    "stillSignedIn": "Oturumunuz hâlâ açık.",
+    "retry": "Tekrar dene",
+    "signInAgain": "Yeniden giriş yap"
+  },
+  "alertBar": {
+    "count": "{count, plural, one {{count} uyarı} other {{count} uyarı}}",
+    "acknowledge": "Görüldü işaretle",
+    "acknowledgeAll": "Tümünü görüldü işaretle",
+    "acknowledgeFailed": "Görüldü olarak işaretlenemedi: {reason}",
+    "tryAgainReason": "lütfen tekrar deneyin",
+    "hide": "Gizle",
+    "details": "Ayrıntılar",
+    "now": "Şu an",
+    "source": {
+      "storageAutopilot": "depolama otopilotu",
+      "platform": "platform"
+    }
+  },
+  "status": {
+    "active": "Etkin",
+    "deactivated": "Devre dışı",
+    "deleted": "Silindi",
+    "pastDue": "Gecikmiş",
+    "canceled": "İptal edildi",
+    "trialing": "Deneme"
+  },
+  "tryAgain": "Tekrar dene",
+  "refreshFailed": "Yenilenemedi; aşağıdaki rakamlar son başarılı yüklemeden. {message}",
+  "time": {
+    "never": "hiç",
+    "justNow": "az önce",
+    "minutesAgo": "{count, plural, one {{count} dk önce} other {{count} dk önce}}",
+    "hoursAgo": "{count, plural, one {{count} sa önce} other {{count} sa önce}}",
+    "daysAgo": "{count, plural, one {{count} gün önce} other {{count} gün önce}}"
+  },
+  "title": {
+    "suffix": "basefyio konsolu",
+    "manage": {
+      "users": "Kullanıcılar",
+      "plans": "Fiyat planları",
+      "organizations": "Organizasyonlar",
+      "rootAlerts": "Root uyarıları",
+      "audit": "Denetim günlükleri",
+      "permissions": "Yetkiler",
+      "deletionReasons": "Proje silme nedenleri",
+      "searchConsole": "Search Console",
+      "analytics": "Analytics",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "E-posta raporları",
+      "infraCosts": "Altyapı maliyetleri"
+    }
+  }
+}

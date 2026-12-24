@@ -1,0 +1,25 @@
+{
+  "title": "Harga peluncuran",
+  "description": "Selama tanggal akhir masih di masa depan, halaman harga situs web menampilkan harga peluncuran di samping harga normal. Setelahnya, kartu menampilkan harga normal. Harga paket Pro itu sendiri (yang ditagih Stripe) diedit pada paketnya, bukan di sini.",
+  "chargedPrices": "Harga paket Enterprise dan Pro yang ditagih diatur di tab Paket; saat peluncuran berakhir, perbarui di sana ke harga normal.",
+  "loadFailedTitle": "Tidak dapat memuat.",
+  "loadFailed": "Tidak dapat memuat harga peluncuran.",
+  "nowWithEnd": "Saat ini: {state, select, launch {harga peluncuran ditampilkan} other {harga normal ditampilkan}} (berakhir {end} UTC).",
+  "nowWithoutEnd": "Saat ini: {state, select, launch {harga peluncuran ditampilkan} other {harga normal ditampilkan}} (tanpa tanggal akhir).",
+  "endDate": "Tanggal akhir (UTC)",
+  "noEndDate": "Tanpa tanggal akhir",
+  "price": {
+    "proRegularUsd": "Harga normal Pro (USD/bulan)",
+    "enterpriseLaunchFromUsd": "Harga peluncuran Enterprise mulai dari (USD/bulan)",
+    "enterpriseRegularFromUsd": "Harga normal Enterprise mulai dari (USD/bulan)"
+  },
+  "endMissing": "Masukkan tanggal dan jam (UTC), atau centang Tanpa tanggal akhir.",
+  "endInFuture": "Tanggal akhir harus di masa depan.",
+  "priceRange": "Masukkan bilangan bulat USD dari 1 sampai {max}.",
+  "notSavedTitle": "Tidak disimpan.",
+  "saveFailed": "Tidak dapat menyimpan harga peluncuran.",
+  "savedTitle": "Tersimpan.",
+  "saved": "Situs web menampilkan perubahan dalam sekitar dua menit.",
+  "saving": "Menyimpan...",
+  "save": "Simpan harga peluncuran"
+}

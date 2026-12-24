@@ -1,0 +1,25 @@
+{
+  "title": "Matrice des autorisations par rôle",
+  "intro": "L’utilisateur root peut configurer ce que USER et ADMIN peuvent faire. Les autorisations ROOT restent fixes. Chaque modification est enregistrée dès que vous cochez la case.",
+  "role": "Rôle",
+  "column": {
+    "canAccessManagement": "Accès admin",
+    "canManageUsers": "Gérer les utilisateurs",
+    "canManageTeams": "Gérer les organisations",
+    "canManagePlans": "Gérer les offres",
+    "canManageUserPackages": "Gérer les offres utilisateur",
+    "canModerateFeedback": "Modérer les retours",
+    "canViewAuditLogs": "Voir les journaux d’audit",
+    "canViewRootAlerts": "Voir les alertes ROOT"
+  },
+  "grant": {
+    "title": "Accorder « {permission} » à {role} ?",
+    "description": "Tous les comptes {role} pourront utiliser « {permission} » immédiatement. Cela concerne les comptes clients, les offres et la facturation.",
+    "confirm": "Accorder l’autorisation"
+  },
+  "saved": "Enregistré",
+  "updated": "Autorisations de {role} mises à jour",
+  "failed": "Impossible de mettre à jour les autorisations du rôle",
+  "saving": "Enregistrement…",
+  "checkbox": "{role} : {permission}"
+}

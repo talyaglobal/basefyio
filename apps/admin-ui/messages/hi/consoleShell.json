@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "एडमिन",
+  "nav": {
+    "groups": {
+      "platform": "प्लेटफ़ॉर्म",
+      "operations": "ऑपरेशंस",
+      "growth": "ग्रोथ"
+    },
+    "overview": "ओवरव्यू",
+    "projects": "प्रोजेक्ट",
+    "storage": "स्टोरेज",
+    "costs": "इन्फ़्रास्ट्रक्चर खर्च",
+    "manage": "यूज़र और बिलिंग",
+    "reliability": "विश्वसनीयता",
+    "capacity": "कैपेसिटी",
+    "functions": "फ़ंक्शन",
+    "tests": "टेस्ट",
+    "techdocs": "तकनीकी डॉक्स",
+    "marketingStrategy": "मार्केटिंग रणनीति",
+    "goToMarket": "गो-टू-मार्केट",
+    "productPresentation": "प्रोडक्ट प्रेज़ेंटेशन",
+    "investorPresentation": "निवेशक प्रेज़ेंटेशन",
+    "seo": "SEO मैनेजर",
+    "marketingAgency": "मार्केटिंग एजेंसी",
+    "gamification": "गेमिफ़िकेशन",
+    "careers": "करियर"
+  },
+  "newApplications": "{count, plural, one {{count} नया आवेदन} other {{count} नए आवेदन}}",
+  "openApp": "ऐप खोलें",
+  "signOut": "साइन आउट करें",
+  "load": {
+    "loading": "कंसोल लोड हो रहा है",
+    "failed": "कंसोल लोड नहीं हो सका।",
+    "profileFailed": "कंसोल आपकी प्रोफ़ाइल लोड नहीं कर सका।",
+    "stillSignedIn": "आपका सेशन अभी भी साइन इन है।",
+    "retry": "फिर कोशिश करें",
+    "signInAgain": "फिर से साइन इन करें"
+  },
+  "alertBar": {
+    "count": "{count, plural, one {{count} अलर्ट} other {{count} अलर्ट}}",
+    "acknowledge": "देख लिया",
+    "acknowledgeAll": "सब देख लिया",
+    "acknowledgeFailed": "देखा हुआ चिह्नित नहीं हो सका: {reason}",
+    "tryAgainReason": "कृपया फिर कोशिश करें",
+    "hide": "छिपाएँ",
+    "details": "विवरण",
+    "now": "अभी",
+    "source": {
+      "storageAutopilot": "स्टोरेज ऑटोपायलट",
+      "platform": "प्लेटफ़ॉर्म"
+    }
+  },
+  "status": {
+    "active": "ऐक्टिव",
+    "deactivated": "डीऐक्टिवेटेड",
+    "deleted": "डिलीट किया गया",
+    "pastDue": "बकाया",
+    "canceled": "रद्द",
+    "trialing": "ट्रायल पर"
+  },
+  "tryAgain": "फिर कोशिश करें",
+  "refreshFailed": "रीफ़्रेश नहीं हो सका, नीचे के आँकड़े पिछली सफल लोडिंग के हैं। {message}",
+  "time": {
+    "never": "कभी नहीं",
+    "justNow": "अभी-अभी",
+    "minutesAgo": "{count, plural, one {{count} मिनट पहले} other {{count} मिनट पहले}}",
+    "hoursAgo": "{count, plural, one {{count} घंटा पहले} other {{count} घंटे पहले}}",
+    "daysAgo": "{count, plural, one {{count} दिन पहले} other {{count} दिन पहले}}"
+  },
+  "title": {
+    "suffix": "basefyio कंसोल",
+    "manage": {
+      "users": "यूज़र",
+      "plans": "प्राइसिंग प्लान",
+      "organizations": "ऑर्गनाइज़ेशन",
+      "rootAlerts": "रूट अलर्ट",
+      "audit": "ऑडिट लॉग",
+      "permissions": "अनुमतियाँ",
+      "deletionReasons": "प्रोजेक्ट हटाने के कारण",
+      "searchConsole": "Search Console",
+      "analytics": "एनालिटिक्स",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "ईमेल रिपोर्ट",
+      "infraCosts": "इन्फ़्रास्ट्रक्चर खर्च"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "title": "SEO-Manager",
+  "intro": "Prüft die Live-Website so, wie ein Crawler sie sieht — ohne Search Console oder kostenpflichtiges Recherchekonto. Klick- und Impressionsdaten finden Sie unter <link>Nutzer und Abrechnung → Search Console</link>.",
+  "back": "Konsole",
+  "run": "Audit starten",
+  "none": "In dieser Sitzung lief noch kein Audit. Mit „Audit starten“ prüfen Sie die Live-Website.",
+  "failed": "Audit fehlgeschlagen",
+  "failedStatus": "Audit fehlgeschlagen ({status})",
+  "incomplete": "Unvollständiger Lauf",
+  "serving": "Ausgeliefert",
+  "sitemapUrls": "Sitemap-URLs",
+  "pagesSampled": "Geprüfte Seiten",
+  "checked": "geprüft {date}",
+  "slowest": "langsamste Seite {ms} ms",
+  "noFindings": "Keine Befunde. Alle Prüfungen, die das Audit von außen durchführen kann, wurden bestanden.",
+  "openPage": "Seite öffnen",
+  "severity": {
+    "high": "Hoch",
+    "medium": "Mittel",
+    "low": "Niedrig"
+  },
+  "severityCount": {
+    "high": "{count} hoch",
+    "medium": "{count} mittel",
+    "low": "{count} niedrig"
+  },
+  "category": {
+    "crawlability": "Crawlbarkeit",
+    "on-page": "On-Page",
+    "geo": "KI-Suche (GEO)",
+    "performance": "Leistung"
+  }
+}

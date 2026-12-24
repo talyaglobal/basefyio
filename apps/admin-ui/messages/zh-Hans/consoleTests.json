@@ -1,0 +1,53 @@
+{
+  "title": "测试",
+  "description": "按冲刺划分的计划检查项和每次记录的测试运行。每 30 秒刷新。",
+  "refresh": "刷新",
+  "loadFailed": "无法加载测试结果",
+  "status": {
+    "passed": "通过",
+    "fixed": "已修复",
+    "failed": "失败",
+    "running": "运行中",
+    "blocked": "受阻",
+    "planned": "计划中"
+  },
+  "stats": {
+    "lastRun": "上次运行",
+    "noneYet": "暂无",
+    "skipped": "{count} 个跳过",
+    "version": "版本 {version}",
+    "plannedDone": "已完成的计划检查",
+    "sprints": "{count, plural, other {# 个冲刺}}"
+  },
+  "runs": {
+    "title": "运行记录",
+    "description": "最新的在前。打开一条运行可查看其套件和失败项。",
+    "empty": "还没有记录任何运行。",
+    "caption": "测试运行",
+    "loadFailed": "无法加载此次运行"
+  },
+  "columns": {
+    "run": "运行",
+    "result": "结果",
+    "where": "环境",
+    "passed": "通过",
+    "failed": "失败",
+    "skipped": "跳过",
+    "took": "耗时",
+    "started": "开始时间",
+    "check": "检查项",
+    "area": "领域",
+    "proves": "验证内容",
+    "status": "状态"
+  },
+  "sprint": {
+    "progress": "已完成 {done} / {total}",
+    "progressFailed": "已完成 {done} / {total}，{failed} 个失败"
+  },
+  "suiteSummary": "{passed} 通过，{failed} 失败，{skipped} 跳过 · {duration}",
+  "flaky": "第二次尝试时通过：{name}",
+  "duration": {
+    "seconds": "{seconds} 秒",
+    "minutes": "{minutes} 分 {seconds} 秒"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "title": "Vue d’ensemble",
+  "description": "{days, plural, one {Mois calendaire {month} · {days} jour restant · mis à jour {updated}} many {Mois calendaire {month} · {days} jours restants · mis à jour {updated}} other {Mois calendaire {month} · {days} jours restants · mis à jour {updated}}}",
+  "refresh": "Actualiser",
+  "loadFailed": "Impossible de charger la vue d’ensemble",
+  "stats": {
+    "mrr": {
+      "label": "MRR contracté",
+      "hint": "Équipes clientes uniquement · tarif catalogue des offres, non encaissé · {teams, plural, one {{paying} payante sur {teams} équipe (ACTIVE, TRIALING ou PAST_DUE sur une offre tarifée)} many {{paying} payantes sur {teams} équipes (ACTIVE, TRIALING ou PAST_DUE sur une offre tarifée)} other {{paying} payantes sur {teams} équipes (ACTIVE, TRIALING ou PAST_DUE sur une offre tarifée)}}",
+      "pastDue": "{count, plural, one {{count} en retard} many {{count} en retard} other {{count} en retard}}",
+      "pastDueWithAmount": "{count, plural, one {{count} en retard, dont {amount}} many {{count} en retard, dont {amount}} other {{count} en retard, dont {amount}}}",
+      "billedNote": "le prestataire de paiement indique ce qui a été facturé"
+    },
+    "bill": {
+      "label": "Facture d’infrastructure",
+      "hint": "Les projets en absorbent {amount} ce mois-ci (leur part, jamais au-delà de la facture)"
+    },
+    "margin": {
+      "label": "Marge vs facture",
+      "hint": "MRR contracté (tarif catalogue) moins la facture d’infrastructure mensuelle"
+    },
+    "priced": {
+      "label": "Usage tarifé",
+      "hint": "Valeur de l’usage avec un coefficient de {markup}×, projetée"
+    },
+    "users": {
+      "label": "Utilisateurs",
+      "hint": "Tous les utilisateurs inscrits · +{recent} sur 30 jours · {active} connectés au cours des 30 derniers jours"
+    },
+    "projects": {
+      "label": "Projets actifs",
+      "hint": "Projets réels uniquement, sans prévisualisations · {paused} en pause · {deactivated} désactivés · {deleted} dans la corbeille · {gone} supprimés définitivement"
+    },
+    "databases": {
+      "label": "Bases de données",
+      "hint": "Projets ACTIVE + PAUSED · {requests} requêtes API ce mois calendaire (mêmes projets)"
+    },
+    "storage": {
+      "label": "Stockage de fichiers",
+      "hint": "{bucketCount, plural, one {Le seul bucket ({buckets}) :} many {Les {buckets} buckets :} other {Les {buckets} buckets :}} {live} projets actifs et désactivés, {deleted} projets supprimés, {backups} sauvegardes, {platform} plateforme, {orphan} sans propriétaire · {egress} de trafic sortant"
+    }
+  },
+  "internalLine": "Internes (exclues des KPI) : {teams, plural, one {{teams} organisation} many {{teams} organisations} other {{teams} organisations}} · {projects, plural, one {{projects} projet} many {{projects} projets} other {{projects} projets}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} abonnement tarifé} many {{subscriptions} abonnements tarifés} other {{subscriptions} abonnements tarifés}}} other {}}. Les montants, équipes, projets, bases de données et usages ci-dessus ne concernent que les organisations clientes.",
+  "growth": {
+    "title": "Croissance",
+    "description": "Nouveaux utilisateurs et nouveaux projets par mois",
+    "newUsers": "Nouveaux utilisateurs",
+    "newProjects": "Nouveaux projets"
+  },
+  "fileStorage": {
+    "title": "Répartition du stockage de fichiers",
+    "measured": "Tous les buckets, mesurés {when}",
+    "notMeasured": "Pas encore mesuré",
+    "bucketsLink": "Buckets",
+    "categories": {
+      "project": "Projets actifs et désactivés",
+      "deleted_project": "Projets supprimés",
+      "backups": "Sauvegardes et archive WAL",
+      "platform": "Buckets de la plateforme",
+      "orphan": "Sans projet propriétaire"
+    },
+    "reclaimable": "{size} se trouvent dans des buckets de projets supprimés ou sans propriétaire, et peuvent probablement être récupérés. Les projets désactivés, les buckets de la plateforme et les sauvegardes ne sont pas comptés.",
+    "empty": "L’inventaire des buckets se remplit après la prochaine passe de stockage. Lancez-en une depuis Stockage."
+  },
+  "top": {
+    "costTitle": "Projets les plus coûteux",
+    "costDescription": "Notre coût brut, projeté à la fin du mois",
+    "sizeTitle": "Plus grands projets",
+    "sizeDescription": "Base de données plus stockage de fichiers",
+    "ourCost": "Notre coût",
+    "priced": "Tarifé",
+    "total": "Total",
+    "database": "Base de données",
+    "project": "Projet",
+    "empty": "Aucun projet facturable pour l’instant."
+  },
+  "plans": {
+    "title": "Répartition des offres",
+    "description": "Cliquez sur une offre pour voir ses équipes",
+    "plan": "Offre",
+    "price": "Prix",
+    "teams": "Équipes",
+    "paying": "Payantes",
+    "revenue": "Revenu mensuel"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, one {{count} équipe} many {{count} équipes} other {{count} équipes}}",
+    "description": "{paying, plural, one {{price} par mois · {paying} payante · leurs projets nous coûtent {cost} ce mois-ci, en projection} many {{price} par mois · {paying} payantes · leurs projets nous coûtent {cost} ce mois-ci, en projection} other {{price} par mois · {paying} payantes · leurs projets nous coûtent {cost} ce mois-ci, en projection}}",
+    "team": "Équipe",
+    "owner": "Propriétaire",
+    "status": "Statut",
+    "projects": "Projets",
+    "members": "Membres",
+    "footprint": "Espace occupé",
+    "ourCost": "Notre coût",
+    "since": "Sur l’offre depuis",
+    "renews": "Renouvellement",
+    "showProjects": "Afficher les projets de cette équipe",
+    "lapsedHint": "La période de facturation est terminée et n’a pas été renouvelée",
+    "lapsed": "Expirée le {date}"
+  },
+  "disk": {
+    "title": "Disque du serveur",
+    "overLine": "Seuil d’alerte dépassé",
+    "filling": "En cours de remplissage",
+    "measuredLive": "Mesuré en direct sur l’hôte",
+    "guard": "Mesuré en direct · le garde-fou purge le cache de build et les anciennes images {schedule} et alerte à {percent} %",
+    "guardWithBreakdown": "Mesuré en direct · le garde-fou purge le cache de build et les anciennes images {schedule} et alerte à {percent} % · répartition {when}",
+    "alertAt": "Alerte à {percent} %",
+    "used": "{used} utilisés sur {total}",
+    "free": "{size} libres",
+    "notMeasured": "Non mesuré",
+    "refresh": "Actualiser",
+    "reading": "Lecture des systèmes de fichiers…",
+    "readFailed": "Impossible de lire l’utilisation du disque",
+    "fills": "Ce qui remplit le volume de données",
+    "loading": "Chargement…",
+    "pending": "Mesure de ce qui remplit le volume… quelques secondes la première fois.",
+    "other": {
+      "label": "Tout le reste",
+      "hintDocker": "{volumes, plural, one {{volumes} volume Docker} many {{volumes} volumes Docker} other {{volumes} volumes Docker}} non mesurés individuellement ({dedicated, plural, one {{dedicated} volume de base de données dédié} many {{dedicated} volumes de base de données dédiés} other {{dedicated} volumes de base de données dédiés}}), MongoDB, Redis, WAL Postgres, journaux",
+      "hint": "Volumes, WAL, journaux"
+    },
+    "objectStorageS3": "Stockage objet (compatible S3, hors de ce volume) · {size}",
+    "objectStorageMinio": "Stockage objet (MinIO, hors de ce volume) · {size}",
+    "unreadable": "Lecture impossible : {items}.",
+    "unreadableNoDocker": "Non mesuré sur ce déploiement (pas d’hôte Docker) : {items}."
+  }
+}

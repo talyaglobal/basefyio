@@ -1,0 +1,129 @@
+{
+  "title": "概要",
+  "description": "{days, plural, other {対象月 {month}・残り{days}日・更新：{updated}}}",
+  "refresh": "更新",
+  "loadFailed": "概要を読み込めませんでした",
+  "stats": {
+    "mrr": {
+      "label": "契約MRR",
+      "hint": "顧客チームのみ・プランの定価であり回収額ではありません・{teams, plural, other {全{teams}チーム中{paying}チームが有料（有料プランでACTIVE、TRIALING、PAST_DUE）}}",
+      "pastDue": "{count, plural, other {支払い遅延{count}件}}",
+      "pastDueWithAmount": "{count, plural, other {支払い遅延{count}件（うち{amount}）}}",
+      "billedNote": "実際の請求額は決済事業者で確認できます"
+    },
+    "bill": {
+      "label": "インフラ費用",
+      "hint": "今月のプロジェクト分は{amount}（各自の割り当て分で、請求額を超えません）"
+    },
+    "margin": {
+      "label": "費用に対する利益",
+      "hint": "契約MRR（定価）から毎月のインフラ費用を差し引いた額"
+    },
+    "priced": {
+      "label": "価格換算の使用量",
+      "hint": "{markup}倍のマークアップで換算した使用量の価値（予測）"
+    },
+    "users": {
+      "label": "ユーザー",
+      "hint": "登録ユーザー全体・30日間で+{recent}・直近30日間のログイン{active}"
+    },
+    "projects": {
+      "label": "稼働中プロジェクト",
+      "hint": "実プロジェクトのみ（プレビューを除く）・一時停止{paused}・無効{deactivated}・ごみ箱内{deleted}・完全に削除{gone}"
+    },
+    "databases": {
+      "label": "データベース",
+      "hint": "ACTIVEとPAUSEDのプロジェクト・今月のAPIリクエスト{requests}件（同じプロジェクト対象）"
+    },
+    "storage": {
+      "label": "ファイルストレージ",
+      "hint": "{bucketCount, plural, other {全{buckets}バケット：}}稼働中と無効のプロジェクト{live}、削除済みプロジェクト{deleted}、バックアップ{backups}、プラットフォーム{platform}、所有者なし{orphan}・送信トラフィック{egress}"
+    }
+  },
+  "internalLine": "社内分（KPIから除外）：{teams, plural, other {組織{teams}件}}・{projects, plural, other {プロジェクト{projects}件}}{hasSubscriptions, select, yes {・{subscriptions, plural, other {有料サブスクリプション{subscriptions}件}}} other {}}。上記の金額、チーム、プロジェクト、データベース、使用量の数値は顧客の組織のみを対象としています。",
+  "growth": {
+    "title": "成長",
+    "description": "月ごとの新規ユーザーと新規プロジェクト",
+    "newUsers": "新規ユーザー",
+    "newProjects": "新規プロジェクト"
+  },
+  "fileStorage": {
+    "title": "ファイルストレージの内訳",
+    "measured": "全バケット、{when}に測定",
+    "notMeasured": "未測定",
+    "bucketsLink": "バケット",
+    "categories": {
+      "project": "稼働中と無効のプロジェクト",
+      "deleted_project": "削除済みプロジェクト",
+      "backups": "バックアップとWALアーカイブ",
+      "platform": "プラットフォームのバケット",
+      "orphan": "所有プロジェクトなし"
+    },
+    "reclaimable": "削除済みプロジェクトのバケットや所有プロジェクトのないバケットに{size}があり、回収できる可能性があります。無効化したプロジェクト、プラットフォームのバケット、バックアップは含みません。",
+    "empty": "バケット一覧は次回のストレージ走査後に表示されます。「ストレージ」から走査を開始できます。"
+  },
+  "top": {
+    "costTitle": "コストが高いプロジェクト",
+    "costDescription": "当社の原価（月末までの予測）",
+    "sizeTitle": "容量が大きいプロジェクト",
+    "sizeDescription": "データベースとファイルストレージの合計",
+    "ourCost": "原価",
+    "priced": "価格換算",
+    "total": "合計",
+    "database": "データベース",
+    "project": "プロジェクト",
+    "empty": "課金対象のプロジェクトはまだありません。"
+  },
+  "plans": {
+    "title": "プラン構成",
+    "description": "プランをクリックするとチームを表示します",
+    "plan": "プラン",
+    "price": "価格",
+    "teams": "チーム",
+    "paying": "有料",
+    "revenue": "月間収益"
+  },
+  "planDialog": {
+    "title": "{plan}・{count, plural, other {{count}チーム}}",
+    "description": "{paying, plural, other {月額{price}・有料{paying}件・これらのプロジェクトの今月の原価は{cost}（予測）}}",
+    "team": "チーム",
+    "owner": "オーナー",
+    "status": "ステータス",
+    "projects": "プロジェクト",
+    "members": "メンバー",
+    "footprint": "使用容量",
+    "ourCost": "原価",
+    "since": "プラン開始日",
+    "renews": "更新日",
+    "showProjects": "このチームのプロジェクトを表示",
+    "lapsedHint": "請求期間が終了し、更新されていません",
+    "lapsed": "{date}に失効"
+  },
+  "disk": {
+    "title": "サーバーディスク",
+    "overLine": "アラート基準超過",
+    "filling": "残りわずか",
+    "measuredLive": "ホストからリアルタイム測定",
+    "guard": "リアルタイム測定・ガードが{schedule}ビルドキャッシュと古いイメージを削除し、{percent}%でアラート",
+    "guardWithBreakdown": "リアルタイム測定・ガードが{schedule}ビルドキャッシュと古いイメージを削除し、{percent}%でアラート・内訳：{when}",
+    "alertAt": "{percent}%でアラート",
+    "used": "{total}中{used}使用",
+    "free": "空き{size}",
+    "notMeasured": "未測定",
+    "refresh": "更新",
+    "reading": "ファイルシステムを読み取り中…",
+    "readFailed": "ディスク使用量を読み取れませんでした",
+    "fills": "データボリュームの内訳",
+    "loading": "読み込み中…",
+    "pending": "ボリュームの内訳を測定中…初回は数秒かかります。",
+    "other": {
+      "label": "その他",
+      "hintDocker": "個別に測定していない{volumes, plural, other {Dockerボリューム{volumes}個}}（{dedicated, plural, other {専用データベースボリューム{dedicated}個}}）、MongoDB、Redis、Postgres WAL、ログ",
+      "hint": "ボリューム、WAL、ログ"
+    },
+    "objectStorageS3": "オブジェクトストレージ（S3互換ストア、このボリューム外）・{size}",
+    "objectStorageMinio": "オブジェクトストレージ（MinIO、このボリューム外）・{size}",
+    "unreadable": "読み取れませんでした：{items}。",
+    "unreadableNoDocker": "このデプロイでは未測定（Dockerホストなし）：{items}。"
+  }
+}

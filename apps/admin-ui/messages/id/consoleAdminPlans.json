@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan}: nama tampilan kosong",
+    "price": "{plan}: masukkan harga bulanan, atau 0 untuk paket gratis",
+    "projects": "{plan}: batas proyek harus bilangan bulat, atau kosong untuk tanpa batas",
+    "members": "{plan}: batas anggota tim harus bilangan bulat, atau kosong untuk tanpa batas",
+    "apiRequests": "{plan}: batas request API harus bilangan bulat, atau kosong untuk tanpa batas",
+    "storage": "{plan}: batas penyimpanan harus angka, atau kosong untuk tanpa batas",
+    "database": "{plan}: batas ukuran database harus angka, atau kosong untuk tanpa batas",
+    "bandwidth": "{plan}: batas bandwidth harus angka, atau kosong untuk tanpa batas"
+  },
+  "saved": "Perubahan paket disimpan",
+  "saveFailed": "Gagal menyimpan perubahan paket",
+  "new": {
+    "incomplete": "Nama paket dan nama tampilan wajib diisi",
+    "priceMissing": "Masukkan harga bulanan, atau 0 untuk paket gratis",
+    "created": "Paket baru dibuat",
+    "failed": "Gagal membuat paket",
+    "name": "plan-name (mis. enterprise)",
+    "displayName": "Nama tampilan",
+    "price": "USD per bulan",
+    "creating": "Membuat...",
+    "add": "Tambah Paket Baru"
+  },
+  "title": "Paket Harga",
+  "intro": "Edit barisnya, lalu tekan “Simpan Perubahan”. Batas yang dikosongkan berarti tanpa batas.",
+  "save": "Simpan Perubahan",
+  "noChanges": "Tidak ada perubahan",
+  "column": {
+    "name": "Nama Paket",
+    "price": "Harga Bulanan (USD)",
+    "projects": "Proyek",
+    "storage": "Penyimpanan (MB/GB)",
+    "database": "Ukuran DB (MB/GB)",
+    "members": "Anggota Organisasi",
+    "apiRequests": "Req API / Bln",
+    "bandwidth": "Bandwidth (MB/GB)",
+    "public": "Publik",
+    "delete": "Hapus"
+  },
+  "field": {
+    "displayName": "{plan}: Nama tampilan",
+    "price": "{plan}: Harga bulanan (USD)",
+    "projects": "{plan}: Proyek",
+    "storage": "{plan}: Penyimpanan",
+    "storageUnit": "{plan}: Satuan penyimpanan",
+    "database": "{plan}: Ukuran DB",
+    "databaseUnit": "{plan}: Satuan ukuran DB",
+    "members": "{plan}: Anggota organisasi",
+    "apiRequests": "{plan}: Request API per bulan",
+    "bandwidth": "{plan}: Bandwidth",
+    "bandwidthUnit": "{plan}: Satuan bandwidth",
+    "public": "{plan}: Publik"
+  },
+  "unlimited": "Tanpa batas",
+  "public": {
+    "yes": "Ya",
+    "no": "Tidak"
+  },
+  "delete": {
+    "inUse": "{count, plural, other {{count} organisasi memakai paket ini; pindahkan ke paket lain dulu.}}",
+    "title": "Hapus paket",
+    "confirm": "Hapus paket",
+    "description": "Hapus paket “{plan}”? Tindakan ini tidak dapat dibatalkan.",
+    "done": "{plan} dihapus.",
+    "failed": "Gagal menghapus paket",
+    "button": "Hapus"
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "title": "Kapazität",
+  "description": "Wie viel die Plattform trägt, wie viel beim heutigen Nutzungsprofil noch hineinpasst und was eine andere Plattform leisten würde.",
+  "loadFailed": "Kapazitätsdaten konnten nicht geladen werden",
+  "warning": {
+    "seed": "Nicht gemessen: Startwerte",
+    "incomplete": "Messung unvollständig",
+    "samplerOff": "Der Sampler ist aus (CAPACITY_SAMPLER_ENABLED). Die Zahlen unten sind Startwerte aus der letzten manuellen Erhebung, keine Messungen.",
+    "stale": "Seit 3 Minuten keine Stichprobe; der Leader startet vielleicht neu.",
+    "filling": "Weniger als 24 Stunden Stichproben: Das Profil je Projekt ist noch der Startwert; die Zahlen festigen sich im Lauf des Tages.",
+    "noBenchmark": "Noch kein Benchmark: Die Obergrenze des API-Durchsatzes ist ein vorsichtiger Platzhalter ({rps} req/s je Replikat)."
+  },
+  "stats": {
+    "projectsServed": "Bediente Projekte",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (nicht gelöscht, inkl. Previews)",
+    "documentProjects": "{count, plural, one {{count} Dokument} other {{count} Dokument}}",
+    "sampled": "Stichprobe {when}",
+    "organizations": "Organisationen",
+    "organizationsHint": "Alle Teams · {paying} zahlend (Tarif mit Preis, ACTIVE, TRIALING oder PAST_DUE) · Stichprobe {when}",
+    "maxProjects": "Max. Projekte beim heutigen Profil",
+    "allAwake": "{count}, wenn alle aufwachen",
+    "headroom": "Reserve",
+    "headroomValue": "{count, plural, one {{projects} Projekt} other {{projects} Projekte}}",
+    "headroomHint": "{estimate, select, yes {nicht gemessene Schätzung · } other {}}{percent} % · Engpass: {resource}"
+  },
+  "meta": {
+    "data": "Daten {when}",
+    "confidence": "Modellvertrauen: {percent} % der Obergrenzen gemessen",
+    "benchmark": "Benchmark {detail}",
+    "benchmarkNone": "Benchmark: keiner",
+    "hostView": "Host-Sicht: {source}"
+  },
+  "utilization": {
+    "title": "Auslastung",
+    "description": "Aktueller Wert im Vergleich zur Obergrenze; der Strich ist das Ziel. Der Anteil je aktivem Projekt sind die gemessenen Stückkosten.",
+    "resource": "Ressource",
+    "now": "Aktuell",
+    "utilization": "Auslastung",
+    "perProject": "Je aktivem Projekt",
+    "day": "24 Std.",
+    "ceiling": "Obergrenze {value}",
+    "assumed": "(angenommen)",
+    "percentTarget": "{percent} % · Ziel {target} %",
+    "fullAt": "voll bei ~{count}",
+    "last24h": "{resource}, letzte 24 Stunden",
+    "noHistory": "noch kein Verlauf"
+  },
+  "services": {
+    "host": "Host",
+    "memory": "{used} / {total} MB · Last {load}",
+    "notRead": "nicht gelesen",
+    "postgresHint": "{active} aktiv · {idle} inaktiv · Cache {cache} %",
+    "pooler": "Pooler",
+    "pools": "{count, plural, one {{count} Pool} other {{count} Pools}}",
+    "poolerHint": "{clients} Clients · {servers} Serververbindungen",
+    "redisHint": "{keyCount, plural, one {{keys} Schlüssel} other {{keys} Schlüssel}} · {evicted} verdrängt"
+  },
+  "recommendations": {
+    "title": "Empfehlungen",
+    "description": "Aus dem Modell erzeugt; jede nennt die Ressource und den nächsten Schritt."
+  },
+  "benchmarks": {
+    "title": "Benchmarks",
+    "description": "Vom k6-Runner hochgeladene Lasttests; der letzte grüne rest-read-Lauf legt die Durchsatz-Obergrenze fest.",
+    "when": "Wann",
+    "scenario": "Szenario",
+    "target": "Ziel",
+    "errors": "Fehler",
+    "empty": "Noch keine Läufe. Siehe tools/loadtest im Repository."
+  },
+  "simulation": {
+    "title": "Simulation",
+    "description": "Verschieben Sie die Eingaben; jeder Balken wird aus der gemessenen Basis und den Kosten je Projekt neu berechnet. Die sättigende Ressource ist die, die zuerst ausgeht.",
+    "save": "Szenario speichern",
+    "dialog": {
+      "title": "Szenario speichern",
+      "description": "Ein kurzer Name; er erscheint beim nächsten Mal als Chip.",
+      "confirm": "Speichern"
+    },
+    "saved": "Szenario gespeichert",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "failed": "Simulation fehlgeschlagen",
+    "savedScenario": "Gespeichertes Szenario",
+    "presets": {
+      "today": "Heute",
+      "everyone_awake": "Alle aktiv",
+      "customers_100": "100 Kunden",
+      "customers_500": "500 Kunden",
+      "customers_1000": "1.000 Kunden",
+      "customers_5000": "5.000 Kunden"
+    },
+    "fields": {
+      "projects": "Projekte",
+      "awakeShare": "Aktiver Anteil",
+      "rpsPerProject": "Anfragen / s je aktivem Projekt",
+      "dbConnectionsPerProject": "DB-Verbindungen je aktivem Projekt",
+      "dbGbPerProject": "Datenbank-GB je Projekt",
+      "storageGbPerProject": "Speicher-GB je Projekt",
+      "sseClientsPerProject": "Echtzeit-Clients je aktivem Projekt",
+      "apiReplicas": "API-Replikate"
+    },
+    "numberField": "{label} (Zahl)",
+    "pgOverride": "Postgres max_connections (Überschreiben, leer = gemessen)",
+    "fits": "Passt in alle Ziele",
+    "over": "Über dem Ziel",
+    "first": "zuerst",
+    "fullAt": "voll bei ~{projects, plural, one {{count} Projekt} other {{count} Projekten}}"
+  },
+  "trend": {
+    "title": "Reichweite",
+    "description": "Kapazität beim heutigen aktiven Anteil gegenüber den bedienten Projekten. Der Abstand ist die Reichweite; die Linie fällt, wenn sich die Obergrenze einer Ressource oder die Kosten je Projekt ändern.",
+    "chart": "Diagramm",
+    "table": "Tabelle",
+    "empty": "Das Modell wird stündlich gespeichert; der Trend erscheint nach einigen Stunden Stichproben.",
+    "when": "Wann",
+    "projects": "Projekte",
+    "capacity": "Kapazität",
+    "capacityAllAwake": "Kapazität, alle aktiv",
+    "legend": "Legende",
+    "legendCapacity": "Kapazität beim heutigen aktiven Anteil"
+  },
+  "units": {
+    "cores": "{value} Kerne"
+  }
+}

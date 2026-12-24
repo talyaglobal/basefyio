@@ -1,0 +1,50 @@
+{
+  "title": "ストレージ",
+  "loadFailed": "ストレージを読み込めませんでした",
+  "measureStarted": "すべてのバケットを測定中です。数分かかることがあります",
+  "measureRunning": "測定はすでに実行中です",
+  "measureFailed": "測定を開始できませんでした",
+  "summary": "{size}・{buckets, plural, other {バケット{bucketsText}件}}・{objects, plural, other {オブジェクト{objectsText}件}}・測定：{ago}（6時間ごと）",
+  "notMeasured": "全体の測定はまだありません",
+  "measuring": "測定中…",
+  "measureNow": "今すぐ測定",
+  "category": {
+    "project": {
+      "label": "稼働中プロジェクト",
+      "hint": "稼働中と無効のプロジェクト"
+    },
+    "deleted_project": {
+      "label": "削除済みプロジェクト",
+      "hint": "削除済みプロジェクトの残存分（回収可能）"
+    },
+    "backups": {
+      "label": "バックアップ",
+      "hint": "ポイントインタイムリカバリのアーカイブ、自動バックアップ"
+    },
+    "platform": {
+      "label": "プラットフォーム",
+      "hint": "エクスポート、インポート、フィードバックの添付ファイル"
+    },
+    "orphan": {
+      "label": "所有者なし",
+      "hint": "どのプロジェクトにも一致せず、プラットフォームのバケットでもないもの"
+    }
+  },
+  "allBuckets": "すべてのバケット",
+  "listSummary": "{count, plural, other {バケット#件}}・{size}",
+  "searchPlaceholder": "バケット、プロジェクト、チームを検索…",
+  "searchLabel": "バケットを検索",
+  "showAll": "すべて表示",
+  "empty": "ストレージ全体の走査が実行されるまで、一覧は空です。「今すぐ測定」を使ってください。",
+  "columns": {
+    "bucket": "バケット",
+    "owner": "所有者",
+    "objects": "オブジェクト",
+    "size": "サイズ",
+    "created": "作成日"
+  },
+  "noMatchQuery": "「{query}」に一致するバケットはありません。",
+  "noMatchFilter": "この条件に一致するバケットはありません。",
+  "noOwningProject": "所有プロジェクトなし",
+  "showMore": "さらに{count}件を表示（残り{left}件）"
+}

@@ -1,0 +1,129 @@
+{
+  "title": "Ringkasan",
+  "description": "{days, plural, other {Bulan kalender {month} · sisa {days} hari · diperbarui {updated}}}",
+  "refresh": "Segarkan",
+  "loadFailed": "Tidak dapat memuat ringkasan",
+  "stats": {
+    "mrr": {
+      "label": "MRR Terkontrak",
+      "hint": "Hanya tim pelanggan · harga daftar paket, bukan yang tertagih · {teams, plural, other {{paying} membayar dari {teams} tim (ACTIVE, TRIALING, atau PAST_DUE pada paket berharga)}}",
+      "pastDue": "{count, plural, other {{count} jatuh tempo}}",
+      "pastDueWithAmount": "{count, plural, other {{count} jatuh tempo, senilai {amount} di antaranya}}",
+      "billedNote": "penyedia pembayaran menampilkan yang telah ditagih"
+    },
+    "bill": {
+      "label": "Tagihan infrastruktur",
+      "hint": "Proyek memakai {amount} darinya bulan ini (porsi mereka, tidak pernah melebihi tagihan)"
+    },
+    "margin": {
+      "label": "Margin vs tagihan",
+      "hint": "MRR terkontrak (harga daftar) dikurangi tagihan infrastruktur bulanan"
+    },
+    "priced": {
+      "label": "Pemakaian berharga",
+      "hint": "Nilai pemakaian pada markup {markup}×, proyeksi"
+    },
+    "users": {
+      "label": "Pengguna",
+      "hint": "Semua pengguna terdaftar · +{recent} dalam 30 hari · {active} login dalam 30 hari terakhir"
+    },
+    "projects": {
+      "label": "Proyek aktif",
+      "hint": "Hanya proyek nyata, tanpa preview · {paused} dijeda · {deactivated} nonaktif · {deleted} di sampah · {gone} dihapus selamanya"
+    },
+    "databases": {
+      "label": "Database",
+      "hint": "Proyek ACTIVE + PAUSED · {requests} request API bulan kalender ini (proyek yang sama)"
+    },
+    "storage": {
+      "label": "Penyimpanan file",
+      "hint": "{bucketCount, plural, other {Semua {buckets} bucket:}} {live} proyek aktif dan nonaktif, {deleted} proyek terhapus, {backups} backup, {platform} platform, {orphan} tanpa pemilik · {egress} egress"
+    }
+  },
+  "internalLine": "Internal (tidak masuk KPI): {teams, plural, other {{teams} organisasi}} · {projects, plural, other {{projects} proyek}}{hasSubscriptions, select, yes { · {subscriptions, plural, other {{subscriptions} langganan berbayar}}} other {}}. Angka uang, tim, proyek, database, dan pemakaian di atas hanya mencakup organisasi pelanggan.",
+  "growth": {
+    "title": "Pertumbuhan",
+    "description": "Pengguna baru dan proyek baru per bulan",
+    "newUsers": "Pengguna baru",
+    "newProjects": "Proyek baru"
+  },
+  "fileStorage": {
+    "title": "Ke mana penyimpanan file terpakai",
+    "measured": "Semua bucket, diukur {when}",
+    "notMeasured": "Belum diukur",
+    "bucketsLink": "Bucket",
+    "categories": {
+      "project": "Proyek aktif dan nonaktif",
+      "deleted_project": "Proyek terhapus",
+      "backups": "Backup dan arsip WAL",
+      "platform": "Bucket platform",
+      "orphan": "Tanpa proyek pemilik"
+    },
+    "reclaimable": "{size} berada di bucket proyek terhapus atau bucket tanpa proyek pemilik, dan kemungkinan bisa dibebaskan. Proyek nonaktif, bucket platform, dan backup tidak dihitung.",
+    "empty": "Inventaris bucket terisi setelah pemeriksaan penyimpanan berikutnya. Mulai satu dari Penyimpanan."
+  },
+  "top": {
+    "costTitle": "Proyek termahal",
+    "costDescription": "Biaya mentah kami, diproyeksikan ke akhir bulan",
+    "sizeTitle": "Proyek terbesar",
+    "sizeDescription": "Database ditambah penyimpanan file",
+    "ourCost": "Biaya kami",
+    "priced": "Harga",
+    "total": "Total",
+    "database": "Database",
+    "project": "Proyek",
+    "empty": "Belum ada proyek yang dapat ditagih."
+  },
+  "plans": {
+    "title": "Komposisi paket",
+    "description": "Klik paket untuk melihat timnya",
+    "plan": "Paket",
+    "price": "Harga",
+    "teams": "Tim",
+    "paying": "Membayar",
+    "revenue": "Pendapatan bulanan"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, other {{count} tim}}",
+    "description": "{paying, plural, other {{price} per bulan · {paying} membayar · proyek mereka membebani kami {cost} bulan ini, proyeksi}}",
+    "team": "Tim",
+    "owner": "Pemilik",
+    "status": "Status",
+    "projects": "Proyek",
+    "members": "Anggota",
+    "footprint": "Jejak disk",
+    "ourCost": "Biaya kami",
+    "since": "Di paket sejak",
+    "renews": "Diperpanjang",
+    "showProjects": "Tampilkan proyek tim ini",
+    "lapsedHint": "Periode penagihan telah berakhir dan tidak diperpanjang",
+    "lapsed": "Berakhir {date}"
+  },
+  "disk": {
+    "title": "Disk server",
+    "overLine": "Melewati garis peringatan",
+    "filling": "Mulai penuh",
+    "measuredLive": "Diukur langsung dari host",
+    "guard": "Diukur langsung · guard memangkas build cache dan image lama {schedule} dan memberi peringatan pada {percent}%",
+    "guardWithBreakdown": "Diukur langsung · guard memangkas build cache dan image lama {schedule} dan memberi peringatan pada {percent}% · rincian {when}",
+    "alertAt": "Peringatan pada {percent}%",
+    "used": "{used} dari {total} terpakai",
+    "free": "{size} bebas",
+    "notMeasured": "Belum diukur",
+    "refresh": "Segarkan",
+    "reading": "Membaca filesystem…",
+    "readFailed": "Tidak dapat membaca pemakaian disk",
+    "fills": "Apa yang mengisi volume data",
+    "loading": "Memuat…",
+    "pending": "Mengukur apa yang mengisi volume… butuh beberapa detik pada kali pertama.",
+    "other": {
+      "label": "Lainnya",
+      "hintDocker": "{volumes, plural, other {{volumes} volume Docker}} tidak diukur satu per satu ({dedicated, plural, other {{dedicated} volume database khusus}}), MongoDB, Redis, WAL Postgres, log",
+      "hint": "Volume, WAL, log"
+    },
+    "objectStorageS3": "Object storage (penyimpanan kompatibel S3, bukan di volume ini) · {size}",
+    "objectStorageMinio": "Object storage (MinIO, bukan di volume ini) · {size}",
+    "unreadable": "Tidak dapat dibaca: {items}.",
+    "unreadableNoDocker": "Tidak diukur pada deployment ini (tanpa host Docker): {items}."
+  }
+}

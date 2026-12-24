@@ -1,0 +1,85 @@
+{
+  "loadFailed": "QuickBooksを読み込めませんでした",
+  "connected": "QuickBooksを接続しました",
+  "connectionFailed": "QuickBooksの接続に失敗しました：{reason}",
+  "startFailed": "接続を開始できませんでした",
+  "disconnectDialog": {
+    "title": "QuickBooksの接続解除",
+    "description": "再接続するまで、新しい売上のSales Receiptは作成されなくなります。既存の領収書はQuickBooksに残ります。",
+    "confirm": "接続を解除"
+  },
+  "disconnected": "接続を解除しました",
+  "retryDialog": {
+    "title": "この同期の再試行",
+    "description": "請求書{invoice}（{amount}）のSales Receiptを1件、QuickBooksに送ります。この請求書の領収書がすでにある場合、新しいものは作成されません。",
+    "confirm": "同期を再試行"
+  },
+  "receiptCreated": "Sales Receiptを作成しました",
+  "alreadyInQuickbooks": "QuickBooksにすでに存在します。新しいものは作成していません",
+  "retryFailed": "再試行に失敗しました",
+  "testDialog": {
+    "title": "テスト領収書の作成",
+    "description": "接続中のQuickBooks会社に、実際のSales Receiptを作成します。",
+    "confirm": "テスト領収書を作成"
+  },
+  "testCreated": "テストのSales Receiptを作成しました（#{number}）",
+  "testFailed": "テストに失敗しました",
+  "notConfigured": "QuickBooksが設定されていません",
+  "notConfiguredHint": "APIでQUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URIを設定してから接続してください。",
+  "redirecting": "リダイレクト中…",
+  "connect": "QuickBooksに接続",
+  "connectedTo": "<b>{company}</b>に接続中",
+  "connectedToYours": "<b>お使いの会社</b>に接続中",
+  "since": "{date}から",
+  "creating": "作成中…",
+  "runTest": "テスト領収書を実行",
+  "refresh": "更新",
+  "reconnect": "再接続",
+  "disconnect": "接続を解除",
+  "stats": {
+    "inQuickbooks": "QuickBooks内",
+    "deleted": "QBで削除済み",
+    "failed": "失敗",
+    "total": "同期した合計金額"
+  },
+  "autoCreate": "売上ごとにSales Receiptを作成する",
+  "autoCreateHint": "オフの場合、QuickBooksには何も送信されません。前回の同期：{date}",
+  "autoCreateLabel": "QuickBooksの記録を自動作成",
+  "receiptsTitle": "QuickBooksのSales Receipt",
+  "shown": "{count, plural, other {{count}件を表示}}",
+  "liveUnavailableReason": "QuickBooksのリアルタイムデータを読み取れませんでした：{error}。",
+  "liveUnavailable": "QuickBooksのリアルタイムデータを読み取れませんでした。",
+  "noReceipts": "QuickBooksにSales Receiptはまだありません。「テスト領収書を実行」を使うか、次の支払い済みの売上をお待ちください。",
+  "columns": {
+    "date": "日付",
+    "docNumber": "番号",
+    "customer": "顧客",
+    "amount": "金額",
+    "note": "メモ",
+    "when": "日時",
+    "invoice": "請求書",
+    "status": "ステータス",
+    "receipt": "領収書"
+  },
+  "openInQuickbooks": "QuickBooksで開く ↗",
+  "suspect": {
+    "title": "確認が必要な過去の同期：{count, plural, other {{count}件（{amount}）}}",
+    "description": "成功と記録されていますが、QuickBooksの領収書IDがないため、領収書は作成されていません。この一覧は読み取り専用で、自動で再送されることはありません。QuickBooksで各請求書を確認し、必要であれば手動で記帳してください。",
+    "latest": "{count, plural, other {最新の{count}件を表示しています。}}",
+    "receiptElsewhere": "別のログ行にこの請求書の領収書があります",
+    "noReceipt": "領収書の記録なし"
+  },
+  "invoiceId": "請求書ID",
+  "intuitId": "Intuit ID",
+  "activity": "同期アクティビティ（basefyio → QuickBooks）",
+  "noActivity": "同期アクティビティはまだありません。",
+  "status": {
+    "success": "成功",
+    "deleted": "QuickBooksで削除済み",
+    "failed": "失敗"
+  },
+  "noReason": "理由の記録なし",
+  "retrying": "再試行中…",
+  "retry": "再試行",
+  "intro": "支払いが成功した売上ごとに、QuickBooksに<b>Sales Receipt</b>が作成されます（支払い済みの請求に対する米国会計上の正しい書類です）。以下のリアルタイムデータはQuickBooksから直接取得しています。"
+}

@@ -1,0 +1,85 @@
+{
+  "loadFailed": "QuickBooks를 불러오지 못했습니다",
+  "connected": "QuickBooks 연결됨",
+  "connectionFailed": "QuickBooks 연결 실패: {reason}",
+  "startFailed": "연결을 시작할 수 없습니다",
+  "disconnectDialog": {
+    "title": "QuickBooks 연결 해제",
+    "description": "다시 연결할 때까지 새 판매에 대한 Sales Receipt가 생성되지 않습니다. 기존 영수증은 QuickBooks에 남습니다.",
+    "confirm": "연결 해제"
+  },
+  "disconnected": "연결 해제됨",
+  "retryDialog": {
+    "title": "이 동기화 다시 시도",
+    "description": "청구서 {invoice}({amount})의 Sales Receipt 한 건을 QuickBooks로 보냅니다. 이 청구서의 영수증이 이미 있으면 새로 생성되지 않습니다.",
+    "confirm": "동기화 다시 시도"
+  },
+  "receiptCreated": "Sales Receipt가 생성되었습니다",
+  "alreadyInQuickbooks": "이미 QuickBooks에 있어 새로 생성하지 않았습니다",
+  "retryFailed": "다시 시도 실패",
+  "testDialog": {
+    "title": "테스트 영수증 만들기",
+    "description": "연결된 QuickBooks 회사에 실제 Sales Receipt가 생성됩니다.",
+    "confirm": "테스트 영수증 만들기"
+  },
+  "testCreated": "테스트 Sales Receipt가 생성되었습니다(#{number})",
+  "testFailed": "테스트 실패",
+  "notConfigured": "QuickBooks가 설정되지 않았습니다",
+  "notConfiguredHint": "API에 QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI를 설정한 후 연결하세요.",
+  "redirecting": "리디렉션 중…",
+  "connect": "QuickBooks 연결",
+  "connectedTo": "<b>{company}</b>에 연결됨",
+  "connectedToYours": "<b>내 회사</b>에 연결됨",
+  "since": "{date}부터",
+  "creating": "생성 중…",
+  "runTest": "테스트 영수증 실행",
+  "refresh": "새로고침",
+  "reconnect": "다시 연결",
+  "disconnect": "연결 해제",
+  "stats": {
+    "inQuickbooks": "QuickBooks에 있음",
+    "deleted": "QB에서 삭제됨",
+    "failed": "실패",
+    "total": "총 동기화 금액"
+  },
+  "autoCreate": "모든 판매에 Sales Receipt 만들기",
+  "autoCreateHint": "끄면 QuickBooks에 문서를 보내지 않습니다. 마지막 동기화: {date}",
+  "autoCreateLabel": "QuickBooks 기록 자동 생성",
+  "receiptsTitle": "QuickBooks의 Sales Receipt",
+  "shown": "{count, plural, other {{count}건 표시}}",
+  "liveUnavailableReason": "QuickBooks 실시간 데이터를 읽을 수 없습니다: {error}.",
+  "liveUnavailable": "QuickBooks 실시간 데이터를 읽을 수 없습니다.",
+  "noReceipts": "QuickBooks에 아직 Sales Receipt가 없습니다. “테스트 영수증 실행”을 사용하거나 다음 유료 판매를 기다리세요.",
+  "columns": {
+    "date": "날짜",
+    "docNumber": "문서 번호",
+    "customer": "고객",
+    "amount": "금액",
+    "note": "메모",
+    "when": "시각",
+    "invoice": "청구서",
+    "status": "상태",
+    "receipt": "영수증"
+  },
+  "openInQuickbooks": "QuickBooks에서 열기 ↗",
+  "suspect": {
+    "title": "의심스러운 과거 동기화: {count, plural, other {{count}건({amount})}}",
+    "description": "성공으로 기록되었지만 QuickBooks 영수증 ID가 없어 영수증이 생성되지 않았습니다. 이 목록은 읽기 전용이며 자동으로 다시 보내지 않습니다. QuickBooks에서 각 청구서를 확인하고 필요하면 직접 기장하세요.",
+    "latest": "{count, plural, other {최근 {count}건을 표시합니다.}}",
+    "receiptElsewhere": "다른 로그 행에 이 청구서의 영수증이 있습니다",
+    "noReceipt": "기록된 영수증 없음"
+  },
+  "invoiceId": "청구서 ID",
+  "intuitId": "Intuit ID",
+  "activity": "동기화 활동(basefyio → QuickBooks)",
+  "noActivity": "아직 동기화 활동이 없습니다.",
+  "status": {
+    "success": "성공",
+    "deleted": "QuickBooks에서 삭제됨",
+    "failed": "실패"
+  },
+  "noReason": "기록된 사유 없음",
+  "retrying": "다시 시도 중…",
+  "retry": "다시 시도",
+  "intro": "모든 성공한 유료 판매에 대해 QuickBooks에 <b>Sales Receipt</b>가 생성됩니다(이미 결제된 청구에 맞는 미국 회계 문서). 아래 실시간 데이터는 QuickBooks에서 직접 가져옵니다."
+}

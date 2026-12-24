@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "Proyectos",
+    "description": "{total, plural, one {{shown} de {total} proyecto · nuestro coste frente al precio al cliente, previsto a fin de mes · buckets medidos {ago}} many {{shown} de {total} de proyectos · nuestro coste frente al precio al cliente, previsto a fin de mes · buckets medidos {ago}} other {{shown} de {total} proyectos · nuestro coste frente al precio al cliente, previsto a fin de mes · buckets medidos {ago}}}",
+    "descriptionEmpty": "Todos los proyectos de la plataforma",
+    "loadFailed": "No se pudieron cargar los proyectos",
+    "csv": "CSV",
+    "refresh": "Actualizar",
+    "searchPlaceholder": "Proyecto, equipo o propietario",
+    "filter": {
+      "ALL": "Todos",
+      "ACTIVE": "Activos",
+      "PAUSED": "Desactivados",
+      "DELETED": "Eliminados"
+    },
+    "columns": {
+      "project": "Proyecto",
+      "teamOwner": "Equipo · propietario",
+      "plan": "Plan",
+      "database": "Base de datos",
+      "files": "Archivos",
+      "total": "Total",
+      "buckets": "Buckets",
+      "apiRequests": "Solic. API",
+      "egress": "Tráfico saliente",
+      "costPrice": "Coste · precio"
+    },
+    "loadingDeleted": "Cargando los proyectos eliminados…",
+    "deletedFailed": "No se pudieron cargar los proyectos eliminados.",
+    "noMatch": "Ningún proyecto coincide.",
+    "totalRow": "{count, plural, one {Total · {count} proyecto} many {Total · {count} de proyectos} other {Total · {count} proyectos}}"
+  },
+  "detail": {
+    "loadFailed": "No se pudo cargar el proyecto",
+    "back": "Proyectos",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · creado el {date}} other {{slug} · {team} · creado el {date}}}",
+    "remeasure": "Volver a medir",
+    "footprint": "Ocupación",
+    "footprintHint": "{database} de base de datos · {files} de archivos",
+    "fileStorage": "Almacenamiento de archivos",
+    "fileStorageHint": "{buckets, plural, one {{buckets} bucket} many {{buckets} de buckets} other {{buckets} buckets}} · {objectCount, plural, one {{objects} objeto} many {{objects} de objetos} other {{objects} objetos}}",
+    "ourCost": "Nuestro coste, mes",
+    "costSoFar": "{amount} hasta hoy · {tier}",
+    "notBillable": "No facturable en este estado",
+    "priced": "Con margen, mes",
+    "teamPays": "El equipo paga {amount} en {plan}",
+    "noSubscription": "Sin suscripción",
+    "breakdown": {
+      "title": "Desglose de costes",
+      "description": "Mes natural, previsto linealmente a fin de mes",
+      "line": "Concepto",
+      "usage": "Uso",
+      "soFar": "Nuestro coste hasta hoy",
+      "projected": "Nuestro coste, previsto",
+      "priced": "Con margen, previsto",
+      "total": "Total"
+    },
+    "buckets": {
+      "title": "Buckets",
+      "live": "Medido en directo ahora mismo",
+      "fromPass": "De la pasada de almacenamiento {ago}",
+      "notMeasured": "Aún sin medir",
+      "none": "Este proyecto no tiene buckets.",
+      "bucket": "Bucket",
+      "objects": "Objetos",
+      "size": "Tamaño",
+      "public": "Público",
+      "private": "Privado"
+    },
+    "tables": {
+      "title": "Tablas más grandes",
+      "description": "Base de datos {name} · {size} · medida {ago}",
+      "readFailed": "No se pudieron leer los tamaños de las tablas: {error}",
+      "none": "Aún no hay tablas.",
+      "table": "Tabla",
+      "rows": "Filas (est.)",
+      "indexes": "Índices",
+      "total": "Total"
+    },
+    "team": {
+      "title": "Equipo",
+      "description": "{count, plural, one {{team} · {count} proyecto} many {{team} · {count} de proyectos} other {{team} · {count} proyectos}}",
+      "plan": "Plan: {plan}",
+      "planRenews": "Plan: {plan} · se renueva el {date}",
+      "noPlan": "ninguno"
+    },
+    "role": {
+      "owner": "propietario",
+      "admin": "admin",
+      "member": "miembro"
+    },
+    "planStatus": {
+      "active": "activa",
+      "past_due": "pago atrasado",
+      "canceled": "cancelada",
+      "trialing": "en prueba"
+    },
+    "setup": {
+      "title": "Configuración",
+      "dataModel": "Modelo de datos",
+      "origin": "Origen",
+      "compute": "Cómputo",
+      "shared": "Compartido",
+      "sharedTier": "Compartido · {tier}",
+      "apiRequests": "Solicitudes de API",
+      "egress": "Tráfico saliente",
+      "thisMonth": "{value} este mes",
+      "deactivated": "Desactivado",
+      "deleted": "Eliminado"
+    },
+    "databaseType": {
+      "relational": "relacional",
+      "nosql": "nosql"
+    },
+    "origin": {
+      "manual": "manual",
+      "branch": "rama"
+    },
+    "history": {
+      "title": "Historial mensual",
+      "description": "Meses cerrados del registro de uso",
+      "none": "Aún no hay meses cerrados.",
+      "month": "Mes",
+      "database": "BD",
+      "files": "Archivos",
+      "api": "API"
+    },
+    "activity": {
+      "title": "Actividad",
+      "description": "Quién hizo qué, lo más reciente primero (se conserva mientras el proyecto está en la papelera)",
+      "none": "No hay actividad registrada.",
+      "when": "Cuándo",
+      "who": "Quién",
+      "what": "Qué"
+    }
+  }
+}

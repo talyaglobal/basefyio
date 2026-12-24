@@ -1,0 +1,50 @@
+{
+  "title": "Almacenamiento",
+  "loadFailed": "No se pudo cargar el almacenamiento",
+  "measureStarted": "Midiendo todos los buckets: puede tardar unos minutos",
+  "measureRunning": "Ya hay una medición en curso",
+  "measureFailed": "No se pudo iniciar la medición",
+  "summary": "{size} en {buckets, plural, one {{bucketsText} bucket} many {{bucketsText} de buckets} other {{bucketsText} buckets}} · {objects, plural, one {{objectsText} objeto} many {{objectsText} de objetos} other {{objectsText} objetos}} · medido {ago} (cada 6 horas)",
+  "notMeasured": "Aún no hay una medición completa",
+  "measuring": "Midiendo…",
+  "measureNow": "Medir ahora",
+  "category": {
+    "project": {
+      "label": "Proyectos existentes",
+      "hint": "Proyectos activos y desactivados"
+    },
+    "deleted_project": {
+      "label": "Proyectos eliminados",
+      "hint": "Restos de proyectos eliminados (recuperable)"
+    },
+    "backups": {
+      "label": "Copias de seguridad",
+      "hint": "Archivo de recuperación a un momento dado y copias automáticas"
+    },
+    "platform": {
+      "label": "Plataforma",
+      "hint": "Exportaciones, importaciones y adjuntos de feedback"
+    },
+    "orphan": {
+      "label": "Sin propietario",
+      "hint": "No coincide con ningún proyecto y no es un bucket de la plataforma"
+    }
+  },
+  "allBuckets": "Todos los buckets",
+  "listSummary": "{count, plural, one {# bucket} many {# de buckets} other {# buckets}} · {size}",
+  "searchPlaceholder": "Buscar bucket, proyecto o equipo…",
+  "searchLabel": "Buscar buckets",
+  "showAll": "Mostrar todo",
+  "empty": "El inventario está vacío hasta que se complete una pasada de almacenamiento. Usa «Medir ahora».",
+  "columns": {
+    "bucket": "Bucket",
+    "owner": "Propietario",
+    "objects": "Objetos",
+    "size": "Tamaño",
+    "created": "Creado"
+  },
+  "noMatchQuery": "Ningún bucket coincide con «{query}».",
+  "noMatchFilter": "Ningún bucket coincide con este filtro.",
+  "noOwningProject": "Sin proyecto propietario",
+  "showMore": "Mostrar {count} más (quedan {left})"
+}

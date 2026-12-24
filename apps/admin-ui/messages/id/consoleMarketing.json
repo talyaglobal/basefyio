@@ -1,0 +1,105 @@
+{
+  "title": "Agensi Pemasaran",
+  "intro": "Brief masuk, Claude menulis postingan, fal.ai merender gambar dan video, ElevenLabs menyuarakan naskah, dan Pubbler mendistribusikannya. Setiap langkah ditinjau sebelum langkah berikutnya dijalankan.",
+  "back": "Konsol",
+  "refresh": "Segarkan",
+  "pipeline": {
+    "copy": "Copy · Claude",
+    "visuals": "Visual · fal.ai",
+    "voice": "Suara · ElevenLabs",
+    "publish": "Publikasi · Pubbler",
+    "connected": "Terhubung",
+    "set": "Atur {env}"
+  },
+  "status": {
+    "DRAFT": "draf",
+    "GENERATING": "dibuat",
+    "READY": "siap",
+    "PUBLISHING": "diterbitkan",
+    "PUBLISHED": "terbit",
+    "FAILED": "gagal"
+  },
+  "asset": {
+    "renderedImage": "Gambar hasil render",
+    "kind": {
+      "IMAGE": "gambar",
+      "VIDEO": "video",
+      "AUDIO": "audio"
+    },
+    "selected": "Dipilih",
+    "use": "Gunakan ini"
+  },
+  "form": {
+    "title": "Kampanye baru",
+    "name": "Nama kampanye",
+    "optional": "Opsional",
+    "channel": "Kanal",
+    "briefLabel": "Brief kampanye",
+    "briefPlaceholder": "Apa yang harus disampaikan postingan ini? mis. Umumkan bahwa branching Postgres sudah tersedia, ditujukan bagi developer backend yang sedang mengevaluasi kami minggu ini.",
+    "language": "Bahasa",
+    "tone": "Nada",
+    "pubblerChannel": "Kanal Pubbler",
+    "pickChannel": "Pilih kanal Pubbler",
+    "noChannels": "Tidak ada kanal dimuat",
+    "submit": "Tulis kampanye",
+    "copyOff": "Penulisan copy nonaktif: ANTHROPIC_API_KEY belum diatur di server."
+  },
+  "campaigns": {
+    "title": "Kampanye",
+    "none": "Belum ada apa pun.",
+    "summary": "{count, plural, other {{channel} · {count} aset}}",
+    "pick": "Pilih kampanye, atau tulis yang baru."
+  },
+  "detail": {
+    "deleteLabel": "Hapus kampanye",
+    "noCopy": "Belum ada copy.",
+    "rewrite": "Tulis ulang copy",
+    "renderImage": "Render gambar",
+    "renderVideo": "Render video",
+    "recordVoiceover": "Rekam sulih suara",
+    "voiceLabel": "Suara sulih suara",
+    "defaultVoice": "Suara default",
+    "imagePrompt": "Prompt gambar",
+    "videoPrompt": "Prompt video",
+    "voiceover": "Sulih suara"
+  },
+  "publish": {
+    "title": "Terbitkan",
+    "explanation": "Draf masuk ke Pubbler untuk ditinjau dan tidak pernah terposting sendiri. Terbitkan sekarang akan langsung memposting ke akun yang terhubung.",
+    "postType": "Jenis postingan Instagram",
+    "feedPost": "Postingan feed",
+    "story": "Story",
+    "sendDraft": "Kirim draf ke Pubbler",
+    "now": "Terbitkan sekarang",
+    "posted": "Postingan Pubbler {id} · {mode}",
+    "mode": {
+      "draft": "draf",
+      "now": "sekarang",
+      "schedule": "jadwal"
+    }
+  },
+  "dialog": {
+    "publishTitle": "Terbitkan sekarang",
+    "publishDescription": "Ini langsung memposting ke akun yang terhubung. Tidak ada pembatalan dari sini — postingan harus dihapus di Pubbler atau di platformnya sendiri.",
+    "publishConfirm": "Terbitkan sekarang",
+    "deleteTitle": "Hapus kampanye",
+    "deleteDescription": "Hapus “{name}” beserta semua yang dirender untuknya?",
+    "deleteConfirm": "Hapus"
+  },
+  "toast": {
+    "channelsFailed": "Tidak dapat membaca daftar kanal Pubbler",
+    "loadFailed": "Tidak dapat memuat agensi pemasaran",
+    "stepFailed": "Langkah itu gagal",
+    "briefFirst": "Tulis brief dulu",
+    "written": "Kampanye ditulis",
+    "draftCreated": "Draf dibuat di Pubbler",
+    "published": "Diterbitkan",
+    "deleted": "Kampanye dihapus",
+    "deleteFailed": "Tidak dapat menghapus kampanye",
+    "rewritten": "Copy ditulis ulang",
+    "imageRendered": "Gambar dirender",
+    "videoRendered": "Video dirender",
+    "voiceRecorded": "Sulih suara direkam",
+    "selectionUpdated": "Pilihan diperbarui"
+  }
+}

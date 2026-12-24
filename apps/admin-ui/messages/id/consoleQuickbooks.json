@@ -1,0 +1,85 @@
+{
+  "loadFailed": "Gagal memuat QuickBooks",
+  "connected": "QuickBooks terhubung",
+  "connectionFailed": "Koneksi QuickBooks gagal: {reason}",
+  "startFailed": "Tidak dapat memulai koneksi",
+  "disconnectDialog": {
+    "title": "Putuskan QuickBooks",
+    "description": "Sales Receipt tidak lagi dibuat untuk penjualan baru sampai Anda menghubungkan kembali. Tanda terima yang ada tetap di QuickBooks.",
+    "confirm": "Putuskan"
+  },
+  "disconnected": "Terputus",
+  "retryDialog": {
+    "title": "Coba lagi sinkronisasi ini",
+    "description": "Ini mengirim satu Sales Receipt untuk tagihan {invoice} ({amount}) ke QuickBooks. Jika tanda terima untuk tagihan ini sudah ada, tidak ada yang baru dibuat.",
+    "confirm": "Coba sinkron lagi"
+  },
+  "receiptCreated": "Sales Receipt dibuat",
+  "alreadyInQuickbooks": "Sudah ada di QuickBooks, tidak ada yang baru dibuat",
+  "retryFailed": "Percobaan ulang gagal",
+  "testDialog": {
+    "title": "Buat tanda terima uji",
+    "description": "Ini membuat Sales Receipt asli di perusahaan QuickBooks yang terhubung.",
+    "confirm": "Buat tanda terima uji"
+  },
+  "testCreated": "Sales Receipt uji dibuat (#{number})",
+  "testFailed": "Uji gagal",
+  "notConfigured": "QuickBooks belum dikonfigurasi",
+  "notConfiguredHint": "Atur QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI di API, lalu hubungkan.",
+  "redirecting": "Mengalihkan…",
+  "connect": "Hubungkan QuickBooks",
+  "connectedTo": "Terhubung ke <b>{company}</b>",
+  "connectedToYours": "Terhubung ke <b>perusahaan Anda</b>",
+  "since": "sejak {date}",
+  "creating": "Membuat…",
+  "runTest": "Jalankan tanda terima uji",
+  "refresh": "Segarkan",
+  "reconnect": "Hubungkan ulang",
+  "disconnect": "Putuskan",
+  "stats": {
+    "inQuickbooks": "Di QuickBooks",
+    "deleted": "Dihapus di QB",
+    "failed": "Gagal",
+    "total": "Total jumlah tersinkron"
+  },
+  "autoCreate": "Buat Sales Receipt pada setiap penjualan",
+  "autoCreateHint": "Jika nonaktif, tidak ada dokumen yang dikirim ke QuickBooks. Sinkron terakhir: {date}",
+  "autoCreateLabel": "Buat catatan QuickBooks otomatis",
+  "receiptsTitle": "Sales Receipt di QuickBooks",
+  "shown": "{count, plural, other {{count} ditampilkan}}",
+  "liveUnavailableReason": "Tidak dapat membaca data langsung QuickBooks: {error}.",
+  "liveUnavailable": "Tidak dapat membaca data langsung QuickBooks.",
+  "noReceipts": "Belum ada Sales Receipt di QuickBooks. Gunakan “Jalankan tanda terima uji” atau tunggu penjualan berbayar berikutnya.",
+  "columns": {
+    "date": "Tanggal",
+    "docNumber": "No. dok.",
+    "customer": "Pelanggan",
+    "amount": "Jumlah",
+    "note": "Catatan",
+    "when": "Waktu",
+    "invoice": "Tagihan",
+    "status": "Status",
+    "receipt": "Tanda terima"
+  },
+  "openInQuickbooks": "Buka di QuickBooks ↗",
+  "suspect": {
+    "title": "Sinkron lama yang mencurigakan: {count, plural, other {{count} ({amount})}}",
+    "description": "Ini tercatat berhasil tetapi tidak memiliki id tanda terima QuickBooks, jadi tidak ada tanda terima yang dibuat. Daftar ini hanya-baca; tidak ada yang dikirim ulang otomatis. Periksa tiap tagihan di QuickBooks dan bukukan manual jika perlu.",
+    "latest": "{count, plural, other {Menampilkan {count} terbaru.}}",
+    "receiptElsewhere": "Baris log lain memiliki tanda terima untuk tagihan ini",
+    "noReceipt": "Tidak ada tanda terima tercatat"
+  },
+  "invoiceId": "ID tagihan",
+  "intuitId": "Id Intuit",
+  "activity": "Aktivitas sinkron (basefyio → QuickBooks)",
+  "noActivity": "Belum ada aktivitas sinkron.",
+  "status": {
+    "success": "berhasil",
+    "deleted": "dihapus di QuickBooks",
+    "failed": "gagal"
+  },
+  "noReason": "Tidak ada alasan tercatat",
+  "retrying": "Mencoba lagi…",
+  "retry": "Coba lagi",
+  "intro": "<b>Sales Receipt</b> dibuat di QuickBooks untuk setiap penjualan berbayar yang berhasil (dokumen akuntansi AS yang tepat untuk charge yang sudah dibayar). Data langsung di bawah diambil langsung dari QuickBooks."
+}

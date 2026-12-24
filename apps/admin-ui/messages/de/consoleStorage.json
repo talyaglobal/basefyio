@@ -1,0 +1,50 @@
+{
+  "title": "Speicher",
+  "loadFailed": "Speicher konnte nicht geladen werden",
+  "measureStarted": "Alle Buckets werden gemessen — das kann einige Minuten dauern",
+  "measureRunning": "Eine Messung läuft bereits",
+  "measureFailed": "Messung konnte nicht gestartet werden",
+  "summary": "{size} in {buckets, plural, one {{bucketsText} Bucket} other {{bucketsText} Buckets}} · {objects, plural, one {{objectsText} Objekt} other {{objectsText} Objekten}} · gemessen {ago} (alle 6 Stunden)",
+  "notMeasured": "Noch keine vollständige Messung",
+  "measuring": "Wird gemessen…",
+  "measureNow": "Jetzt messen",
+  "category": {
+    "project": {
+      "label": "Aktive Projekte",
+      "hint": "Aktive und deaktivierte Projekte"
+    },
+    "deleted_project": {
+      "label": "Gelöschte Projekte",
+      "hint": "Von gelöschten Projekten zurückgeblieben (rückgewinnbar)"
+    },
+    "backups": {
+      "label": "Backups",
+      "hint": "Archiv für Point-in-Time-Wiederherstellung, automatische Backups"
+    },
+    "platform": {
+      "label": "Plattform",
+      "hint": "Exporte, Importe, Feedback-Anhänge"
+    },
+    "orphan": {
+      "label": "Ohne Eigentümer",
+      "hint": "Passt zu keinem Projekt und ist kein Plattform-Bucket"
+    }
+  },
+  "allBuckets": "Alle Buckets",
+  "listSummary": "{count, plural, one {# Bucket} other {# Buckets}} · {size}",
+  "searchPlaceholder": "Bucket, Projekt oder Team suchen…",
+  "searchLabel": "Buckets suchen",
+  "showAll": "Alle anzeigen",
+  "empty": "Das Verzeichnis bleibt leer, bis ein vollständiger Speicherdurchlauf gelaufen ist. Nutzen Sie „Jetzt messen“.",
+  "columns": {
+    "bucket": "Bucket",
+    "owner": "Eigentümer",
+    "objects": "Objekte",
+    "size": "Größe",
+    "created": "Erstellt"
+  },
+  "noMatchQuery": "Keine Buckets zu „{query}“.",
+  "noMatchFilter": "Keine Buckets passen zu diesem Filter.",
+  "noOwningProject": "Kein zugehöriges Projekt",
+  "showMore": "{count} weitere anzeigen ({left} übrig)"
+}

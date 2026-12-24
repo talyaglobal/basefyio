@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan}: görünen ad boş",
+    "price": "{plan}: aylık fiyatı girin, ücretsiz plan için 0 yazın",
+    "projects": "{plan}: proje limiti tam sayı olmalı veya sınırsız için boş bırakılmalı",
+    "members": "{plan}: ekip üyesi limiti tam sayı olmalı veya sınırsız için boş bırakılmalı",
+    "apiRequests": "{plan}: API isteği limiti tam sayı olmalı veya sınırsız için boş bırakılmalı",
+    "storage": "{plan}: depolama limiti sayı olmalı veya sınırsız için boş bırakılmalı",
+    "database": "{plan}: veritabanı boyutu limiti sayı olmalı veya sınırsız için boş bırakılmalı",
+    "bandwidth": "{plan}: bant genişliği limiti sayı olmalı veya sınırsız için boş bırakılmalı"
+  },
+  "saved": "Plan değişiklikleri kaydedildi",
+  "saveFailed": "Plan değişiklikleri kaydedilemedi",
+  "new": {
+    "incomplete": "Plan adı ve görünen ad gerekli",
+    "priceMissing": "Aylık fiyatı girin, ücretsiz plan için 0 yazın",
+    "created": "Yeni plan oluşturuldu",
+    "failed": "Plan oluşturulamadı",
+    "name": "plan-adi (ör. enterprise)",
+    "displayName": "Görünen ad",
+    "price": "Aylık USD",
+    "creating": "Oluşturuluyor...",
+    "add": "Yeni plan ekle"
+  },
+  "title": "Fiyat planları",
+  "intro": "Satırları düzenleyin, ardından “Değişiklikleri kaydet” düğmesine basın. Boş bırakılan limit sınırsız demektir.",
+  "save": "Değişiklikleri kaydet",
+  "noChanges": "Değişiklik yok",
+  "column": {
+    "name": "Plan adı",
+    "price": "Aylık fiyat (USD)",
+    "projects": "Projeler",
+    "storage": "Depolama (MB/GB)",
+    "database": "DB boyutu (MB/GB)",
+    "members": "Organizasyon üyeleri",
+    "apiRequests": "API isteği / ay",
+    "bandwidth": "Bant genişliği (MB/GB)",
+    "public": "Herkese açık",
+    "delete": "Sil"
+  },
+  "field": {
+    "displayName": "{plan}: Görünen ad",
+    "price": "{plan}: Aylık fiyat (USD)",
+    "projects": "{plan}: Projeler",
+    "storage": "{plan}: Depolama",
+    "storageUnit": "{plan}: Depolama birimi",
+    "database": "{plan}: DB boyutu",
+    "databaseUnit": "{plan}: DB boyutu birimi",
+    "members": "{plan}: Organizasyon üyeleri",
+    "apiRequests": "{plan}: Aylık API isteği",
+    "bandwidth": "{plan}: Bant genişliği",
+    "bandwidthUnit": "{plan}: Bant genişliği birimi",
+    "public": "{plan}: Herkese açık"
+  },
+  "unlimited": "Sınırsız",
+  "public": {
+    "yes": "Evet",
+    "no": "Hayır"
+  },
+  "delete": {
+    "inUse": "{count, plural, one {{count} organizasyon bu planda; önce onu başka bir plana taşıyın.} other {{count} organizasyon bu planda; önce onları başka bir plana taşıyın.}}",
+    "title": "Planı sil",
+    "confirm": "Planı sil",
+    "description": "“{plan}” planı silinsin mi? Bu işlem geri alınamaz.",
+    "done": "{plan} silindi.",
+    "failed": "Plan silinemedi",
+    "button": "Sil"
+  }
+}

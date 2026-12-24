@@ -1,0 +1,117 @@
+{
+  "flags": {
+    "onDescription": "Ceci s’applique à TOUS les utilisateurs du tableau de bord en 30 secondes environ, pas seulement à votre compte. Vous pouvez le désactiver à tout moment.",
+    "offDescription": "Ceci s’applique à TOUS les utilisateurs du tableau de bord en 30 secondes environ, pas seulement à votre compte. Vous pouvez le réactiver à tout moment.",
+    "onConfirm": "Activer pour tous",
+    "offConfirm": "Désactiver pour tous",
+    "failed": "Impossible de modifier l’indicateur",
+    "organizations_ui": {
+      "switch": "Interface des organisations",
+      "label": "Pages d’organisation dans le tableau de bord",
+      "hint": "Active les pages d’organisation, l’assistant de création et le sélecteur de l’en-tête pour tous les utilisateurs du tableau de bord en 30 secondes. Les routes d’API sont toujours actives.",
+      "onTitle": "Activer les pages d’organisation ?",
+      "offTitle": "Désactiver les pages d’organisation ?",
+      "onDone": "Pages d’organisation activées",
+      "offDone": "Pages d’organisation désactivées"
+    },
+    "nav_v2": {
+      "switch": "Nouvelle navigation",
+      "label": "Nouvelle navigation (nav_v2) pour tous",
+      "hint": "Phase 1 de la simplification : une seule barre latérale, menu de projet groupé, bouton Connexion, ⌘K. Activée pour tous en 30 secondes ; la désactiver rétablit la navigation actuelle.",
+      "onTitle": "Activer la nouvelle navigation ?",
+      "offTitle": "Désactiver la nouvelle navigation ?",
+      "onDone": "Nouvelle navigation activée pour tous",
+      "offDone": "Nouvelle navigation désactivée"
+    },
+    "guided_tours": {
+      "switch": "Visites guidées",
+      "label": "Visites guidées pour tous",
+      "hint": "Visites automatiques des pages, bouton « Visite » de l’en-tête et carte du compte. Activées pour tous en 30 secondes ; la désactivation les masque à nouveau.",
+      "onTitle": "Activer les visites guidées ?",
+      "offTitle": "Désactiver les visites guidées ?",
+      "onDone": "Visites guidées activées pour tous",
+      "offDone": "Visites guidées désactivées"
+    }
+  },
+  "title": "Organisations",
+  "search": "Rechercher nom, propriétaire, ID…",
+  "searchLabel": "Rechercher des organisations",
+  "sort": {
+    "label": "Tri",
+    "newest": "Plus récentes",
+    "projects": "Plus de projets",
+    "members": "Plus de membres",
+    "name": "Nom"
+  },
+  "kind": {
+    "label": "Type",
+    "all": "Tous"
+  },
+  "mine": {
+    "nav_v2": {
+      "hint": "Essayez la nouvelle navigation sur ce compte uniquement, avant tout le monde. Rechargez ensuite le tableau de bord.",
+      "offDone": "Nouvelle navigation désactivée pour votre compte",
+      "onDone": "Nouvelle navigation activée pour votre compte (rechargez le tableau de bord)",
+      "on": "Nouvelle navigation : activée pour moi",
+      "try": "Nouvelle navigation : essayer sur mon compte"
+    },
+    "guided_tours": {
+      "hint": "Essayez les visites guidées sur ce compte uniquement, avant tout le monde. Rechargez ensuite le tableau de bord.",
+      "offDone": "Visites guidées désactivées pour votre compte",
+      "onDone": "Visites guidées activées pour votre compte (rechargez le tableau de bord)",
+      "on": "Visites guidées : activées pour moi",
+      "try": "Visites guidées : essayer sur mon compte"
+    },
+    "ai_panel_v2": {
+      "hint": "Essayez le nouveau panneau de l’assistant IA sur ce compte uniquement, avant tout le monde. Rechargez ensuite le tableau de bord.",
+      "offDone": "Nouveau panneau IA désactivé pour votre compte",
+      "onDone": "Nouveau panneau IA activé pour votre compte (rechargez le tableau de bord)",
+      "on": "Nouveau panneau IA : activé pour moi",
+      "try": "Nouveau panneau IA : essayer sur mon compte"
+    },
+    "enrolled": "{count, plural, one {({count} inscrit)} many {({count} inscrits)} other {({count} inscrits)}}"
+  },
+  "column": {
+    "organization": "Organisation",
+    "kind": "Type",
+    "plan": "Offre",
+    "owner": "Propriétaire",
+    "members": "Membres",
+    "projects": "Projets",
+    "publicId": "ID public",
+    "created": "Créée le",
+    "action": "Action"
+  },
+  "noMatch": "Aucune organisation correspondante.",
+  "internal": {
+    "badgeHint": "Organisation interne : exclue des indicateurs clients (MRR, organisations payantes, nombre de clients, profil de capacité)",
+    "badge": "Interne",
+    "markTitle": "Marquer l’organisation comme interne",
+    "unmarkTitle": "Marquer l’organisation comme cliente",
+    "markDescription": "Marquer « {name} » comme interne ? Elle est retirée des indicateurs clients : le MRR contracté, les organisations payantes, le nombre de clients et le profil de capacité ne l’incluent plus (ses projets et abonnements non plus). Elle reste visible, comptée sur la ligne « Internes (exclues des KPI) », et rien ne change pour sa facturation ni ses membres.",
+    "unmarkDescription": "Marquer de nouveau « {name} » comme organisation cliente ? Elle est désormais comptée dans les indicateurs clients (MRR contracté, organisations payantes, nombre de clients et profil de capacité).",
+    "markConfirm": "Marquer interne",
+    "unmarkConfirm": "Marquer cliente",
+    "marked": "« {name} » est désormais interne (exclue des indicateurs clients)",
+    "unmarked": "« {name} » est désormais comptée comme cliente",
+    "failed": "Impossible de modifier l’organisation",
+    "unmark": "Marquer cliente",
+    "mark": "Marquer interne"
+  },
+  "projects": {
+    "hint": "Actifs · Désactivés",
+    "counts": "{deactivated, plural, one {({active} · {deactivated} désactivé)} many {({active} · {deactivated} désactivés)} other {({active} · {deactivated} désactivés)}}"
+  },
+  "migrated": "Migrée le {date}",
+  "notMigrated": "Pas encore migrée",
+  "delete": {
+    "hasProjects": "Supprimez d’abord les projets pour supprimer cette organisation",
+    "title": "Supprimer l’organisation",
+    "confirm": "Supprimer l’organisation",
+    "description": "Supprimer « {name} » ? Cette action est irréversible.",
+    "done": "Organisation « {name} » supprimée",
+    "failed": "Impossible de supprimer l’organisation",
+    "busy": "Suppression...",
+    "button": "Supprimer"
+  }
+}

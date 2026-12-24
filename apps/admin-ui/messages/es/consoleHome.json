@@ -1,0 +1,129 @@
+{
+  "title": "Resumen",
+  "description": "{days, plural, one {Mes natural {month} · queda {days} día · actualizado {updated}} many {Mes natural {month} · quedan {days} de días · actualizado {updated}} other {Mes natural {month} · quedan {days} días · actualizado {updated}}}",
+  "refresh": "Actualizar",
+  "loadFailed": "No se pudo cargar el resumen",
+  "stats": {
+    "mrr": {
+      "label": "MRR contratado",
+      "hint": "Solo equipos clientes · precio de lista del plan, no cobrado · {teams, plural, one {{paying} de pago de {teams} equipo (ACTIVE, TRIALING o PAST_DUE en un plan con precio)} many {{paying} de pago de {teams} de equipos (ACTIVE, TRIALING o PAST_DUE en un plan con precio)} other {{paying} de pago de {teams} equipos (ACTIVE, TRIALING o PAST_DUE en un plan con precio)}}",
+      "pastDue": "{count, plural, one {{count} con pago atrasado} many {{count} con pago atrasado} other {{count} con pago atrasado}}",
+      "pastDueWithAmount": "{count, plural, one {{count} con pago atrasado, {amount} del total} many {{count} con pago atrasado, {amount} del total} other {{count} con pago atrasado, {amount} del total}}",
+      "billedNote": "el proveedor de pagos muestra lo facturado"
+    },
+    "bill": {
+      "label": "Factura de infraestructura",
+      "hint": "Los proyectos consumen {amount} este mes (su parte, nunca por encima de la factura)"
+    },
+    "margin": {
+      "label": "Margen frente a la factura",
+      "hint": "MRR contratado (precio de lista) menos la factura mensual de infraestructura"
+    },
+    "priced": {
+      "label": "Uso con precio",
+      "hint": "Valor previsto del uso con un margen de {markup}×"
+    },
+    "users": {
+      "label": "Usuarios",
+      "hint": "Todos los usuarios registrados · +{recent} en 30 días · {active} iniciaron sesión en los últimos 30 días"
+    },
+    "projects": {
+      "label": "Proyectos activos",
+      "hint": "Solo proyectos reales, sin previews · {paused} pausados · {deactivated} desactivados · {deleted} en la papelera · {gone} eliminados definitivamente"
+    },
+    "databases": {
+      "label": "Bases de datos",
+      "hint": "Proyectos ACTIVE + PAUSED · {requests} solicitudes de API este mes natural (mismos proyectos)"
+    },
+    "storage": {
+      "label": "Almacenamiento de archivos",
+      "hint": "{bucketCount, plural, one {El único bucket ({buckets}):} many {Los {buckets} de buckets:} other {Los {buckets} buckets:}} {live} proyectos activos y desactivados, {deleted} proyectos eliminados, {backups} copias de seguridad, {platform} plataforma, {orphan} sin propietario · {egress} de tráfico saliente"
+    }
+  },
+  "internalLine": "Internas (excluidas de los KPI): {teams, plural, one {{teams} organización} many {{teams} de organizaciones} other {{teams} organizaciones}} · {projects, plural, one {{projects} proyecto} many {{projects} de proyectos} other {{projects} proyectos}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} suscripción con precio} many {{subscriptions} de suscripciones con precio} other {{subscriptions} suscripciones con precio}}} other {}}. Las cifras de dinero, equipos, proyectos, bases de datos y uso de arriba solo incluyen organizaciones clientes.",
+  "growth": {
+    "title": "Crecimiento",
+    "description": "Usuarios y proyectos nuevos por mes",
+    "newUsers": "Usuarios nuevos",
+    "newProjects": "Proyectos nuevos"
+  },
+  "fileStorage": {
+    "title": "En qué se va el almacenamiento de archivos",
+    "measured": "Todos los buckets, medidos {when}",
+    "notMeasured": "Aún sin medir",
+    "bucketsLink": "Buckets",
+    "categories": {
+      "project": "Proyectos activos y desactivados",
+      "deleted_project": "Proyectos eliminados",
+      "backups": "Copias y archivo WAL",
+      "platform": "Buckets de la plataforma",
+      "orphan": "Sin proyecto propietario"
+    },
+    "reclaimable": "{size} está en buckets de proyectos eliminados o en buckets que no pertenecen a ningún proyecto, y probablemente se pueda recuperar. No se cuentan los proyectos desactivados, los buckets de la plataforma ni las copias de seguridad.",
+    "empty": "El inventario de buckets se completa tras la próxima pasada de almacenamiento. Inicia una desde Almacenamiento."
+  },
+  "top": {
+    "costTitle": "Proyectos más caros",
+    "costDescription": "Nuestro coste bruto, previsto a fin de mes",
+    "sizeTitle": "Proyectos más grandes",
+    "sizeDescription": "Base de datos más almacenamiento de archivos",
+    "ourCost": "Nuestro coste",
+    "priced": "Con margen",
+    "total": "Total",
+    "database": "Base de datos",
+    "project": "Proyecto",
+    "empty": "Aún no hay proyectos facturables."
+  },
+  "plans": {
+    "title": "Reparto de planes",
+    "description": "Haz clic en un plan para ver sus equipos",
+    "plan": "Plan",
+    "price": "Precio",
+    "teams": "Equipos",
+    "paying": "De pago",
+    "revenue": "Ingresos mensuales"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, one {{count} equipo} many {{count} de equipos} other {{count} equipos}}",
+    "description": "{paying, plural, one {{price} al mes · {paying} de pago · sus proyectos nos cuestan {cost} este mes (previsto)} many {{price} al mes · {paying} de pago · sus proyectos nos cuestan {cost} este mes (previsto)} other {{price} al mes · {paying} de pago · sus proyectos nos cuestan {cost} este mes (previsto)}}",
+    "team": "Equipo",
+    "owner": "Propietario",
+    "status": "Estado",
+    "projects": "Proyectos",
+    "members": "Miembros",
+    "footprint": "Ocupación",
+    "ourCost": "Nuestro coste",
+    "since": "En el plan desde",
+    "renews": "Se renueva",
+    "showProjects": "Mostrar los proyectos de este equipo",
+    "lapsedHint": "El periodo de facturación ha terminado y no se renovó",
+    "lapsed": "Vencido el {date}"
+  },
+  "disk": {
+    "title": "Disco del servidor",
+    "overLine": "Sobre el umbral de alerta",
+    "filling": "Llenándose",
+    "measuredLive": "Medido en directo desde el host",
+    "guard": "Medido en directo · la limpieza automática borra la caché de compilación e imágenes antiguas {schedule} y alerta al {percent} %",
+    "guardWithBreakdown": "Medido en directo · la limpieza automática borra la caché de compilación e imágenes antiguas {schedule} y alerta al {percent} % · desglose {when}",
+    "alertAt": "Alerta al {percent} %",
+    "used": "{used} de {total} usados",
+    "free": "{size} libres",
+    "notMeasured": "Sin medir",
+    "refresh": "Actualizar",
+    "reading": "Leyendo los sistemas de archivos…",
+    "readFailed": "No se pudo leer el uso del disco",
+    "fills": "Qué llena el volumen de datos",
+    "loading": "Cargando…",
+    "pending": "Midiendo qué llena el volumen… la primera vez tarda unos segundos.",
+    "other": {
+      "label": "Todo lo demás",
+      "hintDocker": "{volumes, plural, one {{volumes} volumen de Docker} many {{volumes} de volúmenes de Docker} other {{volumes} volúmenes de Docker}} sin medir individualmente ({dedicated, plural, one {{dedicated} volumen de base de datos dedicada} many {{dedicated} de volúmenes de base de datos dedicada} other {{dedicated} volúmenes de base de datos dedicada}}), MongoDB, Redis, WAL de Postgres, logs",
+      "hint": "Volúmenes, WAL, logs"
+    },
+    "objectStorageS3": "Almacenamiento de objetos (almacén compatible con S3, no está en este volumen) · {size}",
+    "objectStorageMinio": "Almacenamiento de objetos (MinIO, no está en este volumen) · {size}",
+    "unreadable": "No se pudo leer: {items}.",
+    "unreadableNoDocker": "Sin medir en este despliegue (sin host de Docker): {items}."
+  }
+}

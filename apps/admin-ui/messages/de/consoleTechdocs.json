@@ -1,0 +1,11 @@
+{
+  "title": "Technische Doku",
+  "description": "Wie basefyio gebaut ist und läuft: Hosts und URLs, Backend, Frontend, Datenspeicher, Deployment-Ablauf, Umgebung, Observability, Runbooks. Wird mit jeder ausgelieferten Änderung aktualisiert.",
+  "loadFailed": "Technische Doku konnte nicht geladen werden",
+  "pageFailed": "Seite konnte nicht geladen werden",
+  "empty": "Noch keine Seiten. Führen Sie die Techdocs-Synchronisierung aus, um sie zu veröffentlichen.",
+  "search": "Seiten suchen",
+  "noMatch": "Keine Treffer.",
+  "updated": "Aktualisiert {date} ({ago})",
+  "fromCommit": "aus Commit {commit}"
+}

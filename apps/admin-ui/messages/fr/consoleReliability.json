@@ -1,0 +1,131 @@
+{
+  "title": "Fiabilité",
+  "description": "La disponibilité telle que la voient les sondes, le budget d’erreur par indicateur et la chronologie des incidents publiée par la page d’état.",
+  "loadFailed": "Impossible de charger les données de fiabilité",
+  "updateFailed": "Impossible de mettre à jour",
+  "announceMaintenance": "Annoncer une maintenance",
+  "openIncident": "Ouvrir un incident",
+  "state": {
+    "operational": "opérationnel",
+    "degraded": "dégradé",
+    "down": "en panne",
+    "unknown": "inconnu"
+  },
+  "status": {
+    "INVESTIGATING": "analyse en cours",
+    "IDENTIFIED": "identifié",
+    "MONITORING": "sous surveillance",
+    "RESOLVED": "résolu"
+  },
+  "impact": {
+    "NONE": "aucun",
+    "MINOR": "mineur",
+    "MAJOR": "majeur",
+    "CRITICAL": "critique"
+  },
+  "newIncident": {
+    "maintenanceTitle": "Annoncer une maintenance",
+    "incidentTitle": "Ouvrir un incident",
+    "maintenanceDescription": "Ses minutes ne seront pas décomptées du SLO. Annoncez-la au moins 48 heures à l’avance.",
+    "incidentDescription": "Ce qui se passe, en une ligne. Vous pourrez ajouter des mises à jour au fil des informations.",
+    "announce": "Annoncer",
+    "open": "Ouvrir",
+    "announced": "Maintenance annoncée",
+    "opened": "Incident ouvert",
+    "saveFailed": "Impossible d’enregistrer"
+  },
+  "advance": {
+    "resolveTitle": "Résoudre l’incident",
+    "markTitle": {
+      "IDENTIFIED": "Marquer comme identifié",
+      "MONITORING": "Marquer comme sous surveillance",
+      "INVESTIGATING": "Marquer comme en cours d’analyse"
+    },
+    "note": "Une note pour la page d’état (facultatif).",
+    "resolve": "Résoudre",
+    "update": "Mettre à jour",
+    "resolved": "Incident résolu",
+    "updated": "Incident mis à jour"
+  },
+  "maintenance": {
+    "countTitle": "La décompter du SLO ?",
+    "markTitle": "Marquer comme maintenance ?",
+    "countDescription": "Ses minutes compteront de nouveau comme indisponibilité.",
+    "markDescription": "Ses minutes seront exclues des chiffres de disponibilité. Uniquement pour une maintenance annoncée à l’avance.",
+    "countConfirm": "Décompter",
+    "markConfirm": "Marquer comme maintenance"
+  },
+  "incomplete": {
+    "title": "La mesure n’est pas complète",
+    "proberOff": "La sonde interne est désactivée (PLATFORM_STATUS_ENABLED). Rien n’est mesuré de l’intérieur.",
+    "noMonitorToken": "Aucun token de supervision externe (PLATFORM_STATUS_PROBE_TOKEN) : seuls des échantillons internes peuvent arriver, et ils ne voient pas un hôte mort."
+  },
+  "canary": {
+    "missing": "Pas encore de projet canari : les sondes REST, base de données, stockage et temps réel avec clé sont ignorées.",
+    "confirmTitle": "Créer le projet canari ?",
+    "confirmDescription": "Un vrai projet nommé slo-canary dans votre organisation personnelle (il utilise un emplacement de projet), avec une table et un objet public. Les sondes le ciblent à partir du prochain passage.",
+    "confirm": "Créer le canari",
+    "created": "Projet canari créé",
+    "failed": "Impossible de créer le canari",
+    "creating": "Création…",
+    "createNow": "Le créer maintenant"
+  },
+  "stats": {
+    "overall": "Global",
+    "stale": "obsolète",
+    "updated": "mis à jour {ago}",
+    "noProbe": "aucune sonde au cours des 5 dernières minutes",
+    "worst": "Pire indicateur du mois",
+    "worstHint": "disponibilité la plus basse des six",
+    "latency": "Latence p95 de l’API",
+    "latencyHint": "cible sous 300 ms (aujourd’hui)",
+    "errorRate": "Taux d’erreur",
+    "errorRateHint": "part des 5xx, 5 dernières minutes, cible sous 0,1 %"
+  },
+  "subscribers": "Abonnés confirmés à la page d’état : <b>{confirmed}</b>{hasPending, select, yes { · en attente de confirmation : {pending}} other {}}. Chaque incident que vous ouvrez, mettez à jour ou résolvez ici leur est envoyé par e-mail.",
+  "indicators": {
+    "title": "Indicateurs",
+    "description": "Mois calendaire par rapport à la cible ; budget en minutes ; taux de consommation 1 = le budget du mois est dépensé uniformément.",
+    "indicator": "Indicateur",
+    "now": "Actuel",
+    "month": "Mois",
+    "budgetLeft": "Budget restant",
+    "burn": "Conso. 1h / 6h / 24h",
+    "days90": "90 jours",
+    "last90Days": "90 derniers jours",
+    "target": "cible {pct} %",
+    "downObserved": "{down} min d’arrêt / {observed} observées",
+    "budget": "{remaining} / {budget} min",
+    "noData": "aucune donnée"
+  },
+  "incidents": {
+    "title": "Incidents",
+    "summary": "Ouverts : {open} · maintenances annoncées : {maintenance}",
+    "empty": "Rien d’ouvert et rien sur les 30 derniers jours.",
+    "auto": "auto",
+    "maintenance": "maintenance",
+    "ongoing": "en cours",
+    "toggleMaintenance": "Activer/désactiver la maintenance (exclue du SLO)"
+  },
+  "timeline": {
+    "title": "Chronologie",
+    "description": "Déploiements et événements propres à l’hôte, pour qu’une micro-coupure ait son explication à côté.",
+    "empty": "Aucun repère de déploiement ni événement pour l’instant.",
+    "deploy": "Déploiement {tag}",
+    "deployNote": "Déploiement {tag} — {note}"
+  },
+  "probes": {
+    "title": "Détail des sondes",
+    "description": "Derniers échantillons par indicateur et point d’observation ({vantages}).",
+    "noVantage": "aucun pour l’instant",
+    "when": "Quand",
+    "vantage": "Point d’obs.",
+    "result": "Résultat",
+    "latency": "Latence",
+    "detail": "Détail",
+    "empty": "Aucun échantillon pour l’instant.",
+    "ok": "ok",
+    "fail": "échec",
+    "failCode": "échec {code}"
+  }
+}

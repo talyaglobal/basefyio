@@ -1,0 +1,94 @@
+{
+  "title": "Fonksiyonlar",
+  "description": "Her planda, limitleriyle birlikte Fonksiyonlar bulunur; limite gelindiğinde çağrılar durur (kesin durdurma, hiçbir şey faturalandırılmaz). Sinyaller bilgi verir; buradaki hiçbir şey kendiliğinden işlem yapmaz.",
+  "loadFailed": "Fonksiyonlar yüklenemedi",
+  "columns": {
+    "project": "Proje",
+    "action": "İşlem"
+  },
+  "severity": {
+    "high": "yüksek",
+    "warning": "uyarı",
+    "info": "bilgi"
+  },
+  "decision": {
+    "allow": "izin ver",
+    "deny": "reddet"
+  },
+  "stats": {
+    "server": "Sunucu ve acil kapatma anahtarı",
+    "open": "Açık",
+    "closed": "Kapalı",
+    "enabledProjects": "Fonksiyonlar açık projeler",
+    "inflight": "Çalışmakta (bu kopya)",
+    "inflightFree": "Free planlar: {free} / {max}",
+    "suspended": "Askıda"
+  },
+  "suspend": {
+    "title": "{name} projesinin Fonksiyonları askıya alınsın mı?",
+    "description": "Bu projenin her çağrısı, zamanlanmış çalıştırması ve deploy’u bir sonraki istekten itibaren reddedilir; sandbox’ı durdurulur. Sahibi nedeni görür ve yeniden açamaz.",
+    "placeholder": "Sahibine gösterilecek neden",
+    "action": "Askıya al",
+    "done": "Askıya alındı; sandbox durduruldu",
+    "doneLater": "Askıya alındı; sandbox bir sonraki temizlik taramasında durdurulacak",
+    "failed": "Askıya alınamadı"
+  },
+  "lift": {
+    "title": "Askı kaldırılsın mı?",
+    "description": "Proje anahtarı açıksa Fonksiyonlar yeniden yanıt verir.",
+    "action": "Kaldır",
+    "done": "Askı kaldırıldı",
+    "failed": "Askı kaldırılamadı"
+  },
+  "newProjects": {
+    "title": "Yeni projeler",
+    "summary": "Free hesaplarda Fonksiyonlar, Free ekiplerindeki toplam {count, plural, one {# projede} other {# projede}} açık olabilir (havuz doldurma kuralı).",
+    "label": "Yeni projeleri Fonksiyonlar açık başlat",
+    "onTitle": "Yeni projeler Fonksiyonlar açık başlasın mı?",
+    "offTitle": "Yeni projeler Fonksiyonlar kapalı başlasın mı?",
+    "onDescription": "Yalnızca GA aşamasında (yol haritası, Aşama 21). Mevcut projeler değişmez; scripts/ops/functions-enable-projects.mjs ile gruplar hâlinde sonradan güncellenir.",
+    "offDescription": "Bundan sonra oluşturulan projeler Fonksiyonlar kapalı başlar. Mevcut projelerin anahtarı olduğu gibi kalır.",
+    "turnOn": "Aç",
+    "turnOff": "Kapat",
+    "failed": "Varsayılan değiştirilemedi"
+  },
+  "signals": {
+    "title": "Kötüye kullanım sinyalleri",
+    "description": "Kota, reddedilen ve başarısız çağrılar (24 sa), deploy sıklığı, giden trafik retleri, toplu açmalar, sınırı aşan Free hesaplar.",
+    "empty": "Sinyal yok.",
+    "severity": "Önem",
+    "signal": "Sinyal",
+    "subject": "Proje veya hesap",
+    "detail": "Ayrıntı",
+    "platform": "platform"
+  },
+  "consumers": {
+    "title": "Bu ayın en çok tüketenleri",
+    "description": "Planın proje başına aylık çağrı hakkına karşı çağrılar (reddedilenler dahil).",
+    "empty": "Bu ay çağrı yok.",
+    "plan": "Plan",
+    "calls": "Çağrı",
+    "ofLimit": "Limitin",
+    "compute": "Compute",
+    "freeShare": "(free payı)"
+  },
+  "suspended": {
+    "title": "Askıdaki projeler",
+    "empty": "Yok.",
+    "since": "Tarihten beri",
+    "reason": "Neden"
+  },
+  "egress": {
+    "title": "Giden trafik sunucu günlüğü",
+    "description": "Egress proxy’sinden proje başına giden sunucular (yalnızca sunucu adları ve sayılar).",
+    "loadFailed": "Giden trafik sunucu günlüğü yüklenemedi",
+    "today": "Bugün",
+    "sevenDays": "7 gün",
+    "empty": "Rapor yok. Proxy yalnızca FN_EGRESS_REPORT_URL ayarlıysa rapor gönderir.",
+    "host": "Sunucu",
+    "port": "Port",
+    "decision": "Karar",
+    "count": "Sayı",
+    "noToken": "token yok"
+  }
+}

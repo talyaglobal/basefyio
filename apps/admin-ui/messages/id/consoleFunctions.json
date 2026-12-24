@@ -1,0 +1,94 @@
+{
+  "title": "Fungsi",
+  "description": "Setiap paket menyertakan Fungsi dengan batasnya; saat batas tercapai, panggilan berhenti (penghentian keras, tidak ada yang ditagih). Sinyal hanya memberi informasi; tidak ada yang bertindak sendiri di sini.",
+  "loadFailed": "Tidak dapat memuat Fungsi",
+  "columns": {
+    "project": "Proyek",
+    "action": "Tindakan"
+  },
+  "severity": {
+    "high": "tinggi",
+    "warning": "peringatan",
+    "info": "info"
+  },
+  "decision": {
+    "allow": "izinkan",
+    "deny": "tolak"
+  },
+  "stats": {
+    "server": "Server dan kill switch",
+    "open": "Terbuka",
+    "closed": "Ditutup",
+    "enabledProjects": "Proyek dengan Fungsi aktif",
+    "inflight": "Sedang berjalan (replika ini)",
+    "inflightFree": "Paket Free: {free} / {max}",
+    "suspended": "Ditangguhkan"
+  },
+  "suspend": {
+    "title": "Tangguhkan Fungsi {name}?",
+    "description": "Setiap panggilan, jadwal, dan deploy proyek ini ditolak mulai request berikutnya; sandbox-nya dihentikan. Pemilik melihat alasannya dan tidak dapat mengaktifkannya kembali.",
+    "placeholder": "Alasan yang ditampilkan ke pemilik",
+    "action": "Tangguhkan",
+    "done": "Ditangguhkan; sandbox dihentikan",
+    "doneLater": "Ditangguhkan; sandbox akan dihentikan pada pembersihan berikutnya",
+    "failed": "Tidak dapat menangguhkan"
+  },
+  "lift": {
+    "title": "Cabut penangguhan?",
+    "description": "Fungsi menjawab lagi jika sakelar proyek aktif.",
+    "action": "Cabut",
+    "done": "Penangguhan dicabut",
+    "failed": "Tidak dapat mencabut penangguhan"
+  },
+  "newProjects": {
+    "title": "Proyek baru",
+    "summary": "Akun Free boleh mengaktifkan Fungsi pada {count, plural, other {# proyek}} di seluruh tim Free-nya (aturan pool-fill).",
+    "label": "Mulai proyek baru dengan Fungsi aktif",
+    "onTitle": "Mulai proyek baru dengan Fungsi aktif?",
+    "offTitle": "Mulai proyek baru dengan Fungsi nonaktif?",
+    "onDescription": "Hanya pada gerbang GA (roadmap Tahap 21). Proyek yang sudah ada tidak diubah; semuanya diisi bertahap per batch oleh scripts/ops/functions-enable-projects.mjs.",
+    "offDescription": "Proyek yang dibuat mulai sekarang dimulai dengan Fungsi nonaktif. Proyek yang ada tetap dengan sakelarnya.",
+    "turnOn": "Aktifkan",
+    "turnOff": "Nonaktifkan",
+    "failed": "Tidak dapat mengubah default"
+  },
+  "signals": {
+    "title": "Sinyal penyalahgunaan",
+    "description": "Kuota, panggilan ditolak dan gagal (24 jam), deploy berulang, penolakan egress, lonjakan pengaktifan, akun Free melebihi batas.",
+    "empty": "Tidak ada sinyal.",
+    "severity": "Keparahan",
+    "signal": "Sinyal",
+    "subject": "Proyek atau akun",
+    "detail": "Detail",
+    "platform": "platform"
+  },
+  "consumers": {
+    "title": "Pemakai terbanyak bulan ini",
+    "description": "Panggilan (termasuk yang ditolak) terhadap panggilan bulanan per proyek menurut paket.",
+    "empty": "Tidak ada panggilan bulan ini.",
+    "plan": "Paket",
+    "calls": "Panggilan",
+    "ofLimit": "Dari batas",
+    "compute": "Compute",
+    "freeShare": "(porsi Free)"
+  },
+  "suspended": {
+    "title": "Proyek ditangguhkan",
+    "empty": "Tidak ada.",
+    "since": "Sejak",
+    "reason": "Alasan"
+  },
+  "egress": {
+    "title": "Log host egress",
+    "description": "Host keluar per proyek dari proxy egress (hanya nama host dan jumlah).",
+    "loadFailed": "Tidak dapat memuat log host egress",
+    "today": "Hari ini",
+    "sevenDays": "7 hari",
+    "empty": "Belum ada laporan. Proxy hanya melapor jika FN_EGRESS_REPORT_URL diatur.",
+    "host": "Host",
+    "port": "Port",
+    "decision": "Keputusan",
+    "count": "Jumlah",
+    "noToken": "tanpa token"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "プロジェクトの認証ユーザーをエクスポート（CSV）",
+    "busy": "エクスポート中…",
+    "partial": "{count, plural, other {{count}件のプロジェクトを読み取れず、ファイルに含まれていません}}",
+    "failed": "エクスポートに失敗しました"
+  },
+  "password": {
+    "required": "パスワードを入力してください",
+    "done": "{email}のパスワードを再設定しました",
+    "sessionsKept": "このユーザーのセッションを終了できませんでした。アカウントページの「すべての端末からログアウト」を使うよう依頼してください。",
+    "failed": "パスワードを再設定できませんでした",
+    "external": "このユーザーは{provider}で登録したため、パスワードの再設定はできません。",
+    "reset": "パスワードを再設定",
+    "title": "ユーザーのパスワードを再設定",
+    "placeholder": "新しいパスワードを入力",
+    "copy": "パスワードをコピー",
+    "nothingToCopy": "コピーするパスワードがありません",
+    "copied": "パスワードをコピーしました",
+    "copyFailed": "パスワードをコピーできませんでした",
+    "generate": "パスワードを生成",
+    "unknownSignIn": "現在このユーザーのログイン方法を確認できないため、パスワードの再設定はできません。"
+  },
+  "title": "ユーザー",
+  "search": "メールアドレスや名前で検索…",
+  "searchLabel": "ユーザーを検索",
+  "pager": "{page, number}/{pages, number}ページ",
+  "pagerTotal": "{page, number}/{pages, number}ページ・全{total, number}件",
+  "signInUnavailable": "{count, plural, other {現在{count}人のログイン情報を読み取れないため、「不明」と表示しています。ページを再読み込みして再試行してください。}}",
+  "column": {
+    "name": "名前",
+    "email": "メール",
+    "signIn": "ログイン方法",
+    "organizations": "組織",
+    "package": "パッケージ",
+    "created": "登録日",
+    "role": "ロール",
+    "status": "ステータス",
+    "password": "パスワード"
+  },
+  "loadFailed": "ユーザーを読み込めませんでした。ページを再読み込みして再試行してください。",
+  "empty": "ユーザーはいません。",
+  "noMatch": "「{search}」に一致するユーザーはいません。",
+  "signIn": {
+    "unknownHint": "このユーザーについてKeycloakから時間内に応答がありませんでした。",
+    "unknown": "不明",
+    "password": "パスワード"
+  },
+  "package": {
+    "label": "{email}のパッケージ",
+    "confirmTitle": "パッケージの変更",
+    "confirm": "パッケージを変更",
+    "confirmDescription": "{email}を{plan}パッケージに移しますか？上限と請求はすぐに変わります。",
+    "updated": "{email}のパッケージを更新しました",
+    "failed": "パッケージを更新できませんでした",
+    "select": "パッケージを選択"
+  },
+  "role": {
+    "label": "{email}のロール",
+    "confirmTitle": "ロールの変更",
+    "confirm": "ロールを変更",
+    "confirmDescription": "{email}を{from}から{to}に変更しますか？",
+    "updated": "ロールを{role}に更新しました",
+    "failed": "ロールを更新できませんでした"
+  },
+  "status": {
+    "unknown": "不明",
+    "inactive": "無効",
+    "active": "有効",
+    "activateTitle": "ユーザーの有効化",
+    "deactivateTitle": "ユーザーの無効化",
+    "activateDescription": "{email}が再びログインできるようにしますか？",
+    "deactivateDescription": "{email}を無効化しますか？このユーザーはログインできなくなります。",
+    "activate": "有効化",
+    "deactivate": "無効化",
+    "activated": "{email}を有効化しました",
+    "deactivated": "{email}を無効化しました",
+    "failed": "ユーザーのステータスを更新できませんでした"
+  },
+  "lock": {
+    "hint": "ログイン失敗が多すぎるため、{time}までロックされています",
+    "locked": "ロック中",
+    "unlocked": "{email}のロックを解除しました",
+    "failed": "ユーザーのロックを解除できませんでした",
+    "unlocking": "解除中…",
+    "unlock": "ロック解除"
+  }
+}

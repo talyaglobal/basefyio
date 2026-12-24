@@ -40,5 +40,9 @@
   "REALTIME_INSPECTOR_FAILED": "रीयलटाइम इंस्पेक्टर से कनेक्ट नहीं हो सका",
   "IMPORT_STREAM_FAILED": "इम्पोर्ट जॉब स्ट्रीम से कनेक्ट नहीं हो सका",
   "REALTIME_STREAM_FAILED": "रीयलटाइम स्ट्रीम से कनेक्ट नहीं हो सका",
-  "PROXY_FAILURE": "platform-api तक भेजने में प्रॉक्सी विफल: {detail}"
+  "PROXY_FAILURE": "platform-api तक भेजने में प्रॉक्सी विफल: {detail}",
+  "SEO_AUDIT_UNAUTHORIZED": "अनधिकृत",
+  "SEO_AUDIT_FORBIDDEN": "वर्जित",
+  "SEO_AUDIT_SESSION_UNVERIFIED": "सेशन वेरिफ़ाई नहीं हो सका",
+  "SEO_AUDIT_FAILED": "ऑडिट विफल"
 }

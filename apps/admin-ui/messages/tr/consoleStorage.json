@@ -1,0 +1,50 @@
+{
+  "title": "Depolama",
+  "loadFailed": "Depolama yüklenemedi",
+  "measureStarted": "Tüm bucket’lar ölçülüyor; bu birkaç dakika sürebilir",
+  "measureRunning": "Zaten bir ölçüm sürüyor",
+  "measureFailed": "Ölçüm başlatılamadı",
+  "summary": "{buckets, plural, one {{bucketsText} bucket’ta} other {{bucketsText} bucket’ta}} {size} · {objects, plural, one {{objectsText} nesne} other {{objectsText} nesne}} · ölçüm {ago} (6 saatte bir)",
+  "notMeasured": "Henüz tam ölçüm yok",
+  "measuring": "Ölçülüyor…",
+  "measureNow": "Şimdi ölç",
+  "category": {
+    "project": {
+      "label": "Mevcut projeler",
+      "hint": "Etkin ve devre dışı projeler"
+    },
+    "deleted_project": {
+      "label": "Silinmiş projeler",
+      "hint": "Silinen projelerden kalanlar (geri kazanılabilir)"
+    },
+    "backups": {
+      "label": "Yedekler",
+      "hint": "Zaman noktasına kurtarma arşivi, otomatik yedekler"
+    },
+    "platform": {
+      "label": "Platform",
+      "hint": "Dışa aktarımlar, içe aktarımlar, geri bildirim ekleri"
+    },
+    "orphan": {
+      "label": "Sahipsiz",
+      "hint": "Hiçbir projeyle eşleşmiyor ve platform bucket’ı değil"
+    }
+  },
+  "allBuckets": "Tüm bucket’lar",
+  "listSummary": "{count, plural, one {# bucket} other {# bucket}} · {size}",
+  "searchPlaceholder": "Bucket, proje veya ekip ara…",
+  "searchLabel": "Bucket’larda ara",
+  "showAll": "Tümünü göster",
+  "empty": "Tam bir depolama taraması çalışana kadar envanter boştur. “Şimdi ölç”ü kullanın.",
+  "columns": {
+    "bucket": "Bucket",
+    "owner": "Sahip",
+    "objects": "Nesne",
+    "size": "Boyut",
+    "created": "Oluşturulma"
+  },
+  "noMatchQuery": "“{query}” ile eşleşen bucket yok.",
+  "noMatchFilter": "Bu filtreyle eşleşen bucket yok.",
+  "noOwningProject": "Sahibi olan proje yok",
+  "showMore": "{count} tane daha göster ({left} kaldı)"
+}

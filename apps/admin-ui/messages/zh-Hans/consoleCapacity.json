@@ -1,0 +1,125 @@
+{
+  "title": "容量",
+  "description": "平台当前承载多少、按现在的使用画像还能容纳多少，以及换一种平台配置会怎样。",
+  "loadFailed": "无法加载容量数据",
+  "warning": {
+    "seed": "未实测：初始值",
+    "incomplete": "测量不完整",
+    "samplerOff": "采样器已关闭（CAPACITY_SAMPLER_ENABLED）。下面的数字是上次人工调查的初始值，不是实测值。",
+    "stale": "最近 3 分钟没有采样；主实例可能正在重启。",
+    "filling": "采样不足 24 小时：单项目画像仍是初始值；随着一天的数据积累，数字会趋于准确。",
+    "noBenchmark": "尚无基准测试：API 吞吐量上限为保守占位值（每个副本 {rps} req/s）。"
+  },
+  "stats": {
+    "projectsServed": "承载项目数",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep}（未删除，含预览）",
+    "documentProjects": "{count, plural, other {{count} 个文档库}}",
+    "sampled": "采样于 {when}",
+    "organizations": "组织",
+    "organizationsHint": "全部团队 · {paying} 个付费（付费套餐，ACTIVE、TRIALING 或 PAST_DUE） · 采样于 {when}",
+    "maxProjects": "按当前画像的最大项目数",
+    "allAwake": "全部唤醒时 {count}",
+    "headroom": "余量",
+    "headroomValue": "{count, plural, other {{projects} 个项目}}",
+    "headroomHint": "{estimate, select, yes {未实测估算 · } other {}}{percent}% · 瓶颈：{resource}"
+  },
+  "meta": {
+    "data": "数据 {when}",
+    "confidence": "模型置信度：{percent}% 的上限为实测值",
+    "benchmark": "基准测试 {detail}",
+    "benchmarkNone": "无基准测试",
+    "hostView": "主机数据来源：{source}"
+  },
+  "utilization": {
+    "title": "利用率",
+    "description": "当前值对比上限；刻度为目标值。每个唤醒项目的份额为实测单位成本。",
+    "resource": "资源",
+    "now": "当前",
+    "utilization": "利用率",
+    "perProject": "每个唤醒项目",
+    "day": "24 小时",
+    "ceiling": "上限 {value}",
+    "assumed": "（估算）",
+    "percentTarget": "{percent}% · 目标 {target}%",
+    "fullAt": "约 {count} 个时占满",
+    "last24h": "{resource}，最近 24 小时",
+    "noHistory": "暂无历史数据"
+  },
+  "services": {
+    "host": "主机",
+    "memory": "{used} / {total} MB · 负载 {load}",
+    "notRead": "未读取",
+    "postgresHint": "{active} 活动 · {idle} 空闲 · 缓存 {cache}%",
+    "pooler": "连接池",
+    "pools": "{count, plural, other {{count} 个池}}",
+    "poolerHint": "{clients} 个客户端 · {servers} 个服务端连接",
+    "redisHint": "{keyCount, plural, other {{keys} 个键}} · 已淘汰 {evicted}"
+  },
+  "recommendations": {
+    "title": "建议",
+    "description": "由模型生成；每条都指出资源和下一步操作。"
+  },
+  "benchmarks": {
+    "title": "基准测试",
+    "description": "由 k6 运行器上传的负载测试记录；最近一次通过的 rest-read 测试决定吞吐量上限。",
+    "when": "时间",
+    "scenario": "场景",
+    "target": "目标",
+    "errors": "错误率",
+    "empty": "暂无记录。见仓库中的 tools/loadtest。"
+  },
+  "simulation": {
+    "title": "模拟",
+    "description": "调整输入项；每个条形都根据实测基线和单项目成本重新计算。饱和资源即最先耗尽的资源。",
+    "save": "保存场景",
+    "dialog": {
+      "title": "保存场景",
+      "description": "取个简短名称；下次会显示为标签按钮。",
+      "confirm": "保存"
+    },
+    "saved": "场景已保存",
+    "saveFailed": "无法保存",
+    "failed": "模拟失败",
+    "savedScenario": "已保存的场景",
+    "presets": {
+      "today": "当前",
+      "everyone_awake": "全部唤醒",
+      "customers_100": "100 个客户",
+      "customers_500": "500 个客户",
+      "customers_1000": "1,000 个客户",
+      "customers_5000": "5,000 个客户"
+    },
+    "fields": {
+      "projects": "项目",
+      "awakeShare": "唤醒比例",
+      "rpsPerProject": "每个唤醒项目的请求数/秒",
+      "dbConnectionsPerProject": "每个唤醒项目的数据库连接数",
+      "dbGbPerProject": "每个项目的数据库 GB",
+      "storageGbPerProject": "每个项目的存储 GB",
+      "sseClientsPerProject": "每个唤醒项目的实时客户端数",
+      "apiReplicas": "API 副本数"
+    },
+    "numberField": "{label}（数值）",
+    "pgOverride": "Postgres max_connections（覆盖值，留空 = 实测值）",
+    "fits": "在所有目标范围内",
+    "over": "超出目标",
+    "first": "最先",
+    "fullAt": "{projects, plural, other {约 {count} 个项目时占满}}"
+  },
+  "trend": {
+    "title": "增长余量",
+    "description": "按当前唤醒比例的容量与承载项目数对比。两者之差即余量；当某资源上限或单项目成本变化时，曲线会下降。",
+    "chart": "图表",
+    "table": "表格",
+    "empty": "模型按小时存储；采样几小时后会出现趋势。",
+    "when": "时间",
+    "projects": "项目",
+    "capacity": "容量",
+    "capacityAllAwake": "全部唤醒时的容量",
+    "legend": "图例",
+    "legendCapacity": "按当前唤醒比例的容量"
+  },
+  "units": {
+    "cores": "{value} 核"
+  }
+}

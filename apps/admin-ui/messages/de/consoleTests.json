@@ -1,0 +1,53 @@
+{
+  "title": "Tests",
+  "description": "Geplante Prüfungen je Sprint und jeder aufgezeichnete Testlauf. Wird alle 30 Sekunden aktualisiert.",
+  "refresh": "Aktualisieren",
+  "loadFailed": "Testergebnisse konnten nicht geladen werden",
+  "status": {
+    "passed": "Bestanden",
+    "fixed": "Behoben",
+    "failed": "Fehlgeschlagen",
+    "running": "Läuft",
+    "blocked": "Blockiert",
+    "planned": "Geplant"
+  },
+  "stats": {
+    "lastRun": "Letzter Lauf",
+    "noneYet": "Noch keiner",
+    "skipped": "{count} übersprungen",
+    "version": "Version {version}",
+    "plannedDone": "Erledigte geplante Prüfungen",
+    "sprints": "{count, plural, one {# Sprint} other {# Sprints}}"
+  },
+  "runs": {
+    "title": "Läufe",
+    "description": "Neueste zuerst. Öffnen Sie einen Lauf, um Suites und Fehler zu sehen.",
+    "empty": "Noch kein Lauf aufgezeichnet.",
+    "caption": "Testläufe",
+    "loadFailed": "Dieser Lauf konnte nicht geladen werden"
+  },
+  "columns": {
+    "run": "Lauf",
+    "result": "Ergebnis",
+    "where": "Wo",
+    "passed": "Bestanden",
+    "failed": "Fehler",
+    "skipped": "Ausgelassen",
+    "took": "Dauer",
+    "started": "Gestartet",
+    "check": "Prüfung",
+    "area": "Bereich",
+    "proves": "Was sie belegt",
+    "status": "Status"
+  },
+  "sprint": {
+    "progress": "{done} von {total} erledigt",
+    "progressFailed": "{done} von {total} erledigt, {failed} fehlgeschlagen"
+  },
+  "suiteSummary": "{passed} bestanden, {failed} fehlgeschlagen, {skipped} übersprungen · {duration}",
+  "flaky": "Beim zweiten Versuch bestanden: {name}",
+  "duration": {
+    "seconds": "{seconds} s",
+    "minutes": "{minutes} Min. {seconds} s"
+  }
+}

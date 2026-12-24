@@ -1,0 +1,94 @@
+{
+  "title": "Funções",
+  "description": "Todos os planos incluem Funções com seus limites; ao atingir um limite, as chamadas param (parada total, nada é cobrado). Os sinais apenas informam; nada aqui age sozinho.",
+  "loadFailed": "Não foi possível carregar as Funções",
+  "columns": {
+    "project": "Projeto",
+    "action": "Ação"
+  },
+  "severity": {
+    "high": "alta",
+    "warning": "alerta",
+    "info": "info"
+  },
+  "decision": {
+    "allow": "permitir",
+    "deny": "negar"
+  },
+  "stats": {
+    "server": "Servidor e chave de emergência",
+    "open": "Aberta",
+    "closed": "Fechada",
+    "enabledProjects": "Projetos com Funções ligadas",
+    "inflight": "Em andamento (esta réplica)",
+    "inflightFree": "Planos Free: {free} / {max}",
+    "suspended": "Suspensos"
+  },
+  "suspend": {
+    "title": "Suspender as Funções de {name}?",
+    "description": "Toda chamada, agendamento e deploy deste projeto é recusado a partir da próxima requisição; o sandbox dele é parado. O proprietário vê o motivo e não pode reativar.",
+    "placeholder": "Motivo exibido ao proprietário",
+    "action": "Suspender",
+    "done": "Suspenso; sandbox parado",
+    "doneLater": "Suspenso; o sandbox será parado pela próxima varredura",
+    "failed": "Não foi possível suspender"
+  },
+  "lift": {
+    "title": "Remover a suspensão?",
+    "description": "As Funções voltam a responder se a chave do projeto estiver ligada.",
+    "action": "Remover",
+    "done": "Suspensão removida",
+    "failed": "Não foi possível remover a suspensão"
+  },
+  "newProjects": {
+    "title": "Novos projetos",
+    "summary": "Contas Free podem ter Funções ligadas em {count, plural, one {# projeto} many {# de projetos} other {# projetos}} somando suas equipes Free (regra de preenchimento do pool).",
+    "label": "Iniciar novos projetos com Funções ligadas",
+    "onTitle": "Iniciar novos projetos com Funções ligadas?",
+    "offTitle": "Iniciar novos projetos com Funções desligadas?",
+    "onDescription": "Somente no marco de GA (etapa 21 do roadmap). Projetos existentes não mudam; são preenchidos em lotes por scripts/ops/functions-enable-projects.mjs.",
+    "offDescription": "Projetos criados a partir de agora começam com Funções desligadas. Projetos existentes mantêm a configuração atual.",
+    "turnOn": "Ligar",
+    "turnOff": "Desligar",
+    "failed": "Não foi possível alterar o padrão"
+  },
+  "signals": {
+    "title": "Sinais de abuso",
+    "description": "Chamadas com cota, recusadas e com falha (24 h), rotatividade de deploys, recusas de saída, picos de ativação, contas Free acima do teto.",
+    "empty": "Nenhum sinal.",
+    "severity": "Gravidade",
+    "signal": "Sinal",
+    "subject": "Projeto ou conta",
+    "detail": "Detalhe",
+    "platform": "plataforma"
+  },
+  "consumers": {
+    "title": "Maiores consumidores do mês",
+    "description": "Chamadas (incluindo as recusadas) em relação às chamadas mensais por projeto do plano.",
+    "empty": "Nenhuma chamada neste mês.",
+    "plan": "Plano",
+    "calls": "Chamadas",
+    "ofLimit": "Do limite",
+    "compute": "Computação",
+    "freeShare": "(cota free)"
+  },
+  "suspended": {
+    "title": "Projetos suspensos",
+    "empty": "Nenhum.",
+    "since": "Desde",
+    "reason": "Motivo"
+  },
+  "egress": {
+    "title": "Log de hosts de saída",
+    "description": "Hosts de saída por projeto, segundo o proxy de egress (apenas nomes de host e contagens).",
+    "loadFailed": "Não foi possível carregar o log de hosts de saída",
+    "today": "Hoje",
+    "sevenDays": "7 dias",
+    "empty": "Nenhum relatório. O proxy só envia relatórios quando FN_EGRESS_REPORT_URL está definida.",
+    "host": "Host",
+    "port": "Porta",
+    "decision": "Decisão",
+    "count": "Contagem",
+    "noToken": "sem token"
+  }
+}

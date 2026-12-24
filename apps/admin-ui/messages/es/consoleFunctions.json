@@ -1,0 +1,94 @@
+{
+  "title": "Funciones",
+  "description": "Todos los planes incluyen Funciones con sus límites; al alcanzar un límite se detienen las llamadas (parada total, no se factura nada). Las señales informan; aquí nada actúa por sí solo.",
+  "loadFailed": "No se pudieron cargar las funciones",
+  "columns": {
+    "project": "Proyecto",
+    "action": "Acción"
+  },
+  "severity": {
+    "high": "alta",
+    "warning": "advertencia",
+    "info": "info"
+  },
+  "decision": {
+    "allow": "permitir",
+    "deny": "denegar"
+  },
+  "stats": {
+    "server": "Servidor e interruptor de corte",
+    "open": "Abierto",
+    "closed": "Cerrado",
+    "enabledProjects": "Proyectos con Funciones activadas",
+    "inflight": "En curso (esta réplica)",
+    "inflightFree": "Planes Free: {free} / {max}",
+    "suspended": "Suspendidos"
+  },
+  "suspend": {
+    "title": "¿Suspender las funciones de {name}?",
+    "description": "A partir de la siguiente solicitud se rechazan todas las llamadas, programaciones y despliegues de este proyecto; su sandbox se detiene. El propietario ve el motivo y no puede volver a activarlas.",
+    "placeholder": "Motivo que verá el propietario",
+    "action": "Suspender",
+    "done": "Suspendido; sandbox detenido",
+    "doneLater": "Suspendido; la próxima limpieza detendrá el sandbox",
+    "failed": "No se pudo suspender"
+  },
+  "lift": {
+    "title": "¿Levantar la suspensión?",
+    "description": "Funciones vuelve a responder si el interruptor del proyecto está activado.",
+    "action": "Levantar",
+    "done": "Suspensión levantada",
+    "failed": "No se pudo levantar la suspensión"
+  },
+  "newProjects": {
+    "title": "Proyectos nuevos",
+    "summary": "Las cuentas Free pueden tener Funciones activadas en {count, plural, one {# proyecto} many {# de proyectos} other {# proyectos}} entre sus equipos Free (regla de bolsa común).",
+    "label": "Crear proyectos nuevos con Funciones activadas",
+    "onTitle": "¿Crear los proyectos nuevos con Funciones activadas?",
+    "offTitle": "¿Crear los proyectos nuevos con Funciones desactivadas?",
+    "onDescription": "Solo en el hito de GA (fase 21 de la hoja de ruta). Los proyectos existentes no cambian; se completan por lotes con scripts/ops/functions-enable-projects.mjs.",
+    "offDescription": "Los proyectos creados a partir de ahora empiezan con Funciones desactivadas. Los proyectos existentes mantienen su interruptor.",
+    "turnOn": "Activar",
+    "turnOff": "Desactivar",
+    "failed": "No se pudo cambiar el valor predeterminado"
+  },
+  "signals": {
+    "title": "Señales de abuso",
+    "description": "Llamadas por cuota, rechazadas y fallidas (24 h), rotación de despliegues, rechazos de salida, ráfagas de activación y cuentas Free por encima del tope.",
+    "empty": "No hay señales.",
+    "severity": "Gravedad",
+    "signal": "Señal",
+    "subject": "Proyecto o cuenta",
+    "detail": "Detalle",
+    "platform": "plataforma"
+  },
+  "consumers": {
+    "title": "Mayores consumidores de este mes",
+    "description": "Llamadas (incluidas las rechazadas) frente a las llamadas mensuales por proyecto del plan.",
+    "empty": "No hay llamadas este mes.",
+    "plan": "Plan",
+    "calls": "Llamadas",
+    "ofLimit": "Del límite",
+    "compute": "Cómputo",
+    "freeShare": "(cuota Free)"
+  },
+  "suspended": {
+    "title": "Proyectos suspendidos",
+    "empty": "Ninguno.",
+    "since": "Desde",
+    "reason": "Motivo"
+  },
+  "egress": {
+    "title": "Registro de hosts de salida",
+    "description": "Hosts de salida por proyecto según el proxy de salida (solo nombres de host y recuentos).",
+    "loadFailed": "No se pudo cargar el registro de hosts de salida",
+    "today": "Hoy",
+    "sevenDays": "7 días",
+    "empty": "No hay informes. El proxy solo informa cuando FN_EGRESS_REPORT_URL está definido.",
+    "host": "Host",
+    "port": "Puerto",
+    "decision": "Decisión",
+    "count": "Recuento",
+    "noToken": "sin token"
+  }
+}

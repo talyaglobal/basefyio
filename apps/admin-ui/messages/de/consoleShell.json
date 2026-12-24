@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "Admin",
+  "nav": {
+    "groups": {
+      "platform": "Plattform",
+      "operations": "Betrieb",
+      "growth": "Wachstum"
+    },
+    "overview": "Übersicht",
+    "projects": "Projekte",
+    "storage": "Speicher",
+    "costs": "Infrastrukturkosten",
+    "manage": "Nutzer und Abrechnung",
+    "reliability": "Zuverlässigkeit",
+    "capacity": "Kapazität",
+    "functions": "Funktionen",
+    "tests": "Tests",
+    "techdocs": "Technische Doku",
+    "marketingStrategy": "Marketingstrategie",
+    "goToMarket": "Go-to-Market",
+    "productPresentation": "Produktpräsentation",
+    "investorPresentation": "Investorenpräsentation",
+    "seo": "SEO-Manager",
+    "marketingAgency": "Marketing-Agentur",
+    "gamification": "Gamification",
+    "careers": "Karriere"
+  },
+  "newApplications": "{count, plural, one {{count} neue Bewerbung} other {{count} neue Bewerbungen}}",
+  "openApp": "App öffnen",
+  "signOut": "Abmelden",
+  "load": {
+    "loading": "Konsole wird geladen",
+    "failed": "Die Konsole konnte nicht geladen werden.",
+    "profileFailed": "Die Konsole konnte Ihr Profil nicht laden.",
+    "stillSignedIn": "Ihre Sitzung ist weiterhin angemeldet.",
+    "retry": "Erneut",
+    "signInAgain": "Erneut anmelden"
+  },
+  "alertBar": {
+    "count": "{count, plural, one {{count} Warnung} other {{count} Warnungen}}",
+    "acknowledge": "Bestätigen",
+    "acknowledgeAll": "Alle bestätigen",
+    "acknowledgeFailed": "Bestätigen nicht möglich: {reason}",
+    "tryAgainReason": "bitte versuchen Sie es erneut",
+    "hide": "Ausblenden",
+    "details": "Details",
+    "now": "Jetzt",
+    "source": {
+      "storageAutopilot": "Speicher-Autopilot",
+      "platform": "Plattform"
+    }
+  },
+  "status": {
+    "active": "Aktiv",
+    "deactivated": "Deaktiviert",
+    "deleted": "Gelöscht",
+    "pastDue": "Überfällig",
+    "canceled": "Gekündigt",
+    "trialing": "Testphase"
+  },
+  "tryAgain": "Erneut versuchen",
+  "refreshFailed": "Aktualisieren nicht möglich, die Zahlen unten stammen vom letzten erfolgreichen Laden. {message}",
+  "time": {
+    "never": "nie",
+    "justNow": "gerade eben",
+    "minutesAgo": "{count, plural, one {vor {count} Min.} other {vor {count} Min.}}",
+    "hoursAgo": "{count, plural, one {vor {count} Std.} other {vor {count} Std.}}",
+    "daysAgo": "{count, plural, one {vor {count} T.} other {vor {count} T.}}"
+  },
+  "title": {
+    "suffix": "basefyio-Konsole",
+    "manage": {
+      "users": "Nutzer",
+      "plans": "Preistarife",
+      "organizations": "Organisationen",
+      "rootAlerts": "Root-Warnungen",
+      "audit": "Audit-Logs",
+      "permissions": "Berechtigungen",
+      "deletionReasons": "Gründe für Projektlöschungen",
+      "searchConsole": "Search Console",
+      "analytics": "Analytics",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "E-Mail-Berichte",
+      "infraCosts": "Infrastrukturkosten"
+    }
+  }
+}
