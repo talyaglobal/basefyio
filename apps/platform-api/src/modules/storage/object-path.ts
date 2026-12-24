@@ -7,8 +7,8 @@ export const MAX_OBJECT_PATH_BYTES = 1024;
 /** The rule every object path entry point states when it refuses one. */
 export const OBJECT_PATH_RULE =
   `An object path must not be empty, contain NUL characters or "." or ".." segments (a backslash counts as a separator), ` +
-  `or be longer than ${MAX_OBJECT_PATH_BYTES} bytes; the path of a new object must not contain backslashes ` +
-  `or percent-encoded "." / ".." segments (such as %2e%2e) or backslashes (%5c)`;
+  `or be longer than ${MAX_OBJECT_PATH_BYTES} bytes; the path of a new object must not contain backslashes, ` +
+  `percent-encoded "." / ".." segments (such as %2e%2e) or percent-encoded backslashes (%5c)`;
 
 /**
  * Whether a caller may name this existing object path (leading slashes ignored; a trailing "/" names a folder).

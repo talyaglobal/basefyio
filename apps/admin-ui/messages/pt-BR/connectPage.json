@@ -272,7 +272,7 @@
     "none": "Ainda não há chaves secretas.",
     "createdLastUsed": "Criada: {createdState, select, never {nunca} other {{created}}} · último uso: {usedState, select, never {nunca} other {{used}}}",
     "revokeLabel": "Revogar {name}",
-    "needsPermission": "Trocar e criar chaves exige a permissão de credenciais da equipe.",
+    "needsPermission": "Trocar e criar chaves exige a permissão “Redefinir a senha do banco de dados”.",
     "nameHint": "Dê o nome do lugar onde será usada, ex.: “servidor de produção”.",
     "keyName": "Nome da chave",
     "cancel": "Cancelar",

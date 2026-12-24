@@ -272,7 +272,7 @@
     "none": "secretキーはまだありません。",
     "createdLastUsed": "作成：{createdState, select, never {なし} other {{created}}} · 最終使用：{usedState, select, never {なし} other {{used}}}",
     "revokeLabel": "{name}を失効",
-    "needsPermission": "キーのローテーションと作成には、チームの認証情報権限が必要です。",
+    "needsPermission": "キーのローテーションと作成には、「データベースパスワードの再設定」権限が必要です。",
     "nameHint": "使う場所がわかる名前を付けてください（例：「本番サーバー」）。",
     "keyName": "キー名",
     "cancel": "キャンセル",

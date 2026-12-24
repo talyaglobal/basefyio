@@ -272,7 +272,7 @@
     "none": "Секретных ключей пока нет.",
     "createdLastUsed": "Создан: {createdState, select, never {никогда} other {{created}}} · использован: {usedState, select, never {никогда} other {{used}}}",
     "revokeLabel": "Отозвать {name}",
-    "needsPermission": "Для смены и создания ключей нужно право команды на учётные данные.",
+    "needsPermission": "Для смены и создания ключей нужно право «Сбрасывать пароль базы данных».",
     "nameHint": "Назовите по месту использования, например «продакшен-сервер».",
     "keyName": "Имя ключа",
     "cancel": "Отмена",

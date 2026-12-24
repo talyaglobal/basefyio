@@ -476,6 +476,13 @@ function firstStatementOutsideAllowlist(symbols: string[]): string | null {
 /** What the read-only SQL path accepts: exactly one of these statements. */
 const READ_STATEMENTS = new Set(['SELECT', 'WITH', 'VALUES', 'TABLE', 'EXPLAIN']);
 
+const MANY_STATEMENTS = 'more than one statement';
+const NO_STATEMENT = 'an empty query';
+
+/** Whether `findNonReadStatement` answered with a phrase of ours or with a keyword of the query, for the dashboard's sentence. */
+export const nonReadKind = (found: string): 'many' | 'none' | 'keyword' =>
+  found === MANY_STATEMENTS ? 'many' : found === NO_STATEMENT ? 'none' : 'keyword';
+
 /**
  * Why `query` is not one read statement, or null when it is. The guard half of
  * read-only SQL; the database half is a READ ONLY transaction that is always
@@ -492,11 +499,11 @@ export function findNonReadStatement(query: string): string | null {
     }
     if (!atStart || s === '(') continue;
     atStart = false;
-    if (++statements > 1) return 'more than one statement';
+    if (++statements > 1) return MANY_STATEMENTS;
     const word = bareName(s);
     if (!READ_STATEMENTS.has(word)) return word;
   }
-  return statements === 0 ? 'an empty query' : null;
+  return statements === 0 ? NO_STATEMENT : null;
 }
 
 function checkForbidden(stream: Stream): string | null {

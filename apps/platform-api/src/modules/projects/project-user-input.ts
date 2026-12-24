@@ -32,10 +32,10 @@ export function normalisePhone(value: unknown): string | null {
   return phone;
 }
 
-export function assertName(value: unknown, what: string): string | undefined {
+export function assertName(value: unknown, what: 'First name' | 'Last name'): string | undefined {
   if (value === undefined || value === null) return undefined;
   const name = String(value).trim();
-  if (name.length > 100) throw new BadRequestException(coded('PROJECT_USER_FIELD_TOO_LONG', `${what} can be at most 100 characters`, { field: what }));
+  if (name.length > 100) throw new BadRequestException(coded('PROJECT_USER_FIELD_TOO_LONG', `${what} can be at most 100 characters`, { field: what === 'First name' ? 'first_name' : 'last_name' }));
   return name;
 }
 

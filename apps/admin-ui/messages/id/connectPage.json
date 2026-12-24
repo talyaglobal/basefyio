@@ -272,7 +272,7 @@
     "none": "Belum ada secret key.",
     "createdLastUsed": "Dibuat {createdState, select, never {tidak pernah} other {{created}}} · terakhir dipakai {usedState, select, never {tidak pernah} other {{used}}}",
     "revokeLabel": "Cabut {name}",
-    "needsPermission": "Merotasi dan membuat key memerlukan izin kredensial tim.",
+    "needsPermission": "Merotasi dan membuat key memerlukan izin “Mereset kata sandi database”.",
     "nameHint": "Beri nama sesuai tempat pemakaiannya, mis. “production server”.",
     "keyName": "Nama key",
     "cancel": "Batal",

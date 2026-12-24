@@ -272,7 +272,7 @@
     "none": "Aún no hay claves secretas.",
     "createdLastUsed": "Creada: {createdState, select, never {nunca} other {{created}}} · último uso: {usedState, select, never {nunca} other {{used}}}",
     "revokeLabel": "Revocar {name}",
-    "needsPermission": "Para rotar y crear claves hace falta el permiso de credenciales del equipo.",
+    "needsPermission": "Para rotar y crear claves hace falta el permiso «Restablecer la contraseña de la base de datos».",
     "nameHint": "Ponle el nombre del lugar donde se usará, p. ej. «servidor de producción».",
     "keyName": "Nombre de la clave",
     "cancel": "Cancelar",

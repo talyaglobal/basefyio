@@ -594,7 +594,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
     if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
     const canManage = await roleAllows(this.prisma, project.teamId, member.role, MANAGE_PERMISSION as any);
     if (manage && !canManage) {
-      throw new ForbiddenException(coded('CUSTOM_DOMAIN_ROLE', "Your role cannot change this project's domains (it needs the credentials permission)"));
+      throw new ForbiddenException(coded('CUSTOM_DOMAIN_ROLE', 'Your role cannot change this project\'s domains (it needs the "Reset database password" permission)'));
     }
     return { teamId: project.teamId, canManage };
   }

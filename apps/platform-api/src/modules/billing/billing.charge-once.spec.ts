@@ -223,7 +223,9 @@ describe('plan upgrade charge', () => {
   it('a charge that ends unpaid (3-D Secure, no funds) also moves to a new attempt', async () => {
     const { service, processor, keys } = setup();
     processor.createPaymentIntent.mockResolvedValueOnce({ id: 'pi_x', status: 'requires_payment_method' });
-    await expect(service.changePlan('t1', 'u1', 'business')).rejects.toThrow(/Payment failed/);
+    const err: any = await service.changePlan('t1', 'u1', 'business').catch((e: unknown) => e);
+    expect(err.message).toMatch(/Payment failed/);
+    expect(err.getResponse()).toMatchObject({ code: 'PAYMENT_FAILED_PLAN_UNCHANGED', details: { status: 'requires_payment_method' } });
     await service.changePlan('t1', 'u1', 'business');
     expect(keys().map((k: string) => k.slice(-2))).toEqual(['a0', 'a1']);
   });
@@ -311,7 +313,9 @@ describe('payment retry charge', () => {
     processor.createPaymentIntent.mockRejectedValueOnce(timeout());
     await expect(service.retryPayment('t1', 'u1')).rejects.toThrow(/Payment failed/);
     processor.createPaymentIntent.mockRejectedValueOnce(declined());
-    await expect(service.retryPayment('t1', 'u1')).rejects.toThrow(/Payment failed/);
+    const err: any = await service.retryPayment('t1', 'u1').catch((e: unknown) => e);
+    expect(err.message).toMatch(/Payment failed/);
+    expect(err.getResponse()).toMatchObject({ code: 'PAYMENT_FAILED_REASON', details: { status: 'refused', reason: expect.stringMatching(/insufficient funds/) } });
     await expect(service.retryPayment('t1', 'u1')).resolves.toMatchObject({ success: true });
     const stamp = new Date('2026-11-01T00:00:00Z').getTime();
     expect(keys()[0]).toMatch(new RegExp(`^retry:t1:sub-1:renewal:${stamp}:[0-9a-f]{24}:a0$`));

@@ -81,7 +81,7 @@ export class ProjectApiKeysService {
     const { project, role } = await this.access(projectId, userId);
     if (!(await roleMayRevealCredentials(this.prisma, project.teamId, role))) {
       throw new ForbiddenException(
-        coded('SERVICE_KEY_ROLE', 'Your role cannot see this project\'s service key. Ask a team owner or admin, or for the "reset database password" permission.'),
+        coded('SERVICE_KEY_ROLE', 'Your role cannot see this project\'s service key. Ask a team owner or admin, or for the "Reset database password" permission.'),
       );
     }
     if (project.serviceKeyLastUsedAt != null) {
@@ -170,7 +170,7 @@ export class ProjectApiKeysService {
       : null;
     if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', 'Not a member of this project\'s team'));
     if (manage && !(await roleAllows(this.prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-      throw new ForbiddenException(coded('SECRET_KEY_ROLE', 'Your role cannot manage this project\'s keys (it needs the credentials permission)'));
+      throw new ForbiddenException(coded('SECRET_KEY_ROLE', 'Your role cannot manage this project\'s keys (it needs the "Reset database password" permission)'));
     }
     return { project, role: member.role };
   }

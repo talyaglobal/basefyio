@@ -247,7 +247,7 @@ export class ProjectEmbeddingService {
       return new BadRequestException(coded('EMBEDDING_INPUT_REJECTED', `Embedding provider rejected the input: ${detail}`, { reason: detail }));
     }
     if (pe?.kind === 'unavailable' || !status) {
-      return new BadGatewayException(coded('EMBEDDING_PROVIDER_UNREACHABLE', `Could not reach the embedding provider (${name}).`, { provider: name }));
+      return new BadGatewayException(coded('EMBEDDING_PROVIDER_UNREACHABLE', `Could not reach the embedding provider (${name}).`, { provider: pe ? name : 'unknown' }));
     }
     return new BadGatewayException(coded('EMBEDDING_PROVIDER_ERROR', `Embedding provider error (HTTP ${status}).`, { status }));
   }

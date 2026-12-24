@@ -31,6 +31,27 @@ describe('textCode', () => {
     });
   });
 
+  it('gives the reasons we write ourselves a code, and leaves the words of another program as text', () => {
+    expect(textCode('Table "a": primary key not added — rows are not unique on (id, k): 3 duplicate value group(s), 1 row(s) with a null key column.')).toMatchObject({
+      code: 'PRIMARY_KEY_NOT_ADDED',
+      nested: { error: { code: 'KEY_NOT_UNIQUE', params: { columns: 'id, k', groups: 3, rows: 1 } } },
+    });
+    expect(textCode('Table "a": primary key not added — rows are not unique on (id): 3 duplicate value group(s).')?.nested?.error.code).toBe('KEY_DUPLICATES');
+    expect(textCode('Table "a": primary key not added — must be owner of table a.')).toEqual({
+      code: 'PRIMARY_KEY_NOT_ADDED',
+      params: { table: 'a', error: 'must be owner of table a' },
+    });
+    expect(textCode('Storage object "b/c" was skipped: it is larger than the 2.0 GB allowed for one object here.')?.nested).toEqual({
+      error: { code: 'OBJECT_TOO_LARGE', params: { limitBytes: 2 * 1024 ** 3 } },
+    });
+    expect(textCode('Storage object skipped: b/c.png: Storage limit exceeded. Your Free plan allows 500 MB of storage. Please upgrade for more storage.')).toMatchObject({
+      code: 'RESTORE_OBJECT_REFUSED',
+      params: { object: 'b/c.png' },
+      nested: { reason: { code: 'PLAN_STORAGE_LIMIT', params: { plan: 'Free', limit: '500 MB' } } },
+    });
+    expect(textCode('Storage object skipped: b/c.png')?.code).toBe('RESTORE_OBJECT_SKIPPED');
+  });
+
   it('answers null for the message of another program, an overlong line and anything that is no text', () => {
     for (const text of ['ERROR:  relation "x" does not exist', '', null, undefined, 7, { a: 1 }, GONE + 'x'.repeat(5_000)]) {
       expect(textCode(text)).toBeNull();

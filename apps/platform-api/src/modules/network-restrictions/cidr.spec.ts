@@ -33,6 +33,13 @@ describe('parseCidrList', () => {
   it('refuses a non-array', () => {
     expect(parseCidrList('1.2.3.4').error).toBeDefined();
   });
+  it('says what is wrong as an id beside the English sentence', () => {
+    expect(parseCidrList(['x.y'])).toMatchObject({ error: '"x.y" is not an IPv4 or IPv6 address', problem: { problem: 'address', value: 'x.y' } });
+    expect(parseCidrList(['1.2.3.4/40']).problem).toEqual({ problem: 'prefix_max', value: '1.2.3.4/40', max: 32 });
+    expect(parseCidrList(['1.2.3.4/8/8']).problem).toEqual({ problem: 'slashes', value: '1.2.3.4/8/8' });
+    expect(parseCidrList(['']).problem).toEqual({ problem: 'length', value: '' });
+    expect(parseCidrList(new Array(5000).fill('1.2.3.4')).problem).toMatchObject({ problem: 'too_many' });
+  });
 });
 
 describe('ipInCidr', () => {

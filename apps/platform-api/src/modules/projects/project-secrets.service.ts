@@ -95,7 +95,7 @@ export class ProjectSecretsService {
     if (!role) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     if (!(await this.roleMayReveal(project.teamId, role))) {
       throw new ForbiddenException(
-        coded('CREDENTIALS_ROLE', 'Your role cannot see this project\'s credentials. Ask a team owner or admin, or for the "reset database password" permission.'),
+        coded('CREDENTIALS_ROLE', 'Your role cannot see this project\'s credentials. Ask a team owner or admin, or for the "Reset database password" permission.'),
       );
     }
 

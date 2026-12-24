@@ -106,6 +106,7 @@ export class ProjectExportService {
       role: membership.role,
       createdBy: (loaded as { createdBy?: string | null }).createdBy ?? null,
       action: 'Exporting a whole project',
+      actionId: 'export',
     });
 
     // Some production Redis/BullMQ setups can keep a queue paused after restarts.

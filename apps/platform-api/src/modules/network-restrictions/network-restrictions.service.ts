@@ -65,7 +65,7 @@ export class NetworkRestrictionsService {
       throw new BadRequestException('tlsRequired must be true or false');
     }
     const parsed = parseCidrList(body.allowedCidrs ?? []);
-    if (parsed.error) throw new BadRequestException(coded('NETWORK_CIDR_INVALID', `allowedCidrs: ${parsed.error}`, { reason: parsed.error }));
+    if (parsed.error) throw new BadRequestException(coded('NETWORK_CIDR_INVALID', `allowedCidrs: ${parsed.error}`, { reason: parsed.error, ...parsed.problem }));
 
     // An omitted tlsRequired keeps the stored value (the dashboard omits it while the platform enforces TLS).
     const tlsRequired =
@@ -155,7 +155,7 @@ export class NetworkRestrictionsService {
       : null;
     if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
     if (manage && !(await roleAllows(this.prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-      throw new ForbiddenException(coded('NETWORK_ROLE', "Your role cannot change this project's network access (it needs the credentials permission)"));
+      throw new ForbiddenException(coded('NETWORK_ROLE', 'Your role cannot change this project\'s network access (it needs the "Reset database password" permission)'));
     }
   }
 }

@@ -33,7 +33,7 @@ export class MigrationService {
     const blueprint = await this.blueprints.get(blueprintId, userId); // access check
     const projectId = blueprint.projectId;
     if (!projectId) {
-      throw new BadRequestException(coded('BLUEPRINT_NO_TARGET_PROJECT', 'Blueprint has no target project; generate it first'));
+      throw new BadRequestException(coded('BLUEPRINT_NO_TARGET_PROJECT', 'This blueprint has no target project yet; generate the blueprint into a project first'));
     }
     const from = (blueprint.generatedDataModel as unknown as DataModel) ?? { tables: [] };
     const to = blueprint.dataModel as unknown as DataModel;

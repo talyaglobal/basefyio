@@ -322,7 +322,7 @@ describe('moving to the Free plan', () => {
 
   it('blocks when the outstanding invoice cannot be paid, and the plan does not change', async () => {
     const { service, sub, prisma } = setup({ invoices: [openInvoice], chargeFails: true });
-    expect(await codeOf(service.downgradeToFree('t1', 'u1'))).toMatchObject({ code: 'payment_failed' });
+    expect(await codeOf(service.downgradeToFree('t1', 'u1'))).toMatchObject({ code: 'payment_failed', details: { status: expect.any(String), reason: expect.any(String) } });
     expect(sub.planId).toBe('pl-pro');
     expect(sub.cancelAtPeriodEnd).toBe(false);
     expect(prisma.systemSetting.upsert).not.toHaveBeenCalled();

@@ -77,7 +77,7 @@ export function validateHostname(input: unknown, rules: HostnameRules): Hostname
   if (suffix && host.endsWith(`.${suffix}`)) {
     const name = host.slice(0, -(suffix.length + 1));
     if (name.includes('.')) {
-      return refuse(coded('CUSTOM_DOMAIN_ONE_NAME', `Only one name directly under ${suffix} is possible, for example yourname.${suffix}.`, { suffix }));
+      return refuse(coded('CUSTOM_DOMAIN_ONE_NAME', `A name under ${suffix} cannot contain another dot. Choose one like yourname.${suffix}.`, { suffix }));
     }
     if (RESERVED_PLATFORM_LABELS.has(name) || name.length < 3) {
       return refuse(coded('CUSTOM_DOMAIN_NAME_RESERVED', `${host} is reserved. Choose another name (at least three characters).`, { host }));

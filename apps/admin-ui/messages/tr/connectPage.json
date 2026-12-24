@@ -272,7 +272,7 @@
     "none": "Henüz secret anahtarı yok.",
     "createdLastUsed": "Oluşturulma: {createdState, select, never {hiç} other {{created}}} · son kullanım: {usedState, select, never {hiç} other {{used}}}",
     "revokeLabel": "{name} anahtarını iptal et",
-    "needsPermission": "Anahtar yenilemek ve oluşturmak için ekibin kimlik bilgileri izni gerekir.",
+    "needsPermission": "Anahtar yenilemek ve oluşturmak için “Veritabanı parolasını sıfırlama” izni gerekir.",
     "nameHint": "Kullanılacağı yere göre adlandırın, örn. “canlı sunucu”.",
     "keyName": "Anahtar adı",
     "cancel": "İptal",

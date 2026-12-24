@@ -8,6 +8,9 @@ export interface CidrResult {
   /** The normalised range ("203.0.113.7/32", "2001:db8::/32") when ok. */
   cidr?: string;
   error?: string;
+  /** What is wrong, as an id for the dashboard's own sentence, with the longest prefix allowed. */
+  problem?: string;
+  max?: number;
 }
 
 function ipv4ToInt(ip: string): number {
@@ -37,30 +40,34 @@ function ipv6Groups(ip: string): number[] | null {
 export function parseCidr(input: unknown): CidrResult {
   if (typeof input !== 'string') return { ok: false, error: 'must be a string' };
   const raw = input.trim();
-  if (!raw || raw.length > 64) return { ok: false, error: 'is empty or too long' };
+  if (!raw || raw.length > 64) return { ok: false, error: 'is empty or too long', problem: 'length' };
   const [addr, prefixText, extra] = raw.split('/');
-  if (extra !== undefined) return { ok: false, error: 'has more than one "/"' };
+  if (extra !== undefined) return { ok: false, error: 'has more than one "/"', problem: 'slashes' };
   const v4 = isIPv4(addr);
   const v6 = !v4 && isIPv6(addr) && !addr.includes('%');
-  if (!v4 && !v6) return { ok: false, error: 'is not an IPv4 or IPv6 address' };
+  if (!v4 && !v6) return { ok: false, error: 'is not an IPv4 or IPv6 address', problem: 'address' };
   const bits = v4 ? 32 : 128;
   let prefix = bits;
   if (prefixText !== undefined) {
-    if (!/^\d{1,3}$/.test(prefixText)) return { ok: false, error: 'has an invalid prefix length' };
+    if (!/^\d{1,3}$/.test(prefixText)) return { ok: false, error: 'has an invalid prefix length', problem: 'prefix' };
     prefix = Number(prefixText);
-    if (prefix > bits) return { ok: false, error: `prefix length must be at most ${bits}` };
+    if (prefix > bits) return { ok: false, error: `prefix length must be at most ${bits}`, problem: 'prefix_max', max: bits };
   }
   return { ok: true, cidr: `${addr.toLowerCase()}/${prefix}` };
 }
 
 /** Parse a list, returning the normalised unique ranges or the first problem found. */
-export function parseCidrList(list: unknown): { cidrs: string[]; error?: string } {
+export function parseCidrList(list: unknown): { cidrs: string[]; error?: string; problem?: { problem: string; value?: string; max?: number } } {
   if (!Array.isArray(list)) return { cidrs: [], error: 'allowedCidrs must be an array' };
-  if (list.length > MAX_ALLOWED_CIDRS) return { cidrs: [], error: `at most ${MAX_ALLOWED_CIDRS} ranges are allowed` };
+  if (list.length > MAX_ALLOWED_CIDRS) return { cidrs: [], error: `at most ${MAX_ALLOWED_CIDRS} ranges are allowed`, problem: { problem: 'too_many', max: MAX_ALLOWED_CIDRS } };
   const out: string[] = [];
   for (const item of list) {
     const r = parseCidr(item);
-    if (!r.ok) return { cidrs: [], error: `"${String(item).slice(0, 64)}" ${r.error}` };
+    if (!r.ok) {
+      const value = String(item).slice(0, 64);
+      const problem = { problem: r.problem ?? 'other', value, ...(r.max ? { max: r.max } : {}) };
+      return { cidrs: [], error: `"${value}" ${r.error}`, problem };
+    }
     if (!out.includes(r.cidr!)) out.push(r.cidr!);
   }
   return { cidrs: out };

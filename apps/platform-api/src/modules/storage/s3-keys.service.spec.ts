@@ -227,7 +227,7 @@ describe('S3KeysService', () => {
 
   it('refuses a member without the credentials permission', async () => {
     const { svc } = build({ role: 'MEMBER' });
-    await expect(svc.create('p1', 'u1', 'ci')).rejects.toThrow(/credentials permission/);
+    await expect(svc.create('p1', 'u1', 'ci')).rejects.toThrow(/"Reset database password" permission/);
   });
 
   it("refuses someone outside the project's team", async () => {

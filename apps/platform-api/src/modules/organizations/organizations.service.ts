@@ -173,11 +173,11 @@ export class OrganizationsService {
   }
 
   /** undefined leaves the field alone, an empty text clears it, `example.com` becomes `https://example.com`. */
-  private webAddress(value: string | null | undefined, field: string, maxLength: number): string | null | undefined {
+  private webAddress(value: string | null | undefined, field: 'Website' | 'Logo URL', maxLength: number): string | null | undefined {
     if (value === undefined) return undefined;
     if (value === null || !value.trim()) return null;
     const url = normaliseUrl(value, undefined, maxLength);
-    if (!url) throw new BadRequestException(coded('ORGANIZATION_URL_INVALID', `${field} must be a web address starting with http:// or https://`, { field }));
+    if (!url) throw new BadRequestException(coded('ORGANIZATION_URL_INVALID', `${field} must be a web address starting with http:// or https://`, { field: field === 'Website' ? 'website' : 'logo' }));
     // As typed: no slash is added to a bare host.
     return value.trim().endsWith('/') ? url : url.replace(/\/$/, '');
   }

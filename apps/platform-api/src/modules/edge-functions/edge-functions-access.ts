@@ -31,7 +31,7 @@ export async function functionsAccess(
     : null;
   if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
   if (manage && !(await roleAllows(prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-    throw new ForbiddenException(coded('FUNCTION_ROLE', "Your role cannot change this project's functions or secrets (it needs the credentials permission)."));
+    throw new ForbiddenException(coded('FUNCTION_ROLE', 'Your role cannot change this project\'s functions or secrets (it needs the "Reset database password" permission).'));
   }
   return { projectId: project.id, teamId: project.teamId };
 }

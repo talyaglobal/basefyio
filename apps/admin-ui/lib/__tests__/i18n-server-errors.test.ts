@@ -87,6 +87,49 @@ describe('a refused form', () => {
   });
 });
 
+describe('words of our own inside a message', () => {
+  const LOCALES = ['en', 'tr', 'es', 'pt-BR', 'fr', 'de', 'ru', 'zh-Hans', 'ja', 'ko', 'hi', 'id'] as const;
+  const file = async (locale: string) => ({ default: (await import(`../../messages/${locale}/serverErrors.json`)).default });
+  const say = async (locale: (typeof LOCALES)[number], code: string, details: object) => {
+    await serverErrorLoader(locale, file)();
+    return errorText(refused('ENGLISH', { code, details }), t);
+  };
+
+  it.each(LOCALES)('%s: one changed setting has a sentence of its own, several are counted', async (locale) => {
+    const one = await Promise.all(['name', 'description', 'folderId', 'tags'].map((field) => say(locale, 'PROJECT_EDIT_CONFLICT', { count: 1, field })));
+    const many = await say(locale, 'PROJECT_EDIT_CONFLICT', { count: 3, field: 'many' });
+    expect(new Set([...one, many]).size).toBe(5);
+    expect(many).toContain('3');
+    expect(one.join()).not.toMatch(/ENGLISH|1/);
+  });
+
+  it.each(LOCALES)('%s: a permission has the name of the team screen', async (locale) => {
+    const team = (await import(`../../messages/${locale}/team.json`)).default as { permissions: Record<string, string> };
+    for (const code of ['TEAM_PERMISSION_REQUIRED', 'ORGANIZATION_PERMISSION_REQUIRED']) {
+      expect(await say(locale, code, { permission: 'canResetDbPassword' })).toContain(team.permissions.resetPassword);
+      expect(await say(locale, code, { permission: 'canRenameTeam' })).not.toContain('canRenameTeam');
+      expect(await say(locale, code, { permission: 'canDoSomethingNew' })).toContain('canDoSomethingNew');
+    }
+    for (const code of ['CREDENTIALS_ROLE', 'SERVICE_KEY_ROLE', 'SECRET_KEY_ROLE', 'S3_KEY_ROLE', 'NETWORK_ROLE', 'FUNCTION_ROLE', 'CUSTOM_DOMAIN_ROLE']) {
+      expect(await say(locale, code, {})).toContain(team.permissions.resetPassword);
+    }
+    expect(await say(locale, 'INTEGRATION_ROLE', {})).toContain(team.permissions.integrations);
+  });
+
+  it('quotes the broken rules of a document in the language of the page', async () => {
+    const details = {
+      reason: '"title" must be at most 5 characters; "code": Capitals only',
+      fields: [
+        { field: 'title', code: 'FIELD_TOO_LONG', params: { max: 5 } },
+        { field: 'code', code: 'FIELD_RULE', params: { message: 'Capitals only' } },
+      ],
+    };
+    expect(await say('tr', 'DOCUMENT_NOT_VALID', details)).toBe('Doğrulama başarısız: title en fazla 5 karakter olmalı; code: Capitals only');
+    // An API without the codes of the rules: its own words.
+    expect(await say('tr', 'DOCUMENT_NOT_VALID', { reason: details.reason })).toBe(`Doğrulama başarısız: ${details.reason}`);
+  });
+});
+
 describe('waiting for the texts', () => {
   it('does not wait where nobody loads them', async () => {
     await expect(refusalTextsReady()).resolves.toBeUndefined();

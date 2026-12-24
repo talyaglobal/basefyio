@@ -115,11 +115,14 @@ export async function isProjectAdmin(
   return roleAllows(db, input.teamId, input.role, 'canDeleteProjects');
 }
 
+/** What `requireProjectAdmin` guards, as an id: the dashboard has a sentence for each. */
+export type ProjectAdminAction = 'export' | 'rename';
+
 /** Narrowing, as far as PROJECT_ADMIN_ACTIONS_ENFORCED reaches (see projectAdminMode). */
 export async function requireProjectAdmin(
   db: RolePermissionStore,
   logger: Logger,
-  input: { teamId: string; userId: string; role: TeamMemberRole; createdBy: string | null | undefined; action: string },
+  input: { teamId: string; userId: string; role: TeamMemberRole; createdBy: string | null | undefined; action: string; actionId: ProjectAdminAction },
 ): Promise<void> {
   const mode = projectAdminMode();
   if (mode === 'off') return;
@@ -131,7 +134,7 @@ export async function requireProjectAdmin(
     return;
   }
   throw new ForbiddenException(
-    coded('TEAM_ROLE_REQUIRED', `${input.action} needs the Owner or Admin role, or being the project creator`, { action: input.action }),
+    coded('TEAM_ROLE_REQUIRED', `${input.action} needs the Owner or Admin role, or being the project creator`, { action: input.actionId }),
   );
 }
 

@@ -331,7 +331,7 @@ export class AccountExportService {
     });
     if (!user) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
     if ((await this.reauthMethod(userId, user.email)) !== 'email_code') {
-      throw new BadRequestException({ code: 'REAUTH_USE_PASSWORD', message: 'Confirm with your password instead.' });
+      throw new BadRequestException({ code: 'REAUTH_USE_PASSWORD', message: 'This account has a password: confirm with it, not with an e-mailed code.' });
     }
     await this.assertNotLimited(userId);
     const sends = Number(

@@ -174,7 +174,7 @@ export class ProjectArchiveImportService {
         await extractArchive(archivePath, extractDir);
       } catch (err) {
         if (err instanceof BackupDecryptError) {
-          throw new BadRequestException(coded('ZIP_DECRYPT_FAILED', `This backup could not be decrypted: ${err.message}`, { reason: err.message }));
+          throw new BadRequestException(coded('ZIP_DECRYPT_FAILED', `This backup could not be decrypted: ${err.message}`, { reason: err.message, problem: err.reason.replace(/-/g, '_') }));
         }
         if (err instanceof ArchiveTooLargeError) throw new BadRequestException(coded('ZIP_TOO_LARGE', 'The archive is too large to import.'));
         if (err instanceof NotAnArchiveError) {

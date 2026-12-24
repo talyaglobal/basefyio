@@ -36,7 +36,7 @@ import { assertSafeUrl, pinnedLookup, resolveSafeUrl, SafeAddress } from './flow
 import { FlowTemplateContext, renderBody, renderHeaders, renderTemplate } from './flow-template';
 import { SqlService } from '../sql/sql.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
-import { findForbiddenSqlPattern, findNonReadStatement } from '../sql/sql-guard';
+import { findForbiddenSqlPattern, findNonReadStatement, nonReadKind } from '../sql/sql-guard';
 import { coded } from '../../common/errors/coded';
 
 /** Longest query a sql.read action may hold. */
@@ -240,7 +240,7 @@ export function assertReadOnlyFlowQuery(query: unknown): void {
   const notRead = findNonReadStatement(query);
   if (notRead) {
     throw new BadRequestException(
-      coded('FLOW_SQL_NOT_READ', `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead})`, { found: notRead }),
+      coded('FLOW_SQL_NOT_READ', `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead})`, { found: notRead, kind: nonReadKind(notRead) }),
     );
   }
   const forbidden = findForbiddenSqlPattern(query, 'owner');

@@ -24,6 +24,7 @@ import { PlatformAlertsService } from '../platform-alerts/platform-alerts.servic
 import { ACADEMIC_DOMAINS } from './academic-domains';
 import { DEFAULT_PLANS, ENTERPRISE_CONTACT_EMAIL, ENTERPRISE_PLAN } from './default-plans';
 import { UsageService } from './usage.service';
+import { ChargeNotCompleted, chargeOutcome, outcomeOfStatus } from './charge-outcome';
 import {
   LimitFinding,
   UNPAID_INVOICE_STATUSES,
@@ -1814,12 +1815,13 @@ export class BillingService implements OnModuleInit {
     }
     // The renewal and upgrade debt, and every invoice this move would charge.
     await this.refuseCardWhilePayfyioPays([this.payfyioDebtOrderId(sub), ...outstanding.invoices.map((i) => i.id)]);
-    const failed = (reason: string) =>
+    const failed = (err: Error) =>
       new BadRequestException({
         statusCode: 400,
         error: 'Bad Request',
         code: 'payment_failed',
-        message: `We could not charge your card for the outstanding balance (${reason}). Your plan has not changed. Update your card and try again.`, details: { reason },
+        message: `We could not charge your card for the outstanding balance (${err.message}). Your plan has not changed. Update your card and try again.`,
+        details: { reason: err.message, status: chargeOutcome(err) },
       });
 
     for (const inv of outstanding.invoices) {
@@ -1827,7 +1829,7 @@ export class BillingService implements OnModuleInit {
       try {
         if (inv.stripeInvoiceId?.startsWith('in_')) {
           const paid = await this.stripe.payInvoice(inv.stripeInvoiceId, pm.id);
-          if (paid.status !== 'paid') throw new Error(paid.status || 'not paid');
+          if (paid.status !== 'paid') throw new ChargeNotCompleted(paid.status || 'not paid');
         } else {
           const pi = await this.chargeCardOnce(`settle:${teamId}:${inv.id}`, {
             amount: inv.amount,
@@ -1836,12 +1838,12 @@ export class BillingService implements OnModuleInit {
             paymentMethodId: pm.id,
             metadata: { teamId, invoiceId: inv.id, type: 'downgrade_settlement' },
           });
-          if (pi.status !== 'succeeded') throw new Error(pi.status);
+          if (pi.status !== 'succeeded') throw new ChargeNotCompleted(pi.status);
           reference = inv.stripeInvoiceId || pi.id;
         }
       } catch (err: any) {
         this.logger.error(`Downgrade settlement failed for team ${teamId}, invoice ${inv.id}: ${err.message}`);
-        throw failed(err.message);
+        throw failed(err);
       }
       const row = await this.prisma.invoice.findUnique({ where: { id: inv.id } });
       await this.prisma.invoice.update({
@@ -1865,10 +1867,10 @@ export class BillingService implements OnModuleInit {
           paymentMethodId: pm.id,
           metadata: { teamId, subscriptionId: sub.id, type: 'downgrade_renewal' },
         });
-        if (pi.status !== 'succeeded') throw new Error(pi.status);
+        if (pi.status !== 'succeeded') throw new ChargeNotCompleted(pi.status);
       } catch (err: any) {
         this.logger.error(`Downgrade renewal charge failed for team ${teamId}: ${err.message}`);
-        throw failed(err.message);
+        throw failed(err);
       }
       const inv = await this.prisma.invoice.create({
         data: {
@@ -2255,7 +2257,7 @@ export class BillingService implements OnModuleInit {
 
         if (paymentIntent.status !== 'succeeded') {
           throw new BadRequestException(
-            coded('PAYMENT_NOT_COMPLETED', `Payment failed: ${paymentIntent.status}. Please check your payment method.`, { status: paymentIntent.status }),
+            coded('PAYMENT_NOT_COMPLETED', `Payment failed: ${paymentIntent.status}. Please check your payment method.`, { status: outcomeOfStatus(paymentIntent.status) }),
           );
         }
       } catch (err: any) {
@@ -2267,7 +2269,7 @@ export class BillingService implements OnModuleInit {
         // a declined upgrade is not a missed renewal, so no freeze clock, no
         // PAST_DUE and no automatic retry of the upgrade. They can try again.
         if (currentPlan.priceMonthly > 0) {
-          throw new BadRequestException(coded('PAYMENT_FAILED_PLAN_UNCHANGED', `Payment failed: ${err.message}. You are still on ${currentPlan.displayName}.`, { reason: err.message, plan: currentPlan.displayName }));
+          throw new BadRequestException(coded('PAYMENT_FAILED_PLAN_UNCHANGED', `Payment failed: ${err.message}. You are still on ${currentPlan.displayName}.`, { reason: err.message, status: chargeOutcome(err), plan: currentPlan.displayName }));
         }
         const firstFailureAt = sub.firstFailureAt ?? new Date();
         await this.prisma.subscription.update({
@@ -2281,7 +2283,7 @@ export class BillingService implements OnModuleInit {
             status: 'PAST_DUE',
           },
         });
-        throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message }));
+        throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message, status: chargeOutcome(err) }));
       }
     }
 
@@ -3152,11 +3154,11 @@ export class BillingService implements OnModuleInit {
 
         return { message: 'Payment successful. Your account is now active.', success: true };
       } else {
-        throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${paymentIntent.status}`, { reason: paymentIntent.status }));
+        throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${paymentIntent.status}`, { reason: paymentIntent.status, status: outcomeOfStatus(paymentIntent.status) }));
       }
     } catch (err: any) {
       this.logger.error(`Retry payment failed for team ${teamId}: ${err.message}`);
-      throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message }));
+      throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message, status: chargeOutcome(err) }));
     }
   }
 
@@ -3199,7 +3201,7 @@ export class BillingService implements OnModuleInit {
     try {
       if (inv.stripeInvoiceId?.startsWith('in_')) {
         const paid = await this.stripe.payInvoice(inv.stripeInvoiceId, pm.id);
-        if (paid.status !== 'paid') throw new Error(paid.status || 'not paid');
+        if (paid.status !== 'paid') throw new ChargeNotCompleted(paid.status || 'not paid');
       } else {
         const pi = await this.chargeCardOnce(`invoice:${teamId}:${inv.id}`, {
           amount,
@@ -3208,12 +3210,12 @@ export class BillingService implements OnModuleInit {
           paymentMethodId: pm.id,
           metadata: { teamId, invoiceId: inv.id, type: 'invoice_payment' },
         });
-        if (pi.status !== 'succeeded') throw new Error(pi.status);
+        if (pi.status !== 'succeeded') throw new ChargeNotCompleted(pi.status);
         reference = reference || pi.id;
       }
     } catch (err: any) {
       this.logger.error(`Invoice payment failed for team ${teamId}, invoice ${inv.id}: ${err.message}`);
-      throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message }));
+      throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message, status: chargeOutcome(err) }));
     }
 
     const settled = await this.settleInvoicePaidExternally(inv, inv.stripeInvoiceId ? {} : { stripeInvoiceId: reference! });

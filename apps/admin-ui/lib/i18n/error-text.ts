@@ -68,6 +68,8 @@ export function errorText(
   const { message, code, status, details } = (err ?? {}) as Record<'message' | 'code' | 'status' | 'details', unknown>;
   const serverText = typeof message === 'string' ? message : '';
   const key = keyOf(serverText, code, status);
-  const args = { ...(typeof status === 'number' ? { status } : {}), ...plainValues(details), ...values };
-  return (key && say(key, t, args)) || fieldsText(details, t) || serverText || fallback;
+  // A message that quotes the broken rules ("Validation failed: {reason}") quotes them in its own language.
+  const rules = fieldsText(details, t);
+  const args = { ...(typeof status === 'number' ? { status } : {}), ...plainValues(details), ...(rules ? { reason: rules } : {}), ...values };
+  return (key && say(key, t, args)) || rules || serverText || fallback;
 }

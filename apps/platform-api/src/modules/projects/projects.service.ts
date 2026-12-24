@@ -1734,6 +1734,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         role,
         createdBy: project.createdBy,
         action: "Changing a project's name or description",
+        actionId: 'rename',
       });
     }
 
@@ -1762,7 +1763,7 @@ export class ProjectsService implements OnApplicationBootstrap {
           code: 'PROJECT_EDIT_CONFLICT',
           fields: clashing,
           message: conflictMessage(clashing),
-          details: { count: clashing.length, field: clashing[0] },
+          details: { count: clashing.length, field: clashing.length === 1 ? clashing[0] : 'many' },
         });
       }
     }

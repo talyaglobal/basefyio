@@ -391,7 +391,7 @@ export class FeedbackService {
         status === FeedbackStatus.CLOSED && feedback.status === FeedbackStatus.DONE;
       if (!canMarkDone && !canCloseAfterDone) {
         throw new ForbiddenException(
-          coded('FEEDBACK_STATUS_NOT_ALLOWED', 'You can only mark your own feedback as done, then close it'),
+          coded('FEEDBACK_STATUS_NOT_ALLOWED', 'You can mark your own feedback as done, and close it once it is done. Only the basefyio team can set another status.'),
         );
       }
     }

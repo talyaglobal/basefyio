@@ -20,7 +20,7 @@ import {
 import { EmbeddingService } from '../embedding/embedding.service';
 import { ProjectsService } from '../projects/projects.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
-import { findForbiddenSqlPattern, findNonReadStatement, SqlCallerRole } from './sql-guard';
+import { findForbiddenSqlPattern, findNonReadStatement, nonReadKind, SqlCallerRole } from './sql-guard';
 import {
   ANON_DEFINER_FUNCTIONS_SQL,
   ANON_SQL_DEFINER_CHECK_ENV,
@@ -399,7 +399,7 @@ export class SqlService implements OnModuleDestroy {
       const notRead = findNonReadStatement(query);
       if (notRead) {
         throw new BadRequestException(
-          coded('SQL_READ_ONLY_STATEMENT', `Read-only SQL accepts one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead}).`, { found: notRead }),
+          coded('SQL_READ_ONLY_STATEMENT', `Read-only SQL accepts one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead}).`, { found: notRead, kind: nonReadKind(notRead) }),
         );
       }
     }
@@ -733,7 +733,7 @@ export class SqlService implements OnModuleDestroy {
     if (statements.length === 0) throw new BadRequestException(coded('SQL_SCRIPT_EMPTY', 'The script has no statements to run.'));
     if (statements.length > MAX_SEPARATE_STATEMENTS) {
       throw new BadRequestException(
-        coded('SQL_TOO_MANY_STATEMENTS', `Run at most ${MAX_SEPARATE_STATEMENTS} statements separately at once; split the script.`, { max: MAX_SEPARATE_STATEMENTS }),
+        coded('SQL_TOO_MANY_STATEMENTS', `At most ${MAX_SEPARATE_STATEMENTS} statements can be run separately in one go. Split the script into smaller parts.`, { max: MAX_SEPARATE_STATEMENTS }),
       );
     }
     if (plan.refuseScript) this.refuseForbidden(plan.refuseScript, 'owner');

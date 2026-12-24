@@ -444,7 +444,7 @@ export class S3KeysService implements OnModuleInit {
       : null;
     if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
     if (manage && !(await roleAllows(this.prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-      throw new ForbiddenException(coded('S3_KEY_ROLE', "Your role cannot manage this project's S3 keys (it needs the credentials permission)"));
+      throw new ForbiddenException(coded('S3_KEY_ROLE', 'Your role cannot manage this project\'s S3 keys (it needs the "Reset database password" permission)'));
     }
     return { project, role: member.role };
   }

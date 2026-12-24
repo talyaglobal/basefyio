@@ -54,9 +54,15 @@ describe('ProjectsService.update, stale form', () => {
     const { svc, prisma } = build({ ...ROW, description: 'changed in tab 2' });
     const err: any = await svc.update('p1', 'u1', { description: 'mine', base: { description: 'old' } }).catch((e) => e);
     expect(err).toBeInstanceOf(ConflictException);
-    expect(err.getResponse()).toMatchObject({ code: 'PROJECT_EDIT_CONFLICT', fields: ['description'] });
+    expect(err.getResponse()).toMatchObject({ code: 'PROJECT_EDIT_CONFLICT', fields: ['description'], details: { count: 1, field: 'description' } });
     expect(err.getResponse().message).toContain('description was changed');
     expect(prisma.project.update).not.toHaveBeenCalled();
+  });
+
+  it('counts the fields when another tab changed several', async () => {
+    const { svc } = build({ ...ROW, name: 'Changed', description: 'changed in tab 2' });
+    const err: any = await svc.update('p1', 'u1', { name: 'New', description: 'mine', base: { name: 'Shop', description: 'old' } }).catch((e) => e);
+    expect(err.getResponse()).toMatchObject({ code: 'PROJECT_EDIT_CONFLICT', fields: ['name', 'description'], details: { count: 2, field: 'many' } });
   });
 
   it('only counts the fields that were sent', async () => {

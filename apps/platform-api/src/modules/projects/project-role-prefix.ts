@@ -17,21 +17,23 @@ const RESERVED_PREFIXES = new Set(['anon', 'authenticated', 'service_role', 'kol
 /** Prefixes refused when the value starts with one of these. */
 const RESERVED_STARTS = ['pg_', 'kb_', 'kolaybase', 'supabase', 'basefyio'];
 
-/** Why a prefix is refused, or null when it is acceptable. Does not look at the cluster. */
-export function rolePrefixProblem(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return 'prefix is required';
+/** Why a prefix is refused (a sentence, and its id for the dashboard's own), or null when it is acceptable. Does not look at the cluster. */
+function prefixProblem(value: unknown): { problem: 'required' | 'format' | 'reserved'; text: string } | null {
+  if (typeof value !== 'string' || !value) return { problem: 'required', text: 'prefix is required' };
   if (!ROLE_PREFIX_RE.test(value)) {
-    return 'prefix must be 3-20 characters: a lower-case letter, then lower-case letters or digits';
+    return { problem: 'format', text: 'prefix must be 3-20 characters: a lower-case letter, then lower-case letters or digits' };
   }
   if (RESERVED_PREFIXES.has(value) || RESERVED_STARTS.some((s) => value.startsWith(s))) {
-    return `prefix "${value}" is reserved`;
+    return { problem: 'reserved', text: `prefix "${value}" is reserved` };
   }
   return null;
 }
 
+export const rolePrefixProblem = (value: unknown): string | null => prefixProblem(value)?.text ?? null;
+
 export function assertRolePrefix(value: unknown): string {
-  const problem = rolePrefixProblem(value);
-  if (problem) throw new BadRequestException(coded('DB_ROLE_PREFIX_INVALID', `Invalid role prefix: ${problem}`, { problem }));
+  const bad = prefixProblem(value);
+  if (bad) throw new BadRequestException(coded('DB_ROLE_PREFIX_INVALID', `Invalid role prefix: ${bad.text}`, { problem: bad.problem, prefix: String(value ?? '').slice(0, 64) }));
   return value as string;
 }
 

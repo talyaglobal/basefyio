@@ -8,6 +8,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { allVercelProjects } from './provider-lists';
 import { coded } from '../../common/errors/coded';
+import { saveFailure, type UnsavedVariable } from './save-failure';
 
 export interface VercelProject {
   id: string;
@@ -232,12 +233,12 @@ export class VercelService {
     let created = 0;
     let updated = 0;
     const targets = ['production', 'preview', 'development'];
-    const failures: string[] = [];
+    const failures: UnsavedVariable[] = [];
 
     for (const [key, value] of Object.entries(vars)) {
       // Never push an empty/missing value — Vercel rejects it with a 400.
       if (value === undefined || value === null || value === '') {
-        failures.push(`${key} (no value available on this project)`);
+        failures.push({ key });
         continue;
       }
 
@@ -267,7 +268,7 @@ export class VercelService {
           created++;
         }
       } catch (err: any) {
-        failures.push(`${key} (${this.vercelErrorReason(err)})`);
+        failures.push({ key, reason: this.vercelErrorReason(err) });
       }
     }
 
@@ -276,9 +277,8 @@ export class VercelService {
     );
 
     if (failures.length > 0) {
-      throw new BadGatewayException(
-        coded('VERCEL_SAVE_FAILED', `Vercel could not save: ${failures.join('; ')}`, { reason: failures.join('; ') }),
-      );
+      const unsaved = saveFailure(failures);
+      throw new BadGatewayException(coded('VERCEL_SAVE_FAILED', `Vercel could not save: ${unsaved.reason}`, { ...unsaved }));
     }
 
     return { created, updated };

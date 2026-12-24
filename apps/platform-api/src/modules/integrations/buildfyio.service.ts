@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { coded } from '../../common/errors/coded';
+import { saveFailure, type UnsavedVariable } from './save-failure';
 
 export interface BuildfyioOrg {
   id: string;
@@ -282,11 +283,11 @@ export class BuildfyioService {
 
     let created = 0;
     let updated = 0;
-    const failures: string[] = [];
+    const failures: UnsavedVariable[] = [];
 
     for (const v of vars) {
       if (v.value === undefined || v.value === null || v.value === '') {
-        failures.push(`${v.key} (no value available on this project)`);
+        failures.push({ key: v.key });
         continue;
       }
       let keyCreated = false;
@@ -318,7 +319,7 @@ export class BuildfyioService {
           errors.push(`${target}: ${this.errorReason(err)}`);
         }
       }
-      if (errors.length) failures.push(`${v.key} (${errors.join('; ')})`);
+      if (errors.length) failures.push({ key: v.key, reason: errors.join('; ') });
       if (keyUpdated) updated++;
       else if (keyCreated) created++;
     }
@@ -328,7 +329,8 @@ export class BuildfyioService {
     );
 
     if (failures.length > 0) {
-      throw new BadGatewayException(coded('BUILDFYIO_SAVE_FAILED', `Buildfyio could not save: ${failures.join('; ')}`, { reason: failures.join('; ') }));
+      const unsaved = saveFailure(failures);
+      throw new BadGatewayException(coded('BUILDFYIO_SAVE_FAILED', `Buildfyio could not save: ${unsaved.reason}`, { ...unsaved }));
     }
 
     return { created, updated };

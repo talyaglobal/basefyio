@@ -272,7 +272,7 @@
     "none": "아직 secret 키가 없습니다.",
     "createdLastUsed": "생성 {createdState, select, never {없음} other {{created}}} · 마지막 사용 {usedState, select, never {없음} other {{used}}}",
     "revokeLabel": "{name} 폐기",
-    "needsPermission": "키 교체와 생성에는 팀의 자격 증명 권한이 필요합니다.",
+    "needsPermission": "키 교체와 생성에는 “데이터베이스 비밀번호 재설정” 권한이 필요합니다.",
     "nameHint": "사용할 곳에 따라 이름을 지으세요. 예: ‘프로덕션 서버’.",
     "keyName": "키 이름",
     "cancel": "취소",

@@ -81,7 +81,7 @@ export class IntegrationsService {
     if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     if (!(await roleAllows(this.prisma, teamId, member.role, 'canManageIntegrations'))) {
       throw new ForbiddenException(
-        coded('INTEGRATION_ROLE', 'Your role cannot connect or disconnect deployment integrations in this organization. Ask an owner or admin, or for the "manage integrations" permission.'),
+        coded('INTEGRATION_ROLE', 'Your role cannot connect or disconnect deployment integrations in this organization. Ask an owner or admin, or for the "Manage integrations" permission.'),
       );
     }
   }
