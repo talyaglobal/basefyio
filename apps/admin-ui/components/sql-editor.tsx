@@ -541,7 +541,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-md border bg-muted/30 p-1" data-tour="project-sql-tabs">
         {tabs.map((tab) => (
           <div

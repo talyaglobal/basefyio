@@ -10,6 +10,11 @@ import { useProject } from '@/contexts/project-context';
 
 type QueryPageMode = 'js' | 'sql';
 
+// The shell clips this page to the window. Below md the whole page scrolls, title included; from md up only the
+// card does, so the result under the editor can always be reached.
+const PAGE = 'flex h-full min-h-0 flex-col gap-3 max-md:overflow-y-auto';
+const CARD = 'flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3 max-md:flex-none md:overflow-y-auto';
+
 export default function SqlPage() {
   const t = useTranslations('sqlWorkbench.page');
   const { id } = useParams<{ id: string }>();
@@ -39,9 +44,9 @@ export default function SqlPage() {
 
   if (!isNoSql) {
     return (
-      <div className="flex h-full min-h-0 flex-col gap-3">
+      <div className={PAGE}>
         <PageHeader className="shrink-0" title={t('title')} />
-        <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3" data-tour="project-sql-card">
+        <div className={CARD} data-tour="project-sql-card">
           <SqlEditor projectId={id} />
         </div>
       </div>
@@ -64,7 +69,7 @@ export default function SqlPage() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className={PAGE}>
       <PageHeader
         className="shrink-0"
         title={t('queryTitle')}
@@ -80,7 +85,7 @@ export default function SqlPage() {
           </div>
         }
       />
-      <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-card p-3" data-tour="project-sql-card">
+      <div className={CARD} data-tour="project-sql-card">
         {mode === 'js' ? <QueryEditor projectId={id} /> : <SqlEditor projectId={id} />}
       </div>
     </div>

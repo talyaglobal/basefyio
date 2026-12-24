@@ -1256,14 +1256,14 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               {t('details.resetText')}
             </p>
             <div className="space-y-4 pt-2">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Input
                   type="text"
                   placeholder={t('details.newPasswordPlaceholder')}
                   value={nextPassword}
                   onChange={(e) => setNextPassword(e.target.value)}
                   aria-label={t('details.newPasswordLabel')}
-                  className="flex-1 font-mono"
+                  className="min-w-0 flex-[1_1_12rem] font-mono"
                 />
                 <Button
                   type="button"
@@ -1285,14 +1285,14 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 <li>{t('details.rules.mix')}</li>
                 <li>{t('details.rules.spaces')}</li>
               </ul>
-              <div className="flex gap-2 pt-2">
+              <div className="flex flex-wrap gap-2 pt-2">
                 <Button
                   type="button"
                   onClick={async () => {
                     if (await handleRotatePassword(false)) setShowPasswordModal(false);
                   }}
                   disabled={rotatingPassword || nextPassword.length === 0}
-                  className="flex-1"
+                  className="flex-auto"
                 >
                   {rotatingPassword ? t('details.resetting') : t('details.reset')}
                 </Button>
@@ -1303,7 +1303,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                     if (await handleRotatePassword(true)) setShowPasswordModal(false);
                   }}
                   disabled={rotatingPassword}
-                  className="flex-1"
+                  className="flex-auto"
                 >
                   {rotatingPassword ? t('details.resetting') : t('details.auto')}
                 </Button>
