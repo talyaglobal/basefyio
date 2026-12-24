@@ -963,6 +963,18 @@
     "bd5efd0c5c76",
     "d8cb2887fe8b"
   ],
+  "ACTIVITY_REOPENED_BY_REQUEST": [
+    "f9861fd2b261",
+    "07862d23e1de"
+  ],
+  "ACTIVITY_REOPENED_BY_REQUEST_COUNTS": [
+    "216549692605",
+    "fe003266fb4b"
+  ],
+  "ACTIVITY_REOPENED_BY_REQUEST_SLOTS": [
+    "cb9e6df2f71a",
+    "af3b4eda7c46"
+  ],
   "ACTIVITY_REST_FORMATS_DEFAULT": [
     "00f9ed096d91",
     "7679b69914af"

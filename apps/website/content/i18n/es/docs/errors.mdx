@@ -37,10 +37,10 @@ Todos los errores que devuelve la API son JSON con la misma forma, así que un s
 | `404` | Lo que se nombra no existe para quien llama (un proyecto, un bucket, un objeto, una tabla). |
 | `409` | Conflicto con datos existentes, como un valor único que ya está en uso. |
 | `413` | El cuerpo JSON supera los 10 MB (`code` `payload_too_large`). |
-| `423` | El proyecto está desactivado (`code` `project_deactivated`). |
+| `423` | El proyecto está desactivado y esta solicitud no pudo activarlo (`code` `project_deactivated`). |
 | `429` | Un límite de peticiones (`code` `rate_limited`, con `Retry-After`), o demasiados inicios de sesión o códigos fallidos (`code` `too_many_attempts`). |
 | `500` | Un fallo inesperado por nuestra parte. |
-| `503` | Una dependencia no está disponible o la API está en su límite de concurrencia (`code` `overloaded`, con `Retry-After`). |
+| `503` | Una dependencia no está disponible, la API está en su límite de concurrencia (`code` `overloaded`) o un proyecto desactivado se está activando en ese momento (`code` `project_activating`). Los dos últimos llegan con `Retry-After`. |
 
 Un cuerpo enviado como `Content-Type: application/json` que no sea JSON válido se responde con `400`, `"code": "invalid_json"` y el mensaje `Request body is not valid JSON`, antes de que se ejecute ninguna ruta. Todas las respuestas de error llevan las cabeceras CORS, así que el navegador ve el estado y el cuerpo en lugar de un error de red.
 
@@ -94,9 +94,21 @@ Una lectura bloqueada por una política no es un error: devuelve menos filas, a 
 
 `403`. El rol con el que se ejecutó la petición no tiene ningún privilegio sobre la tabla, antes incluso de mirar ninguna política. Concede la operación al rol (por ejemplo `GRANT SELECT ON posts TO anon`), o usa una clave de servidor desde tu servidor.
 
-## «This project is deactivated. A team member can activate it again from the dashboard.» \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+## «This project is deactivated, and this request could not activate it» \{#project-deactivated\}
 
-`423`, `code` `project_deactivated`. Un miembro del equipo desactivó el proyecto, así que las peticiones con clave (REST, RPC, autenticación, almacenamiento, tiempo real) y las URL de almacenamiento públicas o firmadas quedan retenidas, y no lo despiertan. Un miembro del equipo lo vuelve a activar desde el panel.
+`423`, `code` `project_deactivated`. Un miembro del equipo desactivó el proyecto. Normalmente, la siguiente solicitud con una de sus claves, o a uno de sus archivos públicos o URL firmadas, lo vuelve a activar y se responde. Esta no pudo, y `details.reason` dice por qué:
+
+| `details.reason` | Por qué | Qué hacer |
+| --- | --- | --- |
+| `plan_limit` | La organización ya usa todos los proyectos que incluye su plan. | Desactiva o elimina otro proyecto, o mejora el plan. Después, la siguiente solicitud activa este. |
+| `organization_suspended` | La organización está suspendida, por ejemplo por una factura sin pagar. | El propietario abre **Facturación** en el panel. |
+| `sign_in_missing` | Hay que volver a configurar el inicio de sesión del proyecto. | Un miembro del equipo pulsa **Activar** en el panel. |
+
+Tras un rechazo, las solicitudes a este proyecto reciben la misma respuesta durante un máximo de 30 segundos antes de que se vuelva a comprobar. Consulta [Desactivar un proyecto](/docs/projects#deactivate).
+
+## «This project is being activated and is not ready yet» \{#project-activating\}
+
+`503`, `code` `project_activating`. Una solicitud llegó a un proyecto desactivado y lo está activando, pero todavía no está listo. Repite la solicitud pasados los segundos que indica `Retry-After`.
 
 ## too_many_attempts \{#too-many-attempts\}
 

@@ -1,7 +1,7 @@
 ---
 title: "Proyectos: carpetas, etiquetas, desactivación y papelera"
 heading: "Proyectos: carpetas, etiquetas, desactivación y papelera"
-description: "Organiza los proyectos de basefyio con carpetas y etiquetas, pausa uno sin eliminar nada (desactivar, responde 423), restaura un proyecto eliminado desde la papelera y convierte una hoja de cálculo en tablas con Sheet to App."
+description: "Organiza los proyectos de basefyio con carpetas y etiquetas, pausa uno sin eliminar nada (desactivar; la siguiente solicitud lo vuelve a abrir), restaura un proyecto eliminado desde la papelera y convierte una hoja de cálculo en tablas con Sheet to App."
 nav: "Proyectos"
 icon: "book"
 keywords: ["proyectos","carpetas","etiquetas","papelera","restaurar","desactivar","activar","423","project_deactivated","sheet to app","blueprint","excel","csv"]
@@ -32,11 +32,22 @@ Con un token de API de la plataforma (`settings:read` y `settings:write`, consul
 
 Desactivar pausa un proyecto sin eliminar nada: **Desactivar** en el menú del proyecto, o selecciona varios proyectos en la lista. Un proyecto desactivado:
 
-- responde a toda solicitud que lleve sus claves con `423` y `code: "project_deactivated"` (REST, RPC, autenticación, almacenamiento, tiempo real), y las solicitudes no lo reactivan. Consulta [Errores](/docs/errors). El panel sigue funcionando;
 - conserva todos sus datos y **nunca se purga**;
-- libera su plaza en el plan, así que no cuenta para el límite de proyectos.
+- libera su plaza en el plan, así que no cuenta para el límite de proyectos;
+- cierra el inicio de sesión y termina las conexiones en tiempo real abiertas. El panel sigue funcionando;
+- **se vuelve a activar con la siguiente solicitud** que lleve una de sus claves de API (REST, RPC, autenticación, almacenamiento, tiempo real, funciones), o que abra uno de sus archivos públicos o una URL firmada válida. Esa solicitud se responde como siempre y, desde ese momento, el proyecto vuelve a contar para el límite de proyectos. La actividad del proyecto y una notificación indican que lo activó una solicitud.
 
-Los encuentras en **Desactivados** en la lista de proyectos; pulsa **Activar** para recuperar uno. Al activarlo se vuelve a comprobar el límite de proyectos del plan y se rechaza con `402` cuando la organización está llena. Las mismas acciones por la API son `POST /api/projects/:id/deactivate` y `POST /api/projects/:id/reactivate`, con el permiso `projects:write`. Solo el Propietario de la organización, quien creó el proyecto o un rol que pueda eliminar proyectos puede desactivar un proyecto.
+Por eso, un proyecto cuyo sitio web, app o servicio sigue enviando solicitudes vuelve a estar activo en segundos. Una clave no válida, un archivo que no existe, una URL firmada caducada, una programación y tu propio trabajo en el panel no lo activan.
+
+**El límite de proyectos del plan sigue vigente.** Si la organización ya usa todos los proyectos que incluye su plan, el proyecto sigue cerrado y las solicitudes se responden con `423` y `code: "project_deactivated"`; consulta [Errores](/docs/errors#project-deactivated).
+
+**Para mantener un proyecto cerrado**, haz una de estas cosas:
+
+- detén el sitio web, la app o el servicio que envía las solicitudes;
+- dale claves nuevas al proyecto en **Conexión → Claves de API** (rota la clave anon y la clave de servicio, revoca las claves secretas), para que las solicitudes con las claves antiguas reciban `401`. Aun así, sus archivos públicos y las URL firmadas que sigan siendo válidas pueden activarlo;
+- muévelo a [la papelera](#trash). Ninguna solicitud abre un proyecto que está en la papelera, pero se elimina definitivamente a las 24 horas.
+
+Para activar uno por tu cuenta, búscalo en **Desactivados** en la lista de proyectos y pulsa **Activar**. Eso también comprueba el límite de proyectos del plan y se rechaza con `402` cuando la organización está llena. Las mismas acciones por la API son `POST /api/projects/:id/deactivate` y `POST /api/projects/:id/reactivate`, con el permiso `projects:write`. Solo el Propietario de la organización, quien creó el proyecto o un rol que pueda eliminar proyectos puede desactivar un proyecto.
 
 ## La papelera \{#trash\}
 

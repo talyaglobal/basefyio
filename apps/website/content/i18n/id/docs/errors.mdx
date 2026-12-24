@@ -37,10 +37,10 @@ Setiap error yang dikembalikan API berupa JSON dengan bentuk yang sama, sehingga
 | `404` | Benda yang disebut tidak ada bagi pemanggil ini (proyek, bucket, objek, tabel). |
 | `409` | Konflik dengan data yang sudah ada, misalnya nilai unik yang sudah dipakai. |
 | `413` | Body JSON lebih besar dari 10 MB (`code` `payload_too_large`). |
-| `423` | Proyek dinonaktifkan (`code` `project_deactivated`). |
+| `423` | Proyek dinonaktifkan dan request ini tidak bisa mengaktifkannya (`code` `project_deactivated`). |
 | `429` | Rate limit (`code` `rate_limited`, dengan `Retry-After`), atau terlalu banyak login atau kode yang gagal (`code` `too_many_attempts`). |
 | `500` | Kegagalan tak terduga di pihak kami. |
-| `503` | Sebuah dependensi tidak tersedia atau API berada pada batas konkurensinya (`code` `overloaded`, dengan `Retry-After`). |
+| `503` | Sebuah dependensi tidak tersedia, API berada pada batas konkurensinya (`code` `overloaded`), atau proyek nonaktif sedang diaktifkan (`code` `project_activating`). Dua yang terakhir disertai `Retry-After`. |
 
 Body yang dikirim sebagai `Content-Type: application/json` tetapi bukan JSON yang valid dijawab `400` dengan `"code": "invalid_json"` dan pesan `Request body is not valid JSON`, sebelum route apa pun dijalankan. Setiap response error membawa header CORS, sehingga browser melihat status dan body, bukan error jaringan.
 
@@ -94,9 +94,21 @@ Pembacaan yang diblokir policy bukan error: hasilnya baris yang lebih sedikit, s
 
 `403`. Role yang menjalankan request sama sekali tidak punya privilege pada tabel tersebut, sebelum policy apa pun diperiksa. Berikan operasi itu ke role (misalnya `GRANT SELECT ON posts TO anon`), atau pakai key server dari server Anda.
 
-## “This project is deactivated. A team member can activate it again from the dashboard.” \{#this-project-is-deactivated-a-team-member-can-activate-it-again-from-the-dashboard\}
+## “This project is deactivated, and this request could not activate it” \{#project-deactivated\}
 
-`423`, `code` `project_deactivated`. Seorang anggota tim menonaktifkan proyek, sehingga request dengan key (REST, RPC, auth, storage, realtime) dan URL storage publik atau signed ditahan, dan request itu tidak membangunkan proyek. Anggota tim mengaktifkannya kembali dari dashboard.
+`423`, `code` `project_deactivated`. Seorang anggota tim menonaktifkan proyek. Biasanya request berikutnya dengan salah satu key-nya, atau ke salah satu file publik atau signed URL-nya, mengaktifkannya lagi dan dijawab. Request ini tidak bisa, dan `details.reason` menyebutkan alasannya:
+
+| `details.reason` | Alasan | Yang harus dilakukan |
+| --- | --- | --- |
+| `plan_limit` | Organisasi sudah memakai semua proyek yang termasuk dalam paketnya. | Nonaktifkan atau hapus proyek lain, atau upgrade. Request berikutnya lalu mengaktifkan proyek ini. |
+| `organization_suspended` | Organisasi ditangguhkan, misalnya karena tagihan yang belum dibayar. | Pemilik membuka **Penagihan** di dashboard. |
+| `sign_in_missing` | Login proyek harus disiapkan ulang. | Anggota tim menekan **Aktifkan** di dashboard. |
+
+Setelah penolakan, request ke proyek ini mendapat jawaban yang sama hingga 30 detik sebelum diperiksa lagi. Lihat [Menonaktifkan proyek](/docs/projects#deactivate).
+
+## “This project is being activated and is not ready yet” \{#project-activating\}
+
+`503`, `code` `project_activating`. Sebuah request mencapai proyek nonaktif dan sedang mengaktifkannya, tetapi proyek belum siap. Ulangi request setelah `Retry-After` detik.
 
 ## too_many_attempts \{#too-many-attempts\}
 

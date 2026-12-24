@@ -277,7 +277,7 @@
   ],
   "danger.activate": [
     "24433c70eba5",
-    "18acaf350b0a"
+    "c9d0751efc4c"
   ],
   "danger.activateFailed": [
     "ad5af463040c",
@@ -297,15 +297,15 @@
   ],
   "danger.deactivate": [
     "fb1e6fa55327",
-    "f119a111b10b"
+    "cd351b06e11e"
   ],
   "danger.deactivateFailed": [
     "a7df85fba1f4",
     "ccc652bf4708"
   ],
   "danger.deactivateText": [
-    "4d6c43960d43",
-    "ec783bb1b99b"
+    "599a5280fd79",
+    "106931d8e814"
   ],
   "danger.deactivateTitle": [
     "173e118cd445",
@@ -332,8 +332,8 @@
     "54281fdaf046"
   ],
   "danger.pausedText": [
-    "007f05421fb1",
-    "8dcc7a5a0201"
+    "3440d28f09fe",
+    "7a9309f42d97"
   ],
   "danger.text": [
     "22ad6cb8d741",

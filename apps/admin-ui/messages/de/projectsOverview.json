@@ -66,7 +66,7 @@
       },
       "PAUSED": {
         "label": "Deaktiviert",
-        "hint": "API, Anmeldung, Speicher und Echtzeit antworten mit 423, bis ein Teammitglied das Projekt wieder aktiviert; Anfragen aktivieren es nicht. Nichts wird jemals gelöscht."
+        "hint": "API, Anmeldung, Speicher und Echtzeit sind bis zur nächsten Anfrage geschlossen; sie aktiviert das Projekt wieder, wenn in Ihrem Tarif ein Projektplatz frei ist. Nichts wird jemals gelöscht."
       },
       "DELETE": {
         "label": "Löschen",
@@ -78,7 +78,7 @@
     "applying": "Wird angewendet …",
     "continueToDelete": "Weiter zum Löschen",
     "activated": "Das Projekt ist wieder aktiv",
-    "deactivated": "Projekt deaktiviert. Seine API antwortet mit 423, bis ein Teammitglied es aktiviert.",
+    "deactivated": "Projekt deaktiviert. Die nächste Anfrage an das Projekt aktiviert es wieder.",
     "failed": "Projektstatus konnte nicht geändert werden"
   },
   "moveToTeam": {

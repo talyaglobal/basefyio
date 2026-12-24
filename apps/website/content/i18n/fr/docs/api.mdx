@@ -420,6 +420,6 @@ Un script s’exécute en une seule transaction : si une instruction échoue, r
 | `400` | Validation, instruction SQL refusée ou erreur Postgres dans votre SQL (le message est celui de la base de données). | Corrigez la requête. |
 | `401` / `403` | Clé ou token absent ou incorrect, ou clé qui n’est pas autorisée à faire cela. | Vérifiez la clé et le token de l’utilisateur. |
 | `413` / `415` | Un envoi vers le stockage dépasse la limite de taille du bucket, ou son type n’est pas autorisé. | Consultez [Stockage](/docs/storage). |
-| `423` | Le projet est **désactivé** (`code: "project_deactivated"`). Les URL REST, RPC, auth, temps réel et de stockage public refusent toutes, et les flux en temps réel ouverts sont fermés. Les requêtes ne le réveillent pas. | Un membre de l’équipe le réactive depuis le tableau de bord ; le tableau de bord continue de fonctionner entre-temps. |
+| `423` | Le projet est **désactivé** et cette requête n’a pas pu l’activer (`code: "project_deactivated"`), le plus souvent parce que l’offre n’a plus de place de projet libre ; `details.reason` dit pourquoi. | Voir [Erreurs](/docs/errors#project-deactivated). Le tableau de bord continue de fonctionner entre-temps. |
 | `429` | Le projet a atteint le débit de requêtes de son offre (`rate_limited`). | Réessayez après `Retry-After` secondes, avec une variation aléatoire (jitter). |
-| `503` | L’API a atteint sa limite de requêtes simultanées ou redémarre (`overloaded`). | Réessayez les requêtes idempotentes après `Retry-After`. |
+| `503` | L’API a atteint sa limite de requêtes simultanées ou redémarre (`overloaded`), ou un projet désactivé est en cours d’activation (`project_activating`). | Réessayez les requêtes idempotentes après `Retry-After`. |

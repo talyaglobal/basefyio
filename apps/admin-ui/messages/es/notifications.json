@@ -54,6 +54,11 @@
     "message": "{actor} actualizó «{name}».",
     "messageWithChanges": "{actor} actualizó «{name}» ({changes})."
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "Proyecto activado por una solicitud",
+    "message": "«{name}» estaba desactivado. Le llegó una solicitud, así que vuelve a estar activo.",
+    "messageWithSlots": "«{name}» estaba desactivado. Le llegó una solicitud, así que vuelve a estar activo y cuenta para el límite de proyectos: {used, number} de {max, plural, one {# proyecto} many {# de proyectos} other {# proyectos}}."
+  },
   "PROJECT_DELETED": {
     "title": "Proyecto eliminado",
     "message": "{actor} movió «{name}» a la papelera."

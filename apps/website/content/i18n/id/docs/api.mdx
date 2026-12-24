@@ -420,6 +420,6 @@ Skrip berjalan sebagai satu transaksi: jika ada pernyataan yang gagal, tidak ada
 | `400` | Validasi, pernyataan SQL yang ditolak, atau error Postgres di SQL Anda (pesannya berasal dari database). | Perbaiki request. |
 | `401` / `403` | Key atau token tidak ada atau salah, atau key yang tidak diizinkan melakukan ini. | Periksa key dan token pengguna. |
 | `413` / `415` | Unggahan penyimpanan melebihi batas ukuran bucket, atau tipenya tidak diizinkan. | Lihat [Penyimpanan](/docs/storage). |
-| `423` | Proyek **dinonaktifkan** (`code: "project_deactivated"`). URL REST, RPC, autentikasi, realtime, dan penyimpanan publik semuanya menolak, dan stream realtime yang terbuka ditutup. Request tidak membangunkannya. | Anggota tim mengaktifkannya kembali dari dashboard; dashboard tetap berfungsi sementara itu. |
+| `423` | Proyek **dinonaktifkan** dan request ini tidak bisa mengaktifkannya (`code: "project_deactivated"`), biasanya karena paket tidak punya slot proyek kosong; `details.reason` menyebutkan alasannya. | Lihat [Error](/docs/errors#project-deactivated). Dashboard tetap berfungsi sementara itu. |
 | `429` | Proyek sudah memakai laju request paketnya (`rate_limited`). | Coba lagi setelah `Retry-After` detik, dengan jitter. |
-| `503` | API mencapai batas konkurensi atau sedang dimulai ulang (`overloaded`). | Coba lagi request yang idempoten setelah `Retry-After`. |
+| `503` | API mencapai batas konkurensi atau sedang dimulai ulang (`overloaded`), atau proyek nonaktif sedang diaktifkan (`project_activating`). | Coba lagi request yang idempoten setelah `Retry-After`. |

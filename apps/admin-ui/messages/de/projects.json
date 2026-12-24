@@ -207,14 +207,14 @@
   "deactivateDialog": {
     "title": "Projekt deaktivieren",
     "lead": "Deaktivieren:",
-    "text": "Das Projekt beantwortet keine Anfragen mehr (REST, Anmeldung, Speicher und Echtzeit antworten mit 423), offene Echtzeit-Verbindungen werden geschlossen, aber <strong>nichts wird gelöscht – niemals</strong>. Aktivieren Sie es jederzeit in dieser Liste oder über sein Status-Badge; Anfragen aktivieren es nicht.",
+    "text": "Das Projekt beantwortet keine Anfragen mehr (REST, Anmeldung, Speicher und Echtzeit) und offene Echtzeit-Verbindungen werden geschlossen, aber <strong>nichts wird gelöscht – niemals</strong>. <strong>Die nächste Anfrage aktiviert es wieder</strong>, wenn in Ihrem Tarif ein Projektplatz frei ist: Eine Website, App oder ein Dienst, der das Projekt noch nutzt, öffnet es innerhalb von Sekunden wieder, und es zählt erneut zu Ihrem Projektlimit. Soll es geschlossen bleiben, stoppen Sie diese Zugriffe oder verschieben Sie das Projekt in den Papierkorb.",
     "confirm": "Deaktivieren",
     "deactivating": "Wird deaktiviert …"
   },
   "bulkDeactivate": {
     "title": "{count, plural, one {# Projekt deaktivieren} other {# Projekte deaktivieren}}",
     "lead": "{count, plural, one {# ausgewähltes Projekt deaktivieren.} other {# ausgewählte Projekte deaktivieren.}}",
-    "text": "Sie beantworten keine Anfragen mehr und schließen die Anmeldung, <strong>alle Daten bleiben erhalten – nichts wird je gelöscht</strong>. Sie können jedes später in dieser Liste oder über sein Status-Badge aktivieren.",
+    "text": "Die Projekte beantworten keine Anfragen mehr und schließen die Anmeldung, <strong>alle Daten bleiben erhalten – nichts wird je gelöscht</strong>. Die nächste Anfrage an eines von ihnen aktiviert es wieder, wenn in Ihrem Tarif ein Projektplatz frei ist, und es zählt erneut zu Ihrem Projektlimit.",
     "confirm": "{count, number} deaktivieren"
   },
   "bulkDelete": {
@@ -255,7 +255,7 @@
     "restoreFailed": "Projekt konnte nicht wiederhergestellt werden",
     "permanentlyDeleted": "Projekt endgültig gelöscht",
     "permanentDeleteFailed": "Projekt konnte nicht gelöscht werden",
-    "deactivated": "Projekt deaktiviert. Seine API antwortet mit 423, bis ein Teammitglied es aktiviert.",
+    "deactivated": "Projekt deaktiviert. Die nächste Anfrage an das Projekt aktiviert es wieder.",
     "deactivateFailed": "Projekt konnte nicht deaktiviert werden",
     "activated": "Projekt aktiviert",
     "activateFailed": "Projekt konnte nicht reaktiviert werden",

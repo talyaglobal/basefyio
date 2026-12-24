@@ -50,13 +50,13 @@
       },
       "tips": {
         "1": "Un projet supprimé peut être restauré depuis la corbeille pendant 24 heures.",
-        "2": "La désactivation est réversible et ne supprime rien ; les requêtes répondent 423 jusqu’à la réactivation du projet.",
+        "2": "La désactivation est réversible et ne supprime rien ; la prochaine requête vers le projet le réactive.",
         "3": "Triez par taille de base pour trouver les projets qui occupent le plus d’espace."
       },
       "details": {
         "1": "C’est ici que vous organisez et gérez les projets dans leur ensemble. Le travail à l’intérieur d’un projet (tables, stockage, auth) se fait sur les pages du projet qui s’ouvrent quand vous en sélectionnez un.",
         "2": "Supprimer un projet le place dans la corbeille. Il cesse aussitôt de répondre et est définitivement supprimé après 24 heures, avec sa base de données et ses réglages de connexion. Seuls le propriétaire de l’équipe, un admin ou le créateur du projet peuvent le restaurer ou le supprimer définitivement.",
-        "3": "Désactiver un projet fait qu’il ne répond plus aux requêtes et ferme la connexion des utilisateurs, tandis que chaque octet de données reste. Réactivez-le ici ou depuis son badge de statut."
+        "3": "Désactiver un projet fait qu’il ne répond plus aux requêtes et ferme la connexion des utilisateurs, tandis que chaque octet de données reste. La prochaine requête qu’il reçoit le réactive ; vous pouvez aussi le faire ici ou depuis son badge de statut."
       }
     },
     "blueprints": {
@@ -147,7 +147,7 @@
       },
       "details": {
         "1": "La vue d’ensemble est la page d’accueil d’un projet. Utilisez-la pour vérifier qu’il est actif, voir quelle part de son offre il utilise et copier les valeurs dont une application a besoin pour se connecter.",
-        "2": "Le changement de statut prend effet immédiatement. Les projets désactivés répondent 423 pour l’API, la connexion, le stockage et le temps réel jusqu’à ce que quelqu’un les active ; rien n’est supprimé. Supprimer place le projet dans la corbeille après saisie de son nom.",
+        "2": "Le changement de statut prend effet immédiatement. Un projet désactivé reste fermé jusqu’à ce que la prochaine requête ou un membre de l’équipe le réactive ; rien n’est supprimé. Supprimer place le projet dans la corbeille après saisie de son nom.",
         "3": "La barre latérale de gauche mène à tous les outils du projet : données, SQL, stockage, auth, fonctions et paramètres."
       }
     },
