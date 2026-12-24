@@ -108,7 +108,7 @@
     "connectTo": "{project} projesine bağlan",
     "openMenu": "Menüyü aç",
     "invites": "{count, plural, one {# davet} other {# davet}}",
-    "feedback": "Geri bildirim",
+    "feedback": "Geri bildirim gönder",
     "currentOrg": "{org, select, organization {Organizasyon: {name}} other {Ekip: {name}}}",
     "currentUser": "Kullanıcı: {name}",
     "signOut": "Çıkış yap",
@@ -181,7 +181,8 @@
     "resizeHint": "Boyutlandırmak için sürükleyin"
   },
   "sidePanel": {
-    "close": "Yan paneli kapat"
+    "close": "Yan paneli kapat",
+    "ai": "Yapay zekâ"
   },
   "tour": {
     "page": "Bu sayfanın turu",

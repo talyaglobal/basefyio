@@ -181,7 +181,8 @@
     "resizeHint": "Drag to resize"
   },
   "sidePanel": {
-    "close": "Close the side panel"
+    "close": "Close the side panel",
+    "ai": "AI"
   },
   "tour": {
     "page": "Tour of this page",

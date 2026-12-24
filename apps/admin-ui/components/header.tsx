@@ -18,8 +18,6 @@ import { isBillingPath } from '@/lib/dashboard-nav';
 import { useSidebarMode, DASHBOARD_SIDEBAR_KEY, PROJECT_SIDEBAR_KEY } from '@/lib/sidebar-mode';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Bell,
   Book,
@@ -42,11 +40,9 @@ import {
   Settings,
   Users,
   Menu,
-  GitBranch,
-  Plug,
 } from 'lucide-react';
 import { onDemand } from '@/components/on-demand';
-import { ConnectionStringsView } from '@/components/connection-strings-lazy';
+import { BranchCrumb, ConnectButton } from '@/components/project-crumbs';
 import { errorText } from '@/lib/i18n/error-text';
 import { HeaderLanguageSwitcher, LanguageMenuItem } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -57,7 +53,8 @@ import { TourButton, TourMenuItem } from '@/components/tour/tour-button';
 import type { UserProfile } from '@/lib/types';
 import { useDashboard, useOrgNoun, orgPath } from '@/lib/dashboard-context';
 import { OrganizationKindIcon } from '@/components/organization-kind';
-import { useProject } from '@/contexts/project-context';
+import { useOpenProject } from '@/lib/open-project';
+import { showsSetupView } from '@/lib/project-provisioning';
 import { cn } from '@/lib/utils';
 import { menuArrowKeys, useEscape } from '@/lib/keyboard';
 
@@ -95,23 +92,20 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
-  const activeTeamIdRef = useRef(activeTeamId);
-  activeTeamIdRef.current = activeTeamId;
   const { viewTeamId, setViewTeamId } = useViewTeam();
   const headerRef = useRef<HTMLElement | null>(null);
 
   const { teams, inviteCount } = useDashboard();
   // "Organization" once the operator switched the organization pages on; "Team" until then.
   const { on: orgUi, org } = useOrgNoun();
-  // Read the current project from context (populated by ProjectLayout) — no extra fetch needed
-  const { project: contextProject } = useProject();
+  // The project pages load the open project and share it; the header asks for nothing itself.
+  const openedProject = useOpenProject();
   const [teamProjects, setTeamProjects] = useState<ProjectListItem[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [projectsMenuOpen, setProjectsMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [connectOpen, setConnectOpen] = useState(false);
   const [newTeamOpen, setNewTeamOpen] = useState(false);
 
   // Open the feedback composer when arriving with ?feedback=compose (e.g. from
@@ -200,25 +194,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
     ? pathname.slice('/dashboard/projects/'.length).split('/')[0] || null
     : null;
 
-  // Derive routeProject from context — ProjectLayout already fetched it, no second request needed
-  const routeProject = contextProject?.id === currentProjectIdFromPath ? contextProject : null;
-
-  // Sync active team when the route project belongs to a different team
-  useEffect(() => {
-    if (!routeProject) return;
-    // Opening a project picks its organization: the switcher names it everywhere from here on.
-    if (viewTeamId === 'all') setViewTeamId(routeProject.teamId);
-    if (routeProject.teamId === activeTeamIdRef.current) return;
-    (async () => {
-      try {
-        await api.teams.setActive(routeProject.teamId);
-        Cookies.set('basefyio_active_team', routeProject.teamId, { expires: 365 });
-        onTeamChange(routeProject.teamId, { source: 'route-sync' });
-      } catch {
-        /* keep header label even if team switch fails */
-      }
-    })();
-  }, [routeProject, onTeamChange, viewTeamId, setViewTeamId]);
+  // While another project loads, the shared one is still the previous page's.
+  const routeProject = openedProject?.id === currentProjectIdFromPath ? openedProject : null;
 
   const activeTeam = teams.find((t) => t.id === activeTeamId);
 
@@ -370,7 +347,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             }}
             aria-haspopup="menu"
             aria-expanded={dropdownOpen}
-            className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover"
+            className="flex h-control w-full min-w-0 items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover"
           >
             <span className="flex size-4 shrink-0 items-center justify-center text-brand-text" aria-hidden>
               {orgUi && headerOwnerTeam ? (
@@ -379,7 +356,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                 <Users className="h-4 w-4" />
               )}
             </span>
-            <span className="max-w-[120px] truncate lg:max-w-[170px]">
+            <span className="min-w-0 max-w-[120px] truncate lg:max-w-[170px]" title={headerTeamLabel}>
               {headerTeamLabel}
             </span>
             <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -559,11 +536,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             disabled={!activeTeamId && !routeProject && viewTeamId !== 'all'}
             aria-haspopup="menu"
             aria-expanded={projectsMenuOpen}
-            className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover disabled:pointer-events-none disabled:opacity-50"
+            className="flex h-control w-full min-w-0 items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover disabled:pointer-events-none disabled:opacity-50"
           >
             <Box className={cn('h-4 w-4 shrink-0', routeProject ? 'text-brand-text' : 'text-muted-foreground')} aria-hidden />
             <span
-              className={cn('max-w-[120px] truncate lg:max-w-[180px]', !routeProject && !currentProjectInTeam && 'text-muted-foreground')}
+              className={cn('min-w-0 max-w-[120px] truncate lg:max-w-[180px]', !routeProject && !currentProjectInTeam && 'text-muted-foreground')}
               title={projectsMenuLabel}
             >
               {projectsMenuLabel}
@@ -654,35 +631,12 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             </>
           )}
         </div>
-        {routeProject && (
+        {/* A project that is still being set up has no branch and nothing to connect to yet. */}
+        {routeProject && !showsSetupView(routeProject.status) && (
           <>
             <CrumbSlash />
-            <Link
-              href={`/dashboard/projects/${routeProject.id}/branches`}
-              data-tour="shell-branch"
-              title={t('branches')}
-              className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover"
-            >
-              <GitBranch className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              {/* i18n-lint-disable-next-line -- the name of the branch */}
-              <span className="max-w-[120px] truncate">{routeProject.previewBranch?.branchName ?? routeProject.branchName ?? 'main'}</span>
-              {routeProject.previewBranch || routeProject.branchName ? (
-                <Badge variant="info" icon={false} className="hidden lg:inline-flex">{t('preview')}</Badge>
-              ) : (
-                <Badge variant="warning" icon={false} className="hidden lg:inline-flex">{t('production')}</Badge>
-              )}
-              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              className="ml-2 hidden h-control-xs gap-1.5 px-3 text-xs md:inline-flex"
-              data-tour="shell-connect"
-              onClick={() => setConnectOpen(true)}
-            >
-              <Plug className="h-3.5 w-3.5" />
-              {t('connect')}
-            </Button>
+            <BranchCrumb project={routeProject} />
+            <ConnectButton project={routeProject} className="ml-1 xl:ml-2" />
           </>
         )}
         </nav>
@@ -717,7 +671,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         <Button
           variant="ghost"
           size="sm"
-          className="hidden h-control-xs px-2 text-sm font-semibold hover:bg-transparent lg:inline-flex"
+          // Beside the crumbs of a project there is room for it from xl on; below, the menu has it.
+          className={cn('hidden h-control-xs px-2 text-sm font-semibold hover:bg-transparent', routeProject ? 'xl:inline-flex' : 'lg:inline-flex')}
           data-tour="shell-feedback"
           onPointerEnter={() => FeedbackModal.preload(locale)}
           onFocus={() => FeedbackModal.preload(locale)}
@@ -756,16 +711,6 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       </div>
 
       <FeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} />
-      {routeProject && (
-        <Dialog open={connectOpen} onOpenChange={setConnectOpen}>
-          <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>{t('connectTo', { project: routeProject.name })}</DialogTitle>
-            </DialogHeader>
-            {connectOpen && <ConnectionStringsView projectId={routeProject.id} />}
-          </DialogContent>
-        </Dialog>
-      )}
       {mobileMenuOpen && (
         <>
           <div className="fixed inset-0 z-40 xl:hidden" onClick={() => setMobileMenuOpen(false)} />
@@ -971,7 +916,7 @@ function UserMenu({
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => onOpenChange(false)} />
-          <div data-tour-block onKeyDown={menuArrowKeys} className="absolute right-0 top-full z-50 mt-1 w-56 rounded-lg border bg-card shadow-float animate-fade-in">
+          <div data-tour-block onKeyDown={menuArrowKeys} className="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border bg-card shadow-float animate-fade-in">
             <div className="border-b px-3 py-2.5 flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-full overflow-hidden ring-1 ring-border shrink-0">
                 {avatarUrl ? (

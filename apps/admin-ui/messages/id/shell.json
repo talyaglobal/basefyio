@@ -108,7 +108,7 @@
     "connectTo": "Hubungkan ke {project}",
     "openMenu": "Buka menu",
     "invites": "{count, plural, other {# undangan}}",
-    "feedback": "Masukan",
+    "feedback": "Kirim masukan",
     "currentOrg": "{org, select, organization {Organisasi: {name}} other {Tim: {name}}}",
     "currentUser": "Pengguna: {name}",
     "signOut": "Logout",
@@ -181,7 +181,8 @@
     "resizeHint": "Seret untuk mengubah ukuran"
   },
   "sidePanel": {
-    "close": "Tutup panel samping"
+    "close": "Tutup panel samping",
+    "ai": "AI"
   },
   "tour": {
     "page": "Tur halaman ini",

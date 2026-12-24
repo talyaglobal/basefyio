@@ -108,7 +108,7 @@
     "connectTo": "{project}に接続",
     "openMenu": "メニューを開く",
     "invites": "{count, plural, other {招待#件}}",
-    "feedback": "フィードバック",
+    "feedback": "フィードバックを送る",
     "currentOrg": "{org, select, organization {組織：{name}} other {チーム：{name}}}",
     "currentUser": "ユーザー：{name}",
     "signOut": "ログアウト",
@@ -181,7 +181,8 @@
     "resizeHint": "ドラッグで幅を変更"
   },
   "sidePanel": {
-    "close": "サイドパネルを閉じる"
+    "close": "サイドパネルを閉じる",
+    "ai": "AI"
   },
   "tour": {
     "page": "このページのツアー",

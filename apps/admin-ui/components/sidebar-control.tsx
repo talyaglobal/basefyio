@@ -40,7 +40,7 @@ export function SidebarControl({
           <div
             role="menu"
             aria-label={t('label')}
-            className="absolute bottom-full left-0 z-50 mb-2 w-56 rounded-lg border bg-card shadow-float"
+            className="absolute bottom-full left-0 z-50 mb-2 w-max min-w-56 max-w-[calc(100vw-1rem)] rounded-lg border bg-card shadow-float"
           >
             <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">{t('label')}</p>
             <div className="p-1.5">

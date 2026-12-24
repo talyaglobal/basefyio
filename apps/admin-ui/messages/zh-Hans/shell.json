@@ -108,7 +108,7 @@
     "connectTo": "连接到 {project}",
     "openMenu": "打开菜单",
     "invites": "{count, plural, other {# 个邀请}}",
-    "feedback": "反馈",
+    "feedback": "提交反馈",
     "currentOrg": "{org, select, organization {组织：{name}} other {团队：{name}}}",
     "currentUser": "用户：{name}",
     "signOut": "退出登录",
@@ -181,7 +181,8 @@
     "resizeHint": "拖动调整大小"
   },
   "sidePanel": {
-    "close": "关闭侧边面板"
+    "close": "关闭侧边面板",
+    "ai": "AI"
   },
   "tour": {
     "page": "本页导览",

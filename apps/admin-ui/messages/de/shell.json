@@ -173,7 +173,7 @@
     "all": "{org, select, organization {Organisation: <name>{team}</name> – diese Seite zeigt jeweils eine Organisation. Wählen Sie im Organisationsmenü in der Kopfzeile eine andere.} other {Team: <name>{team}</name> – diese Seite zeigt jeweils ein Team. Wählen Sie im Teammenü in der Kopfzeile ein anderes.}}"
   },
   "guide": {
-    "rail": "Hilfe",
+    "rail": "Anleitung",
     "title": "Seitenanleitung",
     "show": "Seitenanleitung anzeigen",
     "hide": "Seitenanleitung ausblenden",
@@ -181,7 +181,8 @@
     "resizeHint": "Zum Ändern der Breite ziehen"
   },
   "sidePanel": {
-    "close": "Seitenbereich schließen"
+    "close": "Seitenbereich schließen",
+    "ai": "KI"
   },
   "tour": {
     "page": "Tour durch diese Seite",
