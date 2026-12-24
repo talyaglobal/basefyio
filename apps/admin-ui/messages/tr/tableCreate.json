@@ -41,7 +41,7 @@
     "heading": {
       "name": "Ad",
       "type": "Tür",
-      "primaryKey": "BA",
+      "primaryKey": "PK",
       "nullable": "Null",
       "unique": "Benz.",
       "default": "Varsayılan"

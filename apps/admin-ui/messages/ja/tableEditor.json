@@ -63,7 +63,7 @@
     "loadFailedHint": "テーブルは残っています。一覧が読み込めなかっただけです。",
     "retry": "もう一度試す",
     "gone": "「{name}」は存在しません。削除または名前変更されました。",
-    "searchPlaceholder": "テーブルとコレクションを検索…",
+    "searchPlaceholder": "検索…",
     "search": "名前でテーブルとコレクションを検索",
     "clearSearch": "テーブル検索をクリア",
     "filter": "データの種類で絞り込み",
@@ -134,7 +134,7 @@
     "label": "{name}の行",
     "selected": "{count, plural, other {#行を選択中}}",
     "deleteSelected": "選択を削除",
-    "clear": "クリア",
+    "clear": "選択を解除",
     "selectAll": "すべての行を選択",
     "selectRow": "{number}行目を選択",
     "sortNone": "クリックでA→Z順に並べ替え",
@@ -278,15 +278,15 @@
         "description": "自動採番の大きな整数"
       },
       "integer": {
-        "label": "Integer",
+        "label": "整数",
         "description": "整数（-21億〜21億）"
       },
       "bigint": {
-        "label": "Big Integer",
+        "label": "大きい整数",
         "description": "大きな整数"
       },
       "smallint": {
-        "label": "Small Integer",
+        "label": "小さい整数",
         "description": "小さな整数（-32K〜32K）"
       },
       "numeric": {

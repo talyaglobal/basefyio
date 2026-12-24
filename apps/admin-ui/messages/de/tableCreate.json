@@ -43,7 +43,7 @@
       "type": "Typ",
       "primaryKey": "PK",
       "nullable": "Null",
-      "unique": "Uniq",
+      "unique": "Eind.",
       "default": "Standard"
     },
     "primaryKeyTitle": "Primärschlüssel",

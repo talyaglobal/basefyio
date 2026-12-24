@@ -6,7 +6,7 @@
     "name": "Nama",
     "type": "Tipe",
     "defaultValue": "Nilai Default",
-    "nullable": "Nullable",
+    "nullable": "Boleh kosong",
     "unique": "Unik"
   },
   "addColumn": {
@@ -32,8 +32,8 @@
     "updated": "Kolom \"{name}\" diperbarui",
     "deleted": "Kolom \"{name}\" dihapus",
     "flags": {
-      "generated": "generated",
-      "nullable": "nullable",
+      "generated": "dihasilkan",
+      "nullable": "boleh kosong",
       "unique": "unik"
     }
   },
@@ -63,7 +63,7 @@
     "loadFailedHint": "Tabel Anda masih ada; hanya daftarnya yang gagal dimuat.",
     "retry": "Coba lagi",
     "gone": "\"{name}\" sudah tidak ada; dihapus atau diganti nama.",
-    "searchPlaceholder": "Cari tabel & koleksi…",
+    "searchPlaceholder": "Cari…",
     "search": "Cari tabel dan koleksi berdasarkan nama",
     "clearSearch": "Hapus pencarian tabel",
     "filter": "Filter berdasarkan tipe data",
@@ -75,7 +75,7 @@
     "sqlTable": "Tabel SQL",
     "collection": "Koleksi NoSQL",
     "entity": "Entitas Data Engine",
-    "entityBadge": "ENTITY",
+    "entityBadge": "ENTITAS",
     "select": "Pilih item dari sidebar"
   },
   "menu": {
@@ -83,7 +83,7 @@
     "collection": "Opsi koleksi",
     "entity": "Opsi entitas",
     "optionsFor": "Opsi untuk {name}",
-    "vectors": "Vectors",
+    "vectors": "Vektor",
     "renameEntity": "Ganti nama entitas",
     "deleteEntity": "Hapus entitas",
     "useSqlEditor": "Ubah tabel ini di editor SQL",
@@ -134,7 +134,7 @@
     "label": "Baris {name}",
     "selected": "{count, plural, other {# baris dipilih}}",
     "deleteSelected": "Hapus terpilih",
-    "clear": "Bersihkan",
+    "clear": "Batalkan pilihan",
     "selectAll": "Pilih semua baris",
     "selectRow": "Pilih baris {number}",
     "sortNone": "Klik untuk urutkan A→Z",
@@ -206,9 +206,9 @@
     "done": "Tabel \"{name}\" dihapus"
   },
   "dropCollection": {
-    "title": "Drop koleksi",
-    "description": "Drop koleksi \"{name}\"? Semua dokumen akan dihapus permanen.",
-    "done": "Koleksi \"{name}\" di-drop"
+    "title": "Hapus koleksi",
+    "description": "Hapus koleksi \"{name}\"? Semua dokumen akan dihapus permanen.",
+    "done": "Koleksi \"{name}\" dihapus"
   },
   "export": {
     "running": "Mengekspor {name}...",
@@ -230,7 +230,7 @@
   },
   "renameEntity": {
     "title": "Ganti nama entitas",
-    "description": "Ganti nama <entity>{name}</entity>. Dokumen, vectors, dan field ikut pindah; path API berubah ke nama baru, jadi panggilan yang memakai nama lama perlu diperbarui.",
+    "description": "Ganti nama <entity>{name}</entity>. Dokumen, vektor, dan field ikut pindah; path API berubah ke nama baru, jadi panggilan yang memakai nama lama perlu diperbarui.",
     "required": "Nama entitas wajib diisi",
     "tooLong": "Nama entitas maksimal {max} karakter",
     "taken": "Entitas bernama \"{name}\" sudah ada",
@@ -278,15 +278,15 @@
         "description": "Integer besar bertambah otomatis"
       },
       "integer": {
-        "label": "Integer",
+        "label": "Bilangan bulat",
         "description": "Bilangan bulat (-2B sampai 2B)"
       },
       "bigint": {
-        "label": "Big Integer",
+        "label": "Bilangan bulat besar",
         "description": "Bilangan bulat besar"
       },
       "smallint": {
-        "label": "Small Integer",
+        "label": "Bilangan bulat kecil",
         "description": "Bilangan bulat kecil (-32K sampai 32K)"
       },
       "numeric": {
@@ -302,7 +302,7 @@
         "description": "Desimal presisi tinggi (15 digit)"
       },
       "text": {
-        "label": "Text",
+        "label": "Teks",
         "description": "Teks tanpa batas panjang"
       },
       "varchar": {
@@ -318,11 +318,11 @@
         "description": "Tanggal + waktu tanpa zona waktu"
       },
       "date": {
-        "label": "Date",
+        "label": "Tanggal",
         "description": "Hanya tanggal (tahun-bulan-hari)"
       },
       "time": {
-        "label": "Time",
+        "label": "Waktu",
         "description": "Hanya waktu (jam:menit:detik)"
       },
       "boolean": {
@@ -338,7 +338,7 @@
         "description": "Teks JSON mentah"
       },
       "bytea": {
-        "label": "Binary",
+        "label": "Biner",
         "description": "Data biner mentah"
       }
     }

@@ -653,7 +653,7 @@
       "summary": "Des tokens à portée limitée qui permettent à vos agents et scripts de piloter votre compte et vos projets via l’API.",
       "items": {
         "1": "Vos tokens avec leurs autorisations, leur dernière utilisation et leur expiration",
-        "2": "Create Token",
+        "2": "Créer un token",
         "3": "Modifier un token, renouveler son secret ou le révoquer",
         "4": "Des filtres pour les tokens actifs et les tokens révoqués ou expirés"
       },

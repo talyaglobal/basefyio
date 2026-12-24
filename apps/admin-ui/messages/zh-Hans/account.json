@@ -94,7 +94,7 @@
     "seen": "{count, plural, =0 {尚未看过任何导览。} other {已看过 # 个导览。}}",
     "resetDone": "各页面的导览将重新显示",
     "resetFailed": "无法重置导览，请重试。",
-    "replay": "要重新播放当前页面的导览，请使用页眉中的 Tour 按钮。"
+    "replay": "要重新播放当前页面的导览，请使用页眉中的导览按钮。"
   },
   "security": {
     "title": "登录与安全",

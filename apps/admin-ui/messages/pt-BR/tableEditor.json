@@ -63,7 +63,7 @@
     "loadFailedHint": "Suas tabelas continuam lá; só a lista não carregou.",
     "retry": "Tentar de novo",
     "gone": "“{name}” não existe mais; foi removida ou renomeada.",
-    "searchPlaceholder": "Buscar tabelas e coleções…",
+    "searchPlaceholder": "Buscar…",
     "search": "Buscar tabelas e coleções pelo nome",
     "clearSearch": "Limpar busca de tabelas",
     "filter": "Filtrar por tipo de dados",
@@ -134,7 +134,7 @@
     "label": "Linhas de {name}",
     "selected": "{count, plural, one {# linha selecionada} many {# de linhas selecionadas} other {# linhas selecionadas}}",
     "deleteSelected": "Excluir selecionadas",
-    "clear": "Limpar",
+    "clear": "Limpar seleção",
     "selectAll": "Selecionar todas as linhas",
     "selectRow": "Selecionar a linha {number}",
     "sortNone": "Clique para ordenar de A→Z",
@@ -206,9 +206,9 @@
     "done": "Tabela “{name}” excluída"
   },
   "dropCollection": {
-    "title": "Remover coleção",
-    "description": "Remover a coleção “{name}”? Todos os documentos serão excluídos permanentemente.",
-    "done": "Coleção “{name}” removida"
+    "title": "Excluir coleção",
+    "description": "Excluir a coleção “{name}”? Todos os documentos serão excluídos permanentemente.",
+    "done": "Coleção “{name}” excluída"
   },
   "export": {
     "running": "Exportando {name}...",

@@ -653,7 +653,7 @@
       "summary": "Token mit begrenzten Rechten, mit denen Ihre Agenten und Skripte Konto und Projekte über die API steuern.",
       "items": {
         "1": "Ihre Token mit Berechtigungen, letzter Nutzung und Ablauf",
-        "2": "Create Token",
+        "2": "Token erstellen",
         "3": "Ein Token bearbeiten, sein Geheimnis erneuern oder es widerrufen",
         "4": "Filter für aktive sowie widerrufene oder abgelaufene Token"
       },

@@ -635,12 +635,12 @@
     },
     "project-embeddings": {
       "project-embeddings-toggle": {
-        "title": "Pencarian Vector",
-        "text": "Mengaktifkan pencarian vector agar aplikasi menemukan konten lewat makna."
+        "title": "Pencarian vektor",
+        "text": "Mengaktifkan pencarian vektor agar aplikasi menemukan konten lewat makna."
       },
       "project-embeddings-provider": {
         "title": "Penyedia embedding",
-        "text": "Pilih layanan dan model yang mengubah teks Anda menjadi vector."
+        "text": "Pilih layanan dan model yang mengubah teks Anda menjadi vektor."
       },
       "project-embeddings-api-key": {
         "title": "API key",
@@ -648,7 +648,7 @@
       },
       "project-embeddings-data-flow": {
         "title": "Ke mana data Anda pergi",
-        "text": "Menunjukkan penyedia yang menerima teks Anda; vector tetap di database Anda."
+        "text": "Menunjukkan penyedia yang menerima teks Anda; vektor tetap di database Anda."
       },
       "project-embeddings-api-reference": {
         "title": "Referensi API",

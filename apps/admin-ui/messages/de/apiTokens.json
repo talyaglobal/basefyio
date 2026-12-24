@@ -8,7 +8,7 @@
     "updated": "Token aktualisiert",
     "updateFailed": "Aktualisierung fehlgeschlagen",
     "createFailed": "Erstellen fehlgeschlagen",
-    "breadcrumb": "API-Token",
+    "breadcrumb": "API-Tokens",
     "editTitle": "API-Token bearbeiten",
     "createTitle": "API-Token erstellen",
     "editDescription": "Ändern Sie Name, Berechtigungen oder Ablaufdatum. Das Token-Geheimnis bleibt gleich.",

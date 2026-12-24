@@ -54,7 +54,7 @@
     "loadFailed": "API token’ları yüklenemedi",
     "revokeTitle": "Token’ı iptal et",
     "revokeText": "“{name}” iptal edilsin mi? Onu kullanan her ajan hemen çalışmayı durdurur. İptal kalıcıdır.",
-    "revoke": "İptal et",
+    "revoke": "Token’ı iptal et",
     "removeTitle": "Token’ı kaldır",
     "removeText": "İptal edilmiş “{name}” token’ı listeden kaldırılsın mı?",
     "remove": "Kaldır",

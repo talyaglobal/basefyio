@@ -46,5 +46,6 @@
   "dbError.syntaxNoValue": "Like dbError.syntax, for an error that does not repeat the value.",
   "fieldTypes.list": "Read by screen readers only: names the list of field types under the search box.",
   "fieldTypes.type": "Types of a database column: a name and a short explanation. Names that are SQL words (Serial, Varchar) stay.",
-  "fieldTypes.type.timestamptz": "TZ is short for time zone."
+  "fieldTypes.type.timestamptz": "TZ is short for time zone.",
+  "grid.clear": "Button of the bar over selected rows: nothing stays selected. Not \"erase\": the button beside it deletes the rows."
 }

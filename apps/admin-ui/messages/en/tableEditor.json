@@ -62,8 +62,8 @@
     "loadFailed": "The tables could not be loaded.",
     "loadFailedHint": "Your tables are still there; the list just did not load.",
     "retry": "Try again",
-    "gone": "\"{name}\" no longer exists; it was dropped or renamed.",
-    "searchPlaceholder": "Search tables & collections…",
+    "gone": "\"{name}\" no longer exists; it was deleted or renamed.",
+    "searchPlaceholder": "Search…",
     "search": "Search tables and collections by name",
     "clearSearch": "Clear table search",
     "filter": "Filter by data type",
@@ -134,7 +134,7 @@
     "label": "Rows of {name}",
     "selected": "{count, plural, one {# row selected} other {# rows selected}}",
     "deleteSelected": "Delete selected",
-    "clear": "Clear",
+    "clear": "Clear selection",
     "selectAll": "Select all rows",
     "selectRow": "Select row {number}",
     "sortNone": "Click to sort A→Z",
@@ -206,9 +206,9 @@
     "done": "Table \"{name}\" deleted"
   },
   "dropCollection": {
-    "title": "Drop collection",
-    "description": "Drop collection \"{name}\"? This will delete all documents permanently.",
-    "done": "Collection \"{name}\" dropped"
+    "title": "Delete collection",
+    "description": "Delete collection \"{name}\"? This will delete all documents permanently.",
+    "done": "Collection \"{name}\" deleted"
   },
   "export": {
     "running": "Exporting {name}...",

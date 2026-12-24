@@ -63,7 +63,7 @@
     "loadFailedHint": "테이블은 그대로 있으며 목록만 불러오지 못했습니다.",
     "retry": "다시 시도",
     "gone": "‘{name}’은(는) 더 이상 없습니다. 삭제되었거나 이름이 바뀌었습니다.",
-    "searchPlaceholder": "테이블 및 컬렉션 검색…",
+    "searchPlaceholder": "검색…",
     "search": "이름으로 테이블과 컬렉션 검색",
     "clearSearch": "테이블 검색 지우기",
     "filter": "데이터 유형으로 필터",
@@ -134,7 +134,7 @@
     "label": "{name}의 행",
     "selected": "{count, plural, other {#행 선택됨}}",
     "deleteSelected": "선택 삭제",
-    "clear": "지우기",
+    "clear": "선택 해제",
     "selectAll": "모든 행 선택",
     "selectRow": "{number}번 행 선택",
     "sortNone": "클릭하면 A→Z 정렬",
@@ -278,15 +278,15 @@
         "description": "자동 증가하는 큰 정수"
       },
       "integer": {
-        "label": "Integer",
+        "label": "정수",
         "description": "정수(-21억~21억)"
       },
       "bigint": {
-        "label": "Big Integer",
+        "label": "큰 정수",
         "description": "큰 정수"
       },
       "smallint": {
-        "label": "Small Integer",
+        "label": "작은 정수",
         "description": "작은 정수(-32K~32K)"
       },
       "numeric": {
