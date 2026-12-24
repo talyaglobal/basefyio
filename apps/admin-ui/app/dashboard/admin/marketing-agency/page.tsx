@@ -17,6 +17,8 @@ import {
 import { toast } from 'sonner';
 import { useLocale, useTranslations } from 'next-intl';
 import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
+import { refusalTextsReady } from '@/lib/refusal-texts';
 import { useDashboard } from '@/lib/dashboard-context';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -65,6 +67,13 @@ function StatusChip({ status }: { status: string }) {
 }
 
 /** One rendered take. Clicking it makes it the version that ships. */
+/** Why a step failed is kept with a code whose text comes with the refusals of the API (lib/refusal-texts.ts). */
+async function withFailureTexts<T extends MarketingCampaign | MarketingCampaign[]>(answer: T): Promise<T> {
+  const failed = [answer].flat().some((c) => c.errorCode || c.assets.some((a) => a.errorCode));
+  if (failed) await refusalTextsReady();
+  return answer;
+}
+
 function AssetCard({
   asset,
   onSelect,
@@ -75,6 +84,7 @@ function AssetCard({
   busy: boolean;
 }) {
   const t = useTranslations('consoleMarketing.asset');
+  const serverTexts = useServerTexts(Boolean(asset.errorCode));
   const kind = ASSET_KINDS.find((k) => k === asset.kind);
   const failed = asset.status === 'FAILED';
   return (
@@ -113,7 +123,7 @@ function AssetCard({
             </Button>
           )}
         </div>
-        {asset.error ? <p className="text-xs text-red-600">{asset.error}</p> : null}
+        {asset.error ? <p className="text-xs text-red-600">{serverTexts.text(asset.error, asset.errorCode)}</p> : null}
       </div>
     </div>
   );
@@ -151,13 +161,14 @@ export default function MarketingAgencyPage() {
     () => campaigns.find((c) => c.id === selectedId) || null,
     [campaigns, selectedId],
   );
+  const serverTexts = useServerTexts(Boolean(selected?.errorCode));
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const [statusRes, campaignRes] = await Promise.all([
         api.marketingAgency.status(),
-        api.marketingAgency.listCampaigns(),
+        api.marketingAgency.listCampaigns().then(withFailureTexts),
       ]);
       setStatus(statusRes);
       setCampaigns(campaignRes);
@@ -206,7 +217,7 @@ export default function MarketingAgencyPage() {
     async (key: string, fn: () => Promise<MarketingCampaign>, success: string) => {
       setBusy(key);
       try {
-        applyCampaign(await fn());
+        applyCampaign(await withFailureTexts(await fn()));
         toast.success(success);
       } catch (err) {
         toast.error(errorText(err, tErrors, { fallback: t('toast.stepFailed') }));
@@ -481,7 +492,7 @@ export default function MarketingAgencyPage() {
 
               {selected.error ? (
                 <p className="rounded-md border border-red-500/30 bg-red-500/10 p-2 text-xs text-red-600">
-                  {selected.error}
+                  {serverTexts.text(selected.error, selected.errorCode)}
                 </p>
               ) : null}
 

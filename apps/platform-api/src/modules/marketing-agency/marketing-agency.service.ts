@@ -17,6 +17,7 @@ import { ClaudeProvider } from './providers/claude.provider';
 import { ElevenLabsProvider } from './providers/elevenlabs.provider';
 import { FalAspectRatio, FalProvider } from './providers/fal.provider';
 import { PubblerProvider, PubblerPublishMode } from './providers/pubbler.provider';
+import { coded } from '../../common/errors/coded';
 
 export interface CreateCampaignInput {
   name: string;
@@ -98,7 +99,7 @@ export class MarketingAgencyService {
       where: { id },
       include: CAMPAIGN_INCLUDE,
     });
-    if (!campaign) throw new NotFoundException('Campaign not found');
+    if (!campaign) throw new NotFoundException(coded('CAMPAIGN_NOT_FOUND', 'Campaign not found'));
     return campaign;
   }
 
@@ -124,7 +125,7 @@ export class MarketingAgencyService {
    */
   async createCampaign(userId: string, input: CreateCampaignInput) {
     const brief = typeof input?.brief === 'string' ? input.brief.trim() : '';
-    if (!brief) throw new BadRequestException('A brief is required');
+    if (!brief) throw new BadRequestException(coded('CAMPAIGN_BRIEF_REQUIRED', 'A brief is required'));
 
     const campaign = await this.prisma.marketingCampaign.create({
       data: {
@@ -209,7 +210,7 @@ export class MarketingAgencyService {
     const campaign = await this.getCampaign(campaignId);
     const prompt = campaign.imagePrompt;
     if (!prompt) {
-      throw new BadRequestException('This campaign has no image prompt yet. Write the copy first.');
+      throw new BadRequestException(coded('CAMPAIGN_NO_IMAGE_PROMPT', 'This campaign has no image prompt yet. Write the copy first.'));
     }
     return this.render(campaign.id, MarketingAssetKind.IMAGE, 'fal', prompt, () =>
       this.fal.renderImage(prompt, this.aspectFor(campaign.channel)),
@@ -220,7 +221,7 @@ export class MarketingAgencyService {
     const campaign = await this.getCampaign(campaignId);
     const prompt = campaign.videoPrompt;
     if (!prompt) {
-      throw new BadRequestException('This campaign has no video prompt yet. Write the copy first.');
+      throw new BadRequestException(coded('CAMPAIGN_NO_VIDEO_PROMPT', 'This campaign has no video prompt yet. Write the copy first.'));
     }
     return this.render(campaign.id, MarketingAssetKind.VIDEO, 'fal', prompt, () =>
       this.fal.renderVideo(prompt, this.aspectFor(campaign.channel, true)),
@@ -232,7 +233,7 @@ export class MarketingAgencyService {
     const script = campaign.voiceScript;
     if (!script) {
       throw new BadRequestException(
-        'This campaign has no voiceover script yet. Write the copy first.',
+        coded('CAMPAIGN_NO_VOICE_SCRIPT', 'This campaign has no voiceover script yet. Write the copy first.'),
       );
     }
     return this.render(campaign.id, MarketingAssetKind.AUDIO, 'elevenlabs', script, async () => {
@@ -254,7 +255,7 @@ export class MarketingAgencyService {
   async selectAsset(campaignId: string, assetId: string) {
     const campaign = await this.getCampaign(campaignId);
     const asset = campaign.assets.find((a) => a.id === assetId);
-    if (!asset) throw new NotFoundException('Asset not found on this campaign');
+    if (!asset) throw new NotFoundException(coded('CAMPAIGN_ASSET_NOT_FOUND', 'Asset not found on this campaign'));
 
     await this.prisma.$transaction([
       this.prisma.marketingAsset.updateMany({
@@ -281,19 +282,19 @@ export class MarketingAgencyService {
     const campaign = await this.getCampaign(campaignId);
 
     if (!campaign.caption) {
-      throw new BadRequestException('This campaign has no caption yet. Write the copy first.');
+      throw new BadRequestException(coded('CAMPAIGN_NO_CAPTION', 'This campaign has no caption yet. Write the copy first.'));
     }
     const integrationId = campaign.integrationId || this.pubbler.defaultChannelId;
     if (!integrationId) {
       throw new BadRequestException(
-        'No Pubbler channel selected. Pick one, or set PUBBLER_DEFAULT_INTEGRATION_ID.',
+        coded('PUBBLER_CHANNEL_REQUIRED', 'No Pubbler channel selected. Pick one, or set PUBBLER_DEFAULT_INTEGRATION_ID.'),
       );
     }
     if (input.mode === 'schedule' && !input.date) {
-      throw new BadRequestException('A scheduled post needs a date');
+      throw new BadRequestException(coded('CAMPAIGN_DATE_REQUIRED', 'A scheduled post needs a date'));
     }
     const date = input.date ? new Date(input.date) : new Date();
-    if (Number.isNaN(date.getTime())) throw new BadRequestException('The date is not valid');
+    if (Number.isNaN(date.getTime())) throw new BadRequestException(coded('CAMPAIGN_DATE_INVALID', 'The date is not valid'));
 
     // Only visual media goes on the post — the voiceover is a production asset,
     // not something a caption-plus-image post can carry.
@@ -316,7 +317,7 @@ export class MarketingAgencyService {
       },
       data: { status: MarketingCampaignStatus.PUBLISHING, error: null },
     });
-    if (claimed.count === 0) throw new ConflictException('This campaign is being published already');
+    if (claimed.count === 0) throw new ConflictException(coded('CAMPAIGN_PUBLISHING', 'This campaign is being published already'));
 
     try {
       const media = [];

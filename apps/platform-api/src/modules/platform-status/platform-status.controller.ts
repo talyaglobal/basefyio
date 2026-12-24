@@ -19,6 +19,7 @@ import { RootRoleGuard } from '../../common/guards/root-role.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { PlatformStatusService, IncidentInput, SampleInput } from './platform-status.service';
 import { StatusSubscriptionsService } from './status-subscriptions.service';
+import { consoleTextCodes } from '../../common/text-codes/console-texts';
 
 /** An external monitor's batch, or Uptime Kuma's webhook body (mapped by monitor name). */
 interface SamplesBody {
@@ -115,8 +116,16 @@ export class PlatformStatusController {
 
   @UseGuards(JwtAuthGuard, RootRoleGuard)
   @Get('console')
-  consoleStatus() {
-    return this.status.consoleStatus();
+  async consoleStatus() {
+    const s = await this.status.consoleStatus();
+    return {
+      ...s,
+      ...consoleTextCodes([
+        ...[...s.components, ...s.componentOptions].map((c) => c.label),
+        ...[...s.incidents.open, ...s.incidents.recent, ...s.maintenance].flatMap((i) => [i.title, ...i.updates.map((u) => u.text)]),
+        ...s.events.map((e) => e.title),
+      ]),
+    };
   }
 
   @UseGuards(JwtAuthGuard, RootRoleGuard)

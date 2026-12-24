@@ -17,6 +17,7 @@ import {
   MarketingAgencyService,
   PublishCampaignInput,
 } from './marketing-agency.service';
+import { withCampaignErrorCodes } from '../../common/text-codes/console-texts';
 
 /**
  * The in-house marketing agency. Gated behind the same management permission as
@@ -45,27 +46,27 @@ export class MarketingAgencyController {
   }
 
   @Get('campaigns')
-  list() {
-    return this.agency.listCampaigns();
+  async list() {
+    return (await this.agency.listCampaigns()).map(withCampaignErrorCodes);
   }
 
   @Get('campaigns/:id')
-  get(@Param('id') id: string) {
-    return this.agency.getCampaign(id);
+  async get(@Param('id') id: string) {
+    return withCampaignErrorCodes(await this.agency.getCampaign(id));
   }
 
   @Post('campaigns')
-  create(@CurrentUser() user: JwtPayload, @Body() body: CreateCampaignInput) {
-    return this.agency.createCampaign(user.sub, body);
+  async create(@CurrentUser() user: JwtPayload, @Body() body: CreateCampaignInput) {
+    return withCampaignErrorCodes(await this.agency.createCampaign(user.sub, body));
   }
 
   @Post('campaigns/:id/copy')
-  rewrite(@Param('id') id: string) {
-    return this.agency.writeCopy(id);
+  async rewrite(@Param('id') id: string) {
+    return withCampaignErrorCodes(await this.agency.writeCopy(id));
   }
 
   @Patch('campaigns/:id/copy')
-  editCopy(
+  async editCopy(
     @Param('id') id: string,
     @Body()
     body: {
@@ -76,32 +77,32 @@ export class MarketingAgencyController {
       voiceScript?: string;
     },
   ) {
-    return this.agency.updateCopy(id, body);
+    return withCampaignErrorCodes(await this.agency.updateCopy(id, body));
   }
 
   @Post('campaigns/:id/image')
-  image(@Param('id') id: string) {
-    return this.agency.renderImage(id);
+  async image(@Param('id') id: string) {
+    return withCampaignErrorCodes(await this.agency.renderImage(id));
   }
 
   @Post('campaigns/:id/video')
-  video(@Param('id') id: string) {
-    return this.agency.renderVideo(id);
+  async video(@Param('id') id: string) {
+    return withCampaignErrorCodes(await this.agency.renderVideo(id));
   }
 
   @Post('campaigns/:id/voiceover')
-  voiceover(@Param('id') id: string, @Body() body: { voiceId?: string }) {
-    return this.agency.renderVoiceover(id, body?.voiceId);
+  async voiceover(@Param('id') id: string, @Body() body: { voiceId?: string }) {
+    return withCampaignErrorCodes(await this.agency.renderVoiceover(id, body?.voiceId));
   }
 
   @Post('campaigns/:id/assets/:assetId/select')
-  select(@Param('id') id: string, @Param('assetId') assetId: string) {
-    return this.agency.selectAsset(id, assetId);
+  async select(@Param('id') id: string, @Param('assetId') assetId: string) {
+    return withCampaignErrorCodes(await this.agency.selectAsset(id, assetId));
   }
 
   @Post('campaigns/:id/publish')
-  publish(@Param('id') id: string, @Body() body: PublishCampaignInput) {
-    return this.agency.publish(id, body);
+  async publish(@Param('id') id: string, @Body() body: PublishCampaignInput) {
+    return withCampaignErrorCodes(await this.agency.publish(id, body));
   }
 
   @Delete('campaigns/:id')

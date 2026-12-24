@@ -10,6 +10,8 @@ import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, Probe
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
 import { formatDateTime, formatNumber, formatPercent, utcIso } from '@/components/console/format';
 import { formatDateInputValue } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import { useTimeAgo } from '@/components/console/console-time';
 import { AlertProjectLinks } from '@/components/console/alert-project-links';
 import { Button } from '@/components/ui/button';
@@ -62,8 +64,11 @@ function useCodeLabel() {
 export default function ReliabilityPage() {
   const timeAgo = useTimeAgo();
   const t = useTranslations('consoleReliability');
+  const tErrors = useTranslations('errors');
   const label = useCodeLabel();
   const [data, setData] = useState<ConsoleStatus | null>(null);
+  const serverTexts = useServerTexts(Boolean(data?.textCodes));
+  const shown = (english: string) => serverTexts.line(english, data?.textCodes);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,12 +77,12 @@ export default function ReliabilityPage() {
     try {
       setData(await api.platformStatus.console());
       setError(null);
-    } catch (err: any) {
-      setError(err?.message || t('loadFailed'));
+    } catch (err) {
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     void load();
@@ -102,8 +107,8 @@ export default function ReliabilityPage() {
       });
       toast.success(maintenance ? t('newIncident.announced') : t('newIncident.opened'));
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('newIncident.saveFailed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('newIncident.saveFailed') }));
     } finally {
       setBusy(null);
     }
@@ -123,8 +128,8 @@ export default function ReliabilityPage() {
       await api.platformStatus.updateIncident(i.id, { status: next, text: text || undefined });
       toast.success(next === 'RESOLVED' ? t('advance.resolved') : t('advance.updated'));
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('updateFailed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('updateFailed') }));
     } finally {
       setBusy(null);
     }
@@ -141,8 +146,8 @@ export default function ReliabilityPage() {
     try {
       await api.platformStatus.updateIncident(i.id, { excludedFromSlo: !i.excludedFromSlo });
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('updateFailed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('updateFailed') }));
     } finally {
       setBusy(null);
     }
@@ -205,8 +210,8 @@ export default function ReliabilityPage() {
                       await api.platformStatus.createCanary();
                       toast.success(t('canary.created'));
                       await load();
-                    } catch (err: any) {
-                      toast.error(err?.message || t('canary.failed'));
+                    } catch (err) {
+                      toast.error(errorText(err, tErrors, { fallback: t('canary.failed') }));
                     } finally {
                       setBusy(null);
                     }
@@ -276,7 +281,7 @@ export default function ReliabilityPage() {
                 return (
                   <tr key={c.probe} className="border-b last:border-0 hover:bg-muted/40">
                     <td className={td}>
-                      <div className="font-medium">{c.label}</div>
+                      <div className="font-medium">{shown(c.label)}</div>
                       <div className="text-xs text-muted-foreground">{t('indicators.target', { pct: formatNumber(c.targetPct) })}</div>
                     </td>
                     <td className={td}>
@@ -328,13 +333,13 @@ export default function ReliabilityPage() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="font-medium">
-                        {i.title}
+                        {shown(i.title)}
                         {i.auto && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">{t('incidents.auto')}</span>}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {i.excludedFromSlo ? t('incidents.maintenance') : `${label('status', i.status)} · ${label('impact', i.impact)}`} · <span title={`${utcIso(i.startedAt)} (UTC)`}>{formatDateTime(i.startedAt)}</span> →{' '}
                         {i.resolvedAt ? <span title={`${utcIso(i.resolvedAt)} (UTC)`}>{formatDateTime(i.resolvedAt)}</span> : t('incidents.ongoing')}
-                        {i.components.length > 0 && <> · {i.components.join(', ')}</>}
+                        {i.components.length > 0 && <> · {i.components.map((id) => shown(data.componentOptions.find((c) => c.id === id)?.label ?? id)).join(', ')}</>}
                       </div>
                     </div>
                     <div className="flex gap-1.5">
@@ -354,7 +359,7 @@ export default function ReliabilityPage() {
                     <ol className="mt-2 space-y-1 border-l pl-3 text-xs">
                       {i.updates.slice().reverse().slice(0, 4).map((u) => (
                         <li key={u.ts}>
-                          <span className="text-muted-foreground" title={`${utcIso(u.ts)} (UTC)`}>{formatDateTime(u.ts)} · {label('status', u.status)}</span> {u.text}
+                          <span className="text-muted-foreground" title={`${utcIso(u.ts)} (UTC)`}>{formatDateTime(u.ts)} · {label('status', u.status)}</span> {shown(u.text)}
                         </li>
                       ))}
                     </ol>
@@ -372,7 +377,7 @@ export default function ReliabilityPage() {
             <ul className="space-y-1.5 text-sm">
               {[
                 ...data.deploys.map((d) => ({ key: `d-${d.id}`, at: d.startedAt, text: d.note ? t('timeline.deployNote', { tag: d.imageTag, note: d.note }) : t('timeline.deploy', { tag: d.imageTag }), tone: 'text-muted-foreground', metadata: null as unknown })),
-                ...data.events.map((e) => ({ key: `e-${e.id}`, at: e.occurredAt, text: `${e.source}: ${e.title}`, tone: e.severity === 'critical' ? 'text-red-600' : 'text-amber-600', metadata: e.metadata })),
+                ...data.events.map((e) => ({ key: `e-${e.id}`, at: e.occurredAt, text: `${e.source}: ${shown(e.title)}`, tone: e.severity === 'critical' ? 'text-red-600' : 'text-amber-600', metadata: e.metadata })),
               ]
                 .sort((a, b) => (a.at < b.at ? 1 : -1))
                 .slice(0, 40)

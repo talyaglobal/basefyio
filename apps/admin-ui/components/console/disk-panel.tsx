@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HardDrive, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
@@ -8,6 +8,8 @@ import { useTimeAgo } from '@/components/console/console-time';
 import type { ConsoleDisk, ConsoleDiskItem, ConsoleFilesystem } from '@/lib/console-types';
 import { formatBytes, formatPercent } from '@/components/console/format';
 import { Panel } from '@/components/console/ui';
+import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import { cn } from '@/lib/utils';
 
 const ITEM_COLORS: Record<string, string> = {
@@ -31,6 +33,15 @@ function levelOf(fs: ConsoleFilesystem): 'ok' | 'warn' | 'critical' {
   if (fs.usedPercent >= fs.criticalPercent) return 'critical';
   if (fs.usedPercent >= fs.warnPercent) return 'warn';
   return 'ok';
+}
+
+/** The names and notes of the API in the language of the interface. */
+function inWords(disk: ConsoleDisk, line: (english: string) => string): ConsoleDisk {
+  return {
+    ...disk,
+    filesystems: disk.filesystems.map((f) => ({ ...f, label: line(f.label), note: line(f.note) })),
+    breakdown: { ...disk.breakdown, items: disk.breakdown.items.map((i) => ({ ...i, label: line(i.label), hint: line(i.hint) })) },
+  };
 }
 
 function FilesystemMeter({ fs }: { fs: ConsoleFilesystem }) {
@@ -189,7 +200,10 @@ export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
     const hours = /^every (\d+) hours?$/.exec(text)?.[1];
     return hours ? t('everyHours', { hours: Number(hours) }) : text;
   };
-  const [disk, setDisk] = useState<ConsoleDisk | null>(null);
+  const tErrors = useTranslations('errors');
+  const [answer, setAnswer] = useState<ConsoleDisk | null>(null);
+  const serverTexts = useServerTexts(Boolean(answer?.textCodes));
+  const disk = useMemo(() => answer && inWords(answer, (english) => serverTexts.line(english, answer.textCodes)), [answer, serverTexts]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -198,15 +212,15 @@ export function DiskPanel({ initial }: { initial?: ConsoleFilesystem[] }) {
     setError(null);
     try {
       const next = await api.console.disk();
-      setDisk(next);
+      setAnswer(next);
       // The first breakdown may still be running; pick it up once it lands.
       if (next.breakdown.pending) setTimeout(load, 8000);
-    } catch (err: any) {
-      setError(err.message || t('readFailed'));
+    } catch (err) {
+      setError(errorText(err, tErrors, { fallback: t('readFailed') }));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     load();

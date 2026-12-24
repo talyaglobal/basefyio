@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { Box, Database, DollarSign, HardDrive, RefreshCw, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
 import { formatDate, formatNumber } from '@/lib/format';
 import { monthName, useTimeAgo } from '@/components/console/console-time';
 import type { ConsoleOverview, ConsolePlanMix, ConsoleTopProject, StorageCategory } from '@/lib/console-types';
@@ -29,6 +30,7 @@ const CATEGORIES = Object.keys(CATEGORY_COLORS) as StorageCategory[];
 
 export default function ConsoleOverviewPage() {
   const t = useTranslations('consoleHome');
+  const tErrors = useTranslations('errors');
   const timeAgo = useTimeAgo();
   const [data, setData] = useState<ConsoleOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,12 +42,12 @@ export default function ConsoleOverviewPage() {
     setError(null);
     try {
       setData(await api.console.overview());
-    } catch (err: any) {
-      setError(err.message || t('loadFailed'));
+    } catch (err) {
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     load();

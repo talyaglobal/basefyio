@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { coded } from '../../../common/errors/coded';
 
 export interface ElevenLabsVoice {
   id: string;
@@ -66,14 +67,14 @@ export class ElevenLabsProvider {
   async narrate(text: string, voiceId?: string | null): Promise<ElevenLabsNarration> {
     if (!this.apiKey) {
       throw new ServiceUnavailableException(
-        'Voiceover is unavailable: set ELEVENLABS_API_KEY to enable it.',
+        coded('VOICEOVER_NOT_CONFIGURED', 'Voiceover is unavailable: set ELEVENLABS_API_KEY to enable it.'),
       );
     }
 
     const voice = voiceId || this.defaultVoiceId;
     if (!voice) {
       throw new ServiceUnavailableException(
-        'No voice selected. Pick a voice, or set ELEVENLABS_VOICE_ID as the default.',
+        coded('VOICEOVER_VOICE_REQUIRED', 'No voice selected. Pick a voice, or set ELEVENLABS_VOICE_ID as the default.'),
       );
     }
 
@@ -94,7 +95,7 @@ export class ElevenLabsProvider {
       const detail = await res.text().catch(() => '');
       this.logger.error('ElevenLabs narration failed: ' + res.status + ' ' + detail.slice(0, 300));
       throw new ServiceUnavailableException(
-        'ElevenLabs rejected the voiceover (' + res.status + '). ' + detail.slice(0, 200),
+        coded('VOICEOVER_REFUSED', `ElevenLabs rejected the voiceover (${res.status}). ${detail.slice(0, 200)}`, { status: res.status, reason: detail.slice(0, 200) }),
       );
     }
 

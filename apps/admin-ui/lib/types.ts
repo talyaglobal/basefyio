@@ -2591,6 +2591,7 @@ export interface MarketingAsset {
   url: string | null;
   selected: boolean;
   error: string | null;
+  errorCode?: TextCode;
   createdAt: string;
 }
 
@@ -2612,6 +2613,7 @@ export interface MarketingCampaign {
   publishMode: string | null;
   publishedAt: string | null;
   error: string | null;
+  errorCode?: TextCode;
   createdAt: string;
   updatedAt: string;
   assets: MarketingAsset[];

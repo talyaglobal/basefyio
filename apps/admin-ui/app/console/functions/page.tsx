@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Ban, Gauge, Zap } from 'lucide-react';
 import { api } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
 import type { FunctionsConsoleOverview, FunctionsEgressEntry } from '@/lib/functions';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td, thRight, tdRight } from '@/components/console/ui';
 import { formatDateTime } from '@/components/console/format';
@@ -23,6 +24,7 @@ const SEVERITY_VARIANT = { high: 'danger', warning: 'warning', info: 'neutral' }
 /** Root console, Functions (Stage 19): top consumers, abuse signals, suspend, egress host log, default for new projects. */
 export default function ConsoleFunctionsPage() {
   const t = useTranslations('consoleFunctions');
+  const tErrors = useTranslations('errors');
   const [data, setData] = useState<FunctionsConsoleOverview | null>(null);
   const [egress, setEgress] = useState<FunctionsEgressEntry[] | null>(null);
   const [egressDays, setEgressDays] = useState(1);
@@ -35,10 +37,10 @@ export default function ConsoleFunctionsPage() {
     try {
       setData(await api.console.functions.overview());
       setError(null);
-    } catch (err: any) {
-      setError(err?.message || t('loadFailed'));
+    } catch (err) {
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   const loadEgress = useCallback(async (days: number) => {
     const seq = ++egressRequest.current;
@@ -47,10 +49,10 @@ export default function ConsoleFunctionsPage() {
     try {
       const next = await api.console.functions.egress(days);
       if (seq === egressRequest.current) setEgress(next);
-    } catch (err: any) {
-      if (seq === egressRequest.current) setEgressError(err?.message || t('egress.loadFailed'));
+    } catch (err) {
+      if (seq === egressRequest.current) setEgressError(errorText(err, tErrors, { fallback: t('egress.loadFailed') }));
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     void load();
@@ -75,8 +77,8 @@ export default function ConsoleFunctionsPage() {
       const r = await api.console.functions.suspend(projectId, reason.trim());
       toast.success(r.sandboxStopped ? t('suspend.done') : t('suspend.doneLater'));
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('suspend.failed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('suspend.failed') }));
     } finally {
       setBusy(null);
     }
@@ -89,8 +91,8 @@ export default function ConsoleFunctionsPage() {
       await api.console.functions.unsuspend(projectId);
       toast.success(t('lift.done'));
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('lift.failed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('lift.failed') }));
     } finally {
       setBusy(null);
     }
@@ -107,8 +109,8 @@ export default function ConsoleFunctionsPage() {
     try {
       await api.console.functions.setDefaultOnForNewProjects(enabled);
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('newProjects.failed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('newProjects.failed') }));
     } finally {
       setBusy(null);
     }

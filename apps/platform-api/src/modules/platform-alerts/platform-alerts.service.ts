@@ -5,6 +5,9 @@ import { randomUUID } from 'crypto';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { coded } from '../../common/errors/coded';
+import { consoleTextCodes } from '../../common/text-codes/console-texts';
+import type { TextCodes } from '../../common/text-codes/text-codes';
 
 /**
  * Alerts for the platform operator, shown in the root console as a red badge.
@@ -62,6 +65,8 @@ export interface ConsoleAlertFeed {
   alerts: ConsoleAlert[];
   conditions: ConsoleCondition[];
   autopilot: AutopilotSummary;
+  /** Codes of the English lines in this answer (common/text-codes/console-texts.ts), by line. */
+  textCodes?: TextCodes;
 }
 
 /** The disk readings the console already takes; see DiskUsageService. */
@@ -118,6 +123,10 @@ export class PlatformAlertsService {
     });
 
     const autopilot = summarise(status);
+    const conditions = [
+      ...diskConditions(disks),
+      ...(this.config.get<boolean>('disk.autopilotRequired') ? autopilotConditions(status, autopilot) : []),
+    ];
     return {
       alerts: rows.map((r) => ({
         id: r.id,
@@ -129,11 +138,9 @@ export class PlatformAlertsService {
         metadata: r.metadata,
         occurredAt: r.occurredAt.toISOString(),
       })),
-      conditions: [
-        ...diskConditions(disks),
-        ...(this.config.get<boolean>('disk.autopilotRequired') ? autopilotConditions(status, autopilot) : []),
-      ],
+      conditions,
       autopilot,
+      ...consoleTextCodes([...rows, ...conditions].flatMap((a) => [a.title, a.detail])),
     };
   }
 
@@ -253,7 +260,7 @@ export class PlatformAlertsService {
       data: { acknowledgedAt: new Date(), acknowledgedBy: userId },
     });
     if (count === 0 && !(await this.prisma.platformAlert.findUnique({ where: { id }, select: { id: true } }))) {
-      throw new NotFoundException('Alert not found');
+      throw new NotFoundException(coded('PLATFORM_ALERT_NOT_FOUND', 'Alert not found'));
     }
     return { acknowledged: count };
   }

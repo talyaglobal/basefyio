@@ -103,6 +103,12 @@ function find(text: string, depth: number, within: Template[]): TextCode | null 
   return typeof refusal === 'string' ? null : { code: refusal.code };
 }
 
+/** Looks lines up in a table of its own (console-texts.ts), so that they are never mixed with those of a report. */
+export function textCodeIn(texts: typeof SERVER_TEXTS): (text: unknown) => TextCode | null {
+  const within = bySpecificity(texts);
+  return (text) => (typeof text !== 'string' || !text || text.length > MAX_TEXT ? null : find(text, 0, within));
+}
+
 /** The code and values of a line the API wrote, or null for a line without a code (an error of another program). */
 export function textCode(text: unknown): TextCode | null {
   if (typeof text !== 'string' || !text || text.length > MAX_TEXT) return null;

@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { coded } from '../../../common/errors/coded';
 
 /** A connected social account as Pubbler reports it. */
 export interface PubblerChannel {
@@ -81,7 +82,7 @@ export class PubblerProvider {
       body: JSON.stringify({ url }),
     });
     if (!media?.id || !media?.path) {
-      throw new ServiceUnavailableException('Pubbler accepted the media but returned no reference.');
+      throw new ServiceUnavailableException(coded('PUBBLER_NO_REFERENCE', 'Pubbler accepted the media but returned no reference.'));
     }
     return { id: media.id, path: media.path };
   }
@@ -121,7 +122,7 @@ export class PubblerProvider {
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (!this.configured) {
       throw new ServiceUnavailableException(
-        'Publishing is unavailable: set PUBBLER_API_URL and PUBBLER_API_KEY to enable it.',
+        coded('PUBBLER_NOT_CONFIGURED', 'Publishing is unavailable: set PUBBLER_API_URL and PUBBLER_API_KEY to enable it.'),
       );
     }
 
@@ -138,14 +139,14 @@ export class PubblerProvider {
         },
       });
     } catch (err: any) {
-      throw new ServiceUnavailableException('Pubbler could not be reached: ' + err.message);
+      throw new ServiceUnavailableException(coded('PUBBLER_UNREACHABLE', `Pubbler could not be reached: ${err.message}`, { reason: err.message }));
     }
 
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
       this.logger.error('Pubbler ' + path + ' failed: ' + res.status + ' ' + detail.slice(0, 500));
       throw new ServiceUnavailableException(
-        'Pubbler rejected the request (' + res.status + '). ' + this.summarize(detail),
+        coded('PUBBLER_REFUSED', `Pubbler rejected the request (${res.status}). ${this.summarize(detail)}`, { status: res.status, reason: this.summarize(detail) }),
       );
     }
 
@@ -156,7 +157,7 @@ export class PubblerProvider {
     try {
       return JSON.parse(text) as T;
     } catch {
-      throw new ServiceUnavailableException('Pubbler returned a response that could not be read.');
+      throw new ServiceUnavailableException(coded('PUBBLER_UNREADABLE', 'Pubbler returned a response that could not be read.'));
     }
   }
 

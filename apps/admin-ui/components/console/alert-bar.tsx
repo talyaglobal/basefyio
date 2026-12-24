@@ -5,7 +5,8 @@ import { AlertTriangle, Check, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
-import { friendlyError } from '@/lib/network-error';
+import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import { alertBarHeadline, alertBarSeverity } from '@/lib/console-alert-tone';
 import type { ConsoleAlertFeed } from '@/lib/console-alert-types';
 import { useTimeAgo } from '@/components/console/console-time';
@@ -27,10 +28,14 @@ const POLL_MS = 60_000;
  */
 export function ConsoleAlertBar() {
   const t = useTranslations('consoleShell.alertBar');
+  const tErrors = useTranslations('errors');
   const timeAgo = useTimeAgo();
   const [feed, setFeed] = useState<ConsoleAlertFeed | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const serverTexts = useServerTexts(Boolean(feed?.textCodes));
+  /** The detail of an alert can hold several lines, each with a code of its own. */
+  const shown = (text: string) => text.split('\n').map((line) => serverTexts.line(line, feed?.textCodes)).join('\n');
 
   const load = useCallback(() => {
     api.console
@@ -60,7 +65,7 @@ export function ConsoleAlertBar() {
     } catch (err) {
       // Left in place (the next poll shows whatever the server holds), but say so: a silent
       // failure looks like a dead button.
-      toast.error(t('acknowledgeFailed', { reason: friendlyError(err, t('tryAgainReason')) }));
+      toast.error(t('acknowledgeFailed', { reason: errorText(err, tErrors, { fallback: t('tryAgainReason') }) }));
     } finally {
       setBusy(null);
     }
@@ -73,7 +78,7 @@ export function ConsoleAlertBar() {
 
   const critical = alertBarSeverity({ alerts, conditions }) === 'critical';
   const top = alertBarHeadline(conditions, alerts);
-  const headline = top?.item.title;
+  const headline = top && shown(top.item.title);
   const headlineAt = top?.kind === 'alert' ? top.item.occurredAt : null;
 
   return (
@@ -137,8 +142,8 @@ export function ConsoleAlertBar() {
                 <li key={c.key} className="flex gap-3 px-4 py-3 lg:px-6">
                   <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-600" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-red-700 dark:text-red-400">{c.title}</div>
-                    <div className="text-sm text-muted-foreground">{c.detail}</div>
+                    <div className="text-sm font-semibold text-red-700 dark:text-red-400">{shown(c.title)}</div>
+                    <div className="text-sm text-muted-foreground">{shown(c.detail)}</div>
                   </div>
                   <span className="shrink-0 self-start rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-red-700 dark:bg-red-950 dark:text-red-300">
                     {t('now')}
@@ -154,8 +159,8 @@ export function ConsoleAlertBar() {
                     )}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold">{a.title}</div>
-                    {a.detail && <div className="text-sm text-muted-foreground">{a.detail}</div>}
+                    <div className="text-sm font-semibold">{shown(a.title)}</div>
+                    {a.detail && <div className="text-sm text-muted-foreground">{shown(a.detail)}</div>}
                     <AlertProjectLinks metadata={a.metadata} />
                     <div className="mt-1 text-xs text-muted-foreground" title={a.occurredAt}>
                       {formatDateTime(a.occurredAt)}{' '}

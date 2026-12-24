@@ -22,6 +22,7 @@ import {
 import type { CapacityMetrics, CapacityOverview } from './capacity.types';
 import { CapacitySamplerService, isSamplerEnabled } from './capacity-sampler.service';
 import { CUSTOMER_PROJECT, CUSTOMER_PROJECT_USAGE } from '../../common/customer-scope';
+import { coded } from '../../common/errors/coded';
 
 const SCENARIOS_KEY = 'capacity.scenarios';
 const FRESH_MS = 3 * 60_000;
@@ -357,7 +358,7 @@ export class CapacityModelService {
 
   async saveScenario(name: string, input: SimulationInput): Promise<void> {
     const key = name.trim().slice(0, 40);
-    if (!key) throw new BadRequestException('A scenario needs a name');
+    if (!key) throw new BadRequestException(coded('SCENARIO_NAME_REQUIRED', 'A scenario needs a name'));
     const current = await this.scenarios();
     const next = { ...current, [key]: input };
     const names = Object.keys(next);

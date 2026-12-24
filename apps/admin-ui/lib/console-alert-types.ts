@@ -1,3 +1,5 @@
+import type { TextCodes } from './types';
+
 /** GET /admin/console/alerts — the red badge across the top of the root console. */
 
 export type ConsoleAlertSeverity = 'critical' | 'warning';
@@ -39,4 +41,6 @@ export interface ConsoleAlertFeed {
   alerts: ConsoleAlert[];
   conditions: ConsoleCondition[];
   autopilot: ConsoleAutopilot;
+  /** Codes of the English lines in this answer; absent on older servers. */
+  textCodes?: TextCodes;
 }

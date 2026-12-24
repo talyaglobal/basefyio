@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckCircle2, ChevronDown, ChevronRight, ListChecks, PlayCircle, XCircle } from 'lucide-react';
 import { api } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
 import { formatDuration, groupBySprint, type TestLabOverview, type TestRunDetail } from '@/lib/test-lab';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, Meter, th, td, thRight, tdRight } from '@/components/console/ui';
 import { formatCount, formatDateTime } from '@/components/console/format';
@@ -30,6 +31,7 @@ function Status({ value }: { value: string }) {
 /** Root console, Tests: what is planned per sprint, and every recorded run with its failures. */
 export default function ConsoleTestsPage() {
   const t = useTranslations('consoleTests');
+  const tErrors = useTranslations('errors');
   const tDuration = useTranslations('consoleTests.duration');
   const timeAgo = useTimeAgo();
   const spent = (r: { startedAt: string; finishedAt: string }) => formatDuration(Date.parse(r.finishedAt) - Date.parse(r.startedAt), tDuration);
@@ -41,10 +43,10 @@ export default function ConsoleTestsPage() {
     try {
       setData(await api.console.tests());
       setError(null);
-    } catch (err: any) {
-      setError(err?.message || t('loadFailed'));
+    } catch (err) {
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     void load();
@@ -173,14 +175,15 @@ export default function ConsoleTestsPage() {
 
 function RunDetail({ id }: { id: string }) {
   const t = useTranslations('consoleTests');
+  const tErrors = useTranslations('errors');
   const tDuration = useTranslations('consoleTests.duration');
   const [run, setRun] = useState<TestRunDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setError(null);
-    api.console.testRun(id).then(setRun, (err: any) => setError(err?.message || t('runs.loadFailed')));
-  }, [id, t]);
+    api.console.testRun(id).then(setRun, (err) => setError(errorText(err, tErrors, { fallback: t('runs.loadFailed') })));
+  }, [id, t, tErrors]);
   useEffect(load, [load]);
 
   if (error) return <ErrorState message={error} onRetry={load} />;

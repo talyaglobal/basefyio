@@ -270,6 +270,7 @@ The API keeps its English text and adds what it says as `code` and `params`; the
 
 - **Advisor findings**: `advisorRules.json`, by `ruleId` (`lib/i18n/advisor-text.ts`). A new rule needs `params` in `advisor-rules.ts` and an entry here; `i18n-advisor-text.test.ts` compares every variant with the API's English, letter for letter.
 - **Lines of imports, migrations, restores, exports, backup checks and custom domains**: `serverTexts.json`, by code (`useServerTexts()`). The API finds the code from the finished line (`apps/platform-api/src/common/text-codes/texts.ts`), so stored logs have one too. A new or changed line goes into `texts.ts` and the catalog; `texts.spec.ts` reads the services and fails on a line without a code. The catalog is large and rarely needed: it is no segment namespace but downloaded by the first component that shows such a line.
+- **Lines of the operator console** (platform alerts, disk report, capacity advice, automatic incidents, failed campaign steps): the same catalog and `useServerTexts().line(text, answer.textCodes)`. The templates are a table of their own, `apps/platform-api/src/common/text-codes/console-texts.ts`; `console-texts.spec.ts` reads the API and fails on an alert without a code. An answer gets its codes when it is read, so stored alerts have them too.
 - Translate where a line is shown, on a copy (`serverTexts.report(progress)`). What is stored, sent back or read by code stays English.
 - A param that is a name ending in `Bytes` is formatted as a size, an ISO date as a date (`lib/i18n/server-values.ts`).
 
