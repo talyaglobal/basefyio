@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { Inbox, Search, Star, Trash2, TriangleAlert } from 'lucide-react';
 import { api } from '@/lib/api';
 import type {
@@ -13,11 +15,9 @@ import type {
 } from '@/lib/careers-types';
 import {
   APPLICATION_STATUSES,
-  applicationStatusLabel,
   applicationsEmptyHint,
   isRetentionDue,
   retentionDaysLeft,
-  retentionLabel,
   totalCount,
 } from '@/lib/careers-utils';
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner, ErrorState, th, td } from '@/components/console/ui';
 import { formatDateTime, timeAgo } from '@/components/console/format';
 import { cn } from '@/lib/utils';
-import { ApplicationStatusBadge, errorMessage } from './shared';
+import { ApplicationStatusBadge, useCareersText } from './shared';
 import { ApplicationDialog } from './application-dialog';
 
 const PAGE_SIZE = 25;
@@ -43,6 +43,10 @@ export function ApplicationsTab({
   summary: CareersSummary;
   onSummaryChanged: () => void;
 }) {
+  const t = useTranslations('consoleCareers.applications');
+  const tHint = useTranslations('consoleCareers.emptyHint');
+  const tErrors = useTranslations('errors');
+  const text = useCareersText();
   const [status, setStatus] = useState<JobApplicationStatus | ''>('');
   const [postingId, setPostingId] = useState('');
   const [search, setSearch] = useState('');
@@ -58,8 +62,8 @@ export function ApplicationsTab({
   const requestSeq = useRef(0);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(search), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebounced(search), 300);
+    return () => clearTimeout(timer);
   }, [search]);
 
   const load = useCallback(async () => {
@@ -74,7 +78,7 @@ export function ApplicationsTab({
       setNextCursor(page.nextCursor);
     } catch (err) {
       if (seq !== requestSeq.current) return;
-      setError(errorMessage(err, 'Could not load applications'));
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     } finally {
       if (seq === requestSeq.current) setLoading(false);
     }
@@ -93,7 +97,7 @@ export function ApplicationsTab({
       setCounts(page.counts ?? counts);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not load more applications'));
+      toast.error(errorText(err, tErrors, { fallback: t('moreFailed') }));
     } finally {
       setLoadingMore(false);
     }
@@ -102,9 +106,9 @@ export function ApplicationsTab({
   async function purgeExpired() {
     const n = summary.expiredApplications;
     const ok = await confirmDialog({
-      title: `Delete ${n} expired application${n === 1 ? '' : 's'}`,
-      description: `This permanently deletes ${n} application${n === 1 ? '' : 's'} past the retention date, with their CVs and history. It cannot be undone.`,
-      confirmText: `Delete ${n}`,
+      title: t('purgeDialog.title', { count: n }),
+      description: t('purgeDialog.description', { count: n }),
+      confirmText: t('purgeDialog.confirm', { count: n }),
       destructive: true,
     });
     if (!ok) return;
@@ -113,14 +117,14 @@ export function ApplicationsTab({
       const r = await api.careers.purgeExpired();
       const deleted = r.deleted ?? 0;
       if (r.failed > 0) {
-        toast.warning(`Deleted ${deleted}, but ${r.failed} could not be deleted. Try again.`);
+        toast.warning(t('purgePartly', { deleted, failed: r.failed }));
       } else {
-        toast.success(`Deleted ${deleted} expired application${deleted === 1 ? '' : 's'}`);
+        toast.success(t('purged', { count: deleted }));
       }
       onSummaryChanged();
       void load();
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not delete the expired applications'));
+      toast.error(errorText(err, tErrors, { fallback: t('purgeFailed') }));
     } finally {
       setPurging(false);
     }
@@ -138,26 +142,23 @@ export function ApplicationsTab({
         >
           <div className="flex min-w-0 items-start gap-2 text-sm">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>
-              {summary.expiredApplications} application{summary.expiredApplications === 1 ? ' is' : 's are'} past the
-              retention date. Nothing is deleted automatically; remove them when you are ready.
-            </span>
+            <span>{t('expiredNotice', { count: summary.expiredApplications })}</span>
           </div>
           <Button variant="destructive-outline" size="sm" loading={purging} onClick={() => void purgeExpired()}>
             <Trash2 aria-hidden />
-            Delete {summary.expiredApplications} expired application{summary.expiredApplications === 1 ? '' : 's'}
+            {t('purgeButton', { count: summary.expiredApplications })}
           </Button>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('filterByStatus')}>
         <Button
           size="sm"
           variant={status === '' ? 'secondary' : 'outline'}
           aria-pressed={status === ''}
           onClick={() => setStatus('')}
         >
-          All
+          {t('all')}
           <span className="tabular-nums text-muted-foreground">{total}</span>
         </Button>
         {APPLICATION_STATUSES.map((s) => (
@@ -168,7 +169,7 @@ export function ApplicationsTab({
             aria-pressed={status === s}
             onClick={() => setStatus(status === s ? '' : s)}
           >
-            {applicationStatusLabel(s)}
+            {text.applicationStatus(s)}
             <span className="tabular-nums text-muted-foreground">{counts[s] ?? 0}</span>
           </Button>
         ))}
@@ -180,18 +181,18 @@ export function ApplicationsTab({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, e-mail or reference"
-            aria-label="Search applications"
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchLabel')}
             className="pl-8"
           />
         </div>
         <Select value={postingId || 'all'} onValueChange={(v) => setPostingId(v === 'all' ? '' : v)}>
-          <SelectTrigger aria-label="Filter by posting" className="w-full sm:w-64">
-            <SelectValue placeholder="All postings" />
+          <SelectTrigger aria-label={t('filterByPosting')} className="w-full sm:w-64">
+            <SelectValue placeholder={t('allPostings')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All postings</SelectItem>
-            <SelectItem value="open">Open applications</SelectItem>
+            <SelectItem value="all">{t('allPostings')}</SelectItem>
+            <SelectItem value="open">{t('openApplications')}</SelectItem>
             {postings.map((p) => (
               <SelectItem key={p.id} value={p.id}>
                 {p.title}
@@ -209,8 +210,8 @@ export function ApplicationsTab({
         filtered ? (
           <EmptyState
             icon={Inbox}
-            title="No applications match"
-            description="Try another status, posting or search."
+            title={t('noMatchTitle')}
+            description={t('noMatchDescription')}
           >
             <Button
               variant="outline"
@@ -221,28 +222,28 @@ export function ApplicationsTab({
                 setSearch('');
               }}
             >
-              Clear filters
+              {t('clearFilters')}
             </Button>
           </EmptyState>
         ) : (
           <EmptyState
             icon={Inbox}
-            title="No applications yet"
-            description={applicationsEmptyHint(summary)}
+            title={t('noneTitle')}
+            description={tHint(applicationsEmptyHint(summary))}
           />
         )
       ) : (
         <>
-          <DataTable caption="Job applications">
+          <DataTable caption={t('tableCaption')}>
             <thead className="border-b bg-muted/50">
               <tr>
-                <th className={th}>Applicant</th>
-                <th className={th}>Role</th>
-                <th className={th}>Status</th>
-                <th className={th}>Rating</th>
-                <th className={th}>Location</th>
-                <th className={th}>Received</th>
-                <th className={th}>Retention</th>
+                <th className={th}>{t('columns.applicant')}</th>
+                <th className={th}>{t('columns.role')}</th>
+                <th className={th}>{t('columns.status')}</th>
+                <th className={th}>{t('columns.rating')}</th>
+                <th className={th}>{t('columns.location')}</th>
+                <th className={th}>{t('columns.received')}</th>
+                <th className={th}>{t('columns.retention')}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -274,12 +275,12 @@ export function ApplicationsTab({
                     </td>
                     <td className={td}>
                       {a.rating ? (
-                        <span className="inline-flex items-center gap-1 tabular-nums" title={`Rated ${a.rating} of 5`}>
+                        <span className="inline-flex items-center gap-1 tabular-nums" title={t('ratedTitle', { rating: a.rating })}>
                           <Star className="size-3.5 text-gold-text" aria-hidden />
                           {a.rating}/5
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">Not rated</span>
+                        <span className="text-muted-foreground">{t('notRated')}</span>
                       )}
                     </td>
                     <td className={cn(td, 'min-w-32')}>{a.location}</td>
@@ -290,7 +291,7 @@ export function ApplicationsTab({
                       className={cn(td, 'whitespace-nowrap', due ? 'text-danger-text' : soon ? 'text-warning-text' : 'text-muted-foreground')}
                       title={formatDateTime(a.retainUntil)}
                     >
-                      {retentionLabel(a.retainUntil)}
+                      {text.retention(a.retainUntil)}
                     </td>
                   </tr>
                 );
@@ -299,12 +300,11 @@ export function ApplicationsTab({
           </DataTable>
           <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span>
-              Showing {items.length}
-              {filtered ? '' : ` of ${total}`}
+              {filtered ? t('showing', { count: items.length }) : t('showingOf', { count: items.length, total })}
             </span>
             {nextCursor && (
               <Button variant="outline" size="sm" loading={loadingMore} onClick={() => void loadMore()}>
-                Load more
+                {t('loadMore')}
               </Button>
             )}
           </div>

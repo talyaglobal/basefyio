@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
+import type { Translator } from '@/lib/i18n/translator';
 import { Download, ExternalLink, FileText, Star, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { JobApplication, JobApplicationEvent, JobApplicationStatus } from '@/lib/careers-types';
 import {
   APPLICATION_STATUSES,
-  applicationStatusLabel,
   formatFileSize,
-  retentionLabel,
+  retentionDaysUntilDue,
   safeHttpUrl,
 } from '@/lib/careers-utils';
 import { Button } from '@/components/ui/button';
@@ -21,7 +23,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Spinner, ErrorState } from '@/components/console/ui';
 import { formatDateTime, timeAgo } from '@/components/console/format';
 import { cn } from '@/lib/utils';
-import { Fact, errorMessage } from './shared';
+import { Fact, useCareersText } from './shared';
 
 function ExternalLinkText({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
@@ -55,14 +57,18 @@ function Answer({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function eventLine(e: JobApplicationEvent): string {
+function eventLine(
+  e: JobApplicationEvent,
+  t: Translator<'consoleCareers.event'>,
+  statusName: (s: JobApplicationStatus) => string,
+): string {
   if (e.kind === 'status') {
-    const to = e.toStatus ? applicationStatusLabel(e.toStatus) : '';
-    const from = e.fromStatus ? applicationStatusLabel(e.fromStatus) : '';
-    return from ? `Status changed from ${from} to ${to}` : `Status set to ${to}`;
+    const to = e.toStatus ? statusName(e.toStatus) : '';
+    const from = e.fromStatus ? statusName(e.fromStatus) : '';
+    return from ? t('statusChanged', { from, to }) : t('statusSet', { to });
   }
-  if (e.kind === 'rating') return e.body ? `Rating set to ${e.body} of 5` : 'Rating changed';
-  if (e.kind === 'created') return 'Application received';
+  if (e.kind === 'rating') return e.body ? t('ratingSet', { rating: e.body }) : t('ratingChanged');
+  if (e.kind === 'created') return t('received');
   return e.body ?? e.kind;
 }
 
@@ -77,6 +83,10 @@ export function ApplicationDialog({
   onChanged: (next: JobApplication) => void;
   onDeleted: (id: string) => void;
 }) {
+  const t = useTranslations('consoleCareers.application');
+  const tEvent = useTranslations('consoleCareers.event');
+  const tErrors = useTranslations('errors');
+  const text = useCareersText();
   const [app, setApp] = useState<JobApplication | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +101,7 @@ export function ApplicationDialog({
       setApp(next);
       return next;
     } catch (err) {
-      setError(errorMessage(err, 'Could not load this application'));
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
       return null;
     } finally {
       setLoading(false);
@@ -115,7 +125,7 @@ export function ApplicationDialog({
       onChanged(next);
       return true;
     } catch (err) {
-      toast.error(errorMessage(err, 'That did not work'));
+      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
       return false;
     } finally {
       setBusy(null);
@@ -136,7 +146,7 @@ export function ApplicationDialog({
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not download the CV'));
+      toast.error(errorText(err, tErrors, { fallback: t('cvFailed') }));
     } finally {
       setBusy(null);
     }
@@ -145,19 +155,19 @@ export function ApplicationDialog({
   async function remove() {
     if (!app) return;
     const ok = await confirmDialog({
-      title: 'Delete application',
-      description: `This permanently deletes ${app.fullName}'s application ${app.reference}, the CV and the history. It cannot be undone.`,
-      confirmText: 'Delete application',
+      title: t('deleteDialog.title'),
+      description: t('deleteDialog.description', { name: app.fullName, reference: app.reference }),
+      confirmText: t('deleteDialog.confirm'),
       destructive: true,
     });
     if (!ok) return;
     setBusy('delete');
     try {
       await api.careers.deleteApplication(app.id);
-      toast.success(`Application ${app.reference} deleted`);
+      toast.success(t('deleted', { reference: app.reference }));
       onDeleted(app.id);
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not delete the application'));
+      toast.error(errorText(err, tErrors, { fallback: t('deleteFailed') }));
     } finally {
       setBusy(null);
     }
@@ -165,14 +175,17 @@ export function ApplicationDialog({
 
   const notes = (app?.events ?? []).filter((e) => e.kind === 'note');
   const history = (app?.events ?? []).filter((e) => e.kind !== 'note');
+  const retentionDays = app ? retentionDaysUntilDue(app.retainUntil) : null;
 
   return (
     <Dialog open={!!applicationId} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92dvh] w-[95vw] max-w-4xl" aria-describedby="application-dialog-desc">
         <DialogHeader>
-          <DialogTitle>{app ? app.fullName : 'Application'}</DialogTitle>
+          <DialogTitle>{app ? app.fullName : t('title')}</DialogTitle>
           <DialogDescription id="application-dialog-desc">
-            {app ? `${app.reference} · ${app.postingTitle} · received ${formatDateTime(app.createdAt)}` : 'Loading the application'}
+            {app
+              ? t('subtitle', { reference: app.reference, posting: app.postingTitle, date: formatDateTime(app.createdAt) })
+              : t('loading')}
           </DialogDescription>
         </DialogHeader>
 
@@ -184,24 +197,25 @@ export function ApplicationDialog({
           <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
             <div className="min-w-0 space-y-5">
               <dl className="grid gap-3 sm:grid-cols-2">
-                <Fact label="E-mail">
+                <Fact label={t('email')}>
                   <a href={`mailto:${app.email}`} className="break-all text-link hover:underline">
                     {app.email}
                   </a>
                 </Fact>
-                <Fact label="Phone">{app.phone}</Fact>
-                <Fact label="Location">{app.location}</Fact>
-                <Fact label="Could start">{app.availability}</Fact>
+                <Fact label={t('phone')}>{app.phone}</Fact>
+                <Fact label={t('location')}>{app.location}</Fact>
+                <Fact label={t('couldStart')}>{app.availability}</Fact>
                 <ExternalLinkText label="GitHub" value={app.githubUrl} />
+                {/* i18n-lint-disable-next-line -- product name */}
                 <ExternalLinkText label="LinkedIn" value={app.linkedinUrl} />
-                <ExternalLinkText label="Website" value={app.websiteUrl} />
-                <Fact label="Heard about basefyio from">{app.heardFrom}</Fact>
+                <ExternalLinkText label={t('website')} value={app.websiteUrl} />
+                <Fact label={t('heardFrom')}>{app.heardFrom}</Fact>
               </dl>
 
               <div className="space-y-4 border-t pt-4">
-                <Answer label="Something they built and are proud of" value={app.proudOf} />
-                <Answer label="What they would like to work on" value={app.interest} />
-                <Answer label="Anything else we should know" value={app.note} />
+                <Answer label={t('proudOf')} value={app.proudOf} />
+                <Answer label={t('interest')} value={app.interest} />
+                <Answer label={t('anythingElse')} value={app.note} />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2.5">
@@ -213,27 +227,31 @@ export function ApplicationDialog({
                       {app.cvSize ? <span className="text-muted-foreground"> · {formatFileSize(app.cvSize)}</span> : null}
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">No CV on file</span>
+                    <span className="text-muted-foreground">{t('noCv')}</span>
                   )}
                 </div>
                 {app.cvFileName && (
                   <Button variant="outline" size="sm" loading={busy === 'cv'} onClick={() => void downloadCv()}>
                     <Download aria-hidden />
-                    Download CV
+                    {t('downloadCv')}
                   </Button>
                 )}
               </div>
 
               <div className="text-xs text-muted-foreground">
-                Privacy notice v{app.consentNoticeVersion} accepted {formatDateTime(app.consentNoticeAt)}.{' '}
-                {app.talentPoolConsent ? 'Agreed to be kept in the talent pool. ' : 'Not in the talent pool. '}
-                Retention: {retentionLabel(app.retainUntil).toLowerCase()} ({formatDateTime(app.retainUntil)}).
+                {t('consent', { version: app.consentNoticeVersion, date: formatDateTime(app.consentNoticeAt) })}{' '}
+                {app.talentPoolConsent ? t('talentPool') : t('noTalentPool')}{' '}
+                {t('retention', {
+                  state: retentionDays === null ? 'due' : 'left',
+                  days: retentionDays ?? 0,
+                  date: formatDateTime(app.retainUntil),
+                })}
               </div>
             </div>
 
             <div className="min-w-0 space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="application-status">Status</Label>
+                <Label htmlFor="application-status">{t('status')}</Label>
                 <Select
                   value={app.status}
                   disabled={busy === 'status'}
@@ -241,7 +259,7 @@ export function ApplicationDialog({
                     void mutate(
                       'status',
                       () => api.careers.updateApplication(app.id, { status: v as JobApplicationStatus }),
-                      `Status changed to ${applicationStatusLabel(v as JobApplicationStatus)}`,
+                      t('statusChanged', { status: text.applicationStatus(v as JobApplicationStatus) }),
                     )
                   }
                 >
@@ -251,7 +269,7 @@ export function ApplicationDialog({
                   <SelectContent>
                     {APPLICATION_STATUSES.map((s) => (
                       <SelectItem key={s} value={s}>
-                        {applicationStatusLabel(s)}
+                        {text.applicationStatus(s)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -260,7 +278,7 @@ export function ApplicationDialog({
 
               <div className="space-y-1.5">
                 <span id="application-rating-label" className="text-sm font-medium leading-none">
-                  Rating
+                  {t('rating')}
                 </span>
                 <div className="flex items-center gap-0.5" role="group" aria-labelledby="application-rating-label">
                   {[1, 2, 3, 4, 5].map((n) => (
@@ -268,14 +286,14 @@ export function ApplicationDialog({
                       key={n}
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={app.rating === n ? `Clear the ${n} of 5 rating` : `Rate ${n} of 5`}
+                      aria-label={app.rating === n ? t('clearRating', { rating: n }) : t('rate', { rating: n })}
                       aria-pressed={app.rating === n}
                       disabled={busy === 'rating'}
                       onClick={() =>
                         void mutate(
                           'rating',
                           () => api.careers.updateApplication(app.id, { rating: app.rating === n ? null : n }),
-                          app.rating === n ? 'Rating cleared' : `Rated ${n} of 5`,
+                          app.rating === n ? t('ratingCleared') : t('rated', { rating: n }),
                         )
                       }
                     >
@@ -285,17 +303,17 @@ export function ApplicationDialog({
                       />
                     </Button>
                   ))}
-                  <span className="ml-2 text-xs text-muted-foreground">{app.rating ? `${app.rating}/5` : 'Not rated'}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{app.rating ? `${app.rating}/5` : t('notRated')}</span>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="application-note">Notes</Label>
+                <Label htmlFor="application-note">{t('notes')}</Label>
                 <Textarea
                   id="application-note"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Add a note for the team"
+                  placeholder={t('notePlaceholder')}
                   rows={3}
                   maxLength={4000}
                 />
@@ -305,20 +323,20 @@ export function ApplicationDialog({
                   disabled={!note.trim()}
                   loading={busy === 'note'}
                   onClick={() =>
-                    void mutate('note', () => api.careers.addNote(app.id, note.trim()), 'Note added').then((ok) => ok && setNote(''))
+                    void mutate('note', () => api.careers.addNote(app.id, note.trim()), t('noteAdded')).then((ok) => ok && setNote(''))
                   }
                 >
-                  Add note
+                  {t('addNote')}
                 </Button>
                 {notes.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No notes yet.</p>
+                  <p className="text-xs text-muted-foreground">{t('noNotes')}</p>
                 ) : (
                   <ul className="space-y-2">
                     {notes.map((n) => (
                       <li key={n.id} className="rounded-md border bg-muted/40 px-3 py-2">
                         <p className="whitespace-pre-wrap break-words text-sm">{n.body}</p>
                         <p className="mt-1 text-xs text-muted-foreground" title={formatDateTime(n.createdAt)}>
-                          {n.actorName ?? 'Team'} · {timeAgo(n.createdAt)}
+                          {n.actorName ?? t('teamActor')} · {timeAgo(n.createdAt)}
                         </p>
                       </li>
                     ))}
@@ -327,14 +345,14 @@ export function ApplicationDialog({
               </div>
 
               <div className="space-y-2">
-                <h4 className="text-sm font-medium">History</h4>
+                <h4 className="text-sm font-medium">{t('history')}</h4>
                 {history.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No history yet.</p>
+                  <p className="text-xs text-muted-foreground">{t('noHistory')}</p>
                 ) : (
                   <ol className="space-y-1.5">
                     {history.map((e) => (
                       <li key={e.id} className="text-xs">
-                        <span className="text-foreground">{eventLine(e)}</span>
+                        <span className="text-foreground">{eventLine(e, tEvent, text.applicationStatus)}</span>
                         <span className="block text-muted-foreground" title={formatDateTime(e.createdAt)}>
                           {e.actorName ? `${e.actorName} · ` : ''}
                           {timeAgo(e.createdAt)}
@@ -354,7 +372,7 @@ export function ApplicationDialog({
                   onClick={() => void remove()}
                 >
                   <Trash2 aria-hidden />
-                  Delete application
+                  {t('delete')}
                 </Button>
               </div>
             </div>

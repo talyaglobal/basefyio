@@ -1,0 +1,19 @@
+{
+  "title": "Name of an operator page that writes and publishes social media posts.",
+  "intro": "“Brief” is a noun: a short description of what the post should say.",
+  "back": "Link back to the start page of the operator console.",
+  "pipeline": "The four services and whether each one has its key. “Copy” is a noun: advertising text.",
+  "pipeline.set": "{env} is the name of a server setting that is missing.",
+  "status": "State of a campaign, shown in a small badge.",
+  "asset.kind": "Kind of a rendered file, written in lower case.",
+  "asset.use": "Button: make this version the one that is published.",
+  "form.tone": "Noun: the tone of voice of the text.",
+  "form.copyOff": "“Copy writing” means writing advertising text.",
+  "campaigns.summary": "{channel} is a network such as instagram; {count} is the number of rendered files.",
+  "detail.noCopy": "“Copy” is the advertising text.",
+  "detail.rewrite": "Button: write the advertising text again.",
+  "publish.title": "Heading (verb or noun).",
+  "publish.story": "An Instagram story.",
+  "publish.posted": "{id} is an identifier, {mode} one of publish.mode.",
+  "publish.mode": "How the post was sent, written in lower case."
+}

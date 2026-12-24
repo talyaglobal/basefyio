@@ -39,6 +39,10 @@ import consoleQuickbooks from '../../messages/en/consoleQuickbooks.json';
 import consoleCapacity from '../../messages/en/consoleCapacity.json';
 import consoleHome from '../../messages/en/consoleHome.json';
 import consoleShell from '../../messages/en/consoleShell.json';
+import consoleCareers from '../../messages/en/consoleCareers.json';
+import consoleMarketing from '../../messages/en/consoleMarketing.json';
+import consoleProjects from '../../messages/en/consoleProjects.json';
+import consoleSeo from '../../messages/en/consoleSeo.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import dataAccess from '../../messages/en/dataAccess.json';
 import database from '../../messages/en/database.json';
@@ -135,6 +139,10 @@ const ENGLISH = {
   consoleCapacity,
   consoleHome,
   consoleShell,
+  consoleCareers,
+  consoleMarketing,
+  consoleProjects,
+  consoleSeo,
   contextHelp,
   dataAccess,
   database,
