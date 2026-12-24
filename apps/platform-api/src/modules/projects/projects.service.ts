@@ -3554,7 +3554,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     }
 
-    return { message: authRecreated ? AUTH_RECREATED_MESSAGE : 'Project reactivated' };
+    return { message: authRecreated ? AUTH_RECREATED_MESSAGE : 'Project reactivated', authRecreated };
   }
 
   async listDeletionReasons(userId: string, limit = 200) {

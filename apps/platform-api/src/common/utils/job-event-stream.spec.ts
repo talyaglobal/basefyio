@@ -87,15 +87,16 @@ describe('streamJobEvents', () => {
   });
 
   it.each([
-    ['no access', async () => Promise.reject(new ForbiddenException('Not a member')), 'Not a member'],
-    ['no such job', async () => null, 'Job not found'],
-    ['failed with a reason', async () => ({ state: 'failed', failedReason: 'Row 3 is broken' }), 'Row 3 is broken'],
-    ['failed without one', async () => ({ state: 'failed' }), 'Import failed'],
-  ])('%s is final', async (_name, read, message) => {
+    ['no access', async () => Promise.reject(new ForbiddenException('Not a member')), 'Not a member', undefined],
+    ['no such job', async () => null, 'Job not found', undefined],
+    ['failed with a reason', async () => ({ state: 'failed', failedReason: 'Row 3 is broken' }), 'Row 3 is broken', undefined],
+    ['failed without one', async () => ({ state: 'failed' }), 'Import failed', { code: 'JOB_IMPORT_FAILED' }],
+    ['cancelled', async () => ({ state: 'failed', failedReason: 'Cancelled by user' }), 'Cancelled by user', { code: 'JOB_CANCELLED' }],
+  ] as [string, () => Promise<JobStreamStatus | null>, string, object?][])('%s is final', async (_name, read, message, errorCode) => {
     const spy = jest.fn(read as () => Promise<JobStreamStatus | null>);
     const res = start(spy);
     await jest.advanceTimersByTimeAsync(10_000);
-    expect(res.events().at(-1)).toEqual(['failed', { error: message }]);
+    expect(res.events().at(-1)).toEqual(['failed', { error: message, ...(errorCode ? { errorCode } : {}) }]);
     expect(res.ended).toBe(true);
     expect(spy).toHaveBeenCalledTimes(1);
   });

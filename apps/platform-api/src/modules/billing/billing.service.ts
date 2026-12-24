@@ -631,6 +631,7 @@ export class BillingService implements OnModuleInit {
     if (!eligible) {
       return {
         otpSent: false,
+        messageCode: 'NOT_ACADEMIC',
         message:
           'This does not look like a recognized academic email. Use your school/university address (e.g. name@university.edu).',
       };
@@ -656,7 +657,7 @@ export class BillingService implements OnModuleInit {
     });
 
     this.logger.log(`Student verification code sent to ${clean} (team ${teamId})`);
-    return { otpSent: true, message: `We sent a 6-digit code to ${clean}.` };
+    return { otpSent: true, messageCode: 'CODE_SENT', message: `We sent a 6-digit code to ${clean}.` };
   }
 
   /**
@@ -669,7 +670,7 @@ export class BillingService implements OnModuleInit {
     const key = this.studentOtpKey(teamId, clean);
     const stored = await this.redis.get(key);
     if (!stored) {
-      return { verified: false, discountPercent: 0, message: 'Code expired. Please request a new one.' };
+      return { verified: false, discountPercent: 0, messageCode: 'CODE_EXPIRED', message: 'Code expired. Please request a new one.' };
     }
     if (stored !== (code || '').trim()) {
       // A code allows a few wrong guesses only; after that it is void and a new one must be requested.
@@ -678,9 +679,9 @@ export class BillingService implements OnModuleInit {
       if (fails >= STUDENT_OTP_MAX_ATTEMPTS) {
         await this.redis.del(key);
         await this.redis.del(failsKey);
-        return { verified: false, discountPercent: 0, message: 'Too many wrong codes. Please request a new one.' };
+        return { verified: false, discountPercent: 0, messageCode: 'TOO_MANY_CODES', message: 'Too many wrong codes. Please request a new one.' };
       }
-      return { verified: false, discountPercent: 0, message: 'Invalid code. Please try again.' };
+      return { verified: false, discountPercent: 0, messageCode: 'CODE_WRONG', message: 'Invalid code. Please try again.' };
     }
 
     await this.redis.del(key);
@@ -699,6 +700,7 @@ export class BillingService implements OnModuleInit {
     return {
       verified: true,
       discountPercent: DISCOUNT,
+      messageCode: 'VERIFIED',
       message: `Verified! ${DISCOUNT}% education discount applied to your subscription.`,
     };
   }

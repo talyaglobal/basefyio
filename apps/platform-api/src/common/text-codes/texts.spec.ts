@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import * as ts from 'typescript';
+import { JOB_FAILURES } from './job-failures';
 import { textCode } from './text-codes';
 import { SERVER_TEXTS } from './texts';
 
@@ -174,7 +175,7 @@ describe('SERVER_TEXTS', () => {
     }
     expect(wrong).toEqual([]);
     // DRILL_RESULT comes from the columns of a restore check, not from its text.
-    const codes = new Set([...SERVER_TEXTS.map(([code]) => code), 'DRILL_RESULT']);
+    const codes = new Set([...SERVER_TEXTS, ...JOB_FAILURES].map(([code]) => code).concat('DRILL_RESULT'));
     expect(Object.keys(catalog).filter((code) => !codes.has(code))).toEqual([]);
   });
 });
