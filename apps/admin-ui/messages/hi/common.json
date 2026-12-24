@@ -127,7 +127,7 @@
   },
   "projectStatus": {
     "ACTIVE": "ठीक",
-    "PAUSED": "रुका हुआ",
+    "PAUSED": "डीऐक्टिवेटेड",
     "PROVISIONING": "तैयार हो रहा है",
     "ERROR": "त्रुटि"
   },

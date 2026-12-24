@@ -1,0 +1,19 @@
+{
+  "label": "모바일 앱",
+  "title": "모바일 앱을 위한 백엔드: REST API, 인증, 스토리지",
+  "description": "basefyio로 iOS, Android, React Native 앱을 구동하세요. 자체 데이터베이스, 인증, 파일 스토리지, SDK가 직접 통신하는 REST API를 제공합니다. 유지할 서버 코드가 없습니다.",
+  "intro": "모바일 앱에는 백엔드가 필요하지만 엔드포인트마다 서버를 운영하고 싶지는 않습니다. basefyio는 앱이 직접 호출하는 보안 REST API로 데이터를 노출하며 인증과 파일 스토리지를 포함합니다.",
+  "benefits.0.title": "데이터와 직접 통신",
+  "benefits.0.body": "SDK가 필터링, 정렬, 관련 테이블 포함을 지원하는 REST로 데이터베이스를 조회합니다. 화면마다 배포할 사용자 지정 엔드포인트가 없습니다.",
+  "benefits.1.title": "내장 인증",
+  "benefits.1.body": "이메일이나 OAuth로 로그인하고 행 수준 보안으로 데이터 범위를 제한하면, 클라이언트는 볼 수 있어야 하는 것만 봅니다.",
+  "benefits.2.title": "서명된 URL을 갖춘 파일 스토리지",
+  "benefits.2.body": "아바타와 미디어를 S3 호환 스토리지에 업로드하고 접근이 제어되는 URL로 제공하세요.",
+  "benefits.3.title": "오프라인에 친화적인 REST",
+  "benefits.3.body": "표준 HTTP와 JSON 덕분에 어떤 모바일 프레임워크에서도 캐시, 재시도, 동기화가 쉽습니다.",
+  "codeTitle": "앱에서 사용자 데이터 가져오기",
+  "faqs.0.question": "basefyio는 React Native 및 Flutter와 함께 동작하나요?",
+  "faqs.0.answer": "예. REST API는 일반 HTTP/JSON이므로 어떤 모바일 프레임워크에서도 호출할 수 있습니다. basefyio-js SDK는 React Native를 포함한 JavaScript 및 TypeScript 환경에서 동작합니다.",
+  "faqs.1.question": "모바일 클라이언트에서 접근하는 데이터는 어떻게 보호하나요?",
+  "faqs.1.answer": "인증과 행 수준 보안을 함께 사용하세요. 정책은 데이터베이스에서 실행되므로 API를 직접 호출해도 로그인한 사용자가 볼 수 있는 행만 반환됩니다."
+}

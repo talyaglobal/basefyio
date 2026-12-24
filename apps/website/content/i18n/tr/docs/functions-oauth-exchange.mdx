@@ -1,0 +1,43 @@
+---
+title: "Fonksiyonlar: OAuth kod takası"
+heading: "OAuth kod takası"
+description: "Bir basefyio Fonksiyonu'nda OAuth yetkilendirme kodunu token'larla takas edin; böylece client secret sunucuda kalır. Uygulama PKCE ve kendi yönlendirme adresiyle giriş yapar."
+nav: "OAuth kod takası"
+icon: "key"
+keywords: ["fonksiyonlar","oauth","pkce","yetkilendirme kodu","token takası","client secret","yönlendirme","app link","özel alan adı"]
+appliesTo: "Hosted"
+---
+
+Uygulamanız bir sağlayıcının access token'ına ihtiyaç duyduğunda (örneğin bir kullanıcının takvimini okumak için) giriş uygulamada çalışır ve son adım, yani yetkilendirme kodunu token'larla takas etmek, sağlayıcının client secret'ını gerektirir. Client secret asla bir uygulamanın içinde gönderilmemelidir; bu yüzden o adım bir fonksiyonda çalışır.
+
+Kullanıcıların uygulamanıza bir sağlayıcıyla giriş yapmasını sağlamak için [Kimlik doğrulama](/docs/auth) sayfasında anlatılan giriş sağlayıcılarını kullanın. Bu rehber, sağlayıcının kendi API'sini kullanıcı adına çağırmak içindir.
+
+## Akış \{#the-flow\}
+
+1. Uygulama, **PKCE** (bir code challenge) ve **kendi yönlendirme adresiyle** (bir app link veya web sitenizin bir sayfası) sağlayıcıda girişi sistem tarayıcısında başlatır.
+2. Sağlayıcı, yetkilendirme koduyla uygulamaya geri yönlendirir.
+3. Uygulama kodu, kullandığı yönlendirme adresini ve PKCE doğrulayıcısını fonksiyona gönderir.
+4. Fonksiyon client secret'ı ekler, kodu sağlayıcının token endpoint’inde takas eder ve access token'ı yanıt olarak döndürür. Refresh token sunucuda kalır.
+
+## Fonksiyon \{#the-function\}
+
+<FunctionTemplate id="oauth-exchange" />
+
+`OAUTH_TOKEN_URL`, `OAUTH_CLIENT_ID` ve `OAUTH_CLIENT_SECRET` değerlerini sağlayıcının uygulama ayarlarından alın. Fonksiyon `--auth user` ile deploy edilir: çağıran projenize giriş yapmış olmalıdır. Gövde `{ "code": "...", "redirectUri": "<the redirect the app used>", "codeVerifier": "<PKCE verifier>" }`, yanıt ise `{ "accessToken", "expiresIn", "scope" }` biçimindedir.
+
+`keepRefreshToken`, sağlayıcının refresh token'ını giriş yapmış çağıran için sakladığınız yerdir; örneğin servis anahtarıyla yazılan bir tablo. Onu asla günlüğe yazmayın ve asla uygulamaya göndermeyin.
+
+## Fonksiyon neden yönlendirme yapmaz \{#why-the-function-does-not-redirect\}
+
+Bir fonksiyon sağlayıcının yönlendirmesini kendisi alıp uygulamanıza yönlendirebilirdi, ancak paylaşılan API sunucusunda bu çalışmaz: oradaki bir fonksiyon yalnızca aynı sunucudaki yollara yönlendirebilir ve çerez ayarlayamaz. Bir app link'e yönlendirme, projeniz için bir [özel alan adı](/docs/functions-compatibility#responses-on-the-shared-api-host) gerektirir. Bu şablon sorunu ortadan kaldırır: uygulama kodu kendi yönlendirme adresinde alır ve fonksiyonu onunla çağırır.
+
+## Uygulamanızdan çağırın \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke<{ accessToken: string }>('oauth-exchange', {
+  body: { code, redirectUri, codeVerifier },
+})
+if (!error) saveForThisSession(data.accessToken)
+```
+
+`saveForThisSession` kendi kodunuzu temsil eder. Flutter ve Swift'te çağrı aynı biçimdedir: `bf.functions.invoke('oauth-exchange', body: {...})` ve `bf.functions.invoke("oauth-exchange", as: Tokens.self, body: .json(...))`. Sağlayıcı `invalid_grant` yanıtı verirse fonksiyon, sağlayıcının hatasını `detail` içinde taşıyan 502 `exchange_failed` yanıtını verir; girişi baştan başlatın.

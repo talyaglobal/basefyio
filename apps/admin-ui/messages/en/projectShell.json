@@ -49,7 +49,7 @@
   "allProjects": "All projects",
   "wake": {
     "title": "This project is deactivated",
-    "byMember": "A team member deactivated \"{name}\". Its API, sign-in, storage and realtime answer nothing until it is activated. Nothing was deleted. Do you want to activate it now?",
+    "byMember": "A team member deactivated \"{name}\". Nothing was deleted. The next request to it activates it again. Do you want to activate it now?",
     "idle": "\"{name}\" had no requests for a while, so it was deactivated. Nothing was deleted. Do you want to activate it now?",
     "confirm": "Yes, activate it",
     "cancel": "No, not now",
@@ -57,7 +57,7 @@
     "failed": "Failed to activate the project"
   },
   "paused": {
-    "notice": "<strong>This project is deactivated.</strong> Its API, sign-in, storage and realtime do not answer. Team members can still open it here and run SQL from the dashboard.",
+    "notice": "<strong>This project is deactivated.</strong> The next request to its API, sign-in, storage or realtime activates it again if your plan has a free project slot. Team members can still open it here and run SQL from the dashboard.",
     "activate": "Activate",
     "activating": "Activating…"
   },

@@ -1,0 +1,10 @@
+{
+  "term": "Seguridad a nivel de fila",
+  "aka": "RLS",
+  "definition": "La seguridad a nivel de fila (RLS) es una función de las bases de datos que restringe qué filas puede leer o modificar un usuario mediante políticas que la base de datos aplica en cada consulta.",
+  "body.0": "Con RLS, asocias políticas a una tabla. Cada política es una expresión SQL que decide qué filas son visibles o modificables para el usuario actual. Una vez activada, la base de datos la aplica automáticamente a todas las consultas.",
+  "body.1": "RLS es la base de una multitenencia segura y del acceso por usuario. Una sola política sobre una columna de tenant o de propietario está pensada para mantener aislados a los tenants sea cual sea el cliente que ejecute la consulta: API, consola SQL o tarea en segundo plano.",
+  "body.2": "Como la regla vive en la base de datos, defines el control de acceso una sola vez en lugar de volver a comprobarlo en cada endpoint, lo que elimina toda una clase de errores de fuga de datos.",
+  "seeAlso.0.label": "Backend para aplicaciones SaaS",
+  "seeAlso.1.label": "Seguridad a nivel de fila: una guía práctica"
+}

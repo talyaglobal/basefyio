@@ -1,0 +1,7 @@
+{
+  "term": "Veritabanı görünümü (view)",
+  "definition": "Veritabanı görünümü, sanal bir tablo gibi davranan kayıtlı bir sorgudur; karmaşık mantığı kapsüllemenizi ve veriye sade, yeniden kullanılabilir bir arayüz sunmanızı sağlar.",
+  "body.0": "Görünüm, bir SELECT ifadesini bir ad altında saklar. Görünümü sorgulamak alttaki sorguyu çalıştırır; böylece join’leri ve hesaplamaları temiz, tabloya benzer bir yüzün arkasında gizleyebilirsiniz.",
+  "body.1": "Görünümler raporlama ve API için veriyi biçimlendirme işlerinde çok yararlıdır: bir metriği veya denormalize bir biçimi bir kez tanımlayın, sonra her yerden okuyun. Materialized view'lar sonuçları hız için önbelleğe alarak daha ileri gider.",
+  "body.2": "Otomatik oluşturulan bir REST API ile görünüm, tablo gibi bir endpoint olarak açılır ve karmaşık sorgular özel kod yazmadan istemcilere sunulur."
+}

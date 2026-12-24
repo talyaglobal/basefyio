@@ -1,0 +1,19 @@
+{
+  "label": "Sohbet ve mesajlaşma",
+  "title": "Sohbet ve mesajlaşma uygulamaları için backend",
+  "description": "basefyio ile mesajlaşma ve sohbet uygulamaları geliştirin: konuşmaları ve mesajları kendi veritabanlarında saklayın, kullanıcıların kimliğini doğrulayın ve mesaj geçmişini bir REST API ile sunun.",
+  "intro": "Mesajlaşma uygulamalarının kalıcı, sorgulanabilir bir geçmişe ve sağlam bir erişim denetimine ihtiyacı vardır. basefyio konuşmaları ve mesajları ilişkisel bir veritabanında saklar, kullanıcıların kimliğini doğrular ve mesaj geçmişini istemcinizin doğrudan okuduğu bir REST API üzerinden sunar.",
+  "benefits.0.title": "Kalıcı mesaj geçmişi",
+  "benefits.0.body": "Her mesajı, hızlı getirme ve sayfalama için indekslerle veritabanında saklayın.",
+  "benefits.1.title": "Konuşma bazında erişim",
+  "benefits.1.body": "Satır düzeyinde güvenlik, kullanıcıların yalnızca katılımcısı oldukları konuşmaları okumasını sağlar.",
+  "benefits.2.title": "Basit REST entegrasyonu",
+  "benefits.2.body": "Mesajları web veya mobilden düz HTTP ile, yerleşik filtreleme ve sıralamayla yükleyip gönderin.",
+  "benefits.3.title": "Verinizle birlikte ölçeklenir",
+  "benefits.3.body": "Artan mesaj hacmini veritabanı indeksleme, bölümleme (partitioning) ve eşzamanlılıkla karşılayın.",
+  "codeTitle": "Bir konuşmanın mesajlarını yükleyin",
+  "faqs.0.question": "basefyio bir sohbet uygulamasını çalıştırabilir mi?",
+  "faqs.0.answer": "Evet. Depolama, kimlik doğrulama ve geçmiş REST üzerinden çalışır; gerçek zamanlı, etkinleştirdiğiniz tablolardaki her INSERT, UPDATE ve DELETE olayını SDK veya düz server-sent events ile abone istemcilere iter; böylece yeni mesajlar sürekli sorgulamadan gelir. Her abonenin hangi mesajları alacağına satır düzeyinde güvenlik politikaları karar verir.",
+  "faqs.1.question": "Konuşmaları nasıl gizli tutarım?",
+  "faqs.1.answer": "API yalnızca kullanıcının görmesine izin verilen mesajları döndürsün diye konuşma üyeliğine bağlı satır düzeyinde güvenlik politikaları kullanın."
+}

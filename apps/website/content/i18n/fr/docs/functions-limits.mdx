@@ -1,0 +1,81 @@
+---
+title: "Fonctions : limites"
+heading: "Fonctions : limites"
+description: "Les limites de basefyio Fonctions au-delà du tableau par offre : corps de requête et de réponse, secrets, déploiements, taille des archives, conservation des journaux et de l’historique, planifications et liste du trafic sortant."
+nav: "Limites des fonctions"
+icon: "shield"
+keywords: ["fonctions","limites","quota","taille du corps","archive","déploiement","conservation des journaux","planifications","secrets","trafic sortant"]
+appliesTo: "Hosted"
+---
+
+Les limites qui dépendent de votre offre (appels par mois, durée, CPU, mémoire, appels en cours, fonctions par projet et intervalle de planification le plus court) sont réunies dans un tableau sur [Fonctions : limites et utilisation acceptable](/docs/functions-acceptable-use#limits-per-plan), avec ce qui se passe quand une limite est atteinte. Cette page liste les limites identiques sur toutes les offres. Ce sont toutes des limites strictes : rien n’est facturé pour les Fonctions et il n’y a pas de frais de dépassement.
+
+## Appels \{#calls\}
+
+| Limite | Valeur |
+| --- | --- |
+| Corps de requête | 10 MB ; un corps plus grand est refusé avec 413 `payload_too_large` |
+| Corps de réponse | 10 MB ; une taille déclarée plus grande reçoit 502 `response_too_large`, et un flux qui la dépasse est coupé |
+| Durée par appel | selon l’offre, corps de réponse compris ; un flux encore ouvert à la limite est coupé |
+
+## Déploiements et code \{#deploys-and-code\}
+
+| Limite | Valeur |
+| --- | --- |
+| Déploiements par projet | 60 par heure (429 `DEPLOY_RATE_LIMITED`), un à la fois (409 `DEPLOY_IN_PROGRESS`) |
+| Versions conservées par fonction | les 10 plus récentes, et la version active |
+| Archive, taille compressée | 10 MB |
+| Archive, taille décompressée | 50 MB |
+| Fichiers dans une archive | 1 000 |
+| Rapport décompressé sur compressé | 200 (les archives de moins de 1 MB sont exemptées) |
+| Longueur d’un chemin | 255 caractères |
+| Bundle construit, fichiers statiques compris | 20 MB |
+| Code stocké par projet | 256 MB (sources et bundles) |
+
+Une archive ne peut contenir que des fichiers et des répertoires ordinaires : ni liens symboliques, ni liens physiques, ni périphériques. La CLI empaquette le répertoire de la fonction pour vous et laisse de côté `node_modules`, `.git` et les fichiers `.env`.
+
+## Secrets et environnement \{#secrets-and-environment\}
+
+| Limite | Valeur |
+| --- | --- |
+| Secrets par projet | 100 |
+| Nom d’un secret | 1 à 64 caractères parmi `A-Z`, `0-9` et `_`, sans commencer par un chiffre |
+| Valeur d’un secret | 32 KB |
+
+## Trafic sortant \{#egress\}
+
+| Limite | Valeur |
+| --- | --- |
+| Ports | 80 et 443 uniquement |
+| Entrées de la liste d’autorisation | jusqu’à 50 noms d’hôte ou motifs `*.domain` ; la valeur par défaut `*` autorise tout hôte public |
+| Adresses privées, de bouclage et link-local | jamais accessibles |
+
+## Journaux et historique \{#logs-and-history\}
+
+| Limite | Valeur |
+| --- | --- |
+| Historique des appels (invocations) conservé | 14 jours |
+| Lignes de journal conservées | 7 jours |
+| Lignes de journal stockées par projet et par jour | 100 000 ; les lignes au-delà sont abandonnées et comptées |
+| Longueur d’une ligne de journal | 10 000 caractères ; les lignes plus longues sont tronquées |
+
+L’onglet « Métriques » et la route des métriques sont calculés à partir de l’historique des appels sur 14 jours.
+
+## Planifications \{#schedules\}
+
+| Limite | Valeur |
+| --- | --- |
+| Planifications par fonction | 10 |
+| Planifications par projet | 100 |
+| Charge utile d’une planification | 64 KiB de JSON |
+| Intervalle le plus court | 5 minutes sur Free, 1 minute sur les offres payantes |
+| Nouvelles tentatives par exécution | 0 à 3, après 1, 2 et 4 minutes |
+
+## Alertes \{#alerts\}
+
+| Limite | Valeur |
+| --- | --- |
+| Adresses e-mail supplémentaires par projet | 5 |
+| Webhook | un par projet, en HTTPS vers une adresse publique ; délai de 10 s, aucune redirection suivie, aucune nouvelle tentative |
+
+Quand une limite est atteinte, la réponse porte un code ; ils sont tous listés dans [Dépannage](/docs/functions-troubleshooting).

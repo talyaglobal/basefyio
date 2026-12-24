@@ -1,0 +1,19 @@
+{
+  "label": "Chat e mensagens",
+  "title": "Um backend para apps de chat e mensagens",
+  "description": "Crie apps de mensagens e chat com o basefyio: guarde conversas e mensagens em um banco de dados próprio, autentique usuários e sirva o histórico de mensagens por uma API REST.",
+  "intro": "Apps de mensagens precisam de um histórico durável e consultável e de um controle de acesso sólido. O basefyio guarda conversas e mensagens em um banco de dados relacional, autentica usuários e expõe o histórico de mensagens por uma API REST que o seu cliente lê diretamente.",
+  "benefits.0.title": "Histórico de mensagens durável",
+  "benefits.0.body": "Persista cada mensagem no banco de dados, com índices para recuperação e paginação rápidas.",
+  "benefits.1.title": "Acesso por conversa",
+  "benefits.1.body": "A segurança em nível de linha garante que os usuários só leiam as conversas das quais participam.",
+  "benefits.2.title": "Integração REST simples",
+  "benefits.2.body": "Carregue e envie mensagens com HTTP simples pela web ou pelo mobile, com filtros e ordenação integrados.",
+  "benefits.3.title": "Cresce junto com os seus dados",
+  "benefits.3.body": "Lide com o volume crescente de mensagens com indexação, particionamento e concorrência no banco de dados.",
+  "codeTitle": "Carregar as mensagens de uma conversa",
+  "faqs.0.question": "O basefyio pode sustentar um app de chat?",
+  "faqs.0.answer": "Sim. Armazenamento, autenticação e histórico funcionam via REST, e o tempo real envia cada INSERT, UPDATE e DELETE das tabelas que você ativar aos clientes inscritos, pelo SDK ou por server-sent events simples, para que novas mensagens cheguem sem polling. As políticas de segurança em nível de linha decidem quais mensagens cada assinante recebe.",
+  "faqs.1.question": "Como mantenho as conversas privadas?",
+  "faqs.1.answer": "Use políticas de segurança em nível de linha ligadas à participação na conversa, para que a API retorne apenas as mensagens que o usuário tem permissão de ver."
+}

@@ -41,6 +41,56 @@
       "none": "先月はプロジェクトなし"
     }
   },
+  "listFailed": "プロジェクトを読み込めませんでした。",
+  "retry": "もう一度試す",
+  "attention": {
+    "title": "対応が必要",
+    "loading": "プロジェクトを確認しています",
+    "none": "対応が必要なものはありません。",
+    "failed": "この確認結果を読み込めませんでした。",
+    "setup_failed": "<b>{project}</b>のセットアップに失敗しました",
+    "backup_failed": "<b>{project}</b>の直近の自動バックアップに失敗しました",
+    "backup_check_failed": "<b>{project}</b>の直近のバックアップは検証に合格しませんでした",
+    "import_failed": "<b>{project}</b>への直近のインポートに失敗しました",
+    "advisor_errors": "<b>{project}</b>の改善提案で{count, plural, other {#件のエラー}}が見つかりました",
+    "trash": "<b>{project}</b>はごみ箱にあり、完全に削除されます",
+    "nearLimit": "{metric}：<b>{name}</b>は上限の{percent}%を使用しています",
+    "atLimit": "{metric}：<b>{name}</b>は上限に達しました",
+    "all": "すべて表示（{count}件）",
+    "fewer": "閉じる",
+    "listed": "{count}件のうち最初の{shown}件を表示しています。"
+  },
+  "plan": {
+    "title": "プランの使用状況",
+    "loading": "プランの上限を読み込んでいます",
+    "ofPlan": "今月の使用量と{plan}プランの上限",
+    "ofPlans": "{org, select, organization {今月、各組織で上限に最も近い項目} other {今月、各チームで上限に最も近い項目}}",
+    "noLimit": "上限なし",
+    "resets": "月間カウンターは{date}（UTC）にリセットされます。",
+    "billing": "請求",
+    "usage": "すべての上限",
+    "failed": "プランの上限を読み込めませんでした。",
+    "all": "すべて表示（{count}件）",
+    "fewer": "閉じる",
+    "metric": {
+      "api_requests": "APIリクエスト",
+      "bandwidth": "帯域幅",
+      "database": "データベースサイズ",
+      "storage": "ファイルストレージ",
+      "mau": "月間アクティブユーザー"
+    }
+  },
+  "busiest": {
+    "title": "使用量の多いプロジェクト",
+    "largest": "サイズの大きいプロジェクト"
+  },
+  "activity": {
+    "title": "最近のアクティビティ",
+    "description": "プロジェクトで行われた変更",
+    "loading": "最近のアクティビティを読み込んでいます",
+    "none": "過去30日間に変更はありません。",
+    "failed": "最近のアクティビティを読み込めませんでした。"
+  },
   "creation": {
     "title": "プロジェクト作成数",
     "description": "過去6か月",

@@ -370,7 +370,7 @@
       },
       "migrate": {
         "question": "既存のデータベースをbasefyioに移行できますか？",
-        "answer": "はい。新しいプロジェクトを作成してMigration from other databases（他のデータベースからの移行）を選ぶと、データがあるサーバーに直接接続し、basefyioがスキーマとデータを新しいプロジェクトにコピーします。移行元は変更されません。Supabaseのプロジェクトは直接インポートできます。PostgreSQL、MySQLとMariaDB、SQL Server、MongoDB、Couchbase、Appwrite、PocketBaseからの直接移行は、インストール環境またはチームで移行元が有効になっている場合に利用できます。移行元の認証情報はTLSで送信され、移行の実行中のみ暗号化して保持し、完了時に消去します。プロジェクトと一緒に保存されることはありません。"
+        "answer": "はい。新しいプロジェクトを作成して「他のデータベースから移行」を選ぶと、データがあるサーバーに直接接続し、basefyioがスキーマとデータを新しいプロジェクトにコピーします。移行元は変更されません。Supabaseのプロジェクトは直接インポートできます。PostgreSQL、MySQLとMariaDB、SQL Server、MongoDB、Couchbase、Appwrite、PocketBaseからの直接移行は、インストール環境またはチームで移行元が有効になっている場合に利用できます。移行元の認証情報はTLSで送信され、移行の実行中のみ暗号化して保持し、完了時に消去します。プロジェクトと一緒に保存されることはありません。"
       },
       "database": {
         "question": "データベースはどういう仕組みですか？",

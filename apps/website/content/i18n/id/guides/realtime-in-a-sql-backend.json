@@ -1,0 +1,21 @@
+{
+  "title": "Data realtime di backend yang mengutamakan SQL",
+  "description": "Cara mengirim peristiwa INSERT, UPDATE, dan DELETE secara langsung dari backend SQL ke aplikasi Anda, dan apa yang perlu diputuskan sebelum mengaktifkan realtime untuk sebuah tabel.",
+  "answer": "Di backend yang mengutamakan SQL, realtime berarti aplikasi Anda menerima peristiwa setiap kali sebuah baris disisipkan, diperbarui, atau dihapus, alih-alih melakukan polling. Di basefyio Anda mengaktifkan realtime per tabel atau koleksi, lalu berlangganan dengan SDK atau koneksi EventSource biasa.",
+  "sections.0.heading": "Tentukan apa yang disiarkan",
+  "sections.0.paragraphs.0": "Secara default tidak ada yang disiarkan di basefyio. Anda mengaktifkan realtime untuk setiap tabel atau koleksi dari halaman Waktu nyata proyek. Ini sengaja dibuat opt-in eksplisit: peristiwa perubahan membawa data baris lengkap dan dikirim ke klien yang memegang API key proyek, jadi aktifkan hanya tabel yang hal itu dapat diterima.",
+  "sections.1.heading": "Berlangganan dari klien",
+  "sections.1.bullets.0": "Dengan SDK: berlangganan ke tabel atau koleksi dan filter berdasarkan jenis peristiwa (INSERT, UPDATE, DELETE, atau semua). SDK menyambung ulang otomatis dengan exponential backoff.",
+  "sections.1.bullets.1": "Tanpa SDK: buka koneksi EventSource ke stream realtime. Gunakan anon key; service key ditolak di query string.",
+  "sections.1.bullets.2": "Setiap peristiwa membawa jenis, entitas, baris baru, dan, untuk update dan delete, nilai lama, plus timestamp commit.",
+  "sections.2.heading": "Lebih dari peristiwa perubahan",
+  "sections.2.paragraphs.0": "Stream yang sama juga membawa presence, yaitu siapa yang ada di sebuah kanal, dan broadcast antar klien, sehingga satu koneksi bisa melayani data langsung, siapa-sedang-online, dan perpesanan sederhana.",
+  "faqs.0.question": "Apakah realtime berfungsi pada setiap tabel?",
+  "faqs.0.answer": "Hanya pada tabel dan koleksi yang Anda aktifkan. Secara default tidak ada yang disiarkan.",
+  "faqs.1.question": "Apakah saya memerlukan SDK?",
+  "faqs.1.answer": "Tidak. Stream bisa dikonsumsi dengan EventSource biasa, memakai anon key sebagai parameter query.",
+  "faqs.2.question": "Apakah ini polling?",
+  "faqs.2.answer": "Bukan. Peristiwa dikirim ke klien yang terhubung saat perubahan terjadi.",
+  "related.0.0": "Dokumentasi Waktu nyata",
+  "related.1.0": "SDK JavaScript"
+}

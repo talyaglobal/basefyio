@@ -1,0 +1,39 @@
+{
+  "title": "Uso",
+  "perDay": "Por dia (UTC)",
+  "perMonth": "Por mês (UTC)",
+  "loading": "Carregando o uso",
+  "rangeLabel": "Período",
+  "range": {
+    "7d": "7 dias",
+    "30d": "30 dias",
+    "90d": "90 dias",
+    "12m": "12 meses"
+  },
+  "metricLabel": "Dado a exibir",
+  "metric": {
+    "requests": "Requisições",
+    "traffic": "Tráfego",
+    "database": "Banco de dados",
+    "storage": "Armazenamento",
+    "functions": "Funções"
+  },
+  "month": "{value} neste mês",
+  "latest": "Último tamanho",
+  "unknown": "Ainda não medido",
+  "compared": "{change} em relação ao período {period}. O dia de hoje não é contado.",
+  "comparedMonths": "{change} em relação ao período {period}. O mês atual não é contado.",
+  "comparedSize": "{change} desde {date}.",
+  "since": "Há dados diários desde {date}.",
+  "few": "{unit, select, month {O gráfico aparecerá quando houver dados de {count} meses.} other {O gráfico aparecerá quando houver dados de {count} dias.}}",
+  "none": "Nenhum uso neste período.",
+  "hidden": "{org, select, organization {{count, plural, one {# organização não está incluída porque sua função nela não permite ver o uso.} many {# de organizações não estão incluídas porque sua função nelas não permite ver o uso.} other {# organizações não estão incluídas porque sua função nelas não permite ver o uso.}}} other {{count, plural, one {# equipe não está incluída porque sua função nela não permite ver o uso.} many {# de equipes não estão incluídas porque sua função nelas não permite ver o uso.} other {# equipes não estão incluídas porque sua função nelas não permite ver o uso.}}}}",
+  "soFar": "{date}, até agora",
+  "others": "Outros projetos",
+  "asTable": "Ver como tabela",
+  "asChart": "Ver como gráfico",
+  "day": "Dia (UTC)",
+  "monthColumn": "Mês (UTC)",
+  "failed": "Não foi possível carregar o uso.",
+  "retry": "Tentar de novo"
+}

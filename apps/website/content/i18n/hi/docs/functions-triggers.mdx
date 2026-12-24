@@ -1,0 +1,113 @@
+---
+title: "फ़ंक्शन: इवेंट ट्रिगर"
+heading: "फ़ंक्शन trigger"
+description: "टेबल की रो बदलने, फ़ाइल सेव या डिलीट होने, या यूज़र के साइन अप, साइन इन या डिलीट होने पर basefyio फ़ंक्शन चलाएँ: इवेंट सूची, payload, signature, दोबारा कोशिशें और लिमिट।"
+nav: "ट्रिगर"
+icon: "radio"
+keywords: ["फ़ंक्शन","ट्रिगर","इवेंट","database trigger","storage events","auth events","user.created","object.created","दोबारा कोशिश","dead letter","x-bf-event-id","वेबहुक"]
+appliesTo: "Hosted"
+---
+
+trigger आपके प्रोजेक्ट में कुछ होने पर फ़ंक्शन चलाता है, आपके ऐप को उसे कॉल करने की ज़रूरत नहीं। हर इवेंट queue में रखा जाता है और फ़ंक्शन को `POST` के रूप में पहुँचाया जाता है, इसलिए धीमा या विफल फ़ंक्शन उस write, अपलोड या साइन-इन को कभी धीमा नहीं करता जिससे वह बना। डिलीवरी कम से कम एक बार होती है।
+
+तीन स्रोत हैं:
+
+| स्रोत | आप चुनते हैं | इवेंट | आपके फ़ंक्शन को दिखने वाला इवेंट type |
+| --- | --- | --- | --- |
+| `database` | एक टेबल (`public`, जब तक आप schema का नाम न दें) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | एक बकेट, या हर बकेट | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | कुछ नहीं | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+बिना `events` वाला trigger अपने स्रोत का हर इवेंट सुनता है। एक फ़ंक्शन का हर टेबल, बकेट (या सभी बकेट) और auth के लिए अधिकतम एक trigger होता है: दूसरा जोड़ने के बजाय उसके इवेंट बदलें (`409 TRIGGER_EXISTS`)।
+
+## trigger जोड़ें \{#add-a-trigger\}
+
+डैशबोर्ड में फ़ंक्शन खोलें और उसका ट्रिगर टैब इस्तेमाल करें। टर्मिनल से:
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+या API से (scope `functions:write` और `secrets:write`, क्योंकि फ़ंक्शन service key के साथ चलता है):
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+बॉडी `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }` होती है। `database` के लिए `table` ज़रूरी है, `storage` के लिए `bucket` वैकल्पिक, `maxAttempts` 1 से 10 (डिफ़ॉल्ट 5) और `enabled: false` trigger को बंद हालत में बनाता है। पढ़ने पर trigger अपनी `id`, `state` (`active`, `paused`, `pending` या `error`, `stateReason` के साथ), `keyColumns` और `circuit` लौटाता है। `PATCH .../triggers/:id` `events`, `enabled` और `maxAttempts` बदलता है; `DELETE .../triggers/:id` उसे हटाता है।
+
+## डेटाबेस इवेंट \{#database-events\}
+
+डेटाबेस trigger बनाने पर उस टेबल पर आपके प्रोजेक्ट डेटाबेस के `bf_hooks` नाम के schema में एक छोटा row trigger install होता है। वह write के ही transaction में बदलाव का प्रकार और रो की primary key रिकॉर्ड करता है, इसलिए rollback हुई write कुछ नहीं भेजती और डिलीवरी से कोई write कभी नहीं रुकती। नियम:
+
+- टेबल में **primary key** होनी चाहिए (`400 PRIMARY_KEY_REQUIRED`)। इवेंट में key होती है, रो नहीं: फ़ंक्शन को रो चाहिए तो service key से पढ़े।
+- view, और `auth`, `storage` और `bf_hooks` जैसे प्लेटफ़ॉर्म schema की टेबल पर trigger नहीं हो सकते।
+- trigger बंद रहने के दौरान बदलाव दर्ज नहीं होते।
+- 16 KB से बड़े डेटा वाला इवेंट हटा दिया जाता है।
+
+## स्टोरेज और auth इवेंट \{#storage-and-auth-events\}
+
+स्टोरेज इवेंट स्टोरेज route (डैशबोर्ड, SDK और storage API) से हुए अपलोड और डिलीट पर बनते हैं। move, और S3 access key से सीधे S3 protocol पर हुए अपलोड या डिलीट, कुछ नहीं भेजते। auth इवेंट साइन अप, admin API या गुमनाम साइन-इन से बने यूज़र पर, पासवर्ड या social प्रोवाइडर से हर साइन-इन पर, और डिलीट हुए यूज़र पर बनते हैं।
+
+## आपके फ़ंक्शन को क्या मिलता है \{#what-your-function-receives\}
+
+JSON बॉडी वाला `POST`, [शेड्यूल किए run](/docs/functions-scheduled-jobs) की तरह service role के रूप में कॉल किया हुआ:
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` स्रोत पर निर्भर है:
+
+| स्रोत | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`, जहाँ `key` में primary-key कॉलम होते हैं |
+| `storage` | `{ bucket, name, size?, contentType? }` (बने object के लिए `size` और `contentType`) |
+| `auth` | `{ userId }` |
+
+हेडर: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (डेटाबेस इवेंट, `schema.table` के रूप में) और `x-bf-event-signature: t=<unix seconds>,v1=<hex>`। `v1` `"<t>.<raw body>"` का HMAC-SHA256 है, जिसकी key प्रोजेक्ट की service key है। कॉलर जो भी `x-bf-*` हेडर फ़ंक्शन को भेजता है वह हटा दिया जाता है, पर जब फ़ंक्शन दूसरी जगहों से भी कॉल लेता हो, तो signature जाँचें। `key` या `user` mode वाला फ़ंक्शन कॉल स्वीकार करता है, क्योंकि उसमें service key होती है। पूरा वेरिफ़िकेशन उदाहरण [फ़ंक्शन API रेफ़रेंस](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery) में है।
+
+## दोबारा कोशिशें और dead इवेंट \{#retries-and-dead-events\}
+
+- 400 से कम स्टेटस पर इवेंट पहुँचा माना जाता है।
+- `5xx`, `408` या `429` जवाब, timeout, crash या पहुँच से बाहर runtime पर 10 सेकंड बाद, फिर 20, 40 और आगे (अधिकतम 1 घंटा, लगभग 20% jitter के साथ) दोबारा कोशिश होती है, जब तक `maxAttempts` डिलीवरी न हो जाएँ। फिर इवेंट `dead` हो जाता है।
+- कोई दूसरा `4xx` जवाब, या ऐसा फ़ंक्शन जो चल नहीं सकता (बंद, कोई ऐक्टिव वर्शन नहीं, प्लान या कोटा नहीं), इवेंट को तुरंत `dead` कर देता है।
+- लगातार 10 बार विफल होने वाला फ़ंक्शन 60 सेकंड, फिर ज़्यादा देर (दोगुनी, 30 मिनट तक) के लिए रोक दिया जाता है; इस बीच उसके इवेंट इंतज़ार करते हैं और trigger `circuit.open` दिखाता है।
+- इवेंट का कोई निश्चित क्रम नहीं है और वे दो बार आ सकते हैं: दोहराव हटाने के लिए `x-bf-event-id` इस्तेमाल करें।
+- पहुँचाए गए इवेंट 3 दिन, dead इवेंट 14 दिन रखे जाते हैं। फ़ंक्शन ठीक होने पर उन्हें दोबारा चलाएँ:
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+API में `GET .../functions/:slug/events` (`status`, `trigger`, `limit` 1 से 200, `before`), `GET .../events/:id`, `POST .../events/:id/retry` और `POST .../events/retry-dead` हैं। पढ़ने के लिए `functions:read` चाहिए; इवेंट दोबारा चलाने के लिए `functions:write` और `secrets:write`। हर डिलीवरी फ़ंक्शन की एक कॉल है, जो उसके [इनवोकेशन](/docs/functions-observability) में `event` trigger के साथ दिखती है और महीने की कॉल में गिनी जाती है।
+
+## लिमिट \{#limits\}
+
+| लिमिट | Free | पेड प्लान |
+| --- | --- | --- |
+| हर प्रोजेक्ट के trigger | 5 | 50 |
+| हर फ़ंक्शन के trigger | 10 | 10 |
+| हर मिनट स्वीकार होने वाले इवेंट | 300 | 3,000 |
+| डिलीवरी का इंतज़ार करते इवेंट | 10,000 | 1,00,000 |
+
+इन लिमिट से आगे के स्टोरेज और auth इवेंट हटा दिए जाते हैं। डेटाबेस के बदलाव इसकी जगह प्रोजेक्ट के outbox में इंतज़ार करते हैं; अगर वहाँ 1,00,000 से ज़्यादा रो जमा हो जाएँ, तो प्रोजेक्ट के डेटाबेस trigger तब तक रुक जाते हैं जब तक बैकलॉग 50,000 से कम न हो।
+
+## Asynchronous कॉल \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async` (या `Prefer: respond-async` हेडर वाली कॉल) कॉल को इसी तरह queue में रखती है: जवाब `202` और एक invocation id होता है, और कॉल इवेंट की तरह दोहराई जाती है। `basefyio functions invocation <id>` बताता है कि उसका क्या हुआ। [CLI](/docs/cli#functions) देखें।

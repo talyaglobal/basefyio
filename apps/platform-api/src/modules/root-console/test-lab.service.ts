@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { coded } from '../../common/errors/coded';
 
 export interface TestSuiteResult {
   id: string;
@@ -90,7 +91,7 @@ export class TestLabService implements OnApplicationBootstrap {
 
   async run(id: string) {
     const row = await this.prisma.testRun.findUnique({ where: { id } });
-    if (!row) throw new NotFoundException('No such test run');
+    if (!row) throw new NotFoundException(coded('TEST_RUN_NOT_FOUND', 'No such test run'));
     return { ...row, suites: readSuites(row.suites) };
   }
 }

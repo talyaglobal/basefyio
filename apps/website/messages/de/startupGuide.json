@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "title": "Bestes Backend und beste Datenbank für Start-ups",
+    "description": "Datenbank und Backend-Plattform für Start-ups wählen: Supabase, Firebase, Appwrite, PocketBase, Neon und basefyio im Vergleich – und für wen was passt."
+  },
+  "title": "Die beste Datenbank und das beste Backend für Start-ups",
+  "summary": "Wie Sie für ein Start-up eine Datenbank und Backend-Plattform wählen und für wen welche Option passt.",
+  "lead": "Für die meisten Start-ups ist eine verwaltete SQL-Datenbank in einer Backend-Plattform, die Authentifizierung, Dateispeicher und eine API bereits mitbringt, die beste Wahl. Supabase ist die etablierteste Option; Firebase passt zu Mobile-first-Apps mit Dokumentdaten; basefyio, Appwrite und PocketBase passen zu Teams, die selbst hosten möchten.",
+  "written": "Zuletzt aktualisiert: <time>{date}</time>. Vom basefyio-Team geschrieben – lesen Sie unseren eigenen Eintrag entsprechend.",
+  "options": {
+    "title": "Die Optionen im Überblick",
+    "caption": "Sechs Backend-Optionen für Start-ups",
+    "source": "Die öffentliche Dokumentation jedes Projekts, in der ersten Spalte verlinkt",
+    "columns": {
+      "option": "Option",
+      "bestFor": "Am besten für",
+      "data": "Datenmodell",
+      "selfHost": "Self-Hosting",
+      "included": "Enthalten"
+    },
+    "rows": {
+      "basefyio": {
+        "bestFor": "Teams, die SQL je Projekt und die Möglichkeit zum Self-Hosting wollen",
+        "data": "Eigene SQL-Datenbank je Projekt, dazu optionale Dokument-Collections",
+        "selfHost": "Ja, Docker Compose",
+        "included": "Anmeldung, Speicher, REST-API, Echtzeit, SDK, CLI"
+      },
+      "supabase": {
+        "bestFor": "Teams, die die etablierteste SQL-basierte Plattform wollen",
+        "data": "SQL-Datenbank je Projekt",
+        "selfHost": "Ja, über Docker",
+        "included": "Anmeldung, Speicher, Echtzeit, Edge-Funktionen"
+      },
+      "firebase": {
+        "bestFor": "Mobile-first-Apps mit dokumentartigen Daten",
+        "data": "NoSQL-Datenbanken (Firestore, RTDB)",
+        "selfHost": "Nein, von Google verwaltet; Emulatoren dienen der lokalen Entwicklung",
+        "included": "Anmeldung, Speicher, Funktionen, Hosting, mobile SDKs"
+      },
+      "appwrite": {
+        "bestFor": "Plattformübergreifende Apps, die viele Client-SDKs wollen",
+        "data": "Verwaltete Datenbanken hinter eigener API und eigenen SDKs; native SQL-Engines auf dedizierter Infrastruktur",
+        "selfHost": "Ja, über Docker",
+        "included": "Anmeldung, Speicher, Funktionen, Echtzeit, Messaging"
+      },
+      "pocketbase": {
+        "bestFor": "Kleine Projekte und Prototypen auf einem Server",
+        "data": "Eingebettetes SQLite",
+        "selfHost": "Ja, das ist das Modell",
+        "included": "Anmeldung, Dateien, Echtzeit, Admin-Oberfläche"
+      },
+      "neon": {
+        "bestFor": "Teams, die eine verwaltete Serverless-Datenbank mit Branching wollen",
+        "data": "Verwaltete SQL-Datenbank mit Branching",
+        "selfHost": "Verwalteter Dienst",
+        "included": "Datenbank sowie verwaltete Anmeldung, Data API, Echtzeit, Funktionen und Objektspeicher (laut Doku)"
+      }
+    },
+    "note": "Angaben zu Wettbewerbern stammen aus der öffentlichen Dokumentation des jeweiligen Projekts (oben verlinkt) und ändern sich mit der Zeit. Prüfen Sie Preise und Limits auf deren Seiten."
+  },
+  "choose": {
+    "title": "So wählen Sie aus",
+    "item1": "<strong>Nehmen Sie SQL, wenn nichts dagegen spricht.</strong> Relationale Daten, Auswertungen und Migrationen sind einfacher, und SQL-Daten sind portabel.",
+    "item2": "<strong>Prüfen Sie, wie Sie wieder wegkämen.</strong> Daten in Standard-SQL und die Option zum Self-Hosting halten die Wechselkosten niedrig.",
+    "item3": "<strong>Stimmen Sie die SDKs auf Ihren Client ab.</strong> Teams für native Mobile-Apps bevorzugen oft die SDKs von Firebase oder Appwrite; Web-Teams sind mit allen gut bedient.",
+    "item4": "<strong>Rechnen Sie mit dem zweiten Jahr, nicht mit dem ersten.</strong> Vergleichen Sie auf jeder Preisseite, was Datenbankgröße, Egress und Anfragen kosten, sobald Sie Nutzer haben.",
+    "item5": "<strong>Wägen Sie die Reife ehrlich ab.</strong> Eine jüngere Plattform kann besser passen, birgt aber mehr Risiko als eine etablierte."
+  },
+  "fit": {
+    "title": "Wo basefyio passt und wo nicht",
+    "text": "basefyio gibt jedem Projekt eine eigene SQL-Datenbank, einen isolierten Authentifizierungsbereich, S3-kompatiblen Objektspeicher und eine automatisch erzeugte REST-API, dazu ein JavaScript/TypeScript-SDK und eine CLI. Der Server ist Open Source unter AGPL-3.0-or-later und läuft mit Docker Compose auf Ihrer eigenen Infrastruktur, oder Sie nutzen den gehosteten Dienst. Außerdem bietet es Automatisierungsabläufe, KI-Suche und Sheet to App und kann ein bestehendes Supabase-Projekt importieren.",
+    "text2": "Es ist nicht die richtige Wahl, wenn Sie heute die größte Community und das größte Ökosystem oder native mobile SDKs brauchen. Sehen Sie sich die direkten Vergleiche an: <supabase>basefyio vs. Supabase</supabase>, <firebase>basefyio vs. Firebase</firebase> und <appwrite>basefyio vs. Appwrite</appwrite>, oder stöbern Sie in <compare>allen Vergleichen</compare>."
+  },
+  "faqTitle": "Häufig gestellte Fragen",
+  "faqs": {
+    "best": {
+      "question": "Was ist die beste Datenbank für ein Start-up?",
+      "answer": "Für die meisten Start-ups mit strukturierten Daten ist eine verwaltete SQL-Datenbank die sicherste Standardwahl, weil das Datenmodell Produktänderungen übersteht und jedes Tool SQL spricht. Setzen Sie eine Backend-Plattform darauf, wenn Sie auch Anmeldung, Speicher und eine API wollen, ohne sie selbst zu bauen."
+    },
+    "sqlOrNosql": {
+      "question": "Sollte ein Start-up SQL oder NoSQL verwenden?",
+      "answer": "Beginnen Sie mit SQL, sofern Ihre Daten nicht wirklich dokumentartig sind oder Sie auf mobile Offline-Synchronisierung angewiesen sind. Relationale Daten, Auswertungen und Migrationen sind mit SQL einfacher, und wo Sie Flexibilität brauchen, können Sie trotzdem JSON speichern."
+    },
+    "worthIt": {
+      "question": "Lohnt sich Backend-as-a-Service für ein Start-up in der Frühphase?",
+      "answer": "Meistens ja. Authentifizierung, Dateispeicher und eine API sind bei jedem Produkt dieselbe Arbeit, und mit BaaS liefert ein kleines Team sie in wenigen Tagen. Prüfen Sie vor der Entscheidung, wie schwer der Ausstieg ist: Daten in Standard-SQL und die Option zum Self-Hosting halten diese Kosten niedrig."
+    },
+    "basefyio": {
+      "question": "Wo passt basefyio?",
+      "answer": "basefyio passt zu Teams, die eine eigene SQL-Datenbank je Projekt, einen selbst hostbaren Stack und eingebaute KI-Suche und Automatisierung wollen. Es ist neuer als die großen Namen, wägen Sie also die kleinere Community gegen Ihre Risikobereitschaft ab."
+    }
+  },
+  "next": {
+    "title": "Testen Sie basefyio im Free-Tarif",
+    "text": "Erstellen Sie ein Projekt und erhalten Sie Datenbank, Anmeldung, Speicher und eine REST-API.",
+    "action": "Projekt starten"
+  }
+}

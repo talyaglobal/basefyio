@@ -21,6 +21,8 @@ customer contract.
 | GET | `/api/billing/rates` | public | the standard usage rates: compute tiers per hour, storage per GB-month, egress per GB, API requests per million |
 | GET | `/api/billing/subscription` | session | `?teamId=` — the team's current plan and subscription state |
 | GET | `/api/billing/usage` | session | `?teamId=` — projects, database size, storage, API requests against the plan's limits |
+| GET | `/api/billing/usage-history` | session, or a token with `billing:read` | `?teamId=` (or `all`) or `?projectId=`, `&range=7d\|30d\|90d\|12m` — usage per day or month (see Usage over time below) |
+| GET | `/api/billing/plan-usage` | session, or a token with `billing:read` | `?teamId=` (or `all`) — what is used of each plan limit, per organization, and `resetsAt` |
 | GET | `/api/billing/project-costs` | session | `?teamId=` — the cost report per project |
 | GET | `/api/billing/invoices` | session | `?teamId=` — invoice list |
 | GET | `/api/billing/invoices/:invoiceId/pdf` | session | `?teamId=&type=` — the invoice PDF |
@@ -156,13 +158,80 @@ Choosing another paid plan, moving to Free or `resume` replaces or undoes the sc
 ## Usage and project costs agree
 
 `usage` and `project-costs` read the same figures. File storage and database size on `usage` are
-the sum of the billable (active or paused) projects that `project-costs` lists, so a project moved
-to the trash or deactivated stops counting toward them at once; the upload quota uses the same
+the sum of the billable (`ACTIVE` or `PAUSED`) projects that `project-costs` lists: a sleeping or
+deactivated project still holds its database and files, so they keep counting. A project moved
+to the trash stops counting toward them at once; the upload quota uses the same
 sum, and every stored upload is added to it straight away (the six-hourly measurement then
 replaces it with the measured total). API requests and traffic are counted per organization:
 `project-costs` returns `reconciliation` with the `usage` figures (`team`), the listed projects
-(`rows`), projects in the trash or deactivated (`inactive`) and the rest (`other`: projects
+(`rows`), projects in the trash or in the legacy status `DEACTIVATED` (`inactive`) and the rest (`other`: projects
 permanently deleted or moved to another organization), so `rows + inactive + other = team`.
+
+## Usage over time
+
+`GET /api/billing/usage-history` serves the usage chart of the dashboard's Overview and of a project.
+
+- `teamId` is one organization or `all` for every one of the caller's; `projectId` instead asks for one project.
+  Without a `range` the API answers with `30d` when there are at least seven days of daily figures (or no closed
+  month), else with `12m`.
+- `periods` are the first days of each period (`YYYY-MM-DD`, UTC), oldest first; the last one is still running and
+  includes what is counted but not written to the database yet. `unit` is `day` or `month`.
+- `metrics` holds `requests`, `traffic` (bytes), `database`, `storage` (bytes) and `functions` (calls). Each has
+  `values` (one per period, `null` where nothing is known, never an estimate), `total` (the sum; for a size its latest
+  value), `month` (the running calendar month), `change` against the period before (`null` unless that period has figures
+  for every day; whole days only), and, for organizations, `projects` (the top five with their own `values`) and
+  `other` (all the rest).
+- `dailySince` is the first day with daily figures. Days before it are `null`. `12m` reads the monthly records of
+  billing, plus the running month.
+- A role without `canViewBilling` gets `403`; for `all` such organizations are left out and counted in
+  `hiddenOrganizations`. A project the caller is no member of answers `404`.
+
+The daily figures are rows of `project_usage_days` (one per project and UTC day, kept 13 months). Requests and traffic are
+written in the same transaction that adds them to the month's counters, so the days of a month add up to the project's
+month and a failed write is repeated, never lost or doubled. Sizes are copied every hour from the values billing holds.
+When a project moves, its earlier days stay with the organization it was in, and the day of the
+move counts for the new one. Purging a project deletes its rows.
+
+The Overview's other lists are `GET /api/overview/attention?teamId=` (token scopes `projects:read`, `backups:read` and `schema:read`: last backups, imports and
+set-ups that failed, errors of the last advisor scan, projects in the trash with the time they are deleted) and
+`GET /api/overview/activity?teamId=&limit=` (token scope `logs:read`: the newest changes across the projects). Both take an
+organization or `all`.
+
+## What counts in each project state
+
+A project a team member deactivated is `PAUSED` with `deactivatedAt` set; one the idle sweep put to
+sleep is `PAUSED` without it. `DEACTIVATED` is a status from before that, no longer given.
+
+| Counted | `ACTIVE` | Sleeping | Deactivated by a person | Legacy `DEACTIVATED` | Trash (`DELETED`) |
+|---|---|---|---|---|---|
+| Plan slot, `team_usage.projectCount` | yes | yes | no | no | no |
+| Database size and file storage | yes | yes | yes (the data is kept) | no | no |
+| API requests and egress | every keyed request | the request that wakes it, and those after | the request that opens it, and those after; a refused request is not counted | none is answered | none is answered |
+| Monthly active users | users seen this month | the same | the same: closing removes nobody from the month | the same | no |
+| Function calls | yes | yes, the call that wakes it too | yes, the call that opens it too; schedules are skipped | no | no |
+| Compute hours in `project-costs` | yes | only the hours it was open | only the hours it was open | not listed | not listed |
+
+- Preview branches never take a plan slot. Their requests, storage and database size count for the
+  organization like those of any project.
+- `project-costs` is an estimate and is never charged. Closed hours are read from the project's
+  activity log, so opening and closing a project several times in a period counts only the open time.
+- What the payment provider charges is the plan price. It does not depend on how many projects are
+  open, so neither deactivating nor opening a project changes an invoice or is prorated.
+- A dedicated instance is kept while a project is deactivated and hibernated only in the trash.
+
+When a request opens a deactivated project, the slot is taken in the same transaction as the status
+change, under a lock per organization, so two projects opening at once cannot pass the limit. The
+usage row is recalculated right after, once per opening, by the call `reactivate` makes. If that
+fails it is repeated after 2, 15 and 60 seconds and at the latest by the six-hourly measurement;
+the request is answered either way. The organization sees it as an activity entry, a bell
+notification with the project count, and a team event that reloads open Projects and Billing pages.
+
+An organization over its request or egress limit in `enforce` mode gets `429` before a project is
+opened. A `PAST_DUE` invoice does not keep a project closed; a suspended organization does
+(`423`, `details.reason` `organization_suspended`). While a move to a cheaper plan is scheduled, no
+request opens a deactivated project (`423`, `details.reason` `downgrade_scheduled`), so the projects
+closed to fit that plan stay closed. A team member can still activate one, within the limit of the
+current plan, which applies until the change takes effect.
 
 ## Launch pricing
 
@@ -218,5 +287,5 @@ curl -s "https://api.basefyio.com/api/billing/usage?teamId=$TEAM_ID" -H "Authori
 | 409 | another card change for the team is in progress |
 | 500 | Stripe is not configured on this installation (`STRIPE_SECRET_KEY` unset); the payment routes need it |
 
-Source: `apps/platform-api/src/modules/billing/billing.controller.ts`, `billing.service.ts`,
+Source: `apps/platform-api/src/modules/billing/billing.controller.ts`, `billing.service.ts`, `usage-history.service.ts`, `usage-days.ts`,
 `usage.service.ts`, `project-costs.service.ts`, `launch-pricing.controller.ts`, `launch-pricing.service.ts`.

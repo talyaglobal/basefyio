@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + SvelteKit：Svelteアプリのバックエンド",
+  "description": "SvelteKitでbasefyioを使い、データベースアクセス、認証、ストレージを実現します。basefyio-js SDKはload関数、エンドポイント、コンポーネントで動作します。",
+  "intro": "SvelteKitはルーティングとレンダリングを、basefyioはバックエンドを担います。load関数とサーバーエンドポイントでbasefyio-jsを使い、データを取得、変更します。",
+  "setupTitle": "クライアントを作成する",
+  "setupNote": "クライアントやloadのコードでは、anonキーにPUBLIC_の環境変数を使います。serviceキーは、サーバー専用ロジック向けの非公開の環境変数に保持します。",
+  "usageTitle": "ルートのデータを読み込む",
+  "benefits.0.title": "load関数で動作",
+  "benefits.0.body": "SSR中でもクライアントでも、同じSDK呼び出しでデータを取得します。",
+  "benefits.1.title": "バックエンドの定型コードは不要",
+  "benefits.1.body": "基本的なデータアクセスのためにエンドポイントを書かず、データベースに直接クエリします。",
+  "benefits.2.title": "認証とストレージを同梱",
+  "benefits.2.body": "bf.authとbf.storageで、ログインとファイルのアップロードがすぐに使えます。",
+  "faqs.0.question": "SvelteKitのサーバーエンドポイントでbasefyioを使えますか？",
+  "faqs.0.answer": "はい。信頼できる操作には+server.tsか+page.server.tsでserviceキーを使うサーバー側クライアントを、ブラウザーには公開クライアントを作成します。",
+  "faqs.1.question": "行レベルセキュリティは引き続き適用されますか？",
+  "faqs.1.answer": "はい。anonキーでは、すべてのクエリが行レベルセキュリティのポリシーによる制約を受けます。"
+}

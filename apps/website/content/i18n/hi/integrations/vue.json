@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + Vue: Vue ऐप के लिए डेटाबेस बैकएंड",
+  "description": "डेटाबेस बैकएंड, auth और स्टोरेज के लिए basefyio को Vue 3 के साथ इस्तेमाल करें। basefyio-js SDK Composition API के साथ साफ़-सुथरा काम करता है।",
+  "intro": "Vue की reactivity को basefyio बैकएंड के साथ जोड़ें। basefyio-js SDK डेटा, auth और स्टोरेज के composables में स्वाभाविक रूप से बैठता है।",
+  "setupTitle": "क्लाइंट बनाएँ",
+  "setupNote": "ब्राउज़र में anon key इस्तेमाल करें; रो-लेवल सिक्योरिटी डेटाबेस पर ऐक्सेस लागू करती है।",
+  "usageTitle": "एक डेटा composable",
+  "benefits.0.title": "Composition-API के अनुकूल",
+  "benefits.0.body": "क्वेरी को composables में लपेटें और reactive refs लौटाएँ, जिन्हें आपके components इस्तेमाल करें।",
+  "benefits.1.title": "पूरा बैकएंड शामिल",
+  "benefits.1.body": "डेटाबेस, auth और स्टोरेज एक ही SDK में — जोड़ने के लिए अलग सेवाएँ नहीं।",
+  "benefits.2.title": "स्टैंडर्ड SQL",
+  "benefits.2.body": "असली SQL और रो-लेवल सिक्योरिटी, pg_dump से पूरी तरह पोर्टेबल।",
+  "faqs.0.question": "क्या basefyio Nuxt के साथ काम करता है?",
+  "faqs.0.answer": "हाँ। Nuxt, Vue पर बना है, और basefyio-js सर्वर और क्लाइंट दोनों संदर्भों में चलता है। क्लाइंट पर anon key और service key सिर्फ़ server routes में इस्तेमाल करें।",
+  "faqs.1.question": "Vue में लॉग इन यूज़र को कैसे ट्रैक करें?",
+  "faqs.1.answer": "bf.auth.getUser और bf.auth.onAuthStateChange के इर्द-गिर्द एक composable बनाएँ और उसे पूरे ऐप में उपलब्ध करें।"
+}

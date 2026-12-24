@@ -111,6 +111,15 @@ export function formatNumber(n: number | null | undefined): string {
   return n == null ? '—' : n.toLocaleString(uiLocale());
 }
 
+/**
+ * A share of 100 as the language writes it: 45 is "45%" in English, "45\u00a0%" in German, "%45" in Turkish. At most two
+ * decimals, or exactly `digits`.
+ */
+export function formatPercent(value: number | null | undefined, digits?: number): string {
+  if (value == null) return '—';
+  return new Intl.NumberFormat(uiLocale(), { style: 'percent', minimumFractionDigits: digits ?? 0, maximumFractionDigits: digits ?? 2 }).format(value / 100);
+}
+
 /** "a, b and c" the way the language joins a list. */
 export function formatList(items: string[]): string {
   return new Intl.ListFormat(uiLocale(), { type: 'conjunction' }).format(items);

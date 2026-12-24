@@ -1,0 +1,7 @@
+{
+  "term": "CRUD",
+  "definition": "CRUD adalah singkatan dari Create, Read, Update, dan Delete — empat operasi dasar untuk data persisten yang menjadi poros sebagian besar API aplikasi dan interaksi database.",
+  "body.0": "Hampir setiap fitur berbasis data berpadanan dengan CRUD: membuat record, membacanya kembali (sering dengan filter dan paginasi), memperbarui isian, dan menghapus. Semua ini secara alami berpadanan dengan metode HTTP dalam REST API.",
+  "body.1": "Menulis endpoint CRUD secara manual untuk setiap tabel itu berulang-ulang dan rawan kesalahan, karena itulah API yang dibuat otomatis dan menurunkan CRUD dari skema database menjadi populer.",
+  "body.2": "Desain CRUD yang baik juga mempertimbangkan validasi, kontrol akses, dan konsistensi — hal-hal yang paling baik diterapkan dekat dengan data, di database."
+}

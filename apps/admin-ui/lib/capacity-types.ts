@@ -1,5 +1,7 @@
 /** Mirrors apps/platform-api/src/modules/capacity/{capacity-model,capacity.types}.ts. */
 
+import type { TextCodes } from './types';
+
 export type ResourceKey = 'pg_connections' | 'pgbouncer_clients' | 'host_cpu' | 'host_memory' | 'disk' | 'redis_memory' | 'api_rps';
 
 export interface ResourceCeiling {
@@ -90,6 +92,8 @@ export interface SimulationResult {
   firstSaturated: ResourceKey | null;
   fits: boolean;
   nextStep: string;
+  /** Codes of the English lines in this answer; absent on older servers. */
+  textCodes?: TextCodes;
 }
 
 export interface HostSample {
@@ -145,6 +149,8 @@ export interface CapacityOverview {
   metrics: CapacityMetrics | null;
   model: CapacityModelSnapshot | null;
   recommendations: string[];
+  /** Codes of the English lines in this answer; absent on older servers. */
+  textCodes?: TextCodes;
   ceilings: ResourceCeiling[];
   profile: ProjectProfile;
   apiReplicas: number;

@@ -1,0 +1,35 @@
+---
+title: "Funções: processamento de imagens"
+heading: "Processamento de imagens"
+description: "Gere miniaturas de fotos enviadas em uma função do basefyio e armazene-as em um bucket. Limites de memória e CPU por plano, e quando redimensionar no dispositivo."
+nav: "Processamento de imagens"
+icon: "code"
+keywords: ["funções","imagem","miniatura","thumbnail","jpeg","redimensionar","armazenamento","memória","cpu"]
+appliesTo: "Hosted"
+---
+
+Uma função pode transformar uma foto enviada em uma miniatura e salvá-la em um bucket do [armazenamento](/docs/storage). O modelo abaixo trabalha com imagens JPEG e usa apenas JavaScript, então não precisa de bibliotecas nativas.
+
+## A função \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+Chame-a com os bytes do JPEG como corpo e uma largura de 32 a 1024 na query: `?width=512`. Sem mais nada, a função responde com a miniatura como um corpo `image/jpeg`. Acrescente `&store=<bucket>/<path>.jpg` para salvar a miniatura em um bucket com a chave de serviço; a resposta então é `{ stored, width, height, bytes }`.
+
+## Memória e CPU \{#memory-and-cpu\}
+
+Decodificar uma foto consome memória e CPU, e as duas são limitadas por chamada: uma função tem 128 MB de memória e 1 s de tempo de CPU por chamada no Free, e 256 MB e 2 s nos planos pagos (a [tabela de limites](/docs/functions-acceptable-use#limits-per-plan) tem o restante).
+
+Uma foto de 4 megapixels precisa de cerca de 100 MB de memória e de mais tempo de CPU do que o 1 s por chamada do plano Free. Uma chamada que ultrapassa qualquer um dos limites é interrompida com 502 `function_crashed`. Para fotos grandes, use um plano pago, ou **redimensione primeiro no dispositivo**: todo celular e navegador consegue reduzir uma imagem antes do upload, o que é mais barato e rápido do que enviar a foto inteira. Os corpos de requisição e de resposta são limitados a 10 MB.
+
+## Chame-a do seu app \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+Outros clientes enviam bytes da mesma forma: dados de bytes tipados em Dart, `.data(bytes, contentType: "image/jpeg")` em Swift. Veja o [início rápido](/docs/functions-quickstart).

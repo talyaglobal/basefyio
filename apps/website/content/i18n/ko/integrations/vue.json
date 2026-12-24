@@ -1,0 +1,19 @@
+{
+  "category": "프레임워크",
+  "title": "basefyio + Vue: Vue 앱을 위한 데이터베이스 백엔드",
+  "description": "Vue 3에서 basefyio를 데이터베이스 백엔드, 인증, 스토리지로 사용하세요. basefyio-js SDK는 Composition API와 깔끔하게 동작합니다.",
+  "intro": "Vue의 반응성에 basefyio 백엔드를 결합하세요. basefyio-js SDK는 데이터, 인증, 스토리지용 컴포저블에 자연스럽게 맞습니다.",
+  "setupTitle": "클라이언트 만들기",
+  "setupNote": "브라우저에서는 anon 키를 사용하세요. 행 수준 보안이 데이터베이스에서 접근을 통제합니다.",
+  "usageTitle": "데이터 컴포저블",
+  "benefits.0.title": "Composition API에 친화적",
+  "benefits.0.body": "쿼리를 컴포저블로 감싸 컴포넌트가 사용할 반응형 ref를 반환하세요.",
+  "benefits.1.title": "완전한 백엔드 포함",
+  "benefits.1.body": "SDK 하나에 데이터베이스, 인증, 스토리지. 별도 서비스를 연결할 필요가 없습니다.",
+  "benefits.2.title": "표준 SQL",
+  "benefits.2.body": "실제 SQL과 행 수준 보안, pg_dump로 완전한 이식이 가능합니다.",
+  "faqs.0.question": "basefyio는 Nuxt와 함께 동작하나요?",
+  "faqs.0.answer": "예. Nuxt는 Vue 위에 만들어졌고 basefyio-js는 서버와 클라이언트 양쪽에서 실행됩니다. 클라이언트에서는 anon 키를, service 키는 서버 라우트에서만 사용하세요.",
+  "faqs.1.question": "Vue에서 로그인한 사용자를 어떻게 추적하나요?",
+  "faqs.1.answer": "bf.auth.getUser와 bf.auth.onAuthStateChange를 감싼 컴포저블을 만들어 앱 전체에 제공하세요."
+}

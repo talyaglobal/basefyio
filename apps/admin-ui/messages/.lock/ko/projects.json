@@ -32,8 +32,8 @@
     "592595b17e39"
   ],
   "bulkDeactivate.text": [
-    "35a5c25a5d04",
-    "280a4d2697eb"
+    "8a85c943c1fe",
+    "a87b1c208197"
   ],
   "bulkDeactivate.title": [
     "dd5035e1b784",
@@ -160,8 +160,8 @@
     "87e85fe669e0"
   ],
   "deactivateDialog.text": [
-    "c646dd238baa",
-    "10c6d7255a86"
+    "f02c011207b1",
+    "4d10ceec1ed3"
   ],
   "deactivateDialog.title": [
     "b73928d735d8",
@@ -268,8 +268,8 @@
     "94740e1b4c95"
   ],
   "filters.status.PAUSED": [
-    "a699416c3de3",
-    "dd91a57cc9a2"
+    "c162a18b26f9",
+    "fce9f389d072"
   ],
   "filters.status.PROVISIONING": [
     "67281cdd6ac4",
@@ -612,8 +612,8 @@
     "1ff3299cc128"
   ],
   "toast.deactivated": [
-    "7f5262b34684",
-    "d22b20dabee4"
+    "b1f2a8391e9e",
+    "423c9cb232a0"
   ],
   "toast.folderCreateFailed": [
     "6e99e5419d22",

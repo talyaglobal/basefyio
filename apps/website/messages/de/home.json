@@ -370,7 +370,7 @@
       },
       "migrate": {
         "question": "Kann ich meine bestehende Datenbank zu basefyio migrieren?",
-        "answer": "Ja. Erstellen Sie ein neues Projekt und wählen Sie Migration from other databases (Migration aus anderen Datenbanken): Sie verbinden sich direkt mit dem Server, auf dem Ihre Daten liegen, und basefyio kopiert Schema und Daten in das neue Projekt, während die Quelle unverändert bleibt. Supabase-Projekte lassen sich direkt importieren. Direkte Migrationen aus PostgreSQL, MySQL und MariaDB, SQL Server, MongoDB, Couchbase, Appwrite und PocketBase sind verfügbar, sofern die Quelle für die Installation oder das Team freigeschaltet ist. Die Zugangsdaten, die Sie für die Quelle eingeben, werden über TLS gesendet, nur während der Migration verschlüsselt aufbewahrt und nach deren Abschluss gelöscht; sie werden nie mit Ihrem Projekt gespeichert."
+        "answer": "Ja. Erstellen Sie ein neues Projekt und wählen Sie „Migration aus anderen Datenbanken“: Sie verbinden sich direkt mit dem Server, auf dem Ihre Daten liegen, und basefyio kopiert Schema und Daten in das neue Projekt, während die Quelle unverändert bleibt. Supabase-Projekte lassen sich direkt importieren. Direkte Migrationen aus PostgreSQL, MySQL und MariaDB, SQL Server, MongoDB, Couchbase, Appwrite und PocketBase sind verfügbar, sofern die Quelle für die Installation oder das Team freigeschaltet ist. Die Zugangsdaten, die Sie für die Quelle eingeben, werden über TLS gesendet, nur während der Migration verschlüsselt aufbewahrt und nach deren Abschluss gelöscht; sie werden nie mit Ihrem Projekt gespeichert."
       },
       "database": {
         "question": "Wie funktioniert die Datenbank?",

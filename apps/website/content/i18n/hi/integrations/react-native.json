@@ -1,0 +1,19 @@
+{
+  "category": "मोबाइल",
+  "title": "basefyio + React Native: मोबाइल ऐप के लिए बैकएंड",
+  "description": "React Native से basefyio पर iOS और Android ऐप बनाएँ। basefyio-js SDK REST API पर डेटाबेस ऐक्सेस, auth और स्टोरेज देता है।",
+  "intro": "React Native ऐप को ऐसा बैकएंड चाहिए जिसे वे सीधे कॉल कर सकें। basefyio-js React Native में डेटाबेस क्वेरी, यूज़र ऑथेंटिकेशन और फ़ाइल अपलोड के लिए काम करता है।",
+  "setupTitle": "क्लाइंट बनाएँ",
+  "setupNote": "Expo के साथ anon key के लिए EXPO_PUBLIC_ env variables इस्तेमाल करें। यूज़र डेटा को रो-लेवल सिक्योरिटी से सुरक्षित करें, ताकि मोबाइल क्लाइंट सिर्फ़ अनुमति वाली रो देखे।",
+  "usageTitle": "साइन इन करें और डेटा लोड करें",
+  "benefits.0.title": "सीधे, सर्वरलेस कॉल",
+  "benefits.0.body": "आपका ऐप सादे HTTP/JSON से बैकएंड से बात करता है — हर स्क्रीन के लिए कोई सर्वर संभालना नहीं।",
+  "benefits.1.title": "auth बिल्ट-इन",
+  "benefits.1.body": "bf.auth से ईमेल, OAuth और magic-link साइन-इन, सेशन अपने-आप संभाले जाते हैं।",
+  "benefits.2.title": "signed URL वाली फ़ाइलें",
+  "benefits.2.body": "मीडिया को S3-कम्पैटिबल स्टोरेज पर अपलोड करें और ऐक्सेस-नियंत्रित URL से दें।",
+  "faqs.0.question": "क्या basefyio-js React Native और Expo में काम करता है?",
+  "faqs.0.answer": "हाँ। यह fetch इस्तेमाल करने वाला स्टैंडर्ड JavaScript SDK है, इसलिए React Native और Expo में चलता है। anon key के लिए public env variables इस्तेमाल करें।",
+  "faqs.1.question": "मोबाइल डेटा सुरक्षित कैसे रहता है?",
+  "faqs.1.answer": "ऑथेंटिकेशन और रो-लेवल सिक्योरिटी का मतलब है कि सीधे API कॉल भी सिर्फ़ वही रो लौटाते हैं जिन्हें साइन इन किया हुआ यूज़र देख सकता है।"
+}

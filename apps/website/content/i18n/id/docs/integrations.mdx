@@ -1,0 +1,122 @@
+---
+title: "Integrasi"
+heading: "Integrasi"
+description: "Integrasi basefyio: hubungkan proyek ke GitHub, Vercel, dan Buildfyio, lihat commit dan deployment, serta sinkronkan environment variable proyek Anda ke Vercel atau Buildfyio."
+nav: "Integrasi"
+icon: "link"
+keywords: ["github","migrasi","supabase/migrations","vercel","deployment","commit","environment variable","sinkronisasi env","repositori"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Hubungkan proyek ke alat yang Anda pakai untuk merilis. Saat ini tiga penyedia didukung: **GitHub**, **Vercel**, dan **Buildfyio**. Setiap koneksi milik satu proyek; GitHub, Vercel, dan Buildfyio juga bisa dihubungkan sekali untuk seluruh **tim** Anda dan dipakai ulang di berbagai proyek.
+
+## Penyedia \{#providers\}
+
+| Penyedia | Yang Anda dapatkan |
+| --- | --- |
+| **GitHub** | Tautkan repositori dan branch ke proyek, lalu lihat commit dan branch terbarunya di dashboard, dan terapkan file migrasi SQL dari salah satu foldernya. |
+| **Vercel** | Tautkan proyek Vercel, lihat deployment-nya, dan **sinkronkan environment variable basefyio Anda** ke sana dengan satu klik. |
+| **Buildfyio** | Tautkan proyek Buildfyio dengan token API, lihat deployment-nya, dan **sinkronkan environment variable basefyio Anda** ke sana dengan satu klik. |
+
+## Di dashboard \{#in-the-dashboard\}
+
+Buka proyek Anda dan pilih **Integrasi**.
+
+- **GitHub** — gunakan koneksi GitHub tim atau berikan token, pilih repositori, lalu pilih branch (bawaan `main`). **Putuskan** menghapus tautannya.
+- **Vercel** — gunakan koneksi Vercel tim atau berikan token, lalu pilih proyek Vercel. **Simpan Variabel Environment** mengirim variabel di bawah ke proyek itu; **Putuskan** menghapus tautannya.
+- **Buildfyio** — tempel token API Buildfyio (dibuat di Buildfyio pada **Settings → API tokens** dengan izin `read` dan `env:write`), tekan **Muat proyek**, pilih workspace dan proyek, lalu **Hubungkan Proyek**. Jika tim Anda memiliki koneksi Buildfyio dan proyek tidak punya token sendiri, kartu menampilkan **Memakai koneksi Buildfyio tim Anda** dan langsung mendaftar proyek-proyeknya; **Gunakan token API proyek saja** beralih ke token milik proyek sendiri, yang selalu diutamakan daripada koneksi tim. Token disimpan terenkripsi dan tidak pernah ditampilkan lagi. **Sinkronkan Env** mengirim variabel di bawah; **Ubah** mengganti proyek dengan token tersimpan; **Putuskan** menghapus tautan dan tokennya.
+- **Koneksi tim** — sebuah tim dapat menghubungkan GitHub (OAuth atau personal access token), Vercel, dan Buildfyio sekali, dan setiap proyek lalu memilih koneksi tim alih-alih tokennya sendiri. Koneksi berada di halaman **Anggota** organisasi, di bawah **Integrasi**; halaman Integrasi proyek menautkan ke sana. Hanya anggota yang dapat mengelola integrasi (pemilik dan admin secara bawaan) yang dapat menghubungkan atau memutuskannya. Memutuskan koneksi Buildfyio tim melepas tautan proyek yang memakainya; proyek dengan token Buildfyio sendiri tidak terpengaruh. Menekan **Cancel** di layar GitHub membawa Anda kembali dengan catatan “koneksi dibatalkan” dan tidak mengubah apa pun.
+- **Hubungkan dengan Buildfyio** — pada kartu Buildfyio tim, **Hubungkan dengan Buildfyio** mengarahkan Anda ke Buildfyio untuk login, memilih workspace, dan menyetujui; Anda kembali dalam keadaan terhubung, dan kartu menampilkan akun serta **Terhubung dengan OAuth**. basefyio hanya meminta izin `read`, `env:read`, dan `env:write` (workspace, proyek, deployment, dan sinkronisasi environment variable; tidak ada yang men-deploy). Access token berumur pendek dan basefyio memperbaruinya otomatis; kedua token disimpan terenkripsi dan tidak pernah ditampilkan. Untuk mengakhiri koneksi, tekan **Putuskan Buildfyio** (basefyio juga mencabutnya di Buildfyio) atau cabut di Buildfyio pada **Settings → API tokens**; kartu lalu menampilkan **Perlu dihubungkan ulang**, sama seperti setelah 30 hari tidak dipakai. **Gunakan token API saja** mempertahankan opsi menempel token (token diperiksa terhadap Buildfyio, disimpan terenkripsi, dan tidak pernah ditampilkan lagi); ini satu-satunya opsi di server yang belum menyiapkan login Buildfyio.
+
+### Variabel yang disinkronkan ke Vercel dan Buildfyio \{#variables-synced-to-vercel-and-buildfyio\}
+
+| Variabel | Nilai |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | URL dasar API proyek |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | Anon key |
+| `BASEFYIO_SERVICE_ROLE_KEY` | Service key — simpan di sisi server |
+| `DATABASE_URL` | String koneksi database yang di-pool |
+| `DIRECT_URL` | String koneksi untuk migrasi; pada layanan hosted alamatnya sama dengan pooler |
+| `PROJECT_ID` | Id proyek |
+
+Variabel yang sudah ada dengan nama sama diperbarui; response melaporkan berapa yang dibuat dan diperbarui. Service key dan kedua URL database hanya disinkronkan oleh anggota yang boleh melihat kredensial proyek (pemilik, admin, dan peran dengan izin kredensial; token API juga memerlukan scope `secrets:read`). Selain mereka menyinkronkan tiga variabel lainnya, dan response mencantumkan yang dilewati di `skipped`. Di Buildfyio setiap variabel ditulis ke target production, preview, dan development, serta service key dan kedua URL database disimpan sebagai variabel rahasia.
+
+## Migrasi dari repositori Anda \{#repo-migrations\}
+
+Setelah repositori GitHub tertaut, halaman **Integrasi** yang sama menampilkan **Migrasi dari repositori ini**. Bagian ini membaca file `.sql` dari satu folder di branch tertaut dan menjalankan yang Anda pilih terhadap database proyek. **Tidak ada yang berjalan sendiri**: push ke repositori tidak pernah mengubah database; setiap eksekusi Anda yang memulai.
+
+1. Masukkan folder (bawaan `supabase/migrations`) lalu tekan **Tampilkan file**. File `.sql` didaftar menurut urutan nama, yaitu urutan timestamp yang dipakai sebagian besar alat (`20240101120000_create_todos.sql`). File yang sudah diterapkan menampilkan kapan dijalankan; jika salah satunya berubah di repositori sejak itu, daftar menyatakannya.
+2. Pilih file yang akan dijalankan lalu tekan **Dry run**. File dijalankan berurutan dalam transaksi yang **di-rollback**, sehingga Anda melihat pernyataan mana yang akan gagal dan tidak ada yang disimpan. **Terapkan** tetap nonaktif sampai dry run untuk persis pilihan ini lolos.
+3. Tekan **Terapkan**. Pilihan di-dry-run sekali lagi, lalu setiap file dijalankan **menurut urutan nama**, masing-masing dalam transaksinya sendiri. Kegagalan pertama menghentikan eksekusi: file sebelumnya tetap diterapkan, file yang gagal dan sisanya dilaporkan tidak dijalankan.
+4. Setiap file yang dijalankan **dicatat** untuk proyek (path file, commit Git file, checksum, siapa, kapan). File itu tidak dapat dipilih lagi, sehingga menerapkan folder untuk kedua kalinya hanya menawarkan file baru.
+
+Contoh untuk proyek yang sudah menyimpan skemanya di `supabase/migrations`:
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+Tautkan repositori, tekan **Tampilkan file** (folder bawaan sudah `supabase/migrations`), pilih ketiga file lalu tekan **Dry run**. Jika lolos, tekan **Terapkan**: ketiga file dijalankan menurut urutan itu dan ditandai sudah diterapkan. Minggu depan, file keempat `20240210100000_add_tags.sql` digabungkan: **Tampilkan file** menampilkan "1 belum diterapkan"; pilih, dry run, terapkan. Folder lain juga bisa, misalnya `db/migrations`.
+
+Perlu diketahui:
+
+- SQL berjalan melewati penjaga yang sama dengan editor SQL dashboard, dan muncul di log aktivitas proyek. Pernyataan yang ditolak editor (misalnya `GRANT` atau `REVOKE` pada role) juga ditolak di sini; jalankan secara terpisah lewat koneksi database langsung.
+- Batas per eksekusi: 100 file, 2 MB per file, dan 8 MB untuk seluruh pilihan. Terapkan kumpulan yang lebih besar secara bertahap.
+- Nama folder hanya boleh memakai huruf, angka, `.`, `-`, `_`, dan `/`.
+- Dry run menjalankan skrip Anda terhadap database di dalam transaksi yang di-rollback, sehingga memerlukan izin yang sama dengan menerapkan.
+- Token GitHub tim harus masih valid; jika daftar menjawab error, hubungkan ulang GitHub terlebih dahulu.
+
+## REST API \{#rest-api\}
+
+Route berada di bawah `{{API_URL}}/api/projects/:projectId/integrations` dan memerlukan sesi dashboard.
+
+| Metode | Path | Deskripsi |
+| --- | --- | --- |
+| PUT | `/github` | Hubungkan `{ owner, repo, branch?, token? \| useTeamToken, teamId? }` |
+| GET | `/github` | Status koneksi |
+| DELETE | `/github` | Putuskan |
+| GET | `/github/repos` | Daftar repositori token (token di header `x-provider-token`) |
+| GET | `/github/commits` | Commit terbaru repositori tertaut |
+| GET | `/github/branches` | Branch repositori tertaut |
+| GET | `/github/migrations` | File `.sql` dari sebuah folder (`?path=`, bawaan `supabase/migrations`) menurut urutan nama, dengan `applied` untuk masing-masing dan jumlah `pending` |
+| POST | `/github/migrations/dry-run` | Dry run (di-rollback) dari `{ path?, files: [name, ...] }` |
+| POST | `/github/migrations/apply` | Terapkan `{ path?, files: [name, ...] }` menurut urutan nama; menjalankan dry run seluruh pilihan lebih dulu dan berhenti pada kegagalan pertama |
+| PUT | `/vercel` | Hubungkan `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
+| GET | `/vercel` | Status koneksi |
+| DELETE | `/vercel` | Putuskan |
+| GET | `/vercel/projects` | Daftar proyek Vercel (token di header `x-provider-token`, `?teamId=` opsional) |
+| GET | `/vercel/deployments` | Deployment terbaru |
+| POST | `/vercel/sync-env` | Kirim variabel di atas ke proyek Vercel tertaut |
+| PUT | `/buildfyio` | Hubungkan `{ orgId, projectId, token? }` (tanpa `token`, token tersimpan proyek yang dipakai, jika tidak ada, koneksi Buildfyio tim) |
+| GET | `/buildfyio` | Status koneksi (tidak pernah menyertakan token) |
+| DELETE | `/buildfyio` | Putuskan dan hapus token tersimpan |
+| GET | `/buildfyio/projects` | Workspace dan proyek yang dijangkau token (`?orgId=`; token di header `X-Buildfyio-Token`, jika tidak, token tersimpan, jika tidak, koneksi tim) |
+| GET | `/buildfyio/deployments` | Deployment terbaru |
+| POST | `/buildfyio/sync-env` | Kirim variabel di atas ke proyek Buildfyio tertaut |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
+```
+
+## Catatan \{#notes\}
+
+- Menghubungkan memerlukan token yang memiliki akses ke repositori atau proyek Vercel, atau koneksi tim yang sudah memilikinya.
+- Menautkan proyek ke Vercel atau Buildfyio, dan melepas tautannya, memerlukan izin **mengelola integrasi** (pemilik dan admin secara bawaan).
+- Koneksi GitHub, Vercel, atau Buildfyio tim diselesaikan oleh orang yang menekan **Hubungkan**: setelah layar penyedia, Anda kembali ke dashboard, yang menyelesaikan koneksi dengan sesi Anda.
+- Sinkronisasi menulis **service key** Anda ke Vercel atau Buildfyio; hanya tautkan proyek yang Anda percayai untuk menyimpannya.
+- Integrasi dikelola dari sesi dashboard; tidak tersedia dengan API key proyek.

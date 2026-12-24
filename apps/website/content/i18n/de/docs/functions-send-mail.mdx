@@ -1,0 +1,35 @@
+---
+title: "Funktionen: E-Mail senden"
+heading: "E-Mail senden"
+description: "Versenden Sie aus einer basefyio-Funktion Transaktions-E-Mails über die HTTPS-API Ihres Mail-Anbieters. Ausgehende Mail-Ports sind geschlossen; HTTPS ist der Weg."
+nav: "E-Mail senden"
+icon: "cloud"
+keywords: ["Funktionen","E-Mail","Mail","SMTP","Transaktions-E-Mail","HTTPS-API","Absenderdomain"]
+appliesTo: "Hosted"
+---
+
+Eine Funktion kann E-Mails senden, aber nicht über SMTP: Die ausgehenden Mail-Ports (25, 465, 587) sind geschlossen, und eine Funktion erreicht das Internet nur über die Ports 80 und 443. Verwenden Sie die HTTPS-API Ihres Mail-Anbieters, die jeder Anbieter für Anwendungen bereitstellt.
+
+## Die Funktion \{#the-function\}
+
+Die Vorlage sendet eine Nachricht über den HTTPS-Endpunkt eines Anbieters mit Ihrem Schlüssel als Bearer-Token.
+
+<FunctionTemplate id="send-mail" />
+
+Setzen Sie `MAIL_API_URL` auf den Sende-Endpunkt Ihres Anbieters, `MAIL_API_KEY` auf Ihren Schlüssel und `MAIL_FROM` auf eine Absenderadresse auf einer Domain, die Sie beim Anbieter verifiziert haben. Der Body ist `{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }`; `subject` und mindestens eines von `text` und `html` sind erforderlich.
+
+Die meisten Anbieter akzeptieren diese JSON-Form. Benennt Ihrer die Felder anders, ändern Sie das Objekt `message` in der Funktion. Haben Sie die [Egress-Zulassungsliste](/docs/functions#outbound-calls-and-the-egress-allow-list) eingegrenzt, fügen Sie den Host des Anbieters hinzu.
+
+## Wer sie aufrufen darf \{#who-may-call-it\}
+
+Die Vorlage wird im Modus `key` deployt, sodass jeder mit dem anon-Schlüssel des Projekts, der mit Ihrer App ausgeliefert wird, sie um das Senden von E-Mails bitten könnte. Damit sie nicht zum Versenden von Spam missbraucht wird, deployen Sie sie mit `--auth user`, begrenzen Sie, was sie sendet (etwa eine feste Vorlage und nur an die eigene Adresse des angemeldeten Nutzers), oder rufen Sie sie nur aus anderen Funktionen und Zeitplänen mit dem Service-Schlüssel auf. Das Versenden von Spam über Funktionen ist nicht erlaubt, siehe [zulässige Nutzung](/docs/functions-acceptable-use#acceptable-use).
+
+## Aus Ihrer App aufrufen \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+Die Clients für Flutter und iOS senden denselben Body, siehe den [Schnellstart](/docs/functions-quickstart). Fehlschläge des Anbieters kommen als 502 `provider_rejected` mit dem Status des Anbieters zurück.

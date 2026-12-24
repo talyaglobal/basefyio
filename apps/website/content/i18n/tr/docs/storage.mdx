@@ -1,0 +1,301 @@
+---
+title: "Depolama"
+heading: "Depolama"
+description: "basefyio Depolama: herkese açık/özel bucket’lar, klasörler, yüklemeler, indirmeler, imzalı URL’ler ve herkese açık bağlantılar içeren S3 uyumlu dosya depolama; SDK veya REST API ile."
+nav: "Depolama"
+icon: "harddrive"
+keywords: ["dosyalar","bucket","yükleme","indirme","klasör","herkese açık","imzalı url","s3","nesneler","avatar","varlık dosyaları"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Her projede **S3 uyumlu nesne depolama** bulunur. Dosyaları **bucket**’lar halinde düzenlersiniz; her bucket **özel** (uygulamanız / imzalı URL’ler üzerinden erişim) veya **herkese açık** (dosyalar kalıcı bir URL üzerinden doğrudan sunulur) olabilir. Avatarlar, yüklemeler, dışa aktarımlar, statik varlıklar ve daha fazlası için kullanın.
+
+## Kavramlar \{#concepts\}
+
+| Terim | Anlamı |
+| --- | --- |
+| **Bucket** | Dosyalar için üst düzey kap. Herkese açık veya özel olarak oluşturulur. |
+| **Nesne** | Yoluyla adreslenen tek bir dosya (ör. `user-123/avatar.png`). |
+| **Klasör** | Bir yol öneki. Gerçek dizinler yoktur; yoldaki `/` dosyaları gruplar. `avatars/2026/pic.png`, `avatars/2026/` klasöründedir. |
+| **Herkese açık bucket** | Nesneler, token olmadan kalıcı bir URL’den herkes tarafından okunabilir. Statik varlıklar için uygundur. Bucket’ın kendisi listelenmez: yalnızca bir dosyanın URL’sine sahip olan onu okuyabilir. Sayfalar, SVG, XML ve betikler indirme olarak sunulur, tarayıcıda asla çalıştırılmaz. |
+| **Özel bucket** | Nesneler uygulamanızın oturumunu veya süreli bir *imzalı URL*’yi gerektirir. |
+
+## Bucket’lar \{#buckets\}
+
+Bucket’ları `bf.storage` ile yönetin.
+
+```ts
+import { createClient } from 'basefyio-js'
+const bf = createClient()
+
+// Create a bucket (private by default)
+await bf.storage.createBucket('avatars')
+
+// Create a PUBLIC bucket
+await bf.storage.createBucket('assets', { public: true })
+
+// List all buckets (service key or dashboard session)
+const { data: buckets } = await bf.storage.listBuckets()
+// [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
+// With a signed-in end user's token: the public buckets only, without objectCount and totalSize
+
+// Change visibility (public ↔ private)
+await bf.storage.updateBucket('avatars', { public: true })
+
+// Upload limits: largest file and accepted types (image/* matches every image type)
+await bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+await bf.storage.updateBucket('photos', { fileSizeLimit: 10 * 1024 * 1024 })
+await bf.storage.updateBucket('photos', { allowedMimeTypes: null }) // any type again
+
+// Delete a bucket (must be empty; a bucket with files answers 409)
+await bf.storage.deleteBucket('avatars')
+
+// Delete a bucket and every file in it
+await bf.storage.deleteBucket('avatars', { force: true })
+```
+
+Bucket adları 1–63 karakterdir: küçük harfler, rakamlar, tire, alt çizgi, nokta ve boşluk; harf veya rakamla başlar ve biter. Yalnızca bu ayırıcılarda farklılaşan adlar, örneğin `user_files` ve `user-files`, aynı ad sayılır.
+
+### Yükleme limitleri \{#upload-limits\}
+
+Bir bucket, tek dosyanın boyutunu (`fileSizeLimit`: bayt veya `"5MB"` ya da `"1.5 GB"` gibi bir boyut; 1 MB = 1024 KB) ve kabul ettiği medya türlerini (`allowedMimeTypes`: `image/png`,`image/*`, `*/*`) sınırlayabilir. `null` bir limiti kaldırır. Her yükleme rotası dosya geldiğinde bunları kontrol eder: SDK ve REST yüklemeleri, imzalı yükleme URL’leri, sürdürülebilir yüklemeler, panel ve başka bir bucket’a kopyalama veya taşıma. Limiti aşan dosya `413` ile, listede olmayan tür `415` ile reddedilir ve mesaj bucket’ı ve limitini belirtir. Bir limiti sıkılaştırdığınızda bucket’taki mevcut dosyalar yeniden kontrol edilmez. Planınızın depolama kotası ve yükleme başına üst sınır yine geçerlidir, yani en sıkı limit kazanır. API’nin tanımadığı bir alan içeren bucket gövdesi `400` ile reddedilir. Panelde (Depolama, bucket, Ayarlar) boyut `0.5` MB gibi ondalık değer alır ve formun kullanamayacağı bir değer alanın altında gösterilir. Kaydedilen limitler bucket listesinde ve ayarlar sekmesinde görünür.
+
+Bir bucket onu oluşturan projeye aittir ve her rota herhangi bir şey okumadan veya yazmadan önce bunu kontrol eder. Projenizin sahibi olmadığı bir bucket, var olmayan bir bucket ile tam olarak aynı yanıtı verir (`404 Bucket "name" not found`). Başka bir projenin depolama ad alanına düşecek bir ad 409 ile reddedilir; farklı bir ad seçin.
+
+## Dosya yükleme \{#uploading-files\}
+
+İşlemleri `bf.storage.from(bucket)` ile bir bucket’a sınırlayın. Dosyayı bir klasöre koymak için yol `/` içerebilir; üst klasörler örtük olarak oluşturulur.
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload (browser File/Blob, Uint8Array or ArrayBuffer)
+const { data, error } = await bucket.upload(
+  'user-123/avatar.png',   // path — the "user-123/" folder is implied
+  file,
+  { contentType: 'image/png' }
+)
+
+// Uploading to the same path overwrites the existing object.
+```
+
+> Tek bir yükleme isteği varsayılan olarak 500 MB’a kadar dosya kabul eder (kendi sunucunuzdaki kurulumda bunu `STORAGE_MAX_UPLOAD_MB` ile değiştirebilirsiniz); daha büyük dosya 413 ile reddedilir. Daha büyük dosyalar için, dosyayı parçalar halinde gönderen ve bağlantı koptuktan sonra sunucunun sakladığı son parçadan devam eden `uploadResumable()` kullanın. Klasörler için panelin aşağıdaki **Klasör yükle** işlemine bakın.
+
+TUS protokolü endpoint’i (`/storage/v1/upload/resumable`) ve `/storage/v1/s3` altındaki S3 yolu sunulmaz: sürdürülebilir yüklemeler için `uploadResumable()` kullanın veya depolama sunucusuna karşı S3 multipart yüklemelerini kabul eden bir [S3 erişim anahtarı](#s3-access-keys) kullanın.
+
+## Sürdürülebilir yüklemeler \{#resumable-uploads\}
+
+`uploadResumable()` bir yükleme oturumu açar, dosyayı parçalar halinde gönderir ve nesneyi tamamlar. Başarısız olan parça, sunucuya kaç bayt tuttuğu sorulduktan sonra yeniden denenir; yani kopan bir bağlantı dosyanın tamamına değil bir parçaya mal olur. Çağrılar giriş yapmış bir kullanıcı veya servis anahtarı gerektirir.
+
+```ts
+const bucket = bf.storage.from('videos')
+
+const { data, error } = await bucket.uploadResumable('clips/intro.mp4', file, {
+  contentType: 'video/mp4',
+  chunkSize: 8 * 1024 * 1024,   // bytes; the server keeps it between 5 and 64 MiB
+  maxRetries: 3,                // failed attempts in a row before giving up (default 3)
+  signal: controller.signal,    // aborting ends the session on the server
+  onProgress: ({ uploaded, total, percent }) => setProgress(percent),
+})
+// data: the stored object (name, size, lastModified, etag) plus sessionId
+```
+
+Daha sonra, örneğin sayfa yeniden yüklendikten sonra devam etmek için oturum kimliğini saklayın ve aynı dosyayı tekrar verin. Dosya, oturumun oluşturulduğu boyutun tam aynısında olmalıdır; SDK farklı bir dosyayı 400 durumuyla reddeder.
+
+```ts
+// Open a session yourself
+const { data: session } = await bucket.createUploadSession('clips/intro.mp4', file.size, { contentType: 'video/mp4' })
+// session: { id, bucket, path, offset, size, chunkSize, contentType, status, expiresAt }
+
+await bucket.getUploadSession(session.id)            // where the server is now (offset)
+await bucket.resumeUpload(session.id, file)          // send what is missing, then complete
+await bucket.abortUpload(session.id)                 // drop the session: { id, status }
+```
+
+Bucket’ın [yükleme limitleri](#upload-limits), oturum oluşturulurken bildirdiğiniz boyut ve tür üzerinden kontrol edilir. HTTP rotaları [depolama başvurusunda](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/storage-api.md#resumable-uploads), Resumable uploads başlığı altında listelenir.
+
+## Özel bucket’lar için erişim kuralları \{#access-rules\}
+
+Özel bir bucket, API anahtarıyla dosyalarını kimin okuyabileceğini, silebileceğini veya üzerine yazabileceğini daraltan bir erişim kuralı taşıyabilir. `setBucketPolicy()` ve `removeBucketPolicy()` **servis anahtarı** ister, bu yüzden bunları sunucunuzdan çağırın. Bucket özel olmalıdır: herkese açık bir bucket, kural ne derse desin depolama adresinden okunabilir ve çağrı 400 yanıtlar.
+
+```ts
+// The whole bucket: only the user who uploaded a file may read, delete or overwrite it
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+
+// One folder inside it: any signed-in user may read
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+
+// All rules of the bucket, then remove one
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+await bf.storage.removeBucketPolicy('documents')              // the whole-bucket rule
+```
+
+| `mode` | Etki |
+| --- | --- |
+| `public-read` | Geçerli herhangi bir proje anahtarı okuyabilir. Kuralı olmayan bir bucket’ın davranışı budur; daha sıkı bir bucket içinde tek bir klasörü açmak için kullanın. |
+| `authenticated-read` | Okumalar giriş yapmış bir son kullanıcı ister; yalnızca anon anahtarı reddedilir. Giriş yapmış her son kullanıcı, başka kullanıcıların yüklediği dosyalar dahil her dosyanın üzerine yazabilir, onu taşıyabilir ve silebilir. |
+| `owner-write` | Okumalar `authenticated-read` gibidir; yalnızca dosyayı yükleyen kullanıcı üzerine yazabilir, taşıyabilir veya silebilir. Giriş yapmış her kullanıcının görebileceği ama yalnızca yükleyenin değiştirebileceği dosyalar için kullanın. |
+| `owner-only` | Okuma, silme ve üzerine yazma, nesneyi yükleyen kullanıcıyla sınırlıdır. |
+
+Eşleşen en uzun `pathPrefix` kazanır; boş önek tüm bucket demektir. Servis anahtarı ve panel ekip üyeleri hiçbir zaman kısıtlanmaz. Yeni bir özel bucket `owner-only` kuralıyla başlar; mevcut bucket’lar sahip oldukları kuralları korur.
+
+## Dosya ve klasörleri listeleme \{#listing-files-folders\}
+
+```ts
+// List the bucket root
+const { data } = await bf.storage.from('avatars').list()
+
+// List inside a folder (prefix)
+const { data } = await bf.storage.from('avatars').list('user-123/')
+// Entries with a "prefix" field are folders; entries with "name" are files:
+// { name, size, lastModified, etag }  |  { prefix: 'user-123/' }
+```
+
+## Dosya indirme \{#downloading-files\}
+
+```ts
+// Download as a Blob
+const { data: blob } = await bf.storage.from('avatars').download('user-123/avatar.png')
+
+// Delete one or more files
+await bf.storage.from('avatars').remove([
+  'user-123/avatar.png',
+  'user-123/old.png',
+])
+```
+
+## Herkese açık bağlantılar ve imzalı URL’ler \{#public-links-signed-urls\}
+
+**Herkese açık bucket** — nesneler token olmadan, kalıcı bir URL’den doğrudan sunulur:
+
+```text
+https://storage.basefyio.com/<internal-bucket>/<path>
+```
+
+Panelden (**Depolama** sekmesi) tüm bucket’ın, herhangi bir klasörün veya tek bir dosyanın herkese açık bağlantısını kopyalayabilir ve bir bucket’ı herkese açık/özel arasında değiştirebilirsiniz. Özel bir bucket için bunun yerine **süreli imzalı URL** üretin:
+
+```ts
+// Temporary signed URL for a private object (default 1 hour, max 7 days)
+const { data } = await bf.storage.from('reports').createSignedUrl(
+  'q1/summary.pdf',
+  { expiresIn: 3600 }   // seconds
+)
+// data.url  data.expiresIn
+```
+
+> Klasörün/bucket’ın herkese açık bağlantısı, nesnelerinin *temel URL*’sidir; sonuna dosya yolu eklemek çalışan bir bağlantı verir. Nesne depolamada anonim dizin listeleme yoktur, bu yüzden temel URL tek başına içeriği listelemez.
+
+## Görsel dönüştürme \{#image-transformations\}
+
+Yukarıdaki herkese açık bağlantı dosyayı tam olarak saklandığı gibi sunar: arkasındaki nesne deposu sorgu parametrelerini yok sayar, bu yüzden o URL’de `?width=` veya `?format=webp` özgün görseli döndürür. Yeniden boyutlandırma ve yeniden kodlama API’nin render rotasında yapılır; bu rota her projede çalışır ve her zaman bir anahtar ister:
+
+```text
+# Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
+GET {{API_URL}}/api/projects/<project-id>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon-key>
+
+# Private bucket: the service key (server side only) or a signed-in user's access token.
+# The anon key alone is refused unless an access rule on the bucket allows public reads.
+
+// SDK: builds the first URL, anon key included
+bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })
+```
+
+### Anahtarsız (Supabase uyumlu depolama API’si) \{#without-a-key-supabase-compatible-storage-api\}
+
+İkinci bir rota, herkese açık bir bucket’ı hiç anahtar olmadan sunar. Bu rota, **varsayılan olarak kapalı** olan Supabase uyumlu depolama API’sine aittir: panelde bunun için bir anahtar yoktur ve bir proje için yalnızca platform yöneticisi açabilir. O zamana kadar rota *The Supabase-compatible API is not enabled for this project* yanıtını verir. Proje kimliği yolun parçasıdır; `/api/p/<project-id>` öneki olmadan yanıt *Project reference missing* olur.
+
+```text
+{{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+```
+
+- `width`, `height`: piksel, her biri en fazla 4096.
+- `fit` (storage v1 rotasında `resize`): `cover` (varsayılan), `contain`, `fill`, `inside`, `outside`.
+- `format`: `jpeg`, `png`, `webp`, `avif`; belirtilmezse kaynak biçimi korunur.
+- `quality`: kayıplı biçimler için 1–100.
+
+Kaynak bir görsel olmalıdır (değilse 415) ve en fazla 25 MB olabilir (aşarsa 413). Bir render bir saat önbelleğe alınır ve eşleşen `If-None-Match` için `304` yanıtlar. Geçersiz bir parametre, onu belirten bir `400`’dür; asla sessizce özgün dosya dönmez.
+
+## Herkese açık dosyaları önbelleğe alma \{#caching-public-files\}
+
+**Herkese açık** bir bucket’tan yapılan indirmeler basefyio bulutunda `Cache-Control: public, max-age=60, stale-while-revalidate=60` (kendi sunucunuzda varsayılan 300; işletmeci değiştirebilir), bir `ETag` ve bir `Last-Modified` taşır ve eşleşen `If-None-Match` için `304` yanıtlar. Özel bucket’lar ve erişim kuralı kapsamındaki her dosya `private, no-cache` yanıtlar, yani öndeki bir önbellek onları asla başkasına sunmaz. Değiştirilen bir dosya `max-age` süresi dolana kadar hâlâ önbellekten sunulabilir ve `stale-while-revalidate` kuralına uyan bir önbellek, yenisini alırken eski kopyayı o kadar saniye daha sunabilir: basefyio bulutunda yaklaşık 120 saniyeye kadar (`max-age` 60 artı 60). Önbellek süresi `0` olarak ayarlanırsa başlık `public, max-age=0, must-revalidate` olur ve her okuma yeniden doğrulanır. `createClient`’a `cdnUrl` vererek dosyalarınızı bir önbellek sunucusuna yönlendirin: `getPublicUrl()` bu durumda o sunucu üzerindeki bağlantıları döndürür.
+
+```ts
+const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })
+bf.storage.from('assets').getPublicUrl('logo.png')
+// https://cdn.basefyio.com/api/projects/<id>/storage/buckets/assets/objects/download?path=logo.png&apikey=…
+```
+
+## Panelde \{#in-the-dashboard\}
+
+**Depolama** sekmesi SDK’nın ötesinde iş akışları ekler:
+
+- **Yeni klasör** — bulunduğunuz konumda boş bir klasör oluşturur.
+- **Klasör yükle** — yerel bir klasörü yapısını koruyarak bütünüyle yükler; dosyalar zaten varsa üzerine yazmanız veya atlamanız istenir.
+- **Herkese açık bağlantı** — herkese açık bir bucket, klasör veya dosyanın paylaşılabilir URL’sini kopyalar.
+- Bir bucket’ı **herkese açık** ile **özel** arasında değiştirin.
+- **Önizleme** — bir dosyaya tıklayarak İndir düğmeli bir görüntüleyicide açın. Görseller, PDF’ler ve metin dosyaları önizlenir; diğer türler önizlemeleri olmadığını söyler.
+- **Liste veya ızgara** — dosya tarayıcısını iki görünüm arasında değiştirin; seçim tarayıcınızda hatırlanır.
+- **Bucket ayarları** — boyut limitini (birimiyle) ve kabul edilen dosya türlerini ayarlayın; bucket listesi ikisini de gösterir.
+
+## REST API \{#rest-api\}
+
+Tüm rotalar `{{API_URL}}/api/projects/:projectId/storage` altındadır ve API anahtarınızı / oturumunuzu gerektirir.
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/buckets` | Bucket’ları listele. Servis anahtarı ve panel üyeleri her bucket’ı `objectCount` ve `totalSize` ile alır; son kullanıcı token’ı yalnızca herkese açık bucket’ları, sayı ve boyut olmadan alır |
+| POST | `/buckets` | Bucket oluştur `{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`. Özel bir bucket, `accessRule` başka bir kural belirtmedikçe `owner-only` erişim kuralıyla başlar (`authenticated-read`, `public-read` veya kural olmaması için `default`) |
+| PATCH | `/buckets/:bucket` | Görünürlük ve yükleme limitleri `{ public, fileSizeLimit, allowedMimeTypes }`; en az birini gönderin, bilinmeyen alanlar 400 yanıtlar |
+| DELETE | `/buckets/:bucket` | Bucket’ı sil |
+| GET | `/buckets/:bucket/public-url?path=` | Herkese açık URL (herkese açık bucket’lar) |
+| POST | `/buckets/:bucket/folders` | Klasör oluştur `{ path }` |
+| GET | `/buckets/:bucket/objects?prefix=` | Nesne/klasörleri listele; isteğe bağlı `limit` (1-1000), `offset`, `sortBy` (`name`, `size`, `lastModified`), `order` |
+| POST | `/buckets/:bucket/objects?path=` | Yükle (multipart `file`) |
+| POST | `/buckets/:bucket/objects/exists` | `{ paths }` içinden hangileri var |
+| GET | `/buckets/:bucket/objects/download?path=` | Dosya indir |
+| GET | `/buckets/:bucket/objects/url?path=&expiry=` | İmzalı URL: `expiry` (veya `expiresIn`) 60 ile 604800 saniye arası (varsayılan 3600); olmayan nesne için 404 |
+| POST | `/buckets/:bucket/objects/move` | Bir klasöre taşı `{ sources, destFolder }`; hedef varsa 409, kaynak yoksa 404 |
+| POST | `/buckets/:bucket/objects/copy` | Bir nesneyi kopyala `{ source, destination }` (kaynak yoksa 404, hedef varsa 409) |
+| POST | `/buckets/:bucket/objects/rename` | Bir nesneyi yeniden adlandır `{ source, destination }` |
+| DELETE | `/buckets/:bucket/objects` | `{ paths }` sil; sayı, var olan nesnelerin sayısıdır |
+
+Nesne yolu boş olamaz, NUL karakteri veya `.`/`..` bölümü içeremez (ters eğik çizgi ayırıcı sayılır) ve 1024 bayttan uzun olamaz; yeni bir nesnenin yolu ters eğik çizgi içermemelidir. Yukarıdaki her rota, bu kuralı bozan bir yol için kuralı belirten `400` yanıtlar.
+
+## S3 erişim anahtarları \{#s3-access-keys\}
+
+Zaten S3 konuşan bir sunucu (bir AWS SDK’sı, `rclone`, bir yedekleme aracı) projenizin bucket’larına bir **S3 erişim anahtarı** ile doğrudan yazabilir: standart AWS Signature V4, path-style adresleme, `https://storage.basefyio.com` adresine. Her anahtar yalnızca bu projenin bucket’larına, tam adlarıyla ulaşır. Bu sunucu S3 anahtarı sunuyorsa `basefyio storage create-key`, `create_s3_key` MCP aracı veya aşağıdaki REST rotasıyla bir tane oluşturun. Anahtarları yönetmek ekibinizin kimlik bilgileri iznini gerektirir.
+
+- Gizli değer (secret) yalnızca anahtar oluşturulurken **bir kez** gösterilir. basefyio bir kopyasını tutmaz; kaybolursa iptal edip yenisini oluşturmanız gerekir.
+- S3 istemcileri **fiziksel bucket adını** kullanır: `bf-<project prefix>-<bucket>`; `basefyio storage status` bunları listeler.
+- Anahtarlar nesne okur, yazar, listeler ve siler. Bucket oluşturamaz veya silemez, bucket görünürlüğünü değiştiremez, diğer bucket’ları listeleyemez; bunları API üzerinden yapın.
+- Bir anahtarı iptal etmek onu bir sonraki isteğinde durdurur. Bir proje aynı anda 5 anahtar tutabilir.
+
+**Servis düzeyinde kimlik bilgisi.** Anahtar doğrudan nesne deposuyla konuşur, bu yüzden depolama erişim kuralları, bucket başına boyut ve dosya türü limitleri, yükleme kotası kontrolü ve yükleme etkinliği ona uygulanmaz (saklanan baytlar faturalandırma için yine ölçülür). Ona servis anahtarı gibi davranın: yalnızca sunucularda kullanın, tarayıcıda veya mobil uygulamada asla. Depolamayı veritabanı politikalarıyla yetkilendiren projeler anahtar oluşturamaz.
+
+```ts
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3 = new S3Client({
+  endpoint: 'https://storage.basefyio.com',
+  region: 'us-east-1',
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+})
+
+await s3.send(new PutObjectCommand({
+  Bucket: 'bf-acme-x1y2z3-invoices', // physical name from `basefyio storage status`
+  Key: '2026/11/inv-1001.pdf',
+  Body: pdfBuffer,
+}))
+```
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/s3-keys/info` | Endpoint, bölge, path-style, fiziksel bucket adları; anahtarların kullanılabilir olup olmadığı (`secrets:read`) |
+| GET | `/s3-keys` | Anahtarlar: kimlik, ad, erişim anahtarı kimliği, secret’ın son dört karakteri (`secrets:read`) |
+| POST | `/s3-keys` | Oluştur `{ name }`; yanıt `secretAccessKey` değerini bir kez içerir (`secrets:write`) |
+| DELETE | `/s3-keys/:keyId` | İptal et (`secrets:write`) |

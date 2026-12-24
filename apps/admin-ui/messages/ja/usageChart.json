@@ -1,0 +1,39 @@
+{
+  "title": "使用量",
+  "perDay": "日別（UTC）",
+  "perMonth": "月別（UTC）",
+  "loading": "使用量を読み込んでいます",
+  "rangeLabel": "期間",
+  "range": {
+    "7d": "7日間",
+    "30d": "30日間",
+    "90d": "90日間",
+    "12m": "12か月"
+  },
+  "metricLabel": "表示する項目",
+  "metric": {
+    "requests": "リクエスト",
+    "traffic": "トラフィック",
+    "database": "データベース",
+    "storage": "ストレージ",
+    "functions": "関数"
+  },
+  "month": "今月{value}",
+  "latest": "最新のサイズ",
+  "unknown": "未測定",
+  "compared": "{period}との比較で{change}。今日は含みません。",
+  "comparedMonths": "{period}との比較で{change}。今月は含みません。",
+  "comparedSize": "{date}から{change}。",
+  "since": "日別データは{date}から記録しています。",
+  "few": "{unit, select, month {{count}か月分のデータがそろうとグラフが表示されます。} other {{count}日分のデータがそろうとグラフが表示されます。}}",
+  "none": "この期間の使用はありません。",
+  "hidden": "{org, select, organization {{count, plural, other {#件の組織は含まれていません。その組織でのロールでは使用量を表示できないためです。}}} other {{count, plural, other {#件のチームは含まれていません。そのチームでのロールでは使用量を表示できないためです。}}}}",
+  "soFar": "{date}（現時点まで）",
+  "others": "その他のプロジェクト",
+  "asTable": "表で表示",
+  "asChart": "グラフで表示",
+  "day": "日（UTC）",
+  "monthColumn": "月（UTC）",
+  "failed": "使用量を読み込めませんでした。",
+  "retry": "もう一度試す"
+}

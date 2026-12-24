@@ -1,0 +1,21 @@
+{
+  "title": "Echtzeitdaten in einem SQL-orientierten Backend",
+  "description": "Wie Sie Live-Ereignisse zu INSERT, UPDATE und DELETE aus einem SQL-Backend an Ihre App senden und was Sie vor dem Aktivieren für eine Tabelle klären.",
+  "answer": "In einem SQL-orientierten Backend bedeutet Echtzeit, dass Ihre App ein Ereignis erhält, sobald eine Zeile eingefügt, geändert oder gelöscht wird, statt ständig nachzufragen. In basefyio schalten Sie Echtzeit pro Tabelle oder Collection ein und abonnieren dann mit dem SDK oder einer einfachen EventSource-Verbindung.",
+  "sections.0.heading": "Entscheiden, was gesendet wird",
+  "sections.0.paragraphs.0": "Standardmäßig wird in basefyio nichts gesendet. Sie aktivieren Echtzeit für jede Tabelle oder Collection auf der Seite „Echtzeit“ des Projekts. Das ist bewusst ein ausdrückliches Opt-in: Änderungsereignisse enthalten die vollständigen Zeilendaten und werden an Clients ausgeliefert, die einen API-Schlüssel des Projekts besitzen. Aktivieren Sie also nur Tabellen, bei denen das akzeptabel ist.",
+  "sections.1.heading": "Vom Client abonnieren",
+  "sections.1.bullets.0": "Mit dem SDK: eine Tabelle oder Collection abonnieren und nach Ereignistyp filtern (INSERT, UPDATE, DELETE oder alle). Das SDK verbindet sich automatisch mit exponentiellem Backoff neu.",
+  "sections.1.bullets.1": "Ohne das SDK: eine EventSource-Verbindung zum Echtzeit-Stream öffnen. Verwenden Sie den anon-Schlüssel; ein Service-Schlüssel wird in der Query-Zeichenfolge abgelehnt.",
+  "sections.1.bullets.2": "Jedes Ereignis enthält einen Typ, die Entität, die neue Zeile und bei Änderungen und Löschungen die alten Werte sowie einen Commit-Zeitstempel.",
+  "sections.2.heading": "Mehr als Änderungsereignisse",
+  "sections.2.paragraphs.0": "Derselbe Stream trägt auch Präsenz, also wer auf einem Kanal ist, und Broadcast von Client zu Client, sodass eine Verbindung Live-Daten, Online-Anzeige und einfaches Messaging abdecken kann.",
+  "faqs.0.question": "Funktioniert Echtzeit bei jeder Tabelle?",
+  "faqs.0.answer": "Nur bei Tabellen und Collections, die Sie aktivieren. Standardmäßig wird nichts gesendet.",
+  "faqs.1.question": "Brauche ich das SDK?",
+  "faqs.1.answer": "Nein. Der Stream lässt sich mit einer einfachen EventSource konsumieren, mit dem anon-Schlüssel als Query-Parameter.",
+  "faqs.2.question": "Ist das Polling?",
+  "faqs.2.answer": "Nein. Ereignisse werden an verbundene Clients gesendet, sobald die Änderung passiert.",
+  "related.0.0": "Doku zu Echtzeit",
+  "related.1.0": "JavaScript-SDK"
+}

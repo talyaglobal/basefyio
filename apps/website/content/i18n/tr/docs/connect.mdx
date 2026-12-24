@@ -1,0 +1,229 @@
+---
+title: "Dışarıdan veritabanı erişimi"
+heading: "Dışarıdan veritabanı erişimi"
+description: "basefyio proje veritabanınıza pgAdmin, DBeaver, DataGrip, TablePlus gibi harici araçlardan veya terminalden bağlanın."
+nav: "Bağlantı"
+icon: "link"
+keywords: ["veritabanı url","postgres","psql","pgadmin","dbeaver","bağlantı dizesi","doğrudan"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Her basefyio projesi, herhangi bir standart SQL istemcisinden erişebileceğiniz kendi veritabanına sahiptir. pgAdmin, DBeaver, DataGrip, TablePlus veya düz bir `psql` terminali kullanın; tedarikçi bağımlılığı yoktur.
+
+## Bağlantı bilgilerinizi bulma \{#finding-your-connection-details\}
+
+[basefyio panelinde]({{APP_URL}}) projenizi açın, ardından kenar çubuğundaki **Bağlantı** sayfasına gidin. Şunları göreceksiniz:
+
+| Alan | Açıklama |
+| --- | --- |
+| **Host** | Harici veritabanı ana makine adı (örneğin `db.basefyio.com`) |
+| **Port** | Bağlantı havuzlayıcısının (pooler) portu (varsayılan `6432`) |
+| **Database** | Projenizin veritabanı adı |
+| **User** | Projenizin veritabanı kullanıcı adı |
+| **Password** | **Göster** veya **Kopyala** seçeneğine tıklayana kadar maskelenen veritabanı parolası (Bağlantı sayfasından sıfırlanabilir) |
+| **Connection URI** | Aynı şekilde maskelenen tam bağlantı dizesi; doğrudan kopyalayıp yapıştırın |
+
+### Parolayı ve anahtarları görüntüleme \{#revealing-the-password-and-keys\}
+
+Veritabanı parolası, salt okunur ve ek rol parolaları, bunları taşıyan URI'ler ve servis anahtarı Bağlantı sayfasında gizlidir. **Göster** bir değeri gösterir, **Kopyala** onu panoya koyar; **ENV kopyala** ortam bloğunu gerçek değerlerle kopyalar. Panelin, API'nin ve MCP araçlarının okuduğu proje ayrıntıları bunları hiçbir zaman içermez.
+
+- Ekip sahipleri ve yöneticileri bunları görüntüleyebilir; *veritabanı parolasını sıfırlama* iznine sahip herhangi bir rol de görüntüleyebilir. Diğer üyeler maskelenmiş ayrıntıları görür.
+- Her görüntüleme, kimin yaptığıyla birlikte projenin etkinlik günlüğüne kaydedilir.
+- Servis anahtarı yalnızca bir uygulama onu ilk kez kullanana kadar gösterilir; sonrasında onu yenileyin veya **API anahtarları** altında bir secret anahtarı oluşturun.
+- Bağlantı sayfasındaki **yapay zekâ istemi** parolayı veya servis anahtarını hiçbir zaman içermez: yer tutucular taşır; bu yüzden onu bir asistana yapıştırmak kimlik bilgilerinizi teslim etmez.
+- Betikler için, panel oturumuyla `POST /api/projects/:id/secrets/reveal` değerleri döndürür; bir API token'ı reddedilir. CLI'daki `basefyio link` ve `basefyio status --show-keys` bunu kullanır.
+
+## pgAdmin \{#pgadmin\}
+
+1. pgAdmin'i açın ve **Servers** üzerinde sağ tıklayın → **Register** → **Server**
+2. **General** sekmesinde bir ad verin (örneğin proje adınız)
+3. **Connection** sekmesinde şunları doldurun:
+
+   - **Host:** Bağlantı sayfasındaki Host değeriniz
+   - **Port:** `6432`
+   - **Maintenance database:** Database adınız
+   - **Username:** User değeriniz
+   - **Password:** Password değeriniz (“Save password” kutusunu işaretleyin)
+4. **Save**'e tıklayın
+
+## DBeaver \{#dbeaver\}
+
+1. **New Database Connection**'a tıklayın (veya <kbd>Ctrl+Shift+N</kbd>)
+2. **PostgreSQL** seçin ve **Next**'e tıklayın
+3. Şunları doldurun:
+
+   - **Host:** Host değeriniz
+   - **Port:** `6432`
+   - **Database:** Database adınız
+   - **Username:** User değeriniz
+   - **Password:** Password değeriniz
+4. Doğrulamak için **Test Connection**'a, ardından **Finish**'e tıklayın
+
+## DataGrip / TablePlus \{#datagrip-tableplus\}
+
+İki araç da tam bir bağlantı URI'si yapıştırmayı destekler. Bağlantı sayfasından **Pooler bağlantı URI’si** değerini kopyalayıp “URL” veya “Import from URL” alanına yapıştırın.
+
+## Terminal (psql) \{#terminal-psql\}
+
+Bağlantı URI'sini panelden kopyalayın ve çalıştırın:
+
+```bash
+psql "postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require"
+```
+
+URI'yi, Bağlantı sayfanızdaki gerçek **Pooler bağlantı URI’si** ile değiştirin.
+
+**TLS zorunludur.** `db.basefyio.com` adresine şifresiz bağlantılar reddedilir. Her bağlantı dizesine `sslmode=require` ekleyin (bu sayfadaki örneklerdeki gibi); ana makine, port, kullanıcı ve parola aynı kalır. `require` bağlantıyı şifreler ama kimin yanıtladığını kontrol etmez. Bunu da kontrol etmek için [Sunucuyu doğrulama](#verify-full) bölümünde anlatıldığı gibi projenin CA'sını kullanın.
+
+## Sunucuyu doğrulama (verify-full) \{#verify-full\}
+
+Her projenin, yalnızca o proje için oluşturulmuş kendi sertifika yetkilisi (CA) vardır. CA ile istemciniz, aradaki bir başkasıyla değil projenizin veritabanıyla konuştuğunu kontrol eder. Bu önemlidir çünkü pooler parolayı şifreli bağlantının içinde ister: sunucuyu doğrulamayan bir istemci onu yanıt veren herkese teslim eder.
+
+Bağlantı sayfası bir **Doğrulanmış bağlantı** bölümü gösterir (**Ham düzenleyici** sekmesinde onu açan düğmeli bir bildirim vardır); **Ayarlar → Veritabanı TLS** ise CA'nın parmak izini ve son geçerlilik tarihini gösterir. Projenin salt okunur rolü ve ek veritabanı kullanıcıları da aynı doğrulanmış dizeleri kendi kayıtlarının altında alır. Bunların tümü projeniz sertifikasını aldıktan ve doğrulanmış adres kullanılabilir olduktan sonra görünür; o zamana kadar sayfalar eskisi gibi görünür ve yukarıdaki bağlantı dizeleri değişmeden çalışmaya devam eder.
+
+1. **CA sertifikasını indir** seçeneğine tıklayın (veya bir betikte, giriş gerektirmeden alın):
+
+   ```bash
+   curl -fsSLo basefyio-ca.crt {{API_URL}}/api/public/projects/<project-id>/database-ca.crt
+   ```
+
+2. İsteğe bağlı: sayfadaki **SHA-256 parmak izini** kendi kopyanızla karşılaştırın:
+
+   ```bash
+   openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256
+   ```
+
+3. **Doğrulanmış bağlantı** bölümündeki dizeyi kopyalayıp `sslmode=verify-full` ve `sslrootcert=basefyio-ca.crt` ile bağlanın.
+
+CA yalnızca projenizin kendi adresi olan `<project-id>.db.basefyio.com` için geçerlidir; dolayısıyla başka hiçbir ana makine için kefil olamaz. Sunucu sertifikası her yıl aynı CA altında otomatik olarak yenilenir; hiçbir şeyi yeniden indirmezsiniz. Sayfadaki dizeler `db.basefyio.com` yerine projenin kendi adresini kullanır; eski dizeler çalışmaya devam eder.
+
+### Hangi bağlantılar doğrulanabilir \{#which-connections-can-be-verified\}
+
+Barındırılan hizmette iki bağlantı da, her biri projenizin kendi adresinde olmak üzere, projenizin CA'sıyla doğrulanabilir: `6432` portundaki **Pooler** ve `5432` portundaki **Doğrudan**. **Doğrulanmış bağlantı** altından birini seçin.
+
+Eski `db.basefyio.com:6432` adresi çalışmaya devam eder. Tüm projelerin paylaştığı tek bir sertifika sunar; bu yüzden ona yapılan bağlantı şifrelidir (`sslmode=require`) ama projenizin CA'sına karşı kontrol edilemez. Pooler'ı doğrulamak için ana makineyi projenizin adresiyle değiştirin ve `sslmode=verify-full` kullanın; port, kullanıcı, parola ve veritabanı aynı kalır.
+
+| | Pooler | Doğrudan |
+| --- | --- | --- |
+| Port | `6432` | `5432` |
+| Projenin CA'sıyla doğrulanır | Evet, projenin adresinde | Evet |
+| Bağlantılar | Havuzlanmış, transaction modu | Doğrudan PostgreSQL'e tek oturum |
+| Kullanım amacı | Uygulama trafiği | Migration'lar, `LISTEN`/`NOTIFY`, advisory lock'lar, oturum düzeyinde prepared statement'lar |
+| Limit | Planınızın pooler limiti | Sayfada gösterilen, proje başına eşzamanlı oturum üst sınırı |
+
+Uygulama trafiğini pooler'da tutun: doğrudan oturumlar, bir projenin veritabanının bağlantılarını tüketememesi için sınırlıdır. Bağlantı sayfası projenizin limitini belirtir. Limit, doğrudan bağlantı kabul eden her API kopyası başına sayılır ve ayrıca platform genelinde bir doğrudan oturum üst sınırı uygulanır; bu yüzden onu bir garanti değil, bir tavan olarak değerlendirin. Limiti aşan bir bağlantı SQLSTATE `53300` (too many connections) ile reddedilir; pooler'da böyle bir sınır yoktur. Doğrudan seçeneği yalnızca projeniz için kullanılabiliyorsa görünür. TLS kullanmayan bir bağlantı veya projeniz dışındaki bir rol ya da veritabanı için yapılan bağlantı reddedilir.
+
+### İstemci örnekleri \{#client-examples\}
+
+Örnekler Doğrudan bağlantıyı kullanır; pooler için yalnızca port değişir (`6432`). Dizeyi `DIRECT_URL` değişkeninden okur ve başlattığınız klasörde `basefyio-ca.crt` dosyasını beklerler. `[YOUR-PASSWORD]` yerine Bağlantı sayfasındaki parolayı yazın.
+
+```bash
+# psql
+psql "postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+```
+
+```js
+// Node.js, node-postgres: reads sslrootcert from the string
+import pg from 'pg';
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL });
+await client.connect();
+```
+
+```js
+// Node.js, postgres.js: ignores sslrootcert, so pass the CA yourself
+import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
+
+const sql = postgres(process.env.DIRECT_URL, {
+  max: 1, // direct sessions are limited per project
+  ssl: { ca: readFileSync('basefyio-ca.crt', 'utf8') },
+});
+```
+
+```python
+# Python, psycopg
+import os, psycopg
+with psycopg.connect(os.environ["DIRECT_URL"]) as conn:
+    print(conn.execute("select now()").fetchone())
+```
+
+```go
+// Go, pgx
+conn, err := pgx.Connect(ctx, os.Getenv("DIRECT_URL"))
+```
+
+**Prisma** için dizenin farklı bir biçimini kullanın. Prisma, `sslmode=verify-full` verildiğinde sunucuyu doğrulamaz; `sslmode=require` ile birlikte `sslcert` ve `sslaccept=strict` verildiğinde doğrular:
+
+```text
+# .env (a relative sslcert path is read from the folder that holds schema.prisma)
+DIRECT_URL="postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
+```
+
+Göreli bir `sslcert` yolu çalışma dizininden değil, `schema.prisma` dosyasının bulunduğu klasörden okunur. Bu, `prisma migrate` için ve çalışma anındaki istemci için geçerlidir (Prisma 5.22 ile kontrol edildi). Şema dosyasının kodla birlikte taşınmayabileceği deploy edilmiş bir uygulama mutlak bir yol kullanmalıdır.
+
+**JDBC** için pgjdbc sürücüsü URL'sinde aynı iki parametreyi alır (Java 21 üzerinde pgjdbc 42.7 ile kontrol edildi):
+
+```text
+jdbc:postgresql://<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
+```
+
+Kullanıcı ve parolayı sürücü özellikleri olarak verin. `sslrootcert`, tam bir yol vermediğiniz sürece çalışma dizininden okunur. Başka bir projenin CA'sı ve yanlış bir ana makine adı reddedilir.
+
+`channel_binding=require` (pgjdbc'de `channelBinding=require`) ayarlamayın; bu endpoint’lerle çalışmaz, varsayılan ayar ise çalışır.
+
+İki adres de `sslnegotiation=direct` (psql ve libpq 17 ve sonrası) ile `max_protocol_version=latest` (psql ve libpq 18) seçeneklerini de kabul eder. İkisi de isteğe bağlıdır.
+
+## Prisma, Drizzle ve ORM'ler \{#prisma-drizzle-and-orms\}
+
+Bağlantı sayfasındaki **Ham düzenleyici** sekmesinden bağlantı dizelerini kullanın. İki ortam değişkeni sunulur:
+
+- `DATABASE_URL` — Bağlantı havuzlayıcısı (çalışma anındaki sorgular için)
+- `DIRECT_URL` — Migration'lar ve şema gönderimleri için bağlantı. Barındırılan hizmette `DATABASE_URL` ile aynı pooler adresidir; bu iki değişkeni doğrulanmış bağlantı değiştirmez. Sunucuyu doğrulayan, pooler veya Doğrudan dizeler için [Sunucuyu doğrulama](#verify-full) bölümüne bakın
+
+```text
+# .env
+DATABASE_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+DIRECT_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+```
+
+Prisma şemanızda:
+
+```text
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+```
+
+## Bağlantı havuzlama \{#connection-pooling\}
+
+Tüm dış bağlantılar, **transaction modunda** çalışan bir bağlantı havuzlayıcısından geçer. Bunun anlamı şudur:
+
+- Binlerce istemci bağlantısı, daha küçük bir veritabanı bağlantısı kümesi üzerinde çoklanır
+- Her transaction, süresi boyunca kendisine ayrılmış bir veritabanı bağlantısı alır
+- Boşta kalan bağlantılar otomatik olarak havuza döner
+
+Çoğu kullanım için (sorgular, ORM'ler, GUI araçları) pooler şeffaf biçimde çalışır. Oturum düzeyindeki özellikler (örneğin `LISTEN`/`NOTIFY`, advisory lock'lar, bir transaction'dan uzun yaşaması gereken `SET`, transaction'lar arasında prepared statement'lar) pooler üzerinden kullanılamaz. Bağlantı sayfası **Doğrulanmış bağlantı** altında bir **Doğrudan** seçeneği gösteriyorsa bunlar için onu kullanın ([Sunucuyu doğrulama](#verify-full) bölümüne bakın). Bu yoksa değişiklik bildirimleri için [Gerçek zamanlı](/docs/realtime), şema değişiklikleri için SQL editörünü kullanın. Operatörün doğrudan bir endpoint yapılandırdığı bir kurulumda Bağlantı sayfası bunu **Doğrudan bağlantı (pooler yok)** olarak gösterir.
+
+**Oturum limitleri.** 5.4.6 sürümünden itibaren oluşturulan projelerde projenin veritabanı kullanıcılarında `statement_timeout = 60s` ve `idle_in_transaction_session_timeout = 5min` vardır: daha uzun süren bir ifade iptal edilir ve açık bir transaction içinde boşta kalan bir oturum kapatılır. Bir oturum, örneğin uzun bir migration için, `SET statement_timeout = '5min'` (veya hiç limit için `0`) ile kendi limitini yükseltebilir. Eski projelerde böyle bir limit yoktur.
+
+## Parola yönetimi \{#password-management\}
+
+Veritabanı parolanızı paneldeki **Bağlantı** sayfasından sıfırlayabilirsiniz. Güçlü bir parola üretin veya kendinizinkini belirleyin. Sıfırladıktan sonra:
+
+- `.env` dosyanızdaki ve bağlı araçlardaki parolayı güncelleyin
+- Eski parolayı kullanan etkin bağlantılar kesilir
+- Yeni parola hemen geçerli olur
+
+## Güvenlik \{#security\}
+
+- Veritabanı parolalarını hiçbir zaman sürüm denetimine commit etmeyin
+- Yerel geliştirme için (`.gitignore` dosyasına eklenmiş) `.env` dosyaları kullanın
+- Canlı ortam deploy'ları için barındırma platformunuzun secret yönetimini kullanın
+- Bağlantılar TLS kullanmalıdır (`sslmode=require`); düz metin bağlantılar reddedilir
+- Mümkün olan her yerde sunucuyu projenizin CA'sıyla doğrulayın (`sslmode=verify-full`); [Sunucuyu doğrulama](#verify-full) bölümüne bakın
+
+---
+
+Veritabanı istemcisi olmadan REST API erişimi için [API başvurusu](/docs/api) sayfasına bakın. SDK entegrasyonu için [SDK dokümantasyonuna](/docs/sdk) bakın.

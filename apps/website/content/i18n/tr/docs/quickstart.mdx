@@ -1,0 +1,124 @@
+---
+title: "Hızlı başlangıç"
+heading: "Hızlı başlangıç"
+description: "Hızlı başlangıç: birkaç dakikada bir basefyio projesi oluşturun, bir tablo ekleyin ve uygulamanızdan bu tabloyu okuyup tabloya yazın."
+nav: "Hızlı başlangıç"
+icon: "book"
+keywords: ["başlarken","ilk proje","proje oluşturma","eğitim","merhaba dünya"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Birkaç dakikada sıfırdan çalışan bir veritabanı API'sine: bir proje oluşturun, bir tablo ekleyin, ardından uygulamanızdan bu tabloyu okuyup tabloya yazın.
+
+## 1. Bir proje oluşturun \{#1-create-a-project\}
+
+[Kaydolun]({{SIGNUP_URL}}), ardından panelde **Yeni proje** seçeneğini seçin. Her projenin kendi veritabanı, kimlik doğrulama alanı, depolama alanı ve API anahtarları vardır. Bir projenin oluşturulması genellikle 20 ila 60 saniye sürer; pencere ne yaptığını ve ne kadar süredir çalıştığını gösterir, sonra yeni projeyi açar. Proje, proje listenizde de görünür.
+
+Formda şunlar istenir:
+
+- **Organizasyon** — projenin bulunduğu yer; planı adının yanında gösterilir.
+- **GitHub** (isteğe bağlı) — ileride bir depo bağlamak için organizasyonun GitHub hesabını bağlayın.
+- **Proje adı** — 2–64 karakter.
+- **İşlem gücü** — *Paylaşımlı* seçeneği veritabanınızı paylaşılan bir veritabanı sunucusunda çalıştırır; ayrılmış boyutlar, planınızın ve bölgenin izin verdiği yerlerde projeye CPU ve bellek ayırır.
+- **Veritabanı parolası** — bir parola yazın veya *Üret* düğmesine basın; boş bırakırsanız sizin için bir parola üretilir.
+- **Bölge** — varsayılan bölge (şu an tek seçenek).
+- **Veri erişimi** — Data API'nin açık olup olmadığı, yeni tablolar için API anahtarlarına otomatik olarak yetki verilip verilmeyeceği ve yeni tabloların satır düzeyinde güvenlik açık olarak başlayıp başlamayacağı. Bunları daha sonra Ayarlar'dan değiştirebilirsiniz.
+- **Gelişmiş yapılandırma** — isteğe bağlı bir açıklama ve seçtiğiniz veritabanı türü.
+
+## 2. Bir tablo ve bir politika ekleyin \{#2-add-a-table-and-a-policy\}
+
+Projenizde **SQL editörü** sayfasını açın ve aşağıdakini çalıştırın. Tabloyu oluşturur, satır düzeyinde güvenliği açar, yayımlanmış yazıları herkesin okumasına izin verir ve iki satır ekler:
+
+```sql title="SQL Editor"
+create table public.posts (
+  id bigint generated always as identity primary key,
+  title text not null,
+  status text not null default 'draft'
+);
+
+alter table public.posts enable row level security;
+
+create policy "Published posts are public"
+  on public.posts for select
+  to anon, authenticated
+  using (status = 'published');
+
+insert into public.posts (title, status)
+values ('Hello', 'published'), ('Work in progress', 'draft');
+```
+
+SQL editörü proje sahibi olarak çalışır; bu yüzden politika `insert` komutunu engellemez. API anahtarları ise politikaya tabidir: yalnızca bir politikanın izin verdiğini görürler.
+
+<Callout tone="note" label="API bir izin hatası döndürürse">
+
+**Ayarlar → Veri erişimi** bölümünü kontrol edin. Tablo oluşturulurken **Yeni tablolara API erişimini otomatik ver** ayarının açık olması gerekir: bu ayar `anon` rolünün tabloyu okumasına, `authenticated` rolünün de tabloyu okuyup yazmasına izin verir; hangi satırların görüneceğine politikalarınız karar verir. Var olan bir tablo, oluşturulduğu andaki yetkilerini korur; bu yüzden ayarı açın ve tabloyu yeniden oluşturun. Satır düzeyinde güvenlik için bir ayara gerek yoktur: yukarıdaki `alter table` komutu bunu bu tablo için yapar.
+
+</Callout>
+
+## 3. Anahtarlarınızı alın \{#3-get-your-keys\}
+
+**Bağlantı** sayfası proje kimliğini, anon anahtarını (tarayıcıda kullanılması güvenlidir) ve bağlantı dizelerini gösterir. Terminalde `basefyio login` ve `basefyio link --project-id <uuid>` komutları bunları sizin için bir `.env` dosyasına yazar; [CLI](/docs/cli) sayfasına bakın.
+
+## 4. Tabloyu okuyun \{#4-read-it\}
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.from('posts').select().eq('status', 'published')
+// data: [{ id: 1, title: 'Hello', status: 'published' }]
+```
+
+Aynı tabloya düz HTTP ile de erişebilirsiniz:
+
+```bash
+curl "{{API_URL}}/api/rest/v1/posts?select=*" \
+  -H "apikey: <anon-key>"
+```
+
+İkisi de `Hello` satırını döndürür. Taslak gizli kalır, çünkü politika anon anahtarının yalnızca yayımlanmış yazıları görmesine izin verir. Politika olmasaydı yanıt tablonun tamamı değil, boş olurdu.
+
+## 5. Tabloya yazın \{#5-write-to-it\}
+
+Anon anahtarı burada okuyabilir, ancak giriş yapmış kimse olmadığı için yazamaz. İkinci bir politikayla giriş yapmış kullanıcıların yazı eklemesine izin verin (SQL editöründe çalıştırın):
+
+```sql title="SQL Editor"
+create policy "Signed-in users add posts"
+  on public.posts for insert
+  to authenticated
+  with check (true);
+```
+
+Ardından projenizin kullanıcılarından biri olarak giriş yapın ve aynı istemciyle ekleyin:
+
+```ts
+await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' })
+
+const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
+```
+
+Kullanıcıyı `bf.auth.signUp` ile oluşturun ([Kimlik doğrulama](/docs/auth) sayfasına bakın). E-posta adresini doğrulamamış bir kullanıcı, doğrulayana kadar verileriniz için `anon` sayılır ([E-posta doğrulama](/docs/auth#email-verification) bölümüne bakın). Bir sunucudan, satır düzeyinde güvenliği atlayan servis anahtarıyla da yazabilirsiniz: bu anahtarı asla bir tarayıcıya veya uygulamaya koymayın ([Güvenlik ve RLS](/docs/security) sayfasına bakın).
+
+Başka bir dil mi kullanıyorsunuz? SDK sayfasının [İstemci kütüphaneleri](/docs/sdk#client-libraries) bölümünde Python, Go, Dart / Flutter, Swift ve Kotlin için kurulum adımı ve ilk sorgu yer alır.
+
+Satırları giriş yapmış kullanıcıya bağlayan politikalar (`user_id = auth.uid()`) [Güvenlik ve RLS](/docs/security) sayfasındadır.
+
+## Panelin dili \{#dashboard-language\}
+
+Panel İngilizce, Türkçe, İspanyolca, Portekizce (Brezilya), Fransızca, Almanca, Rusça, Basitleştirilmiş Çince, Japonca, Korece, Hintçe ve Endonezce olarak kullanılabilir. Başlıktaki dil düğmesiyle birini seçin. Seçiminiz bu cihazda basefyio.com, dokümanlar, durum sayfası ve panel için hatırlanır; siz seçene kadar dil, tarayıcınıza ve konumunuza göre belirlenir.
+
+## Sonraki adımlar \{#next-steps\}
+
+- [Kimlik doğrulama](/docs/auth) — kendi kullanıcılarınızı kaydedin ve giriş yapmalarını sağlayın.
+- [Depolama](/docs/storage) — bucket'lar ve dosya yüklemeleri.
+- [Gerçek zamanlı](/docs/realtime) — ekleme, güncelleme ve silme işlemlerine abone olun.
+- [Yedekler ve belirli bir ana kurtarma](/docs/backups) — bir hatayı nasıl geri alacağınızı bilin.

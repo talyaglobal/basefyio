@@ -1,0 +1,130 @@
+---
+title: "Erros e códigos de status"
+heading: "Erros e códigos de status"
+description: "O JSON que todo erro da API do basefyio retorna, o que significa cada código de status e as mensagens exatas para chaves ausentes, chaves erradas, permissões ausentes, segurança em nível de linha e projetos retidos, com a correção para cada uma."
+nav: "Erros e status"
+icon: "shield"
+keywords: ["erro", "401", "403", "404", "409", "413", "423", "429", "500", "503", "too_many_attempts", "weak_password", "missing apikey", "invalid api key", "permission denied", "segurança em nível de linha", "rls", "limite de requisições", "statusCode", "solução de problemas"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Todo erro que a API retorna é um JSON com o mesmo formato, então um único tratador no seu app consegue ler todos eles. Esta página lista o formato, os códigos de status e as mensagens que você mais provavelmente vai encontrar, cada uma com a causa e o que mudar.
+
+## O corpo do erro \{#the-error-body\}
+
+```json
+{
+  "statusCode": 401,
+  "message": "Missing apikey",
+  "timestamp": "2026-10-20T12:00:00.000Z"
+}
+```
+
+- `message` é uma string, ou uma lista de strings quando o corpo da requisição falhou na validação (`"property foo should not exist"`, uma entrada por regra que falhou).
+- Alguns erros acrescentam um `code` estável ao lado da mensagem (por exemplo `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). Quando ele existir, decida com base em `code`, não no texto em inglês.
+- As rotas de gerenciamento que o painel usa (projetos, tabelas, equipes, cobrança) acrescentam à maioria das recusas um `code` em maiúsculas, como `TABLE_NOT_FOUND`, com as partes variáveis da frase em `details`. A mensagem em si não muda.
+- Um corpo de requisição que falhou na validação lista as regras violadas em `details.fields`, cada uma com o `field`, normalmente um `code` como `FIELD_TOO_BIG`, e o limite em `params`.
+- Alguns acrescentam `details` com outras informações estruturadas, e um `429` ou `503` que sabe quando tentar de novo envia um cabeçalho `Retry-After`.
+- Tudo o que não é um erro intencional é registrado nos logs do servidor e respondido como `500` com a mensagem `Internal server error` e nada mais: sem stack trace, sem erro do banco de dados.
+
+## Códigos de status \{#status-codes\}
+
+| Status | Significado |
+| --- | --- |
+| `400` | A requisição está malformada ou uma regra a recusou: validação, um filtro incorreto, um padrão de SQL recusado, uma função que gerou um erro. |
+| `401` | Nenhuma credencial utilizável: a chave ou o token de acesso está ausente, é desconhecido ou expirou. |
+| `403` | A credencial é válida, mas não é permitida aqui: tipo de chave errado, projeto errado, uma permissão ausente no token ou uma permissão do banco de dados. |
+| `404` | O item citado não existe para quem chama (um projeto, um bucket, um objeto, uma tabela). |
+| `409` | Conflito com dados existentes, como um valor único que já está em uso. |
+| `413` | O corpo JSON é maior que 10 MB (`code` `payload_too_large`). |
+| `423` | O projeto está desativado e esta requisição não conseguiu ativá-lo (`code` `project_deactivated`). |
+| `429` | Um limite de requisições (`code` `rate_limited`, com `Retry-After`), ou logins ou códigos incorretos demais (`code` `too_many_attempts`). |
+| `500` | Uma falha inesperada do nosso lado. |
+| `503` | Uma dependência está indisponível, a API atingiu o limite de concorrência (`code` `overloaded`) ou um projeto desativado está sendo ativado neste momento (`code` `project_activating`). Os dois últimos vêm com `Retry-After`. |
+
+Um corpo enviado como `Content-Type: application/json` que não é um JSON válido é respondido com `400`, `"code": "invalid_json"` e a mensagem `Request body is not valid JSON`, antes que qualquer rota seja executada. Toda resposta de erro traz os cabeçalhos CORS, então o navegador vê o status e o corpo em vez de um erro de rede.
+
+## “Missing apikey” \{#missing-apikey\}
+
+`401`. A requisição chegou a uma rota de projeto sem uma chave de projeto. Envie a chave no cabeçalho `apikey` (a chave anon a partir de um navegador ou app, uma chave de servidor a partir do seu servidor). A chave anon também pode ser passada como `?apikey=` onde não é possível definir um cabeçalho, por exemplo em um `<img src>`.
+
+## “Invalid API key” \{#invalid-api-key\}
+
+`401`. A chave foi enviada, mas nenhum projeto a possui: um erro de digitação, uma chave de um projeto excluído ou uma chave que foi trocada. Copie as chaves atuais em **Conexão → Chaves de API** no painel.
+
+## “The service key must be sent in the apikey header, not the query string” \{#the-service-key-must-be-sent-in-the-apikey-header-not-the-query-string\}
+
+`401`. Uma chave de servidor foi colocada na URL. Chaves de servidor só são aceitas no cabeçalho `apikey`, porque endereços acabam em logs, no histórico do navegador e em referrers. Mova a chave para o cabeçalho e mantenha-a no seu servidor.
+
+## “Invalid or expired access token” \{#invalid-or-expired-access-token\}
+
+`401`. A requisição levava a chave anon e um token Bearer, mas o token não é um token válido e atual dos usuários deste projeto: ele expirou, o usuário saiu daquela sessão ou ele pertence a outro projeto. A API o recusa em vez de tratar quem chama como anônimo. Renove a sessão (o SDK faz isso sozinho) ou faça o usuário entrar novamente. Um token Bearer igual à própria chave do projeto não é um erro: muitos clientes copiam a chave para `Authorization`, e isso é tratado como a chave anon.
+
+## “This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.” \{#this-route-requires-the-service-key-and-must-be-called-from-your-server-never-from-a-browser-the-anon-key-is-public-and-cannot-be-used-here\}
+
+`403`. A rota só aceita uma chave de servidor. Chame-a do seu backend com a chave de serviço ou uma chave secreta no cabeçalho `apikey`; nunca envie essas chaves para um navegador ou app.
+
+## “This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.” \{#this-route-requires-a-signed-in-user-send-the-end-users-access-token-as-a-bearer-token-alongside-the-anon-key-or-call-it-with-the-service-key-from-your-server\}
+
+`403`. A rota age em nome de um usuário, e a requisição tinha a chave anon sem um token de usuário. Faça o usuário entrar e envie o token de acesso dele como `Authorization: Bearer <token>` junto com a chave anon, ou chame a rota do seu servidor com uma chave de servidor.
+
+## “This API key does not belong to the requested project” \{#this-api-key-does-not-belong-to-the-requested-project\}
+
+`403`. A chave é válida, mas para um projeto diferente daquele citado no caminho, no corpo ou na query. Use as chaves do projeto que você está chamando; com vários projetos, confira qual variável de ambiente cada cliente lê.
+
+## “API token is missing required scope(s)” \{#api-token-is-missing-required-scopes\}
+
+`403`. Um token de API pessoal (`bf_pat_…`) foi usado em uma rota de gerenciamento que exige uma permissão que o token não tem; a mensagem cita as que faltam. Crie um token com essas permissões (veja [Tokens de API](/docs/api-tokens)).
+
+## “API tokens are not accepted on this route; it needs a dashboard session.” \{#api-tokens-are-not-accepted-on-this-route-it-needs-a-dashboard-session\}
+
+`403`. Algumas rotas de conta aceitam apenas uma sessão iniciada no painel, nunca um token de API. Faça essa etapa no painel.
+
+## “This API token is limited to another team.” \{#this-api-token-is-limited-to-another-team\}
+
+`403`. O token foi criado para uma equipe e a requisição cita um projeto ou recurso de outra. Use um token daquela equipe.
+
+## “Permission denied by row-level security policy” \{#permission-denied-by-row-level-security-policy\}
+
+`403`. Uma escrita pela API REST foi recusada por uma política de segurança em nível de linha: a linha que você tentou inserir ou alterar não passa nas políticas da tabela para a sua role. Confira as políticas da tabela e com qual role a requisição foi executada (`anon` só com a chave anon, `authenticated` com um token de usuário). Veja [Segurança e RLS](/docs/security).
+
+Uma leitura bloqueada por uma política não é um erro: ela retorna menos linhas, muitas vezes nenhuma. Se uma leitura anônima retornar linhas que você não esperava, a tabela não está com a segurança em nível de linha ativada.
+
+## “permission denied for table …: the role has no privilege for this operation (a grant is missing)” \{#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing\}
+
+`403`. A role com a qual a requisição foi executada não tem nenhum privilégio na tabela, antes mesmo de qualquer política ser avaliada. Conceda a operação à role (por exemplo `GRANT SELECT ON posts TO anon`), ou use uma chave de servidor a partir do seu servidor.
+
+## “This project is deactivated, and this request could not activate it” \{#project-deactivated\}
+
+`423`, `code` `project_deactivated`. Um membro da equipe desativou o projeto. Normalmente, a próxima requisição com uma das chaves dele, ou a um dos arquivos públicos ou URLs assinadas dele, o ativa novamente e é respondida. Esta não conseguiu, e `details.reason` diz o motivo:
+
+| `details.reason` | Por quê | O que fazer |
+| --- | --- | --- |
+| `plan_limit` | A organização já usa todos os projetos incluídos no plano. | Desative ou exclua outro projeto, ou suba de plano. A próxima requisição então ativa este. |
+| `downgrade_scheduled` | A organização passa para um plano menor no fim do período de cobrança. | Um membro da equipe clica em **Ativar** no painel. |
+| `organization_suspended` | A organização está suspensa, por exemplo por causa de uma fatura não paga. | O proprietário abre **Faturamento** no painel. |
+| `sign_in_missing` | O login do projeto precisa ser configurado de novo. | Um membro da equipe clica em **Ativar** no painel. |
+
+Após uma recusa, as requisições a este projeto recebem a mesma resposta por até 30 segundos antes de uma nova verificação. Veja [Desativar um projeto](/docs/projects#deactivate).
+
+## “This project is being activated and is not ready yet” \{#project-activating\}
+
+`503`, `code` `project_activating`. Uma requisição chegou a um projeto desativado e o está ativando, mas ele ainda não está pronto. Repita a requisição depois dos segundos indicados em `Retry-After`.
+
+## too_many_attempts \{#too-many-attempts\}
+
+`429` (às vezes `401` ou `403`, veja abaixo), `code` `too_many_attempts`. Uma rota de autenticação de usuário final recusou a requisição por causa de falhas repetidas. A mensagem e o cabeçalho `Retry-After` informam quanto tempo esperar.
+
+- **Login.** Depois do número de senhas erradas definido no projeto (10 em projetos novos), a conta fica bloqueada por um tempo, e `POST /api/rest/v1/auth/signin` responde `429` `Too many failed sign-in attempts. Try again in N seconds.` com `Retry-After` (60 segundos por padrão), mesmo para a senha correta. Espere e tente de novo. Os limites são definidos em **Autenticação → Políticas**; veja [Política de senha e bloqueio de login](/docs/auth#password-policy).
+- **Códigos de uso único.** Cinco códigos errados para um endereço, ou mais de três e-mails de verificação, de redefinição de senha ou de link mágico para um endereço (vinte a partir de um mesmo IP de cliente) em uma hora, respondem `429`. Os limites de e-mail contam o endereço, tenha ele uma conta ou não. Peça um novo código mais tarde. Na API compatível com Supabase, o limite de e-mail é `429` com `code: "over_email_send_rate_limit"`.
+- **Segundo fator.** Um desafio de login com códigos errados demais termina com `401`; entre novamente para receber um novo. Mais de 10 códigos errados em 15 minutos em `mfa/disable` ou `mfa/recovery-codes` respondem `403`.
+
+## weak_password \{#weak-password\}
+
+`400`, `code` `weak_password`. `POST /api/rest/v1/auth/signup` recusou a senha porque ela não atende à política de senhas do projeto. (Uma redefinição de senha ou uma conversão de usuário anônimo com uma senha abaixo do mínimo também é `400`, com a mensagem, mas sem `code`.) A mensagem cita a regra que falhou, por exemplo `Password must be at least 8 characters` ou `Password must contain at least 1 digit`. Peça ao usuário uma senha mais forte; as regras (tamanho mínimo, maiúscula, minúscula, dígito, caractere especial, histórico) são definidas em **Autenticação → Políticas** e estão descritas em [Política de senha e bloqueio de login](/docs/auth#password-policy). Na API compatível com Supabase em `/api/auth/v1`, a mesma recusa é `422` com `code: "weak_password"`.
+
+## Páginas relacionadas \{#related-pages\}
+
+- [Referência da API](/docs/api): cabeçalhos, chaves e todas as rotas.
+- [Segurança e RLS](/docs/security): chaves, roles e políticas.
+- [Preços e limites](/docs/pricing-and-limits): o que acontece em cada limite do plano.

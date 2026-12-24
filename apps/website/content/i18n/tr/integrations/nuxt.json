@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Nuxt: Nuxt uygulamaları için veritabanı backend’i",
+  "description": "Veritabanı backend’i, kimlik doğrulama ve depolama için basefyio’yu Nuxt 3 ile kullanın. basefyio-js SDK’sı composable’larda, sunucu route’larında ve eklentilerde çalışır.",
+  "intro": "Nuxt, Vue üzerinde render ve yönlendirmeyi üstlenir; basefyio ise basefyio-js SDK’sı üzerinden hem sunucuda hem istemcide backend’i (veritabanı, kimlik doğrulama ve depolama) sağlar.",
+  "setupTitle": "İstemciyi oluşturun",
+  "setupNote": "İstemcide kullanım için anon anahtarını runtimeConfig.public ile sunun. Yükseltilmiş erişim gereken sunucu route’larında servis anahtarını özel runtimeConfig’den okuyun.",
+  "usageTitle": "Bileşende veri getirin",
+  "benefits.0.title": "Sunucu ve istemci",
+  "benefits.0.body": "SDK’yı composable’larda, sunucu route’larında (/server/api) ve eklentilerde tek bir kurulumla kullanın.",
+  "benefits.1.title": "Tekrarlayan backend kodu yok",
+  "benefits.1.body": "Temel CRUD için sunucu route’ları yazmak yerine veritabanını doğrudan sorgulayın.",
+  "benefits.2.title": "Kimlik doğrulama ve depolama dahil",
+  "benefits.2.body": "bf.auth ve bf.storage girişi ve yüklemeleri kutudan çıktığı gibi karşılar.",
+  "faqs.0.question": "basefyio, Nuxt 3 sunucu route’larıyla çalışır mı?",
+  "faqs.0.answer": "Evet. Güvenilen işlemler için /server/api route’larında servis anahtarlı bir sunucu tarafı istemcisi, tarayıcı için ise herkese açık bir istemci oluşturun.",
+  "faqs.1.question": "Nuxt’ta basefyio anahtarları nereye konur?",
+  "faqs.1.answer": "Herkese açık anon anahtarları runtimeConfig.public içine; servis anahtarları ise yalnızca sunucu route’larında erişilen özel runtimeConfig içine konur."
+}

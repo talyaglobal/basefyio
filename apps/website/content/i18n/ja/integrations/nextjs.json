@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + Next.js：アプリのデータベースバックエンド",
+  "description": "Next.jsでbasefyioを使い、データベースバックエンド、認証、ストレージ、REST APIを実現します。basefyio-js SDKはServer Components、Route Handlers、クライアントで動作します。",
+  "intro": "Next.jsはフロントエンドとサーバーレンダリングを担い、basefyioは自分のサーバーを立てずに、データベース、認証、ストレージ、REST APIというバックエンドを提供します。",
+  "setupTitle": "クライアントを作成する",
+  "setupNote": "ブラウザーとServer Componentsでは、公開のanonキー（行レベルセキュリティで制限される）を使います。信頼できるサーバー専用のコードでは、代わりに公開されない環境変数のserviceキーを使います。",
+  "usageTitle": "Server Componentでデータを取得する",
+  "benefits.0.title": "サーバーとクライアントに対応",
+  "benefits.0.body": "SDKはServer Components、Route Handlers、ブラウザーで動くため、どこからでも同じバックエンドにクエリできます。",
+  "benefits.1.title": "APIレイヤーの構築は不要",
+  "benefits.1.body": "テーブルを定義して直接読み取ります。基本的なCRUDのためにNext.jsのAPIルートを書く必要はありません。",
+  "benefits.2.title": "認証を同梱",
+  "benefits.2.body": "bf.authでログインを追加し、行レベルセキュリティでデータの範囲を限定します。",
+  "faqs.0.question": "basefyioはNext.jsのApp Routerで動作しますか？",
+  "faqs.0.answer": "はい。basefyio-js SDKはServer Components、Route Handlers、Client Componentsで動作します。クライアントでは公開のanonキーを、serviceキーはサーバー専用のコードだけで使います。",
+  "faqs.1.question": "Next.jsではbasefyioのキーをどこに置きますか？",
+  "faqs.1.answer": "公開のanonキーは、クライアントで使うためにNEXT_PUBLIC_の環境変数に置きます。serviceキーは公開されない環境変数に保持し、サーバーだけでアクセスします。"
+}

@@ -1,0 +1,19 @@
+{
+  "category": "Mobile",
+  "title": "basefyio + React Native: Backend for Mobile Apps",
+  "description": "Build iOS and Android apps on basefyio with React Native. The basefyio-js SDK provides database access, auth, and storage over a REST API.",
+  "intro": "React Native apps need a backend they can call directly. basefyio-js works in React Native to query the database, authenticate users, and upload files.",
+  "setupTitle": "Create the client",
+  "setupNote": "With Expo, use EXPO_PUBLIC_ env variables for the anon key. Secure user data with row-level security so the mobile client only sees permitted rows.",
+  "usageTitle": "Sign in and load data",
+  "benefits.0.title": "Direct, serverless calls",
+  "benefits.0.body": "Your app talks to the backend over plain HTTP/JSON — no server to maintain per screen.",
+  "benefits.1.title": "Auth built in",
+  "benefits.1.body": "Email, OAuth, and magic-link sign-in via bf.auth, with sessions handled for you.",
+  "benefits.2.title": "Files with signed URLs",
+  "benefits.2.body": "Upload media to S3-compatible storage and serve it with access-controlled URLs.",
+  "faqs.0.question": "Does basefyio-js work in React Native and Expo?",
+  "faqs.0.answer": "Yes. It's a standard JavaScript SDK using fetch, so it runs in React Native and Expo. Use public env variables for the anon key.",
+  "faqs.1.question": "How is mobile data kept secure?",
+  "faqs.1.answer": "Authentication plus row-level security means even direct API calls only return rows the signed-in user is allowed to access."
+}

@@ -1,0 +1,418 @@
+---
+title: "CLI रेफ़रेंस"
+heading: "CLI रेफ़रेंस"
+description: "basefyio CLI: लॉगिन, प्रोजेक्ट, माइग्रेशन, टाइप और टर्मिनल वर्कफ़्लो।"
+nav: "CLI"
+icon: "terminal"
+keywords: ["कमांड लाइन","bf","basefyio init","link","migrate","login","CLI"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio CLI से आप टर्मिनल से ही प्रोजेक्ट संभाल सकते हैं, स्कीमा push कर सकते हैं, माइग्रेशन चला सकते हैं, टाइप बना सकते हैं, और भी बहुत कुछ।
+
+## इंस्टॉलेशन \{#installation\}
+
+```bash
+npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name
+```
+
+### basefyio upgrade \{#basefyio-upgrade\}
+
+सबसे नया प्रकाशित वर्शन इंस्टॉल करें। `update` इसका alias है।
+
+```bash
+basefyio upgrade
+```
+
+## ऑथेंटिकेशन \{#authentication\}
+
+### basefyio login \{#basefyio-login\}
+
+अपने basefyio अकाउंट में लॉगिन करें। CLI आपका डिफ़ॉल्ट ब्राउज़र खोलता है, जहाँ आप प्रमाणीकरण सेवा से अपनी पहचान साबित करते हैं। साइन इन के बाद एक पुष्टि पेज दिखता है — CLI को अपने अकाउंट से जोड़ने के लिए **ऐक्सेस दें** पर क्लिक करें, या रद्द करने के लिए **रद्द करें**। टर्मिनल के लॉगिन की पुष्टि करने के बाद ब्राउज़र टैब बंद किया जा सकता है।
+
+```bash
+basefyio login
+
+# Custom API URL
+basefyio login --api-url https://api.your-domain.com
+```
+
+क्रेडेंशियल आपके OS के कॉन्फ़िग फ़ोल्डर में `basefyio-nodejs` के लिए `config.json` में रखे जाते हैं (Linux पर `~/.config/basefyio-nodejs/`), जिन्हें सिर्फ़ आप पढ़ सकते हैं। अकाउंट बदलने के लिए कभी भी `basefyio login` दोबारा चलाएँ।
+
+आमतौर पर CLI को अपना अलग सेशन मिलता है: डैशबोर्ड से साइन आउट करने पर वह साइन आउट नहीं होता, और हर 30 दिन में कम से कम एक बार इस्तेमाल करने तक साइन इन रहता है। अगर आपने डैशबोर्ड में पासवर्ड से साइन इन किया था, तो यह अलग सेशन बनाने के लिए ब्राउज़र आपसे एक बार पासवर्ड कन्फ़र्म करने को कह सकता है; आप वह चरण छोड़कर डैशबोर्ड वाला सेशन साझा कर सकते हैं। जब अलग सेशन संभव न हो (जैसे पासवर्ड साइन-इन के बाद ऑथेंटिकेटर ऐप होने पर), तो CLI डैशबोर्ड सेशन साझा करता है, और लॉगिन बताता है कि आपको कौन-सा मिला।
+
+### basefyio logout \{#basefyio-logout\}
+
+साइन आउट करें और सेव किए क्रेडेंशियल साफ़ करें। CLI का अपना सेशन सर्वर पर खत्म होता है; आपका डैशबोर्ड साइन इन रहता है।
+
+```bash
+basefyio logout
+```
+
+## प्रोजेक्ट सेटअप \{#project-setup\}
+
+### basefyio init \{#basefyio-init\}
+
+नया प्रोजेक्ट बनाएँ और मौजूदा डायरेक्टरी को उससे लिंक करें।
+
+```bash
+basefyio init
+# Interactive — prompts for name, team, etc.
+
+basefyio init --name my-app
+```
+
+### basefyio link \{#basefyio-link\}
+
+मौजूदा डायरेक्टरी को किसी पहले से बने प्रोजेक्ट से लिंक करें।
+
+```bash
+basefyio link --project-id <uuid>
+```
+
+### basefyio unlink \{#basefyio-unlink\}
+
+मौजूदा डायरेक्टरी से प्रोजेक्ट लिंक हटाएँ।
+
+```bash
+basefyio unlink
+```
+
+### basefyio status \{#basefyio-status\}
+
+प्रोजेक्ट की जानकारी, क्रेडेंशियल और कनेक्शन स्ट्रिंग दिखाएँ।
+
+```bash
+basefyio status
+
+# Show API keys (masked by default)
+basefyio status --show-keys
+```
+
+## प्रोजेक्ट मैनेजमेंट \{#project-management\}
+
+### basefyio projects \{#basefyio-projects\}
+
+अपनी सक्रिय टीम के सभी प्रोजेक्ट की सूची देखें।
+
+```bash
+basefyio projects
+# or
+basefyio list
+```
+
+### basefyio projects:create \{#basefyio-projectscreate\}
+
+```bash
+basefyio projects:create --name "My App" --description "Production app"
+```
+
+### basefyio projects:delete \{#basefyio-projectsdelete\}
+
+```bash
+basefyio projects:delete <project-id>
+```
+
+## डेटाबेस \{#database\}
+
+### basefyio db push \{#basefyio-db-push\}
+
+लोकल स्कीमा को रिमोट डेटाबेस पर push करें। `prisma/schema.prisma`, `db/schema.sql` या `schema.sql` में से जो पहले मिले वह इस्तेमाल होता है। शॉर्टकट: `basefyio push`।
+
+```bash
+basefyio db push
+
+# Run any other SQL file
+basefyio db execute --file changes.sql
+
+# Shortcut
+basefyio push
+```
+
+### basefyio db pull \{#basefyio-db-pull\}
+
+रिमोट डेटाबेस की संरचना `db/schema.sql` में सेव करें, वही स्क्रिप्ट जो `db dump` लिखता है। `prisma/schema.prisma` वाले प्रोजेक्ट में यह इसकी जगह `prisma db pull` चलाता है।
+
+```bash
+basefyio db pull
+```
+
+### basefyio db reset \{#basefyio-db-reset\}
+
+प्रोजेक्ट डेटाबेस की सभी टेबल drop करें।
+
+```bash
+basefyio db reset
+# Skips confirmation
+basefyio db reset --force
+```
+
+### basefyio db seed \{#basefyio-db-seed\}
+
+डेटाबेस पर seed फ़ाइल चलाएँ।
+
+```bash
+basefyio db seed
+```
+
+### basefyio db dump \{#basefyio-db-dump\}
+
+`public` स्कीमा की संरचना SQL के रूप में एक्सपोर्ट करें: टाइप, key और constraint वाली टेबल, फ़ंक्शन, view, इंडेक्स, trigger और रो-लेवल सिक्योरिटी पॉलिसी। फ़ाइल को खाली प्रोजेक्ट पर लागू किया जा सकता है और उसी पर दोबारा चलाया जा सकता है। इसमें कोई डेटा नहीं होता; उसके लिए `backup create` इस्तेमाल करें। पहले चालू करने वाले एक्सटेंशन सबसे ऊपर लिखे होते हैं।
+
+```bash
+basefyio db dump
+basefyio db dump --output schema.sql
+```
+
+### basefyio db diff \{#basefyio-db-diff\}
+
+लोकल Prisma स्कीमा और रिमोट डेटाबेस के बीच अंतर दिखाएँ।
+
+```bash
+basefyio db diff
+```
+
+### basefyio db execute \{#basefyio-db-execute\}
+
+कोई भी SQL चलाएँ।
+
+```bash
+# From file
+basefyio db execute --file query.sql
+
+# Inline
+basefyio db execute --query "SELECT * FROM users LIMIT 5"
+```
+
+### basefyio db vector \{#basefyio-db-vector\}
+
+pgvector (एम्बेडिंग) चालू या बंद करें।
+
+```bash
+basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]
+```
+
+### basefyio db rotate-password \{#basefyio-db-rotate-password\}
+
+प्रोजेक्ट डेटाबेस का नया पासवर्ड सेट करें। आप अपना न दें तो एक बना दिया जाता है।
+
+```bash
+basefyio db rotate-password [--password <value>] [--force]
+```
+
+### basefyio db roles \{#basefyio-db-roles\}
+
+अपने लॉगिन वाले अतिरिक्त डेटाबेस रोल, या NOLOGIN ग्रुप। नाम वाले रोल बनाने से पहले प्रोजेक्ट रोल प्रीफ़िक्स सेट करें।
+
+```bash
+basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>
+```
+
+## जाँचें \{#inspect\}
+
+### basefyio inspect \{#basefyio-inspect\}
+
+टेबल को उनकी रो गिनती और साइज़ के साथ दिखाएँ।
+
+```bash
+# All tables
+basefyio inspect
+
+# Specific table
+basefyio inspect --table users
+```
+
+## माइग्रेशन \{#migrations\}
+
+### basefyio migration new \{#basefyio-migration-new\}
+
+नई माइग्रेशन फ़ाइल बनाएँ।
+
+```bash
+basefyio migration new add_orders_table
+```
+
+### basefyio migration up \{#basefyio-migration-up\}
+
+लंबित माइग्रेशन लागू करें।
+
+```bash
+# Apply all pending
+basefyio migration up
+
+# Apply one step
+basefyio migration up --step 1
+
+# Dry run (show SQL without executing)
+basefyio migration up --dry-run
+```
+
+### basefyio migration down \{#basefyio-migration-down\}
+
+माइग्रेशन वापस पलटें।
+
+```bash
+basefyio migration down
+basefyio migration down --step 2
+basefyio migration down --dry-run
+```
+
+### basefyio migration status \{#basefyio-migration-status\}
+
+लागू और लंबित माइग्रेशन दिखाएँ।
+
+```bash
+basefyio migration status
+```
+
+## कोड जनरेशन \{#code-generation\}
+
+### basefyio gen types \{#basefyio-gen-types\}
+
+अपने डेटाबेस स्कीमा से TypeScript टाइप डेफ़िनिशन बनाएँ। टाइप वही होते हैं जो API भेजता है: `bigint` और `numeric` स्ट्रिंग हैं, इसलिए कोई अंक नहीं खोता, और enum अपनी वैल्यू का union है।
+
+```bash
+basefyio gen types
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types
+```
+
+### basefyio gen client \{#basefyio-gen-client\}
+
+आपकी project id भरी हुई क्लाइंट फ़ाइल लिखें। `--lang` `typescript` (डिफ़ॉल्ट), `javascript` या `python` है; `--output` एक डायरेक्टरी है (डिफ़ॉल्ट `./lib`)। TypeScript और JavaScript फ़ाइलें [`basefyio-js`](/docs/sdk) (`npm install basefyio-js`) कॉन्फ़िगर करती हैं; Python फ़ाइल को `requests` चाहिए। key `BASEFYIO_ANON_KEY` से पढ़ी जाती है।
+
+```bash
+basefyio gen client
+basefyio gen client --lang python --output src/lib
+```
+
+## यूटिलिटी \{#utilities\}
+
+### basefyio logs \{#basefyio-logs\}
+
+लिंक किए प्रोजेक्ट पर आपके पिछले SQL रन दिखाएँ, CLI और डैशबोर्ड दोनों से।
+
+```bash
+basefyio logs
+basefyio logs --tail 50
+```
+
+### basefyio secrets \{#basefyio-secrets\}
+
+लिंक किए प्रोजेक्ट की लोकल `.env` फ़ाइल के वेरिएबल संभालें। प्लेटफ़ॉर्म को कुछ नहीं भेजा जाता।
+
+```bash
+# List (values are masked)
+basefyio secrets list
+
+# Set
+basefyio secrets set DATABASE_URL "database://..."
+
+# Remove
+basefyio secrets unset DATABASE_URL
+```
+
+### basefyio storage \{#basefyio-storage\}
+
+बकेट और S3 access key। key किसी भी स्टैंडर्ड S3 क्लाइंट (AWS SigV4, path-style) के साथ काम करती है और सिर्फ़ इसी प्रोजेक्ट के बकेट तक पहुँचती है; उसका secret सिर्फ़ एक बार, बनाते समय, दिखाया जाता है।
+
+```bash
+basefyio storage buckets
+basefyio storage create-bucket invoices [--public]
+basefyio storage delete-bucket invoices [--force]
+
+# Endpoint, region, path-style and the bucket names an S3 client uses (no secrets)
+basefyio storage status
+
+basefyio storage keys
+basefyio storage create-key "backup server"
+basefyio storage revoke-key <keyId> [--force]
+```
+
+## फ़ंक्शन \{#functions\}
+
+`basefyio functions` (alias `fn`) [फ़ंक्शन](/docs/functions) बनाता, डिप्लॉय, कॉल और मॉनिटर करता है। फ़ंक्शन प्रोजेक्ट-दर-प्रोजेक्ट खोले जा रहे हैं; जहाँ यह बंद है, कमांड यह बताती हैं।
+
+```bash
+basefyio functions new hello --template hello      # write a function from a template
+basefyio functions serve hello                     # run it locally (needs Deno 2)
+basefyio functions deploy hello [--auth key|user|public] [--no-activate]
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
+basefyio functions list
+basefyio functions versions hello
+basefyio functions rollback hello 3
+basefyio functions download hello [--version 3]
+basefyio functions delete hello
+```
+
+सीक्रेट, लॉग, मेट्रिक्स और शेड्यूल:
+
+```bash
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets list | unset NAME | import --env-file .env
+basefyio functions logs hello [--follow] [--level warn,error] [--search text] [--since 2h] [--invocation id] [--limit n] [--json]
+basefyio functions stats hello [--range 1h|24h|7d|14d] [--json]
+basefyio functions schedule add hello "15 3 * * *" [--timezone Europe/Istanbul] [--retries 2] [--payload '{"a":1}'] [--disabled]
+basefyio functions schedule update hello <id> [--cron "..."] [--timezone ...] [--retries 0-3] [--payload ...] [--enable|--disable]
+basefyio functions schedule run hello <id>
+basefyio functions schedule list hello | remove hello <id>
+```
+
+इवेंट trigger और उनकी डिलीवरी (alias `trigger`):
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add` `--max-attempts` (1 से 10, डिफ़ॉल्ट 5) और `--disabled` लेता है; हर `triggers` कमांड `--project <id>` और `--json` लेती है। `invoke --async` कॉल को कतार में डालता है और invocation id लौटाता है; `invocation <id>` बताता है कि वह कॉल कैसे खत्म हुई, उसी प्रोजेक्ट key से पढ़कर (`BASEFYIO_ANON_KEY`, या `--key service` के साथ, लिंक की `.env` से `BASEFYIO_SERVICE_KEY`)। इवेंट, payload और retry [फ़ंक्शन trigger](/docs/functions-triggers) में समझाए गए हैं।
+
+`new --template` `hello`, `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`, `scheduled-cleanup`, `account-deletion`, `receipt-validation` और `send-mail` में से एक लेता है; यह टेम्पलेट की `index.ts` लिखता है और उसके ज़रूरी सीक्रेट दिखाता है। हर कमांड CI में `BASEFYIO_ACCESS_TOKEN` में [API टोकन](/docs/api-tokens) और `--project <id>` के साथ चल सकती है; deploy टोकन को `functions:write` और `secrets:write` scope चाहिए। [क्विकस्टार्ट](/docs/functions-quickstart), [ऑब्ज़र्वेबिलिटी](/docs/functions-observability), [शेड्यूल किए गए जॉब](/docs/functions-scheduled-jobs) और [फ़ंक्शन trigger](/docs/functions-triggers) देखें।
+
+## बैकअप \{#backups\}
+
+### basefyio backup \{#basefyio-backup\}
+
+प्रोजेक्ट (डेटाबेस, प्रमाणीकरण यूज़र, स्टोरेज, कॉन्फ़िगरेशन) को .zip आर्काइव के रूप में एक्सपोर्ट करें।
+
+```bash
+basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>
+```
+
+### basefyio restore \{#basefyio-restore\}
+
+लोकल आर्काइव या क्लाउड बैकअप से रीस्टोर करें। आर्काइव में मौजूद टेबल drop करके दोबारा बनाई जाती हैं; कमांड पहले पुष्टि माँगती है।
+
+```bash
+basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy
+```
+
+## कॉन्फ़िगरेशन \{#configuration\}
+
+CLI कॉन्फ़िगरेशन आपकी प्रोजेक्ट डायरेक्टरी के `.basefyio` में और क्रेडेंशियल आपके OS के कॉन्फ़िग फ़ोल्डर में `basefyio-nodejs` के लिए `config.json` में रखता है, जो `0600` mode से लिखी जाती है।
+
+```text
+# .basefyio (project config)
+{
+  "projectId": "uuid",
+  "apiUrl": "{{API_URL}}"
+}
+```

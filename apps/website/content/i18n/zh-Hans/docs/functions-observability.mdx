@@ -1,0 +1,152 @@
+---
+title: "函数：指标、日志与告警"
+heading: "函数：指标、日志与告警"
+description: "了解 basefyio 函数的运行情况：调用与错误图表、耗时和冷启动、可搜索的实时日志，以及在错误率上升、定时任务失败或每月调用量即将用尽时通过邮件或签名 webhook 发出的告警。"
+nav: "可观测性"
+icon: "radio"
+keywords: ["函数","指标","日志","实时日志","告警","webhook","错误率","p95","冷启动","可观测性","监控","状态"]
+appliesTo: "Hosted"
+---
+
+三个工具告诉你函数的运行状况：**指标**（调用了多少次、失败了多少次、有多快）、**日志**（代码打印了什么）和**告警**（需要注意时发给你的消息）。在控制台中，函数页面有“概览”“指标”“代码”“测试”“调用记录”“日志”“版本”“定时任务”“触发器”和“密钥”标签页，“函数”页面上有一个“告警”卡片。
+
+## 指标 \{#metrics\}
+
+“指标”标签页绘制单个函数在最近 1 小时、24 小时、7 天或 14 天内的调用与错误、耗时中位数（p50）和第 95 百分位（p95）、冷启动以及 CPU 时间。在终端中：
+
+```bash
+basefyio functions stats hello --range 24h
+basefyio functions stats hello --range 7d --json
+```
+
+`--range` 为 `1h`、`24h`、`7d` 或 `14d`（默认 `24h`）。API 提供同样的数据：
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=24h
+```
+
+它需要权限范围 `functions:read`。响应包含范围、时间桶大小、时间段，以及总计和序列：
+
+| 字段 | 含义 |
+| --- | --- |
+| `range`、`bucketSeconds`、`from`、`to` | 请求的范围、一个时间桶的秒数和覆盖的时间段 |
+| `totals` | 整个时间段的数据 |
+| `series` | 每个时间桶一项，含起始时间 `t` 和同样的数据；空桶会省略 |
+
+时间桶在 `1h` 时为 1 分钟，`24h` 时为 15 分钟，`7d` 时为 2 小时，`14d` 时为 4 小时。`totals` 和每个时间桶中的数据如下（`serverErrors` 只出现在 `totals` 中）：
+
+| 数据 | 含义 |
+| --- | --- |
+| `calls` | 发出的调用数 |
+| `errors` | 函数失败的调用：状态为 `error`、`timeout` 或 `crashed`，**包括你自己代码返回的 4xx 响应** |
+| `serverErrors` | `errors` 中属于 5xx 响应、超时或崩溃的部分 |
+| `rejected` | 在代码运行前被拒绝的调用（配额、速率限制、运行时不可用） |
+| `coldStarts` | 需要等待函数加载的调用数 |
+| `p50Ms`、`p95Ms` | 耗时中位数和第 95 百分位，单位毫秒 |
+| `avgCpuMs` | 每次调用的平均 CPU 时间，单位毫秒 |
+
+判断函数健康状况时，`serverErrors` 是更值得关注的数据，因为校验错误之类的 4xx 响应通常是代码按设计工作。指标根据 14 天的调用历史计算，因此不增加任何费用，响应最多缓存 30 秒。
+
+## 日志 \{#logs\}
+
+函数用 `console.log`、`info`、`warn`、`error` 和 `debug` 写出的所有内容都会连同级别一起收集。日志行保留 7 天；一个项目每天最多存储 100,000 行，超出的行会被丢弃并计数。单行在 10,000 个字符处截断，日志可能在调用结束后片刻才到达。
+
+在控制台中，“日志”标签页提供各级别的筛选按钮、搜索框和实时模式。在终端中：
+
+```bash
+basefyio functions logs hello
+basefyio functions logs hello --follow
+basefyio functions logs hello --level warn,error --search timeout --since 2h
+basefyio functions logs hello --invocation <invocation-id> --json
+```
+
+| 选项 | 含义 |
+| --- | --- |
+| `--follow`、`-f` | 持续打印新到的日志行（`--tail` 是别名） |
+| `--level` | 逗号分隔的 `debug`、`info`、`log`、`warn`、`error` 列表 |
+| `--search` | 包含该文本的行，不区分大小写，最多 200 个字符 |
+| `--since` | 仅显示某个 ISO 时间之后的行，或相对时间如 `15m`、`2h`、`1d` |
+| `--invocation` | 仅显示某一次调用的行 |
+| `--limit` | 最多返回的行数 |
+| `--json` | 机器可读输出 |
+
+API 路由为 `GET /api/projects/:projectId/functions/:slug/logs`，查询参数如下：
+
+| 参数 | 含义 |
+| --- | --- |
+| `limit` | 1 到 1,000，默认 200 |
+| `since` | ISO 时间；默认最近 1 小时 |
+| `invocationId` | 仅某一次调用的行 |
+| `level` | 逗号分隔的 `debug,info,log,warn,error` 列表 |
+| `q` | 要查找的文本，最多 200 个字符，不区分大小写的子串匹配 |
+| `after` | 日志行 id，用于实时追踪 |
+
+带 `after` 时，响应包含最近 15 分钟内 id 更大的行，按从旧到新排列，客户端可以轮询并只打印新内容；迟到的行也能取到。响应带有 `nextAfter`：返回的最大 id，若没有新内容则为你发送的 `after`。下一次轮询时把 `nextAfter` 作为 `after` 发送。
+
+## 告警 \{#alerts\}
+
+告警在需要注意时通知你，让你不必盯着图表。每个项目有一套告警设置。控制台中它位于“函数”页面；API 如下：
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| GET | `/api/projects/:projectId/function-alerts` | 读取设置（权限范围 `functions:read`） |
+| PUT | `/api/projects/:projectId/function-alerts` | 修改设置（权限范围 `functions:write`） |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | 生成新的 webhook 签名密钥并返回一次：`{ webhookSecret }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | 发送测试告警：`{ emails, webhook: { status, error } or null }` |
+
+### 哪些情况会告警 \{#what-can-alert\}
+
+| 告警 | 触发时机 | 设置 |
+| --- | --- | --- |
+| 错误率 | 每 5 分钟针对每个函数检查最近 15 分钟内 5xx 响应、超时和崩溃数除以调用数；当函数在至少 `minCalls` 次调用的情况下越过阈值时发送**一次**，恢复时再发一次，之后可再次触发 | `errorRate`：默认开启，阈值 10%，至少 20 次调用 |
+| 定时运行失败 | 定时运行在最后一次重试后仍失败；每个定时任务每小时最多一条告警 | `failedSchedules`：默认开启 |
+| 配额 | 每月调用量达到 80% 和 100% | `quota`：默认开启 |
+
+团队所有者始终会收到配额邮件。`quota` 开关会把额外邮箱和 webhook 也加入通知。
+
+### 设置 \{#settings\}
+
+| 设置 | 含义 |
+| --- | --- |
+| `notifyOwners` | 向团队所有者发送告警（默认开启） |
+| `emails` | 最多 5 个额外邮箱地址 |
+| `webhookUrl` | 公网主机上接收每条告警的 HTTPS 地址 |
+| `webhookSecretSet` | 是否存在签名密钥（密钥本身绝不会读回） |
+| `errorRate.enabled`、`.thresholdPct`、`.minCalls` | 错误率告警：开启或关闭，1 到 100 的百分比阈值，以及 1 到 10,000 的最少调用次数 |
+| `failedSchedules` | 定时运行失败告警，开启或关闭 |
+| `quota` | 针对额外邮箱和 webhook 的配额告警，开启或关闭 |
+| `updatedAt` | 设置上次修改时间 |
+
+首次设置或更改 webhook 地址的 PUT 会返回 `webhookSecret` **一次**：请当时保存。要获取新密钥，使用 rotate-secret。400 `INVALID_EMAIL`、`INVALID_WEBHOOK_URL` 和 `INVALID_THRESHOLD` 响应会指出哪项设置被拒绝。未设置 webhook 地址时，rotate-secret 返回 400 `NO_WEBHOOK`。用 test 路由向邮箱和 webhook 发送测试告警：`emails` 是发送到的地址数，`webhook` 是投递结果。每小时最多测试 10 次，超出返回 429 `TOO_MANY_TESTS`。
+
+### Webhook \{#the-webhook\}
+
+每条告警是发往你 webhook 地址的一个 JSON `POST`：
+
+```json
+{
+  "type": "function.error_rate",
+  "project": { "id": "<project-id>", "name": "My project" },
+  "function": "hello",
+  "at": "2026-12-17T09:30:00.000Z",
+  "details": {}
+}
+```
+
+`type` 为 `function.error_rate`、`function.error_rate_resolved`、`function.schedule_failed`、`function.quota` 或 `test` 之一。`function` 是函数名称；当告警不针对单个函数时为 `null`。`details` 携带告警背后的数据；只读取你需要的字段，因为以后可能增加：
+
+| `type` | `details` |
+| --- | --- |
+| `function.error_rate` | `calls`、`serverErrors`、`errorRatePct`、`thresholdPct`、`windowMinutes` |
+| `function.error_rate_resolved` | `calls`、`serverErrors`、`thresholdPct`、`windowMinutes` |
+| `function.schedule_failed` | `scheduleId`、`status`、`httpStatus`、`error`、`attempts` |
+| `function.quota` | `threshold`（80 或 100）、`used`、`limit` |
+| `test` | 无 |
+
+调用带有请求头 `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`，用你的签名密钥生成。信任该调用之前请先校验。[支付 webhook](/docs/functions-payment-webhook) 模板校验的正是这一方案，因此可以原样部署它，在你自己的函数中接收告警：把签名密钥设为它的 `WEBHOOK_SIGNING_SECRET`，把 `x-basefyio-signature` 设为它的 `WEBHOOK_SIGNATURE_HEADER`。
+
+webhook 超时时间为 10 秒，不跟随重定向，投递失败**不会重试**，因此请快速返回 2xx，并保持邮件告警开启作为第二条通道。
+
+## 状态页 \{#status-page\}
+
+当服务器启用函数功能后，[状态页]({{STATUS_URL}})上会出现 **Functions** 一行。发生故障事件时会更新；公开页面上没有自动探测。

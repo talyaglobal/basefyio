@@ -37,10 +37,10 @@ Every error the API returns is JSON of the same shape, so one handler in your ap
 | `404` | The named thing does not exist for this caller (a project, a bucket, an object, a table). |
 | `409` | Conflict with existing data, such as a unique value that is already taken. |
 | `413` | The JSON body is larger than 10 MB (`code` `payload_too_large`). |
-| `423` | The project is deactivated (`code` `project_deactivated`). |
+| `423` | The project is deactivated and this request could not activate it (`code` `project_deactivated`). |
 | `429` | A rate limit (`code` `rate_limited`, with `Retry-After`), or too many failed sign-ins or codes (`code` `too_many_attempts`). |
 | `500` | An unexpected failure on our side. |
-| `503` | A dependency is unavailable or the API is at its concurrency limit (`code` `overloaded`, with `Retry-After`). |
+| `503` | A dependency is unavailable, the API is at its concurrency limit (`code` `overloaded`), or a deactivated project is just being activated (`code` `project_activating`). The last two come with `Retry-After`. |
 
 A body sent as `Content-Type: application/json` that is not valid JSON is answered `400` with `"code": "invalid_json"` and the message `Request body is not valid JSON`, before any route runs. Every error response carries the CORS headers, so a browser sees the status and the body instead of a network error.
 
@@ -50,7 +50,7 @@ A body sent as `Content-Type: application/json` that is not valid JSON is answer
 
 ## Invalid API key
 
-`401`. The key was sent but no project has it: a typo, a key of a deleted project, or a key that was rotated. Copy the current keys from **Connect → API Keys** in the dashboard.
+`401`. The key was sent but no project has it: a typo, a key of a deleted project, or a key that was rotated. Copy the current keys from **Connection → API Keys** in the dashboard.
 
 ## The service key must be sent in the apikey header, not the query string
 
@@ -94,9 +94,22 @@ A read blocked by a policy is not an error: it returns fewer rows, often none. I
 
 `403`. The role the request ran as has no privilege on the table at all, before any policy is looked at. Grant the operation to the role (for example `GRANT SELECT ON posts TO anon`), or use a server key from your server.
 
-## This project is deactivated. A team member can activate it again from the dashboard.
+## This project is deactivated, and this request could not activate it \{#project-deactivated\}
 
-`423`, `code` `project_deactivated`. A team member deactivated the project, so keyed requests (REST, RPC, auth, storage, realtime) and public or signed storage URLs are held, and they do not wake it. A team member activates it again from the dashboard.
+`423`, `code` `project_deactivated`. A team member deactivated the project. Normally the next request with one of its keys, or to one of its public files or signed URLs, activates it again and is answered. This one could not, and `details.reason` says why:
+
+| `details.reason` | Why | What to do |
+| --- | --- | --- |
+| `plan_limit` | The organization already uses every project its plan includes. | Deactivate or delete another project, or upgrade. The next request then activates this one. |
+| `downgrade_scheduled` | The organization moves to a smaller plan at the end of its billing period. | A team member presses **Activate** in the dashboard. |
+| `organization_suspended` | The organization is suspended, for example because of an unpaid invoice. | The owner opens **Billing** in the dashboard. |
+| `sign_in_missing` | The project's sign-in has to be set up again. | A team member presses **Activate** in the dashboard. |
+
+After a refusal, requests to this project get the same answer for up to 30 seconds before it is checked again. See [Deactivate a project](/docs/projects#deactivate).
+
+## This project is being activated and is not ready yet \{#project-activating\}
+
+`503`, `code` `project_activating`. A request reached a deactivated project and is activating it, but it is not ready yet. Repeat the request after `Retry-After` seconds.
 
 ## too_many_attempts \{#too-many-attempts\}
 

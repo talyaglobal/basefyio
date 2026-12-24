@@ -1,0 +1,19 @@
+{
+  "label": "SaaS ऐप",
+  "title": "SaaS ऐप्लिकेशन के लिए बैकएंड — डेटाबेस, Auth और REST API",
+  "description": "basefyio से multi-tenant SaaS तेज़ी से बनाएँ: हर प्रोजेक्ट का डेटाबेस, रो-लेवल सिक्योरिटी, ऑथेंटिकेशन और अपने-आप बनने वाला REST API। प्लंबिंग नहीं, फ़ीचर शिप करें।",
+  "intro": "SaaS प्रोडक्ट का सब कुछ उनके डेटा मॉडल और ऐक्सेस कंट्रोल पर टिका है। basefyio हर प्रोजेक्ट को रो-लेवल सिक्योरिटी और बिल्ट-इन auth वाला अपना डेटाबेस देता है, ताकि multi-tenant अलगाव ऐप्लिकेशन कोड में बाद से जोड़ने के बजाय डेटाबेस पर लागू हो।",
+  "benefits.0.title": "RLS से tenant अलगाव",
+  "benefits.0.body": "रो-लेवल सिक्योरिटी इस्तेमाल करें, जो हर tenant को उसकी अपनी रो तक सीमित रखने के लिए बनी है और डेटाबेस हर क्वेरी पर लागू करता है।",
+  "benefits.1.title": "पहले दिन से तैयार auth",
+  "benefits.1.body": "हर प्रोजेक्ट के अपने auth realm से ईमेल और OAuth साइन-इन — सेशन, पासवर्ड रीसेट या टोकन rotation खुद बनाने की ज़रूरत नहीं।",
+  "benefits.2.title": "आपके schema के साथ चलने वाला API",
+  "benefits.2.body": "टेबल जोड़ें और वह फ़िल्टर व pagination वाले REST API पर उपलब्ध हो जाती है। कोई CRUD controllers लिखने या सिंक में रखने की ज़रूरत नहीं।",
+  "benefits.3.title": "अनुमान योग्य, सेल्फ़-होस्ट करने योग्य",
+  "benefits.3.body": "अनुपालन, डेटा residency या लागत नियंत्रण के लिए इसे Docker Compose से अपने इन्फ़्रास्ट्रक्चर पर चलाएँ।",
+  "codeTitle": "Multi-tenant रो-लेवल सिक्योरिटी",
+  "faqs.0.question": "basefyio multi-tenancy कैसे संभालता है?",
+  "faqs.0.answer": "आप अपने schema में tenants मॉडल करते हैं (जैसे org_id कॉलम) और रो-लेवल सिक्योरिटी policies से अलगाव लागू करते हैं। REST API और SDK इन policies का अपने-आप पालन करते हैं।",
+  "faqs.1.question": "क्या मैं अपना auth प्रोवाइडर ला सकता हूँ?",
+  "faqs.1.answer": "basefyio auth ईमेल, OAuth और स्टैंडर्ड identity प्रोवाइडर सपोर्ट करता है। हर प्रोजेक्ट को अपना अलग auth realm मिलता है।"
+}

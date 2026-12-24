@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { collectPlaceholders, type Deck, type ExportFormat } from '@/lib/decks/schema';
+import { formatDateInputValue } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { ScaledStage, SlideCanvas } from './slide-view';
 
@@ -118,7 +119,7 @@ export function DeckViewer({ deck, actions }: { deck: Deck; actions?: ReactNode 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>
-            {text('version', { version: deck.version, date: deck.updatedAt })}
+            {text('version', { version: deck.version, date: formatDateInputValue(deck.updatedAt) || deck.updatedAt })}
           </span>
           {gaps > 0 && (
             <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">

@@ -12,20 +12,20 @@
   },
   "stats": {
     "projectsServed": "Projects served",
-    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (not deleted, previews included)",
+    "awake": "{active} active · {asleep} deactivated (not deleted, previews included)",
     "documentProjects": "{count, plural, one {# project with a document database} other {# projects with a document database}}",
     "sampled": "sampled {when}",
     "organizations": "Organizations",
-    "organizationsHint": "All organizations · {paying} paying (priced plan, ACTIVE, TRIALING or PAST_DUE) · sampled {when}",
+    "organizationsHint": "All organizations · {paying} paying (priced plan, active, trialing or past due) · sampled {when}",
     "maxProjects": "Max projects at today's profile",
     "allAwake": "{count} if everyone woke",
     "headroom": "Headroom",
     "headroomValue": "{count, plural, one {{projects} project} other {{projects} projects}}",
-    "headroomHint": "{estimate, select, yes {unmeasured estimate · } other {}}{percent} % · bottleneck: {resource}"
+    "headroomHint": "{estimate, select, yes {unmeasured estimate · } other {}}{percent}% · bottleneck: {resource}"
   },
   "meta": {
     "data": "Data {when}",
-    "confidence": "Model confidence {percent} % of ceilings measured",
+    "confidence": "Model confidence {percent}% of ceilings measured",
     "benchmark": "Benchmark {detail}",
     "benchmarkNone": "Benchmark none",
     "hostView": "Host view: {source}"
@@ -40,7 +40,7 @@
     "day": "24 h",
     "ceiling": "ceiling {value}",
     "assumed": "(assumed)",
-    "percentTarget": "{percent} % · target {target} %",
+    "percentTarget": "{percent}% · target {target}%",
     "fullAt": "full at ~{count}",
     "last24h": "{resource}, last 24 hours",
     "noHistory": "no history yet"
@@ -49,7 +49,7 @@
     "host": "Host",
     "memory": "{used} / {total} MB · load {load}",
     "notRead": "not read",
-    "postgresHint": "{active} active · {idle} idle · cache {cache} %",
+    "postgresHint": "{active} active · {idle} idle · cache {cache}%",
     "pooler": "Pooler",
     "pools": "{count, plural, one {{count} pool} other {{count} pools}}",
     "poolerHint": "{clients} clients · {servers} server connections",

@@ -6,10 +6,11 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Ban, Gauge, Zap } from 'lucide-react';
 import { api } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
 import type { FunctionsConsoleOverview, FunctionsEgressEntry } from '@/lib/functions';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td, thRight, tdRight } from '@/components/console/ui';
 import { formatDateTime } from '@/components/console/format';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, formatPercent } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/ui/table';
@@ -23,6 +24,7 @@ const SEVERITY_VARIANT = { high: 'danger', warning: 'warning', info: 'neutral' }
 /** Root console, Functions (Stage 19): top consumers, abuse signals, suspend, egress host log, default for new projects. */
 export default function ConsoleFunctionsPage() {
   const t = useTranslations('consoleFunctions');
+  const tErrors = useTranslations('errors');
   const [data, setData] = useState<FunctionsConsoleOverview | null>(null);
   const [egress, setEgress] = useState<FunctionsEgressEntry[] | null>(null);
   const [egressDays, setEgressDays] = useState(1);
@@ -35,10 +37,10 @@ export default function ConsoleFunctionsPage() {
     try {
       setData(await api.console.functions.overview());
       setError(null);
-    } catch (err: any) {
-      setError(err?.message || t('loadFailed'));
+    } catch (err) {
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   const loadEgress = useCallback(async (days: number) => {
     const seq = ++egressRequest.current;
@@ -47,10 +49,10 @@ export default function ConsoleFunctionsPage() {
     try {
       const next = await api.console.functions.egress(days);
       if (seq === egressRequest.current) setEgress(next);
-    } catch (err: any) {
-      if (seq === egressRequest.current) setEgressError(err?.message || t('egress.loadFailed'));
+    } catch (err) {
+      if (seq === egressRequest.current) setEgressError(errorText(err, tErrors, { fallback: t('egress.loadFailed') }));
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     void load();
@@ -75,8 +77,8 @@ export default function ConsoleFunctionsPage() {
       const r = await api.console.functions.suspend(projectId, reason.trim());
       toast.success(r.sandboxStopped ? t('suspend.done') : t('suspend.doneLater'));
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('suspend.failed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('suspend.failed') }));
     } finally {
       setBusy(null);
     }
@@ -89,8 +91,8 @@ export default function ConsoleFunctionsPage() {
       await api.console.functions.unsuspend(projectId);
       toast.success(t('lift.done'));
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('lift.failed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('lift.failed') }));
     } finally {
       setBusy(null);
     }
@@ -107,8 +109,8 @@ export default function ConsoleFunctionsPage() {
     try {
       await api.console.functions.setDefaultOnForNewProjects(enabled);
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || t('newProjects.failed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('newProjects.failed') }));
     } finally {
       setBusy(null);
     }
@@ -151,7 +153,7 @@ export default function ConsoleFunctionsPage() {
         {data.signals.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('signals.empty')}</p>
         ) : (
-          <DataTable caption={t('signals.title')} className="rounded-none border-0">
+          <DataTable caption={t('signals.title')} className="rounded-none border-0 max-lg:[&>table]:min-w-[40rem]">
             <thead>
               <tr>
                 <th className={th}>{t('signals.severity')}</th>
@@ -182,7 +184,7 @@ export default function ConsoleFunctionsPage() {
         {data.topConsumers.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('consumers.empty')}</p>
         ) : (
-          <DataTable caption={t('consumers.title')} className="rounded-none border-0">
+          <DataTable caption={t('consumers.title')} className="rounded-none border-0 max-lg:[&>table]:min-w-[40rem]">
             <thead>
               <tr>
                 <th className={th}>{t('columns.project')}</th>
@@ -204,7 +206,7 @@ export default function ConsoleFunctionsPage() {
                   </td>
                   <td className={td}>{row.planName ?? '—'}{row.freeTier ? ` ${t('consumers.freeShare')}` : ''}</td>
                   <td className={tdRight}>{formatNumber(row.invocationsMonth)}</td>
-                  <td className={tdRight}>{row.percentOfLimit === null ? '—' : `${row.percentOfLimit} %`}</td>
+                  <td className={tdRight}>{formatPercent(row.percentOfLimit)}</td>
                   <td className={tdRight}>{formatNumber(Math.round(row.computeMsMonth / 1000))} s</td>
                   <td className={tdRight}>
                     {suspendedIds.has(row.projectId) ? (
@@ -224,7 +226,7 @@ export default function ConsoleFunctionsPage() {
         {data.suspended.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('suspended.empty')}</p>
         ) : (
-          <DataTable caption={t('suspended.title')} className="rounded-none border-0">
+          <DataTable caption={t('suspended.title')} className="rounded-none border-0 max-lg:[&>table]:min-w-[40rem]">
             <thead>
               <tr>
                 <th className={th}>{t('columns.project')}</th>
@@ -272,7 +274,7 @@ export default function ConsoleFunctionsPage() {
         ) : egress.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">{t('egress.empty')}</p>
         ) : (
-          <DataTable caption={t('egress.title')} className="rounded-none border-0">
+          <DataTable caption={t('egress.title')} className="rounded-none border-0 max-lg:[&>table]:min-w-[40rem]">
             <thead>
               <tr>
                 <th className={th}>{t('columns.project')}</th>

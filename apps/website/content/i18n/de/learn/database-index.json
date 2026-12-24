@@ -1,0 +1,7 @@
+{
+  "term": "Datenbankindex",
+  "definition": "Ein Datenbankindex ist eine Datenstruktur, die Lesezugriffe beschleunigt, indem die Datenbank Zeilen findet, ohne die ganze Tabelle zu durchsuchen — um den Preis von mehr Speicher und langsameren Schreibzugriffen.",
+  "body.0": "Indizes funktionieren wie das Register eines Buchs: Statt jede Seite zu lesen, springt die Datenbank direkt zu den passenden Zeilen. Sie sind für schnelles Filtern, Sortieren und Joins auf großen Tabellen unverzichtbar.",
+  "body.1": "Gängige Indextypen sind B-Tree (Standard, ideal für Gleichheit und Bereiche), GIN (für Volltext und JSON) und partielle Indizes für Teilmengen von Zeilen.",
+  "body.2": "Indizes sind auch für Sicherheit und Leistung zugleich relevant — etwa hält ein Index auf den Spalten, auf die Richtlinien für Row Level Security verweisen, die Richtlinienprüfungen schnell."
+}

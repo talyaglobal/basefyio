@@ -1,0 +1,79 @@
+---
+title: "API 令牌"
+heading: "API 令牌"
+description: "使用 API 令牌从脚本和智能体操作你的 basefyio 账户和项目：哪些路由接受令牌、各自需要什么权限，以及令牌如何限定在其团队内。"
+nav: "API 令牌"
+icon: "key"
+keywords: ["bf_pat","个人访问令牌","权限范围","权限","自动化","ci","管理 api","团队限制"]
+appliesTo: "Hosted and self-hosted"
+---
+
+API 令牌（`bf_pat_…`）让脚本、CI 任务或 AI 智能体无需登录控制台即可管理你的账户和项目。每个令牌带有一组权限（权限范围），还可以指定一个团队：它只能在该团队内做这些权限允许的事，别无其他。
+
+API 令牌用于管理 API。你的应用自身的数据访问（行、存储、SQL、认证）使用项目密钥；参见 [API 参考](/docs/api)。
+
+## 创建令牌 \{#create-a-token\}
+
+打开 **账户 → API 令牌**，选择 **创建令牌**。为它命名，只开启它需要的权限，如果它应限定在某个团队内就选择团队，并为自动化用途设置到期时间。令牌只显示一次，请当时复制。丢失的令牌只能轮换，无法找回。
+
+## 使用令牌 \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## 令牌在哪里被接受 \{#where-a-token-is-accepted\}
+
+读取（`GET`）需要该领域的 `:read` 权限；创建、修改和删除（`POST`、`PUT`、`PATCH`、`DELETE`）需要其 `:write` 权限。
+
+| 领域 | 路由 | 权限 |
+| --- | --- | --- |
+| 项目 | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| 项目设置 | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| 凭据 | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| 数据库对象 | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| 数据导入 | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| 导出、备份、恢复 | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| 活动 | `/api/projects/:id/activity` | `logs:read` |
+| 向量嵌入 | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| 实时 | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| 集成 | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| 团队 | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| 计费（只读） | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| 通知 | `/api/notifications` | `account:read · account:write` |
+| 反馈 | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### 始终需要控制台会话 \{#always-a-dashboard-session\}
+
+以下操作对任何令牌都返回 `403`，无论其权限如何：
+
+- 创建、轮换、列出或撤销 API 令牌
+- 登录、个人资料、MFA 和组织
+- 任何计费变更：结账、支付方式、套餐变更、取消或恢复订阅
+- 创建、删除或退出团队，转让所有权，修改团队的安全设置或角色权限，回应邀请，以及将项目移动到其他团队
+- 控制台助手、搜索和建议
+
+项目自身数据的路由（表、行、存储、SQL、流程）使用项目密钥，而不是 API 令牌。需要用令牌访问 SQL 或数据的智能体可以使用 [MCP 服务器](/docs/mcp)。
+
+令牌表单中仍列出 `sql:read` 和 `storage:read`，并标注 **仅限 MCP**：它们只解锁 MCP 工具 `query_sql`、`list_migrations`、`list_buckets` 和 `list_objects`，别无其他。用令牌调用 REST SQL 或存储路由会返回 `403 API tokens are not accepted on this route`。
+
+## 访问控制如何执行 \{#how-access-is-enforced\}
+
+- **默认关闭。** 只有当路由指明其所需权限时才接受令牌。任何未指明的路由都以 `403` 拒绝，因此新功能绝不会意外地可用令牌访问。
+- **团队限制。** 为某个团队创建的令牌，在访问其他团队的任何项目或团队时会得到 `403` `This API token is limited to another team.`，且列表只显示其所属团队，即使你属于多个团队。
+- **只有你的权限，绝不更多。** 令牌以你的身份行事：它只能访问你作为成员的团队，且每个操作仍受你的团队角色约束。
+
+## 错误 \{#errors\}
+
+| 状态码 | 含义 |
+| --- | --- |
+| `401` | 令牌缺失、无效、已撤销或已过期 |
+| `403` | 令牌缺少权限（`API token is missing required scope(s): …`）、该路由需要控制台会话，或目标属于其他团队 |
+| `404` | 项目或资源不在该令牌可访问的团队中 |

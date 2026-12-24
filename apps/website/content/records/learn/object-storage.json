@@ -1,0 +1,9 @@
+{
+  "term": "Object Storage",
+  "definition": "Object storage is a system for storing files (images, documents, backups) as objects with metadata, typically accessed over an S3-compatible API and served via signed URLs.",
+  "body.0": "Unlike a traditional file system, object storage manages data as discrete objects in a flat namespace, each with a unique key and metadata. It scales to huge numbers of files and is the standard way apps store user uploads and media.",
+  "body.1": "The S3 API has become the de facto interface, and S3-compatible servers let you run object storage on your own infrastructure with the same client libraries.",
+  "body.2": "Access is usually controlled with signed URLs — time-limited links that grant temporary access to a private object without exposing credentials.",
+  "seeAlso.0.label": "Backend for SaaS applications",
+  "seeAlso.1.label": "Backend for AI applications"
+}

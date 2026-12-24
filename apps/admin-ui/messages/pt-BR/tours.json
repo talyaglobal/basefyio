@@ -144,6 +144,10 @@
         "title": "Números principais",
         "text": "Cada cartão mostra uma contagem; selecione um para abrir a página relacionada."
       },
+      "overview-usage": {
+        "title": "Uso",
+        "text": "Requisições, tráfego e tamanhos ao longo do tempo: selecione um dado para vê-lo no gráfico."
+      },
       "overview-recent": {
         "title": "Projetos recentes",
         "text": "Seus projetos atualizados mais recentemente ficam aqui para acesso rápido."

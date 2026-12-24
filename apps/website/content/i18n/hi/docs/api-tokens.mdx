@@ -1,0 +1,79 @@
+---
+title: "API टोकन"
+heading: "API टोकन"
+description: "API टोकन से स्क्रिप्ट और एजेंट के ज़रिए अपना basefyio अकाउंट और प्रोजेक्ट चलाएँ: कौन-से रूट टोकन लेते हैं, हर एक को कौन-सी अनुमति चाहिए, और टोकन अपनी टीम के अंदर कैसे सीमित रहता है।"
+nav: "API टोकन"
+icon: "key"
+keywords: ["bf_pat","personal access token","scopes","अनुमतियाँ","ऑटोमेशन","ci","management api","टीम प्रतिबंध","API टोकन"]
+appliesTo: "Hosted and self-hosted"
+---
+
+API टोकन (`bf_pat_…`) से कोई स्क्रिप्ट, CI जॉब या AI एजेंट डैशबोर्ड में साइन इन किए बिना आपका अकाउंट और प्रोजेक्ट संभाल सकता है। हर टोकन के पास अनुमतियों (scope) का एक सेट होता है और, चाहें तो, एक टीम: वह उस टीम के अंदर वही कर सकता है जिसकी ये अनुमतियाँ इजाज़त देती हैं, और कुछ नहीं।
+
+API टोकन मैनेजमेंट API के लिए हैं। आपके ऐप्लिकेशन का अपना डेटा ट्रैफ़िक (रो, स्टोरेज, SQL, प्रमाणीकरण) इसकी जगह प्रोजेक्ट की key इस्तेमाल करता है; [API रेफ़रेंस](/docs/api) देखें।
+
+## टोकन बनाएँ \{#create-a-token\}
+
+**अकाउंट → API टोकन** खोलें और **टोकन बनाएँ** चुनें। इसे नाम दें, सिर्फ़ वही अनुमतियाँ चालू करें जिनकी ज़रूरत है, अगर इसे एक टीम के अंदर रखना है तो टीम चुनें, और ऑटोमेशन के लिए समाप्ति तारीख सेट करें। टोकन सिर्फ़ एक बार दिखाया जाता है; तभी कॉपी कर लें। खोए हुए टोकन वापस नहीं मिलते, उन्हें रोल किया जाता है।
+
+## इस्तेमाल करें \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## टोकन कहाँ स्वीकार होता है \{#where-a-token-is-accepted\}
+
+पढ़ने (`GET`) के लिए उस क्षेत्र की `:read` अनुमति चाहिए; बनाने, बदलने और हटाने (`POST`, `PUT`, `PATCH`, `DELETE`) के लिए उसकी `:write` अनुमति।
+
+| क्षेत्र | रूट | अनुमतियाँ |
+| --- | --- | --- |
+| प्रोजेक्ट | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| प्रोजेक्ट सेटिंग | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| क्रेडेंशियल | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| डेटाबेस ऑब्जेक्ट | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| डेटा इंपोर्ट | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| एक्सपोर्ट, बैकअप, रिकवरी | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| गतिविधि | `/api/projects/:id/activity` | `logs:read` |
+| एम्बेडिंग | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| रीयलटाइम | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| इंटीग्रेशन | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| टीमें | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| बिलिंग (सिर्फ़ पढ़ना) | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| सूचनाएँ | `/api/notifications` | `account:read · account:write` |
+| फ़ीडबैक | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### हमेशा डैशबोर्ड सेशन \{#always-a-dashboard-session\}
+
+ये किसी भी टोकन को, उसकी अनुमतियाँ जो भी हों, `403` देते हैं:
+
+- API टोकन बनाना, रोल करना, सूचीबद्ध करना या रद्द करना
+- साइन-इन, प्रोफ़ाइल, MFA और ऑर्गनाइज़ेशन
+- बिलिंग का हर बदलाव: checkout, भुगतान के तरीके, प्लान बदलना, रद्द करना या फिर शुरू करना
+- टीम बनाना, हटाना या छोड़ना, ओनरशिप ट्रांसफ़र करना, टीम की सिक्योरिटी या रोल अनुमतियाँ बदलना, निमंत्रण का जवाब देना, और प्रोजेक्ट को दूसरी टीम में ले जाना
+- डैशबोर्ड असिस्टेंट, खोज और सुझाव
+
+किसी प्रोजेक्ट के अपने डेटा के रूट (टेबल, रो, स्टोरेज, SQL, फ़्लो) प्रोजेक्ट की key लेते हैं, API टोकन नहीं। जिस एजेंट को टोकन से SQL या डेटा एक्सेस चाहिए, वह [MCP सर्वर](/docs/mcp) इस्तेमाल कर सकता है।
+
+टोकन फ़ॉर्म में अब भी `sql:read` और `storage:read` हैं, जिन पर **सिर्फ़ MCP** लिखा है: वे MCP टूल `query_sql`, `list_migrations`, `list_buckets` और `list_objects` खोलते हैं, और कुछ नहीं। टोकन से REST SQL या स्टोरेज रूट बुलाने पर `403 API tokens are not accepted on this route` मिलता है।
+
+## पहुँच कैसे लागू होती है \{#how-access-is-enforced\}
+
+- **डिफ़ॉल्ट रूप से बंद।** कोई रूट टोकन तभी स्वीकार करता है जब वह अपनी ज़रूरी अनुमति का नाम देता है। जो रूट ऐसा नहीं करता, वह `403` से अस्वीकार करता है, इसलिए कोई नया फ़ीचर गलती से कभी टोकन की पहुँच में नहीं आता।
+- **टीम प्रतिबंध।** एक टीम के लिए बना टोकन किसी दूसरी टीम के किसी भी प्रोजेक्ट या टीम पर `403` `This API token is limited to another team.` पाता है, और सूचियाँ सिर्फ़ उसकी अपनी टीम दिखाती हैं, भले ही आप कई टीमों में हों।
+- **आपके अधिकार, उससे ज़्यादा कभी नहीं।** टोकन आपकी तरफ़ से काम करता है: वह सिर्फ़ उन्हीं टीमों तक पहुँचता है जिनके आप सदस्य हैं, और आपका टीम रोल हर कार्रवाई पर लागू रहता है।
+
+## एरर \{#errors\}
+
+| स्टेटस | मतलब |
+| --- | --- |
+| `401` | टोकन गायब, अमान्य, रद्द या एक्सपायर है |
+| `403` | टोकन के पास अनुमति नहीं है (`API token is missing required scope(s): …`), रूट को डैशबोर्ड सेशन चाहिए, या लक्ष्य किसी दूसरी टीम का है |
+| `404` | प्रोजेक्ट या रिसोर्स ऐसी टीम में नहीं है जहाँ टोकन पहुँच सके |

@@ -5,7 +5,7 @@ import { ADDRESS_MODE, localizeAbsoluteUrl, localizeHref, localePrefix } from ".
 import { englishFallback, mergeMessages } from "./messages.ts";
 import { localizeSchema } from "./schema.ts";
 import { sitemapLanguages } from "./sitemap.ts";
-import { contentOf, hasTranslation, type ContentKind } from "./translations.ts";
+import { contentOf, hasTranslation, isTranslatedPath, type ContentKind } from "./translations.ts";
 
 process.env.NEXT_PUBLIC_SITE_URL = "https://basefyio.com";
 const EN = ["en"];
@@ -67,6 +67,7 @@ test("a page without a translation points at the English one and has no hreflang
   assert.deepEqual(pageAddresses({ url, path: "/blog/x", locale: "de", enabled: MANY, mode, has }), { canonical: url, contentLocale: "en" });
 });
 
+const none = (_k: string, _s: string, l: string) => l === "en";
 const ENGLISH_BODIES: Array<[string, ContentKind, string]> = [
   ["/docs", "docs", "index"],
   ["/docs/auth", "docs", "auth"],
@@ -90,7 +91,8 @@ test("pages with an English-only body are recognised by their path", () => {
   for (const [path, kind, slug] of ENGLISH_BODIES) {
     assert.deepEqual(contentOf(path), { kind, slug }, path);
     assert.equal(hasTranslation(kind, slug, "en"), true, path);
-    assert.equal(hasTranslation(kind, slug, "tr"), false, path);
+    // Whether it is translated follows from the files that exist; without one it is English.
+    assert.equal(isTranslatedPath(path, "tr", none), false, path);
   }
   const followCatalogs = ["/", "/pricing", "/about", "/enterprise", "/status", "/blog", "/changelog", "/compare", "/guides", "/learn", "/integrations", "/use-cases", "/careers", "/constructor"];
   for (const p of followCatalogs) assert.equal(contentOf(p), null, p);
@@ -99,8 +101,8 @@ test("pages with an English-only body are recognised by their path", () => {
 test("an English-only body claims no other language, in the head or in the sitemap", () => {
   for (const [path] of ENGLISH_BODIES.filter(([p]) => !p.startsWith("/docs"))) {
     const url = `https://basefyio.com${path}`;
-    assert.deepEqual(pageAddresses({ url, path, locale: "tr", enabled: MANY, mode }), { canonical: url, contentLocale: "en" }, path);
-    assert.deepEqual(sitemapLanguages({ url }, MANY, undefined, mode), [{ url }], path);
+    assert.deepEqual(pageAddresses({ url, path, locale: "tr", enabled: MANY, mode, has: none }), { canonical: url, contentLocale: "en" }, path);
+    assert.deepEqual(sitemapLanguages({ url }, MANY, none, mode), [{ url }], path);
   }
 });
 
@@ -111,7 +113,7 @@ test("sitemap: one entry per language, all naming each other; unchanged with Eng
   assert.deepEqual(out.map((e) => e.url), ["https://basefyio.com", "https://basefyio.com/tr"]);
   for (const e of out) assert.deepEqual(e.alternates?.languages, { en: "https://basefyio.com", tr: "https://basefyio.com/tr", "x-default": "https://basefyio.com" });
   for (const url of ["https://basefyio.com/feed.xml", "https://basefyio.com/kvkk", "https://basefyio.com/blog/x", "https://docs.basefyio.com/auth"]) {
-    assert.deepEqual(sitemapLanguages({ url }, MANY, undefined, mode), [{ url }], url);
+    assert.deepEqual(sitemapLanguages({ url }, MANY, none, mode), [{ url }], url);
   }
   assert.deepEqual(sitemapLanguages({ url: "https://docs.basefyio.com/auth" }, ["en", "tr"], all, mode).map((e) => e.url), ["https://docs.basefyio.com/auth", "https://docs.basefyio.com/tr/auth"]);
   assert.equal(sitemapLanguages({ url: "https://status.basefyio.com/" }, ["en", "tr"], undefined, mode)[1].url, "https://status.basefyio.com/tr");
@@ -146,7 +148,7 @@ test("plain: one canonical and no hreflang, while the language of the text follo
   const url = "https://basefyio.com/pricing";
   for (const locale of ["en", "tr"]) assert.deepEqual(pageAddresses({ url, path: "/pricing", locale, enabled: MANY }), { canonical: url, contentLocale: locale });
   const docs = "https://docs.basefyio.com/auth";
-  assert.deepEqual(pageAddresses({ url: docs, path: "/docs/auth", locale: "tr", enabled: MANY }), { canonical: docs, contentLocale: "en" });
+  assert.deepEqual(pageAddresses({ url: docs, path: "/docs/auth", locale: "tr", enabled: MANY, has: none }), { canonical: docs, contentLocale: "en" });
   assert.deepEqual(pageAddresses({ url: docs, path: "/docs/auth", locale: "tr", enabled: MANY, has: all }), { canonical: docs, contentLocale: "tr" });
 });
 

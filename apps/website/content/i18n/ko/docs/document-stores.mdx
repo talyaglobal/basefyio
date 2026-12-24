@@ -1,0 +1,79 @@
+---
+title: "컬렉션과 엔터티 비교"
+heading: "컬렉션과 엔터티 비교"
+description: "basefyio에는 문서 저장소가 두 개 있습니다. 프로젝트 데이터베이스의 NoSQL 컬렉션과 Data Engine 엔터티입니다. 각각이 무엇이고, 어떻게 다르며, 어느 것을 골라야 하는지 설명합니다."
+nav: "컬렉션과 엔터티 비교"
+icon: "database"
+keywords: ["nosql 컬렉션","엔터티","data engine","문서","jsonb","비교","어느 것","차이"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio 프로젝트는 JSON 문서를 두 곳에 저장할 수 있습니다. 서로 별개의 시스템이고 API도 다르며, 데이터를 공유하지 않습니다. 한쪽에 쓴 문서는 다른 쪽에서 절대 보이지 않습니다.
+
+- **NoSQL 컬렉션**은 프로젝트 자체 데이터베이스(스키마 `nosql`)의 JSONB 테이블입니다. 대시보드의 *새로 만들기 → NoSQL 컬렉션*으로 만듭니다.
+- **Data Engine 엔터티**는 플랫폼의 문서 저장소에 있으며 선언된 필드 목록을 가집니다. 대시보드의 *새로 만들기 → 엔터티*로 만듭니다. [Data Engine](/docs/data-engine)을 참고하세요.
+
+## 어느 것을 사용해야 하나요? \{#which-one-should-i-use\}
+
+- **컬렉션을 선택하는 경우**: 브라우저나 모바일 앱이 행 수준 보안 정책으로 보호된 상태에서 anon 키로 문서를 직접 읽고 쓸 때, 또는 문서를 실시간, 데이터베이스 백업과 브랜치에 포함하거나 SQL 테이블 옆에 두고 싶을 때.
+- **엔터티를 선택하는 경우**: 쓰기마다 스키마를 검사하고, `If-Match` 버전 관리, 소프트 삭제와 복원, 레코드 옆의 벡터 검색이 필요한 서버 측 레코드. 엔터티에는 service 키가 필요하므로 백엔드에서 호출하고 브라우저에서는 절대 호출하지 마세요.
+
+## 나란히 비교 \{#side-by-side\}
+
+|  | NoSQL 컬렉션 | Data Engine 엔터티 |
+| --- | --- | --- |
+| 저장 위치 | 프로젝트 데이터베이스의 JSONB 테이블 | 플랫폼 문서 저장소 |
+| 공개 API | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| 생성 / 삭제 | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| 키 | anon 키(정책 필요), 사용자 토큰, service 키 | service 키 또는 대시보드 세션만 |
+| 접근 제어 | 역할별 행 수준 보안 정책 | 프로젝트 수준: service 키를 가진 누구나 |
+| 스키마 | 스키마 없음 | 선언된 필드, 쓰기마다 검증 |
+| 문서 ID | `id`의 UUID, 필드는 `data` 아래 | `_id`, 필드는 `_` 봉투 옆의 최상위 |
+| 버전 | 없음 | `_version`, `ETag`, `If-Match`(오래된 쓰기는 409) |
+| 삭제 | 영구 | 복원 가능한 소프트 삭제, 영구 삭제는 `?purge=true` |
+| 필터 | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| 정렬 | `sort={"views":-1}` | `sort={"views":-1}` 또는 `[{"path":"views","direction":"desc"}]`, 최대 5개 필드 |
+| `PATCH` | `data`의 최상위 키를 병합 | 최상위 필드를 병합 |
+| 목록 응답 | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| 속도 제한 | 공개 라우트는 IP별 제한에서 제외 | IP당 분당 300회 요청(`429`), 일괄 라우트를 사용 |
+| 프로젝션 | `project={"title":1}` | `fields=title,address.city` |
+| 개수 | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| 일괄 쓰기 | 문서 배열을 `POST` | `POST …/data/:entity/bulk`(1~500), `POST …/bulk-delete` |
+| 페이지 크기 | 기본 50, 최대 1000 | 최대 1000, `cursor` 또는 `offset` |
+| 실시간 | 지원, `collection:<name>` | 미지원(outbox 이벤트만) |
+| 벡터 검색 | 미지원 | 지원(MongoDB 저장소) |
+| 백업 | 프로젝트 데이터베이스와 함께([백업과 특정 시점 복구](/docs/backups) 참고) | 야간 문서 저장소 백업, 14일 보관, 요청 시 복원 |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## JS SDK로 문서 읽기 \{#reading-documents-with-the-js-sdk\}
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users`는 `bf.collection('users')`와 같습니다(basefyio-js 2.13.0 이상).
+
+실시간: `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))`(컬렉션)와
+`bf.tables.orders.on({ ... })`(SQL 테이블)는 변경 사항을 스트리밍합니다. 여기서 `then`은 `unsubscribe()`할 때까지 일치하는 변경마다 실행되는 리스너입니다(일회성 promise가 아니며, `await sub`는 다음 이벤트로 한 번 resolve됩니다). 엔터티에
+실시간이 켜져 있어야 합니다. 필터는 클라이언트에서 비교합니다(스트림은 문서 필드로 필터링할 수 없음). UPDATE 후 더 이상 일치하지 않는 문서는
+알려 주지 않으며, UPDATE의 `previous`에는 키만 담깁니다.
+
+## 흔한 실수 \{#common-mistakes\}
+
+- 컬렉션 이름으로 Data Engine API를 호출하면 `404 Entity "…" is not registered`로 응답합니다. 컬렉션은 엔터티가 아닙니다. `/api/rest/v1/collections`를 사용하세요.
+- anon 키로 Data Engine API를 호출하면 `data-engine/health`를 제외한 모든 라우트에서 `403`으로 응답합니다. 엔터티는 백엔드용입니다.
+- `PATCH`는 컬렉션과 엔터티 모두 최상위 필드만 병합합니다. `{ "address": { "city": "Izmir" } }`를 보내면 `address` 객체 전체가 교체되고 `address.country`가 사라집니다. 객체 전체를 보내거나 `PUT`을 사용하세요.
+- 릴리스 5.4.6 이후에 만든 컬렉션은 점을 포함하거나 `$`로 시작하는 문서 키(`{ "a.b": 1 }`, `{ "$x": 1 }`)를 깊이에 상관없이 `400 invalid_document_key`로 거부합니다. 필터, 정렬, 인덱스는 그런 키를 경로나 연산자로 읽으므로 결코 접근할 수 없기 때문입니다. 이전에 만든 컬렉션은 계속 허용합니다.
+- 컬렉션 인덱스는 단순 필드 인덱스입니다(`{ "fieldPath": "status" }`로 `POST …/collections/:name/indexes`). 고유 인덱스는 지원하지 않습니다. `"unique": true` 요청은 `400`("Unique indexes are not supported on collections")으로 거부되므로, 적용되지 않는데 적용된 것처럼 보이는 일이 없습니다. 값을 고유하게 유지하려면 삽입 전에 기존 문서를 찾거나, `UNIQUE` 제약 조건이 있는 테이블에 데이터를 보관하세요.
+
+## 한쪽에서 다른 쪽으로 문서 옮기기 \{#moving-documents-from-one-to-the-other\}
+
+두 저장소 사이의 내장 이동 기능은 없습니다. 문서를 옮기려면 원본에서 페이지 단위로(`limit` 최대 1000) 읽어 대상에 쓰세요. 컬렉션은 `POST` 한 번에 배열을 받고, 엔터티는 `POST …/data/:entity/bulk` 하나당 최대 500개 문서를 받습니다. 모든 문서가 들어올 때 검증되도록 먼저 엔터티의 필드를 만드세요.
+
+## 참고 \{#reference\}
+
+- [Data Engine](/docs/data-engine): 엔터티, 레코드, 벡터, 쿼리.
+- [컬렉션 API 레퍼런스](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md): 모든 컬렉션 라우트, 필터 연산자, 오류.
+- [보안 및 RLS](/docs/security): 컬렉션용 정책 작성.

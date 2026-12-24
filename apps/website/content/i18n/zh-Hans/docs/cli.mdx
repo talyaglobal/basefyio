@@ -1,0 +1,418 @@
+---
+title: "CLI 参考"
+heading: "CLI 参考"
+description: "basefyio CLI：登录、项目、迁移、类型和终端工作流。"
+nav: "CLI"
+icon: "terminal"
+keywords: ["命令行","bf","basefyio init","link","migrate","login"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio CLI 让你在终端里管理项目、推送 schema、运行迁移、生成类型等等。
+
+## 安装 \{#installation\}
+
+```bash
+npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name
+```
+
+### basefyio upgrade \{#basefyio-upgrade\}
+
+安装最新发布版本。`update` 是别名。
+
+```bash
+basefyio upgrade
+```
+
+## 身份认证 \{#authentication\}
+
+### basefyio login \{#basefyio-login\}
+
+登录你的 basefyio 账户。CLI 会打开默认浏览器，在其中通过认证服务完成身份验证。登录后会显示确认页面——点击 **允许访问** 将 CLI 连接到你的账户，或点击 **取消** 中止。终端确认登录成功后即可关闭浏览器标签页。
+
+```bash
+basefyio login
+
+# Custom API URL
+basefyio login --api-url https://api.your-domain.com
+```
+
+凭据保存在操作系统配置目录中 `basefyio-nodejs` 下的 `config.json`（Linux 上为 `~/.config/basefyio-nodejs/`），仅你可读。随时再次运行 `basefyio login` 即可切换账户。
+
+CLI 通常会获得自己的会话：退出控制台不会让它退出，只要你至少每 30 天使用一次，它就保持登录。如果你用密码登录过控制台，浏览器可能会要求你确认一次密码以创建这个独立会话；你可以跳过该步骤，改为共享控制台会话。当无法创建独立会话时（例如密码登录后启用了身份验证器应用），CLI 会共享控制台会话，登录时会告诉你得到的是哪一种。
+
+### basefyio logout \{#basefyio-logout\}
+
+退出登录并清除已保存的凭据。CLI 自己的会话在服务器端结束；你的控制台仍保持登录。
+
+```bash
+basefyio logout
+```
+
+## 项目设置 \{#project-setup\}
+
+### basefyio init \{#basefyio-init\}
+
+创建新项目并关联当前目录。
+
+```bash
+basefyio init
+# Interactive — prompts for name, team, etc.
+
+basefyio init --name my-app
+```
+
+### basefyio link \{#basefyio-link\}
+
+将当前目录关联到现有项目。
+
+```bash
+basefyio link --project-id <uuid>
+```
+
+### basefyio unlink \{#basefyio-unlink\}
+
+移除当前目录的项目关联。
+
+```bash
+basefyio unlink
+```
+
+### basefyio status \{#basefyio-status\}
+
+显示项目信息、凭据和连接字符串。
+
+```bash
+basefyio status
+
+# Show API keys (masked by default)
+basefyio status --show-keys
+```
+
+## 项目管理 \{#project-management\}
+
+### basefyio projects \{#basefyio-projects\}
+
+列出当前团队中的所有项目。
+
+```bash
+basefyio projects
+# or
+basefyio list
+```
+
+### basefyio projects:create \{#basefyio-projectscreate\}
+
+```bash
+basefyio projects:create --name "My App" --description "Production app"
+```
+
+### basefyio projects:delete \{#basefyio-projectsdelete\}
+
+```bash
+basefyio projects:delete <project-id>
+```
+
+## 数据库 \{#database\}
+
+### basefyio db push \{#basefyio-db-push\}
+
+将本地 schema 推送到远程数据库。按顺序使用 `prisma/schema.prisma`、`db/schema.sql`、`schema.sql` 中第一个存在的文件。快捷命令：`basefyio push`。
+
+```bash
+basefyio db push
+
+# Run any other SQL file
+basefyio db execute --file changes.sql
+
+# Shortcut
+basefyio push
+```
+
+### basefyio db pull \{#basefyio-db-pull\}
+
+将远程数据库的结构保存到 `db/schema.sql`，与 `db dump` 写出的脚本相同。在包含 `prisma/schema.prisma` 的项目中则改为运行 `prisma db pull`。
+
+```bash
+basefyio db pull
+```
+
+### basefyio db reset \{#basefyio-db-reset\}
+
+删除项目数据库中的所有表。
+
+```bash
+basefyio db reset
+# Skips confirmation
+basefyio db reset --force
+```
+
+### basefyio db seed \{#basefyio-db-seed\}
+
+对数据库运行初始数据文件。
+
+```bash
+basefyio db seed
+```
+
+### basefyio db dump \{#basefyio-db-dump\}
+
+将 `public` schema 的结构导出为 SQL：类型、带键和约束的表、函数、视图、索引、触发器和行级安全策略。该文件可应用到空项目，也可在同一项目上再次运行。它不含数据；数据请用 `backup create`。需要先启用的扩展列在文件顶部。
+
+```bash
+basefyio db dump
+basefyio db dump --output schema.sql
+```
+
+### basefyio db diff \{#basefyio-db-diff\}
+
+显示本地 Prisma schema 与远程数据库之间的差异。
+
+```bash
+basefyio db diff
+```
+
+### basefyio db execute \{#basefyio-db-execute\}
+
+运行任意 SQL。
+
+```bash
+# From file
+basefyio db execute --file query.sql
+
+# Inline
+basefyio db execute --query "SELECT * FROM users LIMIT 5"
+```
+
+### basefyio db vector \{#basefyio-db-vector\}
+
+开启或关闭 pgvector（向量嵌入）。
+
+```bash
+basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]
+```
+
+### basefyio db rotate-password \{#basefyio-db-rotate-password\}
+
+设置新的项目数据库密码。除非你自行指定，否则自动生成。
+
+```bash
+basefyio db rotate-password [--password <value>] [--force]
+```
+
+### basefyio db roles \{#basefyio-db-roles\}
+
+带独立登录的额外数据库角色，或 NOLOGIN 组。创建命名角色前请先设置项目角色前缀。
+
+```bash
+basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>
+```
+
+## 检查 \{#inspect\}
+
+### basefyio inspect \{#basefyio-inspect\}
+
+显示表及其行数和大小。
+
+```bash
+# All tables
+basefyio inspect
+
+# Specific table
+basefyio inspect --table users
+```
+
+## 迁移 \{#migrations\}
+
+### basefyio migration new \{#basefyio-migration-new\}
+
+创建新的迁移文件。
+
+```bash
+basefyio migration new add_orders_table
+```
+
+### basefyio migration up \{#basefyio-migration-up\}
+
+应用待执行的迁移。
+
+```bash
+# Apply all pending
+basefyio migration up
+
+# Apply one step
+basefyio migration up --step 1
+
+# Dry run (show SQL without executing)
+basefyio migration up --dry-run
+```
+
+### basefyio migration down \{#basefyio-migration-down\}
+
+回滚迁移。
+
+```bash
+basefyio migration down
+basefyio migration down --step 2
+basefyio migration down --dry-run
+```
+
+### basefyio migration status \{#basefyio-migration-status\}
+
+显示已应用和待执行的迁移。
+
+```bash
+basefyio migration status
+```
+
+## 代码生成 \{#code-generation\}
+
+### basefyio gen types \{#basefyio-gen-types\}
+
+根据数据库 schema 生成 TypeScript 类型定义。类型与 API 实际返回的一致：`bigint` 和 `numeric` 是字符串，因此不丢失任何数位；枚举是其各个值的联合类型。
+
+```bash
+basefyio gen types
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types
+```
+
+### basefyio gen client \{#basefyio-gen-client\}
+
+写出一个已填好项目 id 的客户端文件。`--lang` 为 `typescript`（默认）、`javascript` 或 `python`；`--output` 是目录（默认 `./lib`）。TypeScript 和 JavaScript 文件配置 [`basefyio-js`](/docs/sdk)（`npm install basefyio-js`）；Python 文件需要 `requests`。密钥从 `BASEFYIO_ANON_KEY` 读取。
+
+```bash
+basefyio gen client
+basefyio gen client --lang python --output src/lib
+```
+
+## 实用工具 \{#utilities\}
+
+### basefyio logs \{#basefyio-logs\}
+
+显示已关联项目上最近的 SQL 运行记录，包括来自 CLI 和控制台的。
+
+```bash
+basefyio logs
+basefyio logs --tail 50
+```
+
+### basefyio secrets \{#basefyio-secrets\}
+
+管理已关联项目本地 `.env` 文件中的变量。不会向平台发送任何内容。
+
+```bash
+# List (values are masked)
+basefyio secrets list
+
+# Set
+basefyio secrets set DATABASE_URL "database://..."
+
+# Remove
+basefyio secrets unset DATABASE_URL
+```
+
+### basefyio storage \{#basefyio-storage\}
+
+存储桶和 S3 访问密钥。密钥适用于任何标准 S3 客户端（AWS SigV4、路径风格），且只能访问本项目的存储桶；其 secret 仅在创建时打印一次。
+
+```bash
+basefyio storage buckets
+basefyio storage create-bucket invoices [--public]
+basefyio storage delete-bucket invoices [--force]
+
+# Endpoint, region, path-style and the bucket names an S3 client uses (no secrets)
+basefyio storage status
+
+basefyio storage keys
+basefyio storage create-key "backup server"
+basefyio storage revoke-key <keyId> [--force]
+```
+
+## 函数 \{#functions\}
+
+`basefyio functions`（别名 `fn`）用于创建、部署、调用和监视[函数](/docs/functions)。函数功能正在逐个项目开放；未开放的项目上，这些命令会说明这一点。
+
+```bash
+basefyio functions new hello --template hello      # write a function from a template
+basefyio functions serve hello                     # run it locally (needs Deno 2)
+basefyio functions deploy hello [--auth key|user|public] [--no-activate]
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
+basefyio functions list
+basefyio functions versions hello
+basefyio functions rollback hello 3
+basefyio functions download hello [--version 3]
+basefyio functions delete hello
+```
+
+密钥、日志、指标和定时任务：
+
+```bash
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets list | unset NAME | import --env-file .env
+basefyio functions logs hello [--follow] [--level warn,error] [--search text] [--since 2h] [--invocation id] [--limit n] [--json]
+basefyio functions stats hello [--range 1h|24h|7d|14d] [--json]
+basefyio functions schedule add hello "15 3 * * *" [--timezone Europe/Istanbul] [--retries 2] [--payload '{"a":1}'] [--disabled]
+basefyio functions schedule update hello <id> [--cron "..."] [--timezone ...] [--retries 0-3] [--payload ...] [--enable|--disable]
+basefyio functions schedule run hello <id>
+basefyio functions schedule list hello | remove hello <id>
+```
+
+事件触发器及其投递（别名 `trigger`）：
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add` 接受 `--max-attempts`（1 到 10，默认 5）和 `--disabled`；所有 `triggers` 命令都接受 `--project <id>` 和 `--json`。`invoke --async` 将调用排队并返回一个调用 id；`invocation <id>` 显示该调用的结束情况，需使用同一项目密钥读取（`BASEFYIO_ANON_KEY`，或在 `--key service` 时使用已关联 `.env` 中的 `BASEFYIO_SERVICE_KEY`）。事件、载荷和重试的说明见[函数触发器](/docs/functions-triggers)。
+
+`new --template` 接受 `hello`、`payment-webhook`、`push-fcm`、`push-apns`、`ai-stream`、`oauth-exchange`、`image-thumbnail`、`scheduled-cleanup`、`account-deletion`、`receipt-validation` 和 `send-mail` 之一；它写出模板的 `index.ts` 并打印所需的密钥（secrets）。所有命令都可在 CI 中运行，用 `BASEFYIO_ACCESS_TOKEN` 中的 [API 令牌](/docs/api-tokens)和 `--project <id>`；部署令牌需要 `functions:write` 和 `secrets:write` 权限范围。参见[快速入门](/docs/functions-quickstart)、[可观测性](/docs/functions-observability)、[定时任务](/docs/functions-scheduled-jobs)和[函数触发器](/docs/functions-triggers)。
+
+## 备份 \{#backups\}
+
+### basefyio backup \{#basefyio-backup\}
+
+将项目（数据库、认证用户、存储、配置）导出为 .zip 归档。
+
+```bash
+basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>
+```
+
+### basefyio restore \{#basefyio-restore\}
+
+从本地归档或云端备份恢复。归档中的表会被删除并重建；命令会先请求确认。
+
+```bash
+basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy
+```
+
+## 配置 \{#configuration\}
+
+CLI 将配置保存在项目目录的 `.basefyio` 中，将凭据保存在操作系统配置目录中 `basefyio-nodejs` 下的 `config.json`，以权限模式 `0600` 写入。
+
+```text
+# .basefyio (project config)
+{
+  "projectId": "uuid",
+  "apiUrl": "{{API_URL}}"
+}
+```

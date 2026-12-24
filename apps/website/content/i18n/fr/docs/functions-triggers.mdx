@@ -1,0 +1,113 @@
+---
+title: "Fonctions : déclencheurs d’événements"
+heading: "Déclencheurs de fonctions"
+description: "Exécutez une Fonction basefyio quand une ligne d’une table change, qu’un fichier est stocké ou supprimé, ou qu’un utilisateur s’inscrit, se connecte ou est supprimé : la liste des événements, la charge utile, la signature, les nouvelles tentatives et les limites."
+nav: "Déclencheurs"
+icon: "radio"
+keywords: ["fonctions","déclencheurs","événements","déclencheur de base de données","événements de stockage","événements d’authentification","user.created","object.created","nouvelles tentatives","dead letter","x-bf-event-id","webhook"]
+appliesTo: "Hosted"
+---
+
+Un déclencheur exécute une fonction quand quelque chose se produit dans votre projet, sans que votre application ait à l’appeler. Chaque événement est placé dans une file d’attente et livré à la fonction sous forme de `POST` : une fonction lente ou défaillante ne ralentit donc jamais l’écriture, l’envoi de fichier ou la connexion qui l’a provoquée. La livraison a lieu au moins une fois.
+
+Il y a trois sources :
+
+| Source | Vous choisissez | Événements | Type d’événement vu par votre fonction |
+| --- | --- | --- | --- |
+| `database` | une table (`public` sauf si vous nommez un schema) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | un bucket, ou tous les buckets | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | rien | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+Un déclencheur sans `events` écoute tous les événements de sa source. Une fonction a au maximum un déclencheur par table, par bucket (ou tous les buckets) et pour l’authentification : modifiez ses événements au lieu d’en ajouter un second (`409 TRIGGER_EXISTS`).
+
+## Ajouter un déclencheur \{#add-a-trigger\}
+
+Dans le tableau de bord, ouvrez la fonction et utilisez son onglet « Déclencheurs ». Depuis le terminal :
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+Ou avec l’API (portées `functions:write` et `secrets:write`, car la fonction s’exécute avec la clé de service) :
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+Le corps est `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`. `table` est obligatoire pour `database`, `bucket` est facultatif pour `storage`, `maxAttempts` va de 1 à 10 (5 par défaut) et `enabled: false` crée le déclencheur désactivé. Un déclencheur est relu avec son `id`, son `state` (`active`, `paused`, `pending` ou `error`, avec un `stateReason`), `keyColumns` et `circuit`. `PATCH .../triggers/:id` modifie `events`, `enabled` et `maxAttempts` ; `DELETE .../triggers/:id` le retire.
+
+## Événements de base de données \{#database-events\}
+
+La création d’un déclencheur de base de données installe un petit déclencheur de ligne sur cette table, dans un schema nommé `bf_hooks` de la base de données de votre projet. Il enregistre le type de changement et la clé primaire de la ligne dans la même transaction que l’écriture : une écriture annulée n’envoie donc rien, et la livraison ne bloque jamais une écriture. Règles :
+
+- La table a besoin d’une **clé primaire** (`400 PRIMARY_KEY_REQUIRED`). L’événement porte la clé, pas la ligne : lisez la ligne avec la clé de service si la fonction en a besoin.
+- Les vues, et les tables des schémas de la plateforme comme `auth`, `storage` et `bf_hooks`, ne peuvent pas avoir de déclencheurs.
+- Tant qu’un déclencheur est désactivé, les changements ne sont pas capturés.
+- Un événement dont les données dépassent 16 KB est abandonné.
+
+## Événements de stockage et d’authentification \{#storage-and-auth-events\}
+
+Les événements de stockage se déclenchent pour les envois et les suppressions effectués via les routes de stockage (tableau de bord, SDK et API de stockage). Les déplacements, ainsi que les envois ou suppressions effectués directement via le protocole S3 avec une clé d’accès S3, n’envoient rien. Les événements d’authentification se déclenchent pour les utilisateurs créés par inscription, par l’API d’administration ou par connexion anonyme, pour chaque connexion par mot de passe ou via un fournisseur social, et pour un utilisateur supprimé.
+
+## Ce que reçoit votre fonction \{#what-your-function-receives\}
+
+Un `POST` avec un corps JSON, appelé avec le rôle de service comme une [exécution planifiée](/docs/functions-scheduled-jobs) :
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` dépend de la source :
+
+| Source | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`, où `key` contient les colonnes de la clé primaire |
+| `storage` | `{ bucket, name, size?, contentType? }` (`size` et `contentType` pour un objet créé) |
+| `auth` | `{ userId }` |
+
+En-têtes : `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (événements de base de données, sous la forme `schema.table`) et `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1` est le HMAC-SHA256 de `"<t>.<raw body>"` avec la clé de service du projet comme clé. Tout en-tête `x-bf-*` qu’un appelant envoie à une fonction est retiré, mais vérifiez la signature quand la fonction reçoit aussi des appels d’ailleurs. Une fonction en mode `key` ou `user` accepte l’appel, car il porte la clé de service. Un exemple complet de vérification figure dans la [référence de l’API des Fonctions](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery).
+
+## Nouvelles tentatives et événements morts \{#retries-and-dead-events\}
+
+- Un état inférieur à 400 livre l’événement.
+- Une réponse `5xx`, `408` ou `429`, un dépassement de délai, un plantage ou un runtime injoignable entraîne une nouvelle tentative après 10 secondes, puis 20, 40 et ainsi de suite (au plus 1 heure, avec environ 20 % de variation aléatoire), jusqu’à ce que `maxAttempts` livraisons aient été effectuées. L’événement est alors `dead`.
+- Toute autre réponse `4xx`, ou une fonction qui ne peut pas s’exécuter (désactivée, aucune version active, aucune offre ou aucun quota), rend l’événement `dead` immédiatement.
+- Une fonction qui échoue 10 fois de suite est mise en pause 60 secondes, puis plus longtemps (en doublant, jusqu’à 30 minutes) ; ses événements attendent entre-temps et le déclencheur affiche `circuit.open`.
+- L’ordre des événements n’est pas garanti et ils peuvent arriver deux fois : utilisez `x-bf-event-id` pour ignorer une répétition.
+- Les événements livrés sont conservés 3 jours, les événements morts 14 jours. Relancez-les une fois la fonction corrigée :
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+L’API propose `GET .../functions/:slug/events` (`status`, `trigger`, `limit` 1 à 200, `before`), `GET .../events/:id`, `POST .../events/:id/retry` et `POST .../events/retry-dead`. La lecture nécessite `functions:read` ; relancer des événements nécessite `functions:write` et `secrets:write`. Chaque livraison est un appel de la fonction avec le déclencheur `event` dans ses [invocations](/docs/functions-observability) et compte dans les appels mensuels.
+
+## Limites \{#limits\}
+
+| Limite | Free | Offres payantes |
+| --- | --- | --- |
+| Déclencheurs par projet | 5 | 50 |
+| Déclencheurs par fonction | 10 | 10 |
+| Événements acceptés par minute | 300 | 3 000 |
+| Événements en attente de livraison | 10 000 | 100 000 |
+
+Les événements de stockage et d’authentification au-delà de ces limites sont abandonnés. Les changements de base de données attendent plutôt dans la boîte d’envoi (outbox) du projet ; si plus de 100 000 lignes y attendent, les déclencheurs de base de données du projet sont mis en pause jusqu’à ce que l’arriéré passe sous 50 000.
+
+## Appels asynchrones \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async` (ou un appel avec l’en-tête `Prefer: respond-async`) met un appel en file d’attente de la même façon : la réponse est `202` avec un ID d’invocation, et l’appel est retenté comme un événement. `basefyio functions invocation <id>` montre comment il s’est terminé. Voir la [CLI](/docs/cli#functions).

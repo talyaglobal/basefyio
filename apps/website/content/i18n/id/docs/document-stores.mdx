@@ -1,0 +1,80 @@
+---
+title: "Koleksi vs Entitas"
+heading: "Koleksi vs Entitas"
+description: "basefyio memiliki dua penyimpanan dokumen: koleksi NoSQL di database proyek Anda dan entitas Data Engine. Apa masing-masing, apa bedanya, dan mana yang dipilih."
+nav: "Koleksi vs Entitas"
+icon: "database"
+keywords: ["koleksi nosql","entitas","data engine","dokumen","jsonb","perbandingan","mana yang dipilih","perbedaan"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Proyek basefyio bisa menyimpan dokumen JSON di dua tempat. Keduanya adalah sistem terpisah dengan API terpisah, dan tidak berbagi data: dokumen yang ditulis ke salah satunya tidak pernah terlihat di yang lain.
+
+- **Koleksi NoSQL** adalah tabel JSONB di database milik proyek Anda (skema `nosql`). Dibuat lewat *Baru → Koleksi NoSQL* di dashboard.
+- **Entitas Data Engine** berada di document store platform dan memiliki daftar field yang dideklarasikan. Dibuat lewat *Baru → Entity* di dashboard. Lihat [Data Engine](/docs/data-engine).
+
+## Mana yang sebaiknya saya pakai? \{#which-one-should-i-use\}
+
+- **Pilih koleksi** jika aplikasi browser atau mobile membaca dan menulis dokumen langsung dengan anon key, dilindungi policy row level security, atau jika Anda ingin dokumennya tersedia di realtime, di backup dan branch database, atau di samping tabel SQL Anda.
+- **Pilih entitas** untuk record sisi server yang memerlukan skema yang diperiksa pada setiap penulisan, versi dengan `If-Match`, soft delete dan pemulihan, atau pencarian vektor di samping record. Entitas memerlukan service key, jadi panggil dari backend Anda, jangan pernah dari browser.
+
+## Berdampingan \{#side-by-side\}
+
+|  | Koleksi NoSQL | Entitas Data Engine |
+| --- | --- | --- |
+| Tempat penyimpanan | Tabel JSONB di database proyek Anda | Document store platform |
+| API publik | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| Buat / hapus | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| Key | Anon key (dengan policy), token pengguna, service key | Hanya service key atau sesi dashboard |
+| Kontrol akses | Policy row level security per role | Tingkat proyek: siapa pun yang memegang service key |
+| Skema | Tanpa skema | Field yang dideklarasikan, divalidasi pada setiap penulisan |
+| Id dokumen | UUID di `id`; field Anda di bawah `data` | `_id`; field Anda di tingkat atas di samping amplop `_` |
+| Versi | Tidak | `_version`, `ETag`, `If-Match` (409 pada penulisan usang) |
+| Hapus | Permanen | Soft delete dengan pemulihan; `?purge=true` untuk permanen |
+| Filter | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| Urutan | `sort={"views":-1}` | `sort={"views":-1}` atau `[{"path":"views","direction":"desc"}]`, paling banyak 5 field |
+| `PATCH` | Menggabungkan key tingkat atas dari `data` | Menggabungkan field tingkat atas |
+| Response daftar | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| Batas laju | Route publik dikecualikan dari batas per IP | 300 request per menit per IP (`429`); gunakan route massal |
+| Proyeksi | `project={"title":1}` | `fields=title,address.city` |
+| Hitung | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| Penulisan massal | `POST` array dokumen | `POST …/data/:entity/bulk` (1 sampai 500), `POST …/bulk-delete` |
+| Ukuran halaman | Bawaan 50, paling banyak 1000 | Paling banyak 1000; `cursor` atau `offset` |
+| Realtime | Ya, `collection:<name>` | Tidak (hanya event outbox) |
+| Pencarian vektor | Tidak | Ya (store MongoDB) |
+| Backup | Bersama database proyek (lihat [Backup & PITR](/docs/backups)) | Backup document store setiap malam, disimpan 14 hari, dipulihkan atas permintaan |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## Membaca dokumen dengan SDK JS \{#reading-documents-with-the-js-sdk\}
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users` sama dengan `bf.collection('users')` (basefyio-js 2.13.0 ke atas).
+
+Realtime: `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))` (koleksi) dan
+`bf.tables.orders.on({ ... })` (tabel SQL) mengalirkan perubahan. `then` di sana adalah listener yang berjalan pada setiap perubahan
+yang cocok sampai `unsubscribe()` (bukan promise sekali pakai; `await sub` selesai sekali dengan event berikutnya). Realtime harus diaktifkan untuk
+entitas; filter dicocokkan di klien (stream tidak bisa memfilter field dokumen), dokumen yang tidak lagi cocok setelah
+UPDATE tidak dilaporkan, dan `previous` pada UPDATE hanya berisi key.
+
+## Kesalahan umum \{#common-mistakes\}
+
+- Memanggil API Data Engine dengan nama koleksi menjawab `404 Entity "…" is not registered`: koleksi bukan entitas. Gunakan `/api/rest/v1/collections` untuknya.
+- Memanggil API Data Engine dengan anon key menjawab `403` di setiap route kecuali `data-engine/health`. Entitas untuk backend Anda.
+- `PATCH` hanya menggabungkan field tingkat atas, pada koleksi maupun entitas: mengirim `{ "address": { "city": "Izmir" } }` mengganti seluruh objek `address` dan menghilangkan `address.country`. Kirim seluruh objek, atau gunakan `PUT`.
+- Koleksi yang dibuat sejak rilis 5.4.6 menolak key dokumen yang berisi titik atau diawali `$` (`{ "a.b": 1 }`, `{ "$x": 1 }`), di kedalaman mana pun, dengan `400 invalid_document_key`: filter, sort, dan indeks membaca key semacam itu sebagai path atau operator dan tidak akan pernah bisa menjangkaunya. Koleksi yang dibuat sebelumnya tetap menerimanya.
+- Indeks koleksi adalah indeks field biasa (`POST …/collections/:name/indexes` dengan `{ "fieldPath": "status" }`). Indeks unik tidak didukung: request dengan `"unique": true` ditolak dengan `400` ("Unique indexes are not supported on collections"), sehingga tidak ada yang tampak diterapkan padahal tidak. Untuk menjaga nilai tetap unik, cari dokumen yang sudah ada sebelum insert, atau simpan datanya di tabel dengan constraint `UNIQUE`.
+
+## Memindahkan dokumen dari satu ke yang lain \{#moving-documents-from-one-to-the-other\}
+
+Tidak ada fitur pindah bawaan di antara kedua store. Untuk memindahkan dokumen, baca halaman demi halaman dari sumber (`limit` hingga 1000) dan tulis ke tujuan: koleksi menerima array dalam satu `POST`, entitas menerima hingga 500 dokumen per `POST …/data/:entity/bulk`. Buat dulu field entitasnya agar setiap dokumen divalidasi saat masuk.
+
+## Referensi \{#reference\}
+
+- [Data Engine](/docs/data-engine): entitas, record, vektor, query.
+- [Referensi API koleksi](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md): setiap route koleksi, operator filter, dan error.
+- [Keamanan & RLS](/docs/security): menulis policy untuk koleksi.

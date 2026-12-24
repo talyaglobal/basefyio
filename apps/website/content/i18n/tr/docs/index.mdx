@@ -1,0 +1,246 @@
+---
+title: "Dokümantasyon"
+heading: "Dokümantasyon"
+description: "basefyio bir backend-as-a-service platformudur. Bir proje oluşturun ve her projede kendi veritabanınızı (ilişkisel + tam SQL), isteğe bağlı bir belge deposunu, kimlik doğrulamayı, dosya depolamayı, otomatik üretilen REST API'yi, gerçek zamanlı olayları, ekip yönetimini ve faturalandırmayı edinin."
+nav: "Genel bakış"
+icon: "book"
+keywords: ["başlarken","giriş","hızlı başlangıç"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio bir **backend-as-a-service platformudur**. Her proje kendi **SQL veritabanını** (tam SQL destekli ilişkisel tablolar), esnek ve şeması hafif veriler için **isteğe bağlı bir belge deposunu**, bir kimlik doğrulama sistemini, dosya depolamayı ve otomatik üretilen bir REST API'yi alır. Admin Dashboard'dan yönetin, SDK veya CLI ile uygulama geliştirin. Kendiniz çalıştırmayı mı tercih ediyorsunuz? [Kendi sunucunuzda çalıştırma](/docs/self-hosting) sayfasına bakın.
+
+## Hızlı başlangıç \{#quick-start\}
+
+[{{APP_HOST}}]({{SIGNUP_URL}}) adresinde ücretsiz bir hesap oluşturun, bir proje açın ve geliştirmeye başlayın.
+
+### 1. SDK'yı kurun \{#1-install-the-sdk\}
+
+```bash
+npm install basefyio-js
+```
+
+JavaScript kullanmıyor musunuz? Python, Go, Dart / Flutter, Swift ve Kotlin istemcileri, her biri için kurulum adımı ve ilk sorguyla birlikte [İstemci kütüphaneleri](/docs/sdk#client-libraries) bölümünde anlatılır.
+
+### 2. İstemciyi başlatın \{#2-initialize-the-client\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+### 3. Geliştirmeye başlayın \{#3-start-building\}
+
+[Hızlı başlangıç](/docs/quickstart) önce bir tablo ve bir politika oluşturur; böylece bu çağrıların okuyacağı bir şey olur.
+
+```ts
+// Query relational data (database). Row-level security decides which rows the anon key sees.
+const { data: posts } = await bf.from('posts').select().eq('status', 'published')
+
+// Sign up a user
+const { data: user } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Upload a file
+await bf.storage.from('avatars').upload('user-123.jpg', file)
+
+// Get a signed URL (valid for one hour); data is { url, expiresIn }
+const { data } = await bf.storage.from('avatars').createSignedUrl('user-123.jpg', 3600)
+console.log(data?.url)
+```
+
+Data Engine varlıkları sunucu tarafındadır: orada istemciyi servis anahtarıyla oluşturun, asla bir tarayıcıda değil.
+
+```ts
+// Insert a document (Data Engine, service key)
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  address: { city: 'Istanbul', country: 'TR' },
+})
+
+// Query documents with nested filters
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+```
+
+## Keşfedin \{#explore\}
+
+| Sayfa | Neleri kapsar |
+| --- | --- |
+| [Data Engine](/docs/data-engine) | Şema doğrulaması ve iç içe sorgularla NoSQL belge depolama |
+| [Dışarıdan erişim](/docs/connect) | pgAdmin, DBeaver, DataGrip, psql veya herhangi bir SQL istemcisiyle bağlanın |
+| [API başvurusu](/docs/api) | Veri, auth, depolama ve Data Engine için REST endpoint’leri |
+| [SDK dokümantasyonu](/docs/sdk) | JavaScript/TypeScript istemcisi ile Python, Go, Dart, Swift ve Kotlin istemcileri |
+| [CLI başvurusu](/docs/cli) | Proje yönetimi, migration'lar, tür üretimi |
+| [MCP sunucusu](/docs/mcp) | Bir yapay zekâ ajanına Model Context Protocol üzerinden projelerinize kapsamlı erişim verin |
+| [Projeler](/docs/projects) | Klasörler, etiketler, projeyi devre dışı bırakma, çöp kutusu ve Sheet to App |
+| [Ekip ve roller](/docs/teams) | İnsanları davet edin, davetleri iptal edin; Sahip, Yönetici ve Üyelerin neler yapabileceği |
+| [Güvenlik ve RLS](/docs/security) | Satır düzeyinde güvenlik, API anahtarları, JWT kimlik doğrulaması |
+| [Kendi sunucunuzda çalıştırma](/docs/self-hosting) | Docker Compose kurulumu, yapılandırma ve işletim |
+
+## Platforma genel bakış \{#platform-overview\}
+
+Her basefyio projesi, diğer projelerden yalıtılmış eksiksiz bir backend’dir. Bir proje oluşturduğunuzda şunları alırsınız:
+
+| Bileşen | Teknoloji | Ne yapar |
+| --- | --- | --- |
+| **Veritabanı** | PostgreSQL 16 | Tam SQL, RLS, pgvector, yabancı anahtarlar ve tetikleyicilerle ilişkisel veri |
+| **Data Engine** | NoSQL deposu + PG yedek | Uygulama kayıtları, iç içe veri ve esnek şemalar için şema güdümlü belge depolama |
+| **Kimlik doğrulama** | Keycloak 24 | E-posta/parola, sihirli bağlantılar, geçiş anahtarları, sosyal giriş (Google, GitHub), iki adımlı giriş, JWT token'ları, proje başına realm'ler |
+| **Depolama** | nesne depolama (S3 uyumlu) | Dosya yükleme, indirme, imzalı URL'ler, herkese açık/özel bucket'lar |
+| **REST API** | Otomatik üretilen | Otomatik üretilen CRUD endpoint’leri, filtreleme, sayfalama, sıralama |
+| **Gerçek zamanlı** | Server-Sent Events | Proje etkinliği ve veri değişiklikleri için canlı güncellemeler |
+| **Admin Dashboard** | Next.js | Görsel yönetim: veri editörü, SQL editörü, depolama tarayıcısı, auth yapılandırması |
+| **Bağlantı havuzu** | PgBouncer | Yüksek eşzamanlılık için veritabanı bağlantılarının verimli yeniden kullanımı |
+
+## Temel kavramlar \{#core-concepts\}
+
+### Projeler ve ekipler \{#projects-teams\}
+
+Projeler yalıtımın temel birimidir. Her proje bir **ekibe** aittir ve ekip üyelerinin rol tabanlı erişimi vardır: `OWNER`, `ADMIN` veya `MEMBER`. Her rolün proje yönetimi, üye yönetimi, faturalandırma ve entegrasyonlar için ayrıntılı izinleri vardır. Her kullanıcı için otomatik olarak kişisel bir ekip oluşturulur. Davetler ve izin tablosu için [Ekip ve roller](/docs/teams); klasörler, etiketler, devre dışı bırakma ve çöp kutusu için [Projeler](/docs/projects) sayfasına bakın.
+
+### İki veri düzlemi \{#two-data-planes\}
+
+basefyio veri saklamak için iki yol sunar; ikisine de aynı SDK'dan erişilir:
+
+- **database (ilişkisel)** — Tam SQL gücü. İlişkiler, kısıtlar, RLS politikaları ve join'ler içeren yapılandırılmış veriler için `bf.from('table')` kullanın. En uygun olduğu yerler: kullanıcılar, siparişler, ürünler, güçlü şema ve ilişkileri olan her şey.
+- **Data Engine (belgeler)** — Şema güdümlü NoSQL. İç içe nesneler, diziler, sürümleme ve geçici silme içeren esnek belgeler için `bf.data.collection('entity')` kullanın. En uygun olduğu yerler: CMS içeriği, form gönderimleri, yapay zekânın ürettiği veriler, mobil uygulama kayıtları, IoT olayları.
+
+İki düzlem aynı anda kullanılabilir. SQL veritabanı sistem üst verisini ve ilişkisel verileri; Data Engine ise uygulama kayıtlarını ve belge iş yüklerini yönetir. Ayrıntılar için [Data Engine rehberine](/docs/data-engine) bakın.
+
+### API anahtarları \{#api-keys\}
+
+Her projenin bir anon anahtarı ve bir servis anahtarı vardır; ayrıca secret key'ler ekleyebilirsiniz:
+
+- **Anon anahtarı** — İstemci tarafındaki kod için güvenlidir. Herkese açık endpoint’lere erişim sağlar ve satır düzeyinde güvenlik politikalarına uyar. `apikey` başlığına ekleyin.
+- **Servis anahtarı** — Gizli, tam erişim. RLS'yi atlar. Yalnızca sunucu tarafında kullanın, istemci kodunda veya herkese açık depolarda asla göstermeyin.
+- **Secret key'ler** — **Bağlantı → API anahtarları** altında kendinizin oluşturduğu, adlandırdığı ve iptal ettiği sunucu anahtarları; her hizmet veya ortam için bir tane. Servis anahtarıyla aynı kurallar geçerlidir.
+
+### Kimlik doğrulama \{#authentication\}
+
+Her projenin bağımsız kullanıcıları, oturumları ve OAuth sağlayıcıları olan kendi auth realm'i vardır. Desteklenen kimlik doğrulama yöntemleri:
+
+- **E-posta/parola** — Kaydolma, giriş yapma, OTP ile e-posta doğrulama, parola sıfırlama
+- **Sihirli bağlantılar** — Parolasız, e-posta tabanlı kimlik doğrulama
+- **Sosyal giriş** — Google ve GitHub (panelden proje başına yapılandırılır); güncel liste için [Kimlik doğrulama](/docs/auth) sayfasına bakın
+- **Geçiş anahtarları (passkey)** ve **iki adımlı giriş** (doğrulama uygulaması)
+- **JWT token'ları** — Access token'lar (kısa ömürlü) + refresh token'lar (uzun ömürlü). SDK yenilemeyi otomatik yapar.
+
+Sağlayıcıları, token ömürlerini, e-posta şablonlarını ve parola politikalarını panelde projenin **Kimlik doğrulama** sekmesinden yapılandırın.
+
+### Depolama \{#storage\}
+
+Nesne depolamayla çalışan S3 uyumlu dosya depolama. Her projenin birden fazla depolama bucket'ı olabilir:
+
+- **Özel bucket'lar** — Dosyalara süreli bir imzalı URL, giriş yapmış bir kullanıcının access token'ı (bucket'ın erişim kuralıyla daraltılır) veya servis anahtarıyla erişilir
+- **Herkese açık bucket'lar** — Dosyalara kalıcı herkese açık URL'lerle erişilir
+- Tek bir yükleme isteği varsayılan olarak 500 MB'a kadar dosya kabul eder (kendi sunucunuzdaki kurulumda değiştirilebilir); daha büyük dosyalar devam ettirilebilir yüklemelerle gönderilir
+- Dosyaları bucket içinde klasörlere ayırın
+
+### Satır düzeyinde güvenlik (RLS) \{#row-level-security-rls\}
+
+Her proje veritabanı önceden kurulu RLS rolleriyle gelir: `anon`, `authenticated` ve `service_role`. Her rolün hangi satırları görebileceğini, ekleyebileceğini, güncelleyebileceğini veya silebileceğini denetlemek için veritabanı RLS politikaları yazın. API, JWT token'ına göre otomatik olarak doğru role geçer. [Güvenlik ve RLS rehberine](/docs/security) bakın.
+
+### SQL editörü \{#sql-editor\}
+
+Panelden proje veritabanınızda istediğiniz SQL sorgusunu çalıştırın. Özellikler: söz dizimi vurgulama, sorgu geçmişi, yürütme süresi takibi, sonuç dışa aktarma ve her sorgunun tam denetim günlüğü.
+
+### Şema migration'ları \{#schema-migrations\}
+
+Proje anahtarları veri kimlik bilgileridir. `anon`, `authenticated` ve `service_role` veritabanı rolleri yalnızca tablo ve fonksiyon yetkilerine sahiptir; bu yüzden gizli servis anahtarı dahil hiçbir anahtar DDL çalıştıramaz. API üzerinden servis anahtarıyla `CREATE TABLE` veya `CREATE VIEW` gönderen bir migration aracı `permission denied for schema public` hatası alır.
+
+Bunun yerine migration'ları doğrudan veritabanı bağlantısı üzerinden veritabanı sahibi olarak çalıştırın. Panelde projenin Bağlantı sayfası, bağlantı havuzu üzerinden sahip URI'sini verir; migration aracınızı (Prisma, Drizzle, Flyway, psql, kendi aracınız) bu adrese yönlendirin. Havuz kendinden imzalı bir sertifika sunar; bu yüzden `sslmode=require` kullanın. Ekip üyeleri şema değişikliklerini panelin SQL editöründen veya Tablo editöründen de uygulayabilir; bunlar sahip olarak çalışır.
+
+### Tablo editörü \{#table-editor\}
+
+Veritabanı tablolarınız için elektronik tablo tarzı görsel editör. SQL yazmadan tablo oluşturun, sütun ekleyin/düzenleyin/silin, satır ekleyin, hücreleri yerinde düzenleyin, yabancı anahtarları yönetin, sıralayın, filtreleyin, sayfalayın ve yinelenenleri temizleyin.
+
+### Veritabanı: şemalar, sütunlar ve enum'lar \{#database-schemas-columns-and-enums\}
+
+Bir projenin **Veritabanı** sayfasında her nesne türü için bir sekme vardır: Şemalar, Sütunlar, Enum’lar, İndeksler, Tetikleyiciler, Fonksiyonlar, Eklentiler, Politikalar ve Roller. **Şemalar**, **Sütunlar** ve **Enum’lar**, filtre kutusu olan salt okunur listelerdir. **Enum’lar**, projenin kullanıcı şemalarındaki her enum türünü gösterir: şeması, adı, sırasıyla değerleri ve açıklaması. Bir enum SQL ile (örneğin SQL editöründe `CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')`) oluşturulur ve ardından sütun türü olarak kullanılır.
+
+### Gerçek zamanlı olaylar \{#real-time-events\}
+
+basefyio proje etkinliği olaylarını Server-Sent Events (SSE) ile akıtır. Veri değişiklikleri, şema değişiklikleri, auth olayları ve daha fazlasında gerçek zamanlı güncellemeler için kanallara abone olun. Admin Dashboard, canlı etkinlik akışlarını ve bildirim balonlarını göstermek için gerçek zamanlı olayları kullanır.
+
+### Entegrasyonlar \{#integrations\}
+
+Projenizi harici hizmetlere bağlayın:
+
+- **GitHub** — Şema sürümleme ve CI/CD için bir depo bağlayın
+- **Vercel** — Ön yüz uygulamalarını otomatik deploy edin
+- **Buildfyio** — Bir Buildfyio projesi bağlayın, deploy’larını görün ve ortam değişkenlerini eşitleyin
+
+### Faturalandırma ve planlar \{#billing-plans\}
+
+Stripe üzerinden yönetilen ekip düzeyinde abonelikler. Planlar şunlar için limit tanımlar: projeler, depolama, veritabanı boyutu, ekip üyeleri, API istekleri, bant genişliği ve aylık etkin kullanıcılar. Kullanım gerçek zamanlı izlenir ve panelde görünür.
+
+Bir organizasyon birden fazla kart kaydedip varsayılanı seçebilir. Ücretli planlarda her zaman en az bir kart bulunur ve ücretli bir plan seçmek için varsayılan bir kart gerekir. Free plana geçiş üç adımda olur: ödenmemiş faturalar varsayılan kartla ödenir, kullanım Free limitlerinin içine indirilir (projeler, üyeler, depolama ve veritabanı boyutu; sizin yerinize hiçbir şey silinmez), ardından plan ödenmiş dönemin sonunda değişir.
+
+## Mimari \{#architecture\}
+
+```text
+Client (browser, mobile, server)
+  SDK (basefyio-js) or direct REST
+        │  HTTPS
+        ▼
+Platform API (NestJS)
+  ├── REST API      /api/rest/v1
+  ├── Data Engine   /api/v1/projects/:id
+  ├── Auth          /api/rest/v1/auth
+  ├── Storage       buckets and files
+  ├── SQL           /api/sql/execute
+  └── Admin         /api/projects, /api/teams, …
+        │
+        ├──► PgBouncer ──► PostgreSQL 16
+        ├──► Document store (Data Engine)
+        ├──► Keycloak 24 (auth realms)
+        └──► Object storage (S3-compatible)
+```
+
+## Admin Dashboard \{#admin-dashboard\}
+
+[{{APP_HOST}}]({{SIGNUP_URL}}) adresindeki Admin Dashboard görsel yönetim arayüzünüzdür. Her projede şu bölümler vardır:
+
+| Sekme | Neler yapabilirsiniz |
+| --- | --- |
+| **Genel bakış** | Proje bilgileri, kullanım istatistikleri, son etkinlik |
+| **Veri** | Tablolar, NoSQL koleksiyonları ve Data Engine varlıkları için tek editör: tablo, satır ve sütun oluşturma ve düzenleme, yabancı anahtarlar, yinelenenleri temizleme, JSON filtreleri, şema sürümleme |
+| **SQL editörü** | SQL çalıştırma, sonuçları görme, sorgu geçmişi, denetim kaydı |
+| **Veritabanı** | Şemalar, sütunlar, enum'lar, indeksler, tetikleyiciler, fonksiyonlar, eklentiler, politikalar ve roller |
+| **Öneriler** | Veritabanı için güvenlik ve performans kontrolleri |
+| **Depolama** | Bucket yönetimi, dosya yükleme/indirme, imzalı URL'ler, herkese açık yapma anahtarı |
+| **Kimlik doğrulama** | Kullanıcı yönetimi, sağlayıcı yapılandırması, e-posta ayarları, parola politikaları |
+| **REST API** | Endpoint dokümantasyonu ve test ile API gezgini |
+| **Gerçek zamanlı** | Tablolar ve koleksiyonlar için canlı INSERT, UPDATE ve DELETE olayları |
+| **Bağlantı** | Veritabanı URI'leri, havuz URI'leri, API endpoint’leri, API anahtarları, auth realm bilgisi |
+| **Yedekleme ve dışa aktarma** | Yedekler, belirli bir ana kurtarma ve ZIP olarak tam proje dışa aktarımı (veritabanı + auth + depolama) |
+| **Branch’ler** | Projenin şemasından oluşturulan tek kullanımlık önizleme projeleri |
+| **Entegrasyonlar** | GitHub, Vercel ve Buildfyio bağlantıları |
+| **Akışlar** | Elle, bir webhook ile veya zamanlamayla başlatılan otomasyonlar |
+| **Fonksiyonlar** | Projenizin yanında sunucu tarafında TypeScript (proje proje açılır) |
+| **Yapay zekâ / Embedding’ler** | pgvector embedding'leri, anlamsal arama, şema indeksleme |
+| **Ayarlar** | Proje adı, veri erişimi, tehlikeli bölge (silme/geri yükleme) |
+
+### Ürün haberi e-postaları \{#product-news-emails\}
+
+basefyio, yeni özellikler ve iyileştirmeler hakkında en fazla haftada bir kısa bir e-posta gönderebilir. Bunları durdurmak için e-postaların altındaki **Ürün haberleri aboneliğinden çık** bağlantısını kullanın (giriş yapmadan çalışır) veya panelde **Hesap** > E-posta bildirimleri altından **Ürün haberleri ve yeni özellik duyuruları** seçeneğini kapatın. Aynı anahtar onları yeniden açar. Hesap, faturalandırma ve güvenlik e-postaları etkilenmez.
+
+## Sırada ne var \{#whats-next\}
+
+- [Data Engine rehberi](/docs/data-engine) — NoSQL belge veri düzlemini öğrenin
+- [API başvurusu](/docs/api) — Eksiksiz REST API dokümantasyonu
+- [SDK dokümantasyonu](/docs/sdk) — JavaScript/TypeScript istemci kütüphanesi ve diğer istemci kütüphaneleri
+- [Öneriler](/docs/advisors) — Veritabanınız için güvenlik ve performans kontrolleri
+- [CLI başvurusu](/docs/cli) — Komut satırından proje yönetimi
+- [Güvenlik ve RLS](/docs/security) — Satır düzeyinde güvenlik ve erişim denetimi
+- [Kendi sunucunuzda çalıştırma](/docs/self-hosting) — basefyio'yu Docker Compose ile deploy edin

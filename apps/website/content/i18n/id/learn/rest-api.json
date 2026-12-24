@@ -1,0 +1,10 @@
+{
+  "term": "REST API",
+  "definition": "REST API adalah antarmuka web yang membuka resource lewat HTTP menggunakan metode standar (GET, POST, PUT, DELETE) dan JSON, sehingga data mudah dibaca, di-cache, dan diintegrasikan.",
+  "body.0": "REST (Representational State Transfer) adalah gaya arsitektur untuk API. Resource — seperti pengguna atau pesanan — dialamati dengan URL dan dimanipulasi dengan kata kerja HTTP. Karena hanya HTTP dan JSON biasa, setiap bahasa dan alat sudah memahaminya.",
+  "body.1": "Keunggulan utama REST adalah caching: response GET di-cache di lapisan browser, CDN, dan proxy tanpa pekerjaan tambahan. Ini membuat REST API cepat dan skalabel untuk beban kerja yang banyak membaca.",
+  "body.2": "REST API modern bisa dibuat langsung dari skema database, menambahkan filter, pengurutan, paginasi, dan penyertaan resource terkait tanpa controller yang ditulis tangan.",
+  "seeAlso.0.label": "REST API di atas database Anda tanpa boilerplate",
+  "seeAlso.1.label": "REST vs. GraphQL di 2026",
+  "seeAlso.2.label": "basefyio vs. Hasura"
+}

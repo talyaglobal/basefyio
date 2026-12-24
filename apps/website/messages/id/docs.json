@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "Halaman {tab}",
-    "allPages": "Halaman dokumentasi"
+    "allPages": "Halaman dokumentasi",
+    "tabs": {
+      "guides": "Panduan",
+      "reference": "Referensi",
+      "selfHosting": "Self-hosting"
+    },
+    "groups": {
+      "firstSteps": "Langkah pertama",
+      "database": "Database",
+      "documents": "Dokumen",
+      "auth": "Autentikasi",
+      "storage": "Penyimpanan",
+      "realtime": "Waktu nyata",
+      "aiAndVectors": "AI dan vektor",
+      "flows": "Alur",
+      "functions": "Fungsi",
+      "functionsGuides": "Panduan fungsi",
+      "platform": "Platform",
+      "security": "Keamanan",
+      "troubleshooting": "Pemecahan masalah",
+      "httpApi": "HTTP API",
+      "clientsAndTools": "Klien dan alat",
+      "selfHosting": "Self-hosting"
+    }
   },
   "drawer": {
     "open": "Halaman",
@@ -64,5 +87,35 @@
     "no": "Tidak",
     "noSecrets": "Template ini tidak memerlukan secret.",
     "authMode": "Mode autentikasi: <code>{mode}</code>. Buat dari template, atur secret yang wajib, lalu deploy:"
+  },
+  "plans": {
+    "perMonth": "{price} per bulan",
+    "enterprise": "Enterprise (batas awal)",
+    "rows": {
+      "price": "Harga per bulan",
+      "projects": "Proyek",
+      "databaseSize": "Ukuran database",
+      "fileStorage": "Penyimpanan file",
+      "members": "Anggota tim",
+      "bandwidth": "Bandwidth (egress) per bulan",
+      "apiRequests": "Request API per bulan",
+      "activeUsers": "Pengguna aktif bulanan",
+      "backups": "Backup database harian",
+      "support": "Dukungan",
+      "compute": "Komputasi",
+      "embeddings": "Embedding dengan key platform"
+    },
+    "values": {
+      "proPrice": "{price} (harga peluncuran; normal {regular})",
+      "enterprisePrice": "Mulai dari {price} (harga peluncuran; harga awal normal {regular})",
+      "noLimit": "Tanpa batas",
+      "included": "Termasuk",
+      "priority": "Prioritas",
+      "shared": "Bersama",
+      "embeddings": "{tokens} token / proyek / hari"
+    }
+  },
+  "shots": {
+    "branches": "Halaman branch dari proyek contoh todo-app, sebelum branch pratinjau pertamanya."
   }
 }

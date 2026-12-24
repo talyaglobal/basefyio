@@ -54,6 +54,11 @@
     "message": "{actor} atualizou “{name}”.",
     "messageWithChanges": "{actor} atualizou “{name}” ({changes})."
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "Projeto ativado por uma requisição",
+    "message": "“{name}” estava desativado. Uma requisição chegou até ele, então está ativo novamente.",
+    "messageWithSlots": "“{name}” estava desativado. Uma requisição chegou até ele, então está ativo novamente e conta no limite de projetos: {used, number} de {max, plural, one {# projeto} many {# de projetos} other {# projetos}}."
+  },
   "PROJECT_DELETED": {
     "title": "Projeto excluído",
     "message": "{actor} moveu “{name}” para a lixeira."

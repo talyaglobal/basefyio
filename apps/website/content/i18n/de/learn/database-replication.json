@@ -1,0 +1,7 @@
+{
+  "term": "Datenbankreplikation",
+  "definition": "Datenbankreplikation kopiert Daten von einer primären Datenbank auf ein oder mehrere Replikate und verbessert so Verfügbarkeit, Leseskalierung und Disaster Recovery.",
+  "body.0": "Bei der Replikation werden Änderungen von einer Primärinstanz an Replikate gestreamt. Lesereplikate fangen Leseverkehr ab und dienen als Standby, das befördert werden kann, wenn die Primärinstanz ausfällt.",
+  "body.1": "Sie kann synchron (ein Schreibvorgang wartet auf die Replikate, höhere Dauerhaftigkeit und Latenz) oder asynchron sein (schneller, mit geringer Verzögerung). SQL-Datenbanken unterstützen Streaming-Replikation nativ.",
+  "body.2": "Replikation ist die Grundlage hoher Verfügbarkeit und ein wichtiger Teil eines verlässlichen Datenbankbetriebs, neben Backups und Failover-Planung."
+}

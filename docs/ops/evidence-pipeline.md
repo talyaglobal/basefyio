@@ -189,7 +189,7 @@ says `"source": "fixture"` and never reaches the home page.
 
 `.github/workflows/marketing-shots.yml` runs every four hours (and on demand) with the repository
 secrets `E2E_EMAIL` and `E2E_PASSWORD` (the account is named like a person, `John Mercer`, and owns `todo-app`). It captures the live dashboard,
-`shots-sync.mjs` replaces only the pictures that changed by pixels, and the job commits them to
+`shots-sync.mjs` replaces only the pictures that changed by pixels (more than 0.5 % of the picture, or of its header alone), and the job commits them to
 `development`; they reach the live site with the next release. The four-hourly run captures English
 only. Other languages are captured weekly (Monday 03:47 UTC) for the repository variable
 `SHOTS_LOCALES`, or on demand (the workflow's `locales` input), to keep the history small.

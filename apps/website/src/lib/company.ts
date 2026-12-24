@@ -27,19 +27,9 @@ export const COMPANY: CompanyDetails = {
   phone: "",
 };
 
-const LABELS: Array<[keyof CompanyDetails, string]> = [
-  ["legalName", "Company"],
-  ["address", "Address"],
-  ["registrationNumber", "Registration number"],
-  ["taxId", "Tax details"],
-  ["registeredEmail", "Registered e-mail"],
-  ["phone", "Telephone"],
-];
+const ORDER = ["legalName", "address", "registrationNumber", "taxId", "registeredEmail", "phone"] as const satisfies ReadonlyArray<keyof CompanyDetails>;
 
-/** The filled fields, as label and value pairs, in display order. Empty when nothing is filled. */
-export function companyRows(company: CompanyDetails = COMPANY): Array<{ label: string; value: string }> {
-  return LABELS.flatMap(([key, label]) => {
-    const value = company[key].trim();
-    return value ? [{ label, value }] : [];
-  });
+/** The filled fields with their values, in display order; their labels are `legal.company`. Empty when nothing is filled. */
+export function companyRows(company: CompanyDetails = COMPANY): Array<{ field: (typeof ORDER)[number]; value: string }> {
+  return ORDER.map((field) => ({ field, value: company[field].trim() })).filter((row) => row.value);
 }

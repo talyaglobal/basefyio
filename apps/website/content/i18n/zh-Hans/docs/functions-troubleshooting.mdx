@@ -1,0 +1,110 @@
+---
+title: "函数：故障排查与错误代码"
+heading: "函数：故障排查与错误代码"
+description: "basefyio 函数返回的每个错误代码、含义和处理办法：调用路径上的中继错误，部署、密钥和定时任务的控制面代码，常见问题以及调试方法。"
+nav: "故障排查"
+icon: "terminal"
+keywords: ["函数","错误","错误代码","中继错误","故障排查","function_not_found","function_timeout","quota_exceeded","rate_limited","冷启动","调试","日志"]
+appliesTo: "Hosted"
+---
+
+函数调用失败时，首先弄清是**谁**在响应：平台，还是你自己的代码。其余判断由此展开。
+
+## 中继错误 \{#relay-errors\}
+
+当结束调用的是平台而不是你的代码时，响应体为 `{ "code": "...", "message": "..." }`，并带有这些响应头：`x-bf-relay-error: true`、`x-relay-error: true` 和 `sb-error-code: <CODE IN UPPER CASE>`。函数无法设置这些响应头；它发送的会被丢弃。客户端库将此类响应报告为带 `code` 的中继错误（JavaScript 中为 `FunctionsRelayError`，Dart 和 Swift 中类型为 `relay`）。
+
+| HTTP | `code` | 含义 | 处理办法 |
+| --- | --- | --- | --- |
+| 400 | `bad_request` | 密钥或令牌格式错误 | 检查客户端发送的 `apikey` 和 `Authorization` 请求头。 |
+| 401 | `unauthorized` | 没有密钥或密钥无效；函数需要已登录用户；发送了平台令牌或控制台会话 | 发送项目的 anon 密钥或服务密钥。`user` 模式的函数需先让用户登录。绝不要把 API 令牌或控制台会话发给函数。 |
+| 403 | `forbidden` | 密钥属于另一个项目，或该域名服务于另一个项目 | 使用同一项目的密钥和地址。 |
+| 403 | `functions_disabled` | 项目未启用函数，或团队套餐不包含函数 | 在控制台查看项目的函数状态。函数功能正在按项目逐个开放。 |
+| 404 | `function_not_found` | 没有该函数、它已关闭，或没有当前版本 | 检查名称、函数是否已启用、是否有当前版本（`basefyio functions versions <name>`）。 |
+| 413 | `payload_too_large` | 请求体超过 10 MB 上限 | 少发一些，或把文件上传到[存储](/docs/storage)后传递其路径。 |
+| 429 | `rate_limited` | 项目进行中的调用过多，或平台繁忙 | 稍后重试。进行中调用数见[限额](/docs/functions-acceptable-use#limits-per-plan)。 |
+| 429 | `quota_exceeded` | 本月调用配额已用完 | 下月 1 日（UTC）或升级套餐后恢复调用。 |
+| 429 | `team_capacity` | 团队的项目已用完各自应得的函数容量份额 | 稍后重试。 |
+| 502 | `function_crashed` | 函数启动失败、退出，或超过内存或 CPU 限额 | 查看该调用的日志；减少内存或 CPU 用量。 |
+| 502 | `response_too_large` | 函数响应超过 10 MB | 返回更少内容，或返回指向存储中文件的链接。 |
+| 503 | `runtime_unavailable` | 运行时不可达 | 稍后重试。[带重试的定时任务](/docs/functions-scheduled-jobs#retries)会自动重试。 |
+| 504 | `function_timeout` | 调用超过实际耗时限额 | 缩短工作，或移到[定时任务](/docs/functions-scheduled-jobs)。限额按套餐而定。 |
+
+已停用或休眠的项目与 API 的其他部分遵循相同规则；参见[错误](/docs/errors)。
+
+## 你自己代码返回的 4xx 不是中继错误 \{#a-4xx-from-your-own-code-is-not-a-relay-error\}
+
+**不带**中继响应头的响应来自你的函数，无论状态码是什么。校验返回的 400、代码返回的 401，或异常导致的 500 `function_error`，都是函数自己的响应：客户端将其报告为 http 错误（`FunctionsHttpError`），状态、响应头和响应体完整保留。请借助日志在代码中修复。只有上表中的代码来自平台。
+
+没有导出处理器的函数返回 500 `no_handler`；抛出异常的函数返回 500 `function_error`，错误写入其日志。
+
+## 控制面错误 \{#errors-on-the-control-plane\}
+
+这些错误来自部署和管理函数所用的 API（CLI、控制台、你自己的调用），错误响应体中带 `code`。
+
+| HTTP | `code` | 触发情形 |
+| --- | --- | --- |
+| 404 | 无 | 本服务器上函数功能已关闭 |
+| 403 | `FUNCTIONS_NOT_ENABLED` | 项目未启用函数 |
+| 403 | `FUNCTIONS_PLAN_REQUIRED` | 团队套餐不包含函数 |
+| 403 | `FUNCTIONS_PLAN_LIMIT` | 已达到套餐规定的每个项目函数数 |
+| 403 | 无 | 不是团队成员，或在修改类路由上使用了没有凭据权限的角色 |
+| 409 | `DEPLOY_IN_PROGRESS` | 该项目另一个部署正在运行 |
+| 429 | `DEPLOY_RATE_LIMITED` | 一小时内部署超过 60 次 |
+| 413、415、400 | `ARCHIVE_*`、`FUNCTIONS_STORAGE_QUOTA` | 上传被拒绝：过大、媒体类型错误、非 gzip、损坏、文件过多、路径无效、缺少入口文件等 |
+| 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | 服务器无法加密密钥 |
+| 400 | `INVALID_CRON` | cron 表达式无效 |
+| 400 | `INVALID_TIMEZONE` | 定时任务的时区不是 IANA 名称 |
+| 400 | `INVALID_RETRIES` | `maxRetries` 不是 0 到 3 的数字 |
+| 400 | `SCHEDULE_INTERVAL_TOO_SHORT` | 定时任务的运行频率超过套餐允许 |
+| 400 | `TOO_MANY_SCHEDULES` | 该函数已有 10 个定时任务，或项目已有 100 个 |
+| 400 | `PAYLOAD_TOO_LARGE` | 定时任务的负载超过 64 KiB |
+| 409 | `SCHEDULE_RUNNING` | 该定时任务上一次运行仍在进行时请求了立即运行 |
+| 400 | `INVALID_EMAIL` | 告警地址不是有效的邮箱地址，或超过 5 个 |
+| 400 | `INVALID_WEBHOOK_URL` | 告警 webhook 不是公网主机上的 HTTPS 地址 |
+| 400 | `INVALID_THRESHOLD` | 告警阈值超出范围 |
+
+完整约定见 [Functions API 参考](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md)。
+
+## 常见问题 \{#common-problems\}
+
+### 静默一段时间后调用变慢 \{#a-call-is-slow-after-a-quiet-period\}
+
+一段时间没有调用的函数会被卸载。下一次调用要重新加载它，即**冷启动**，耗时几秒而不是几毫秒。冷启动次数在[指标](/docs/functions-observability#metrics)标签页上统计。请让启动阶段的工作尽量少，只导入用到的内容。每隔几分钟调用一次函数的定时任务可让它保持加载，但会计入每月调用量。
+
+### 新密钥看不到 \{#a-new-secret-is-not-visible\}
+
+对密钥、项目密钥或出站列表的更改在函数**下一次调用**时生效。如果调用仍看到旧值，请检查是否设置在正确的项目上、名称是否完全一致（名称为大写），以及是否以保留前缀（`BASEFYIO_`、`BF_`、`SUPABASE_`、`DENO_`）开头——`secrets import` 会跳过并报告这类名称。
+
+### 构建失败 \{#the-build-fails\}
+
+失败的构建会连同构建日志保存为一个版本，当前版本继续提供服务。请在控制台（“版本”标签页）或 CLI 输出中查看日志。常见原因：
+
+- **lockfile 不匹配。** 错误为 `deno.lock does not match the function's imports`。`deno.lock` 以冻结方式使用：在本机用 `deno install --entrypoint index.ts` 更新后重新部署，或删除它让构建选取最新版本。
+- **包版本太新。** 最近一天内发布的版本不会被采用。固定一个较旧的版本，或稍等。
+- **某个导入被拒绝。** 只允许 `npm:`、`jsr:`、`node:` 以及来自包仓库的 `https:` 导入，相对导入只能访问函数自身的文件和 `../_shared/`。
+- **两个配置文件。** 函数可以有 `deno.json` 或 `deno.jsonc`，不能两者都有。
+- **归档过大。** 参见[限额](/docs/functions-limits#deploys-and-code)。
+
+### 出站主机不被允许 \{#egress-host-not-allowed\}
+
+如果收窄过出站允许列表，函数对不在列表上的主机的调用会在代码内以连接错误失败，错误出现在日志中。请在控制台的“函数”页面添加该主机（或 `*.domain` 模式）。对 80 和 443 以外端口或私有地址的调用，无论列表如何都会失败。
+
+### 调用因 CPU 被终止 \{#the-call-is-stopped-for-cpu\}
+
+函数的单次调用有 CPU 时间限额，与实际耗时限额分开（Free 为 1 秒，付费套餐为 2 秒）。等待网络响应不消耗 CPU；解析大请求体、缩放图片或做哈希则消耗很多。超过限额的调用会被终止并返回 502 `function_crashed`。“指标”标签页上的 `avgCpuMs` 数据显示你离限额有多近。把繁重工作放在设备上，或放在付费套餐的函数中。
+
+### webhook 签名校验失败 \{#a-webhook-fails-its-signature-check\}
+
+检查原始请求体：解析 JSON 后再序列化的框架会改变字节。请先用 `await req.text()`。确认密钥是该端点的密钥，且签名请求头名称正确。参见[支付 webhook](/docs/functions-payment-webhook)。
+
+## 如何调试 \{#how-to-debug\}
+
+1. **弄清是谁在响应。** 查看响应头：`x-bf-relay-error: true` 表示是平台，`code` 说明原因。没有它，就是你的函数。
+2. **查看那次调用。** 每个响应都带 `x-bf-invocation-id`。在控制台的“调用记录”中打开该调用，或运行 `basefyio functions logs <name> --invocation <id>`。
+3. **实时观察。** `basefyio functions logs <name> --follow` 会在新日志行到达时打印。控制台的“日志”标签页有实时模式。
+4. **缩小日志范围。** 按级别和文本过滤：`basefyio functions logs <name> --level warn,error --search timeout --since 2h`。参见[可观测性](/docs/functions-observability#logs)。
+5. **看趋势。** `basefyio functions stats <name> --range 24h` 显示调用、错误、耗时和冷启动；“指标”标签页以图表呈现。
+6. **本地运行。** `basefyio functions serve <name>` 用平台的引擎在本机运行函数。
+
+日志行可能在调用结束后片刻才到达，且一个项目每天最多存储 100,000 行日志，因此输出非常多的函数可能丢行。如果仍有不清楚的地方，请带上调用 id 写信至 [support@basefyio.com](mailto:support@basefyio.com?subject=basefyio%20Functions)。

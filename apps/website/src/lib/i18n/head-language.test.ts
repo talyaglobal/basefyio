@@ -33,13 +33,14 @@ function metadataSource(file: string): string {
 }
 
 for (const { page, file } of FAMILIES) {
+  const none = () => false;
   test(`head of ${page}: English without a translation, the reader's language with one`, () => {
-    assert.equal(contentLocaleOf(page, "tr"), "en");
+    assert.equal(contentLocaleOf(page, "tr", none), "en");
     assert.equal(contentLocaleOf(page, "tr", () => true), "tr");
     assert.equal(contentLocaleOf(page, "en"), "en");
     // The canonical and og:locale say the same.
     const input = { url: `https://basefyio.com${page}`, path: page, locale: "tr", enabled: ["en", "tr"] };
-    assert.deepEqual(pageAddresses(input), { canonical: input.url, contentLocale: "en" });
+    assert.deepEqual(pageAddresses({ ...input, has: none }), { canonical: input.url, contentLocale: "en" });
     assert.equal(pageAddresses({ ...input, has: () => true }).contentLocale, "tr");
     // Catalog text in the head comes from getHeadTranslations(), which applies the rule.
     assert.doesNotMatch(metadataSource(file), /\bgetTranslations\(/, file);

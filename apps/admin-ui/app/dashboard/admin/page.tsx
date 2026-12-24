@@ -68,8 +68,10 @@ import { RootAlertsPanel } from '@/components/root-alerts-on-demand';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
 import { LaunchPricingCard } from '@/components/launch-pricing-card';
 import { tabFromSearch, type AdminTab } from '@/lib/admin-tabs';
-import { formatDate, formatDateTime, humanizeCode, uiLocale } from '@/lib/format';
-import { formatFixed } from '@/lib/billing-format';
+import { formatDate, formatDateTime, formatNumber, formatPercent, humanizeCode, uiLocale } from '@/lib/format';
+import { formatPlanPrice } from '@/lib/billing-format';
+import { formatUsd } from '@/lib/format-usd';
+import { monthName } from '@/components/console/console-time';
 import { errorText } from '@/lib/i18n/error-text';
 import { FormSelect } from '@/components/ui/form-select';
 
@@ -722,14 +724,14 @@ export default function ManagementPage() {
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> {tPage('refreshing')}
         </div>
       )}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3 max-md:flex-wrap">
         <div className="flex items-start gap-3">
           <Button variant="ghost" size="icon" className="mt-0.5 shrink-0" aria-label={tPage('back')} onClick={() => router.push('/console')}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
             <h1 className="flex items-center gap-2 font-display text-title-lg tracking-normal">
-              <ShieldCheck className="h-6 w-6 text-primary" />
+              <ShieldCheck className="h-6 w-6 shrink-0 text-primary" />
               {tPage('title')}
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -940,7 +942,7 @@ export default function ManagementPage() {
       {activeTab === 'searchConsole' && canAccessManagement && (
         <section className="space-y-4 rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2">
-            <Search className="h-5 w-5 text-muted-foreground" />
+            <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
             <div>
               <h2 className="text-base font-semibold">{tTraffic('searchConsole.title')}</h2>
               <p className="text-sm text-muted-foreground">
@@ -985,8 +987,8 @@ export default function ManagementPage() {
                 {sp && [
                   { id: 'clicks', label: tTraffic('searchConsole.clicks'), value: sp.totals.clicks.toLocaleString(uiLocale()), tone: 'default' as const },
                   { id: 'impressions', label: tTraffic('searchConsole.impressions'), value: sp.totals.impressions.toLocaleString(uiLocale()), tone: 'default' as const },
-                  { id: 'avgCtr', label: tTraffic('searchConsole.avgCtr'), value: `${sp.totals.ctr}%`, tone: 'default' as const },
-                  { id: 'avgPosition', label: tTraffic('searchConsole.avgPosition'), value: String(sp.totals.avgPosition), tone: 'default' as const },
+                  { id: 'avgCtr', label: tTraffic('searchConsole.avgCtr'), value: formatPercent(sp.totals.ctr), tone: 'default' as const },
+                  { id: 'avgPosition', label: tTraffic('searchConsole.avgPosition'), value: formatNumber(sp.totals.avgPosition), tone: 'default' as const },
                 ].map((c) => (
                   <StatCard key={c.id} compact label={c.label} value={c.value} tone={c.tone} />
                 ))}
@@ -1024,8 +1026,8 @@ export default function ManagementPage() {
                       >
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                         <XAxis dataKey="label" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                        <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} />
-                        <Tooltip contentStyle={{ fontSize: 12 }} />
+                        <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} tickFormatter={formatNumber} />
+                        <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Area type="monotone" dataKey="clicks" name={tTraffic('searchConsole.clicks')} stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.2} />
                         <Area type="monotone" dataKey="impressions" name={tTraffic('searchConsole.impressions')} stroke="hsl(210 76% 60%)" fill="hsl(210 76% 60%)" fillOpacity={0.08} />
@@ -1051,9 +1053,9 @@ export default function ManagementPage() {
                       >
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                         <XAxis dataKey="label" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                        <YAxis yAxisId="ctr" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} unit="%" />
-                        <YAxis yAxisId="pos" orientation="right" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} reversed />
-                        <Tooltip contentStyle={{ fontSize: 12 }} />
+                        <YAxis yAxisId="ctr" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} tickFormatter={(v: number) => formatPercent(v)} />
+                        <YAxis yAxisId="pos" orientation="right" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} reversed tickFormatter={formatNumber} />
+                        <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Area yAxisId="ctr" type="monotone" dataKey="ctr" name={tTraffic('searchConsole.ctrPercent')} stroke="hsl(142 76% 36%)" fill="hsl(142 76% 36%)" fillOpacity={0.12} />
                         <Area yAxisId="pos" type="monotone" dataKey="position" name={tTraffic('searchConsole.avgPosition')} stroke="hsl(38 92% 50%)" fill="hsl(38 92% 50%)" fillOpacity={0.1} />
@@ -1084,8 +1086,8 @@ export default function ManagementPage() {
                             <td className="max-w-[260px] truncate px-3 py-2">{q.query}</td>
                             <td className="px-3 py-2 text-right tabular-nums">{q.clicks}</td>
                             <td className="px-3 py-2 text-right tabular-nums">{q.impressions}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{q.ctr}%</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{q.position}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">{formatPercent(q.ctr)}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">{formatNumber(q.position)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1115,8 +1117,8 @@ export default function ManagementPage() {
                             <td className="max-w-[320px] truncate px-3 py-2 font-mono text-xs">{p.page}</td>
                             <td className="px-3 py-2 text-right tabular-nums">{p.clicks}</td>
                             <td className="px-3 py-2 text-right tabular-nums">{p.impressions}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{p.ctr}%</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{p.position}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">{formatPercent(p.ctr)}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">{formatNumber(p.position)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1136,8 +1138,8 @@ export default function ManagementPage() {
                           <BarChart data={sp.byDevice} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                             <XAxis dataKey="device" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                            <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} />
-                            <Tooltip contentStyle={{ fontSize: 12 }} />
+                            <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} tickFormatter={formatNumber} />
+                            <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                             <Bar dataKey="clicks" name={tTraffic('searchConsole.clicks')} fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
@@ -1152,8 +1154,8 @@ export default function ManagementPage() {
                           <BarChart data={sp.byCountry.slice(0, 8).map((c) => ({ ...c, country: countryLabel(c.country) }))} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                             <XAxis dataKey="country" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                            <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} />
-                            <Tooltip contentStyle={{ fontSize: 12 }} />
+                            <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} tickFormatter={formatNumber} />
+                            <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                             <Bar dataKey="clicks" name={tTraffic('searchConsole.clicks')} fill="hsl(210 76% 60%)" radius={[4, 4, 0, 0]} />
                           </BarChart>
                         </ResponsiveContainer>
@@ -1213,7 +1215,7 @@ export default function ManagementPage() {
       {activeTab === 'analytics' && canAccessManagement && (
         <section className="space-y-4 rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-muted-foreground" />
+            <BarChart3 className="h-5 w-5 shrink-0 text-muted-foreground" />
             <div>
               <h2 className="text-base font-semibold">{tTraffic('analytics.title')}</h2>
               <p className="text-sm text-muted-foreground">{tTraffic('analytics.intro')}</p>
@@ -1243,7 +1245,7 @@ export default function ManagementPage() {
               return m > 0 ? tTraffic('analytics.minutes', { minutes: m, seconds: sec }) : tTraffic('analytics.seconds', { seconds: sec });
             };
             const fmtSummary = (k: string, v: number) => {
-              if (k === 'bounceRate') return `${Math.round(v * 100)}%`;
+              if (k === 'bounceRate') return formatPercent(v * 100, 0);
               if (k === 'averageSessionDuration') return fmtDuration(v);
               return v.toLocaleString(uiLocale());
             };
@@ -1285,8 +1287,8 @@ export default function ManagementPage() {
                       >
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                         <XAxis dataKey="label" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                        <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} />
-                        <Tooltip contentStyle={{ fontSize: 12 }} />
+                        <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} tickFormatter={formatNumber} />
+                        <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Area type="monotone" dataKey="sessions" name={tTraffic('analytics.metric.sessions')} stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.15} />
                         <Area type="monotone" dataKey="activeUsers" name={tTraffic('analytics.metric.activeUsers')} stroke="hsl(262 83% 58%)" fill="hsl(262 83% 58%)" fillOpacity={0.08} />
@@ -1313,9 +1315,9 @@ export default function ManagementPage() {
                       >
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                         <XAxis dataKey="label" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                        <YAxis yAxisId="bounce" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} unit="%" />
+                        <YAxis yAxisId="bounce" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} tickFormatter={(v: number) => formatPercent(v)} />
                         <YAxis yAxisId="dur" orientation="right" tick={{ fontSize: 11 }} className="text-muted-foreground" width={44} unit="s" />
-                        <Tooltip contentStyle={{ fontSize: 12 }} />
+                        <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Area yAxisId="bounce" type="monotone" dataKey="bounceRate" name={tTraffic('analytics.bounceRatePercent')} stroke="hsl(0 72% 51%)" fill="hsl(0 72% 51%)" fillOpacity={0.1} />
                         <Area yAxisId="dur" type="monotone" dataKey="avgDuration" name={tTraffic('analytics.avgDurationSeconds')} stroke="hsl(38 92% 50%)" fill="hsl(38 92% 50%)" fillOpacity={0.1} />
@@ -1364,9 +1366,9 @@ export default function ManagementPage() {
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={gaData.trafficSources.slice(0, 8)} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} layout="vertical">
                           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                          <XAxis type="number" tick={{ fontSize: 10 }} className="text-muted-foreground" />
+                          <XAxis type="number" tick={{ fontSize: 10 }} className="text-muted-foreground" tickFormatter={formatNumber} />
                           <YAxis type="category" dataKey="dimension" tick={{ fontSize: 10 }} className="text-muted-foreground" width={80} />
-                          <Tooltip contentStyle={{ fontSize: 12 }} />
+                          <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                           <Bar dataKey="sessions" name={tTraffic('analytics.metric.sessions')} fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
@@ -1383,8 +1385,8 @@ export default function ManagementPage() {
                         <BarChart data={gaData.byDevice} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                           <XAxis dataKey="dimension" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                          <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} />
-                          <Tooltip contentStyle={{ fontSize: 12 }} />
+                          <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} tickFormatter={formatNumber} />
+                          <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                           <Bar dataKey="sessions" name={tTraffic('analytics.metric.sessions')} fill="hsl(262 83% 58%)" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
@@ -1401,8 +1403,8 @@ export default function ManagementPage() {
                         <BarChart data={gaData.byCountry.slice(0, 8)} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                           <XAxis dataKey="dimension" tick={{ fontSize: 10 }} className="text-muted-foreground" />
-                          <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} />
-                          <Tooltip contentStyle={{ fontSize: 12 }} />
+                          <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={40} tickFormatter={formatNumber} />
+                          <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => formatNumber(Number(v))} />
                           <Bar dataKey="sessions" name={tTraffic('analytics.metric.sessions')} fill="hsl(210 76% 60%)" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
@@ -1540,7 +1542,7 @@ export default function ManagementPage() {
         <section className="space-y-6 rounded-xl border bg-card p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-muted-foreground" />
+              <BarChart3 className="h-5 w-5 shrink-0 text-muted-foreground" />
               <div>
                 <h2 className="text-base font-semibold">{tStripe('title')}</h2>
                 <p className="text-sm text-muted-foreground">
@@ -1560,7 +1562,7 @@ export default function ManagementPage() {
             </div>
           ) : stripeData?.configured ? (() => {
             const s = stripeData.summary;
-            const fmt = (cents: number) => `$${formatFixed(cents / 100, 2)}`;
+            const fmt = (cents: number) => formatUsd(cents / 100);
             return (
             <div className="space-y-6">
               {/* Summary cards */}
@@ -1570,10 +1572,10 @@ export default function ManagementPage() {
                   { id: 'gross', label: tStripe('summary.gross'), value: fmt(s.totalGross), tone: 'default' },
                   { id: 'fees', label: tStripe('summary.fees'), value: fmt(s.totalFees), tone: 'bad' },
                   { id: 'mrr', label: tStripe('summary.mrr'), value: fmt(s.mrr), tone: 'default' },
-                  { id: 'active', label: tStripe('summary.active'), value: String(s.activeSubscriptions), tone: 'default' },
-                  { id: 'pastDue', label: tStripe('summary.pastDue'), value: String(s.pastDueSubscriptions), tone: s.pastDueSubscriptions > 0 ? 'warn' : 'default' },
-                  { id: 'canceled', label: tStripe('summary.canceled'), value: String(s.canceledSubscriptions), tone: 'default' },
-                  { id: 'customers', label: tStripe('summary.customers'), value: String(s.totalCustomers), tone: 'default' },
+                  { id: 'active', label: tStripe('summary.active'), value: formatNumber(s.activeSubscriptions), tone: 'default' },
+                  { id: 'pastDue', label: tStripe('summary.pastDue'), value: formatNumber(s.pastDueSubscriptions), tone: s.pastDueSubscriptions > 0 ? 'warn' : 'default' },
+                  { id: 'canceled', label: tStripe('summary.canceled'), value: formatNumber(s.canceledSubscriptions), tone: 'default' },
+                  { id: 'customers', label: tStripe('summary.customers'), value: formatNumber(s.totalCustomers), tone: 'default' },
                 ] as const).map((c) => (
                   <StatCard key={c.id} compact label={c.label} value={c.value} tone={c.tone} />
                 ))}
@@ -1587,9 +1589,9 @@ export default function ManagementPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={stripeData.revenueByMonth} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                        <XAxis dataKey="month" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                        <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={50} tickFormatter={(v: number) => `$${formatFixed(v / 100, 0)}`} />
-                        <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => fmt(Number(v))} />
+                        <XAxis dataKey="month" tick={{ fontSize: 11 }} className="text-muted-foreground" tickFormatter={monthName} />
+                        <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" width={60} tickFormatter={(v: number) => formatPlanPrice(Math.round(v / 100) * 100)} />
+                        <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v) => fmt(Number(v))} labelFormatter={(m) => monthName(String(m))} />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Bar dataKey="gross" name={tStripe('chart.gross')} fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                         <Bar dataKey="net" name={tStripe('chart.net')} fill="hsl(142 76% 36%)" radius={[4, 4, 0, 0]} />
@@ -1751,7 +1753,7 @@ export default function ManagementPage() {
       {activeTab === 'emailReports' && (managementPermissions?.canManagePlans || isRoot) && (
         <section className="space-y-6 rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2">
-            <Mail className="h-5 w-5 text-muted-foreground" />
+            <Mail className="h-5 w-5 shrink-0 text-muted-foreground" />
             <div>
               <h2 className="text-base font-semibold">{tReports('title')}</h2>
               <p className="text-sm text-muted-foreground">{tReports('intro', { email: 'support@basefyio.com' })}</p>
@@ -1956,7 +1958,7 @@ export default function ManagementPage() {
 
       {activeTab === 'deletionReasons' && (managementPermissions?.canViewAuditLogs || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-x-4 gap-y-2 max-md:flex-wrap">
           <h2 className="text-base font-semibold">{tAudit('deletions.title')}</h2>
           <p className="text-xs text-muted-foreground">
             {tAudit('deletions.intro', { count: projectDeletionReasons.length })}
@@ -2057,7 +2059,7 @@ export default function ManagementPage() {
               {tUsers(exportingUsers ? 'export.busy' : 'export.button')}
             </Button>
           )}
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -2218,7 +2220,7 @@ export default function ManagementPage() {
                       );
                     })()}
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">
+                  <td className="px-2 py-2 whitespace-nowrap text-muted-foreground">
                     {formatDate(u.createdAt)}
                   </td>
                   <td className="px-2 py-2">
@@ -2373,7 +2375,7 @@ export default function ManagementPage() {
 
       {activeTab === 'plans' && (managementPermissions?.canManagePlans || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-x-4 gap-y-2 max-md:flex-wrap">
           <div>
             <h2 className="text-base font-semibold">{tPlans('title')}</h2>
             <p className="text-sm text-muted-foreground">
@@ -2845,7 +2847,7 @@ export default function ManagementPage() {
                     {t.publicId ?? '—'}
                     {!t.organizationMigratedAt && <span className="ml-1 text-amber-600">·</span>}
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">
+                  <td className="px-2 py-2 whitespace-nowrap text-muted-foreground">
                     {formatDate(t.createdAt)}
                   </td>
                   <td className="px-2 py-2">
@@ -2924,7 +2926,7 @@ export default function ManagementPage() {
 
       {activeTab === 'audit' && (managementPermissions?.canViewAuditLogs || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-x-4 gap-y-2 max-md:flex-wrap">
           <h2 className="text-base font-semibold">{tAudit('logs.title')}</h2>
           <p className="text-xs text-muted-foreground">
             {auditRowsCurrent
@@ -3129,7 +3131,7 @@ export default function ManagementPage() {
           </table>
         </div>
         {auditTotalPages > 1 && (
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-between gap-2 pt-2 max-md:flex-wrap">
             <p className="text-xs text-muted-foreground">
               {tAudit('logs.range', {
                 from: (auditPage - 1) * AUDIT_PAGE_SIZE + 1,

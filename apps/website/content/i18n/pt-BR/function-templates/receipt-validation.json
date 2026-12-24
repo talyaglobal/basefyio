@@ -1,0 +1,8 @@
+{
+  "APPSTORE_KEY_P8": "iOS: uma chave de compra dentro do app (conteúdo do .p8) do App Store Connect.",
+  "APPSTORE_KEY_ID": "iOS: o ID da chave.",
+  "APPSTORE_ISSUER_ID": "iOS: o ID do emissor (issuer id).",
+  "APPSTORE_BUNDLE_ID": "iOS: o bundle ID do seu app.",
+  "APPSTORE_ENV": "iOS: production ou sandbox (padrão sandbox).",
+  "PLAY_SERVICE_ACCOUNT": "Android: um arquivo de chave de conta de serviço com acesso ao Play Console (JSON inteiro)."
+}

@@ -66,7 +66,7 @@
       },
       "PAUSED": {
         "label": "Nonaktif",
-        "hint": "API, login, penyimpanan, dan realtime-nya menjawab 423 sampai anggota tim mengaktifkannya lagi; request tidak mengaktifkannya. Tidak ada yang pernah dihapus."
+        "hint": "API, login, penyimpanan, dan realtime-nya tertutup sampai request berikutnya, yang mengaktifkannya lagi jika paket Anda punya slot proyek kosong. Tidak ada yang pernah dihapus."
       },
       "DELETE": {
         "label": "Hapus",
@@ -78,7 +78,7 @@
     "applying": "Menerapkan…",
     "continueToDelete": "Lanjut ke penghapusan",
     "activated": "Proyek aktif kembali",
-    "deactivated": "Proyek dinonaktifkan. API-nya menjawab 423 sampai anggota tim mengaktifkannya.",
+    "deactivated": "Proyek dinonaktifkan. Request berikutnya ke proyek ini mengaktifkannya lagi.",
     "failed": "Gagal mengubah status proyek"
   },
   "moveToTeam": {

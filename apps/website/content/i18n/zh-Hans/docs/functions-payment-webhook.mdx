@@ -1,0 +1,50 @@
+---
+title: "函数：支付 webhook"
+heading: "支付 webhook"
+description: "在 basefyio 函数中接收并校验支付提供商的 webhook：对原始请求体检查 HMAC 签名、拒绝过期事件、每个事件只处理一次，并快速返回 2xx。"
+nav: "支付 webhook"
+icon: "code"
+keywords: ["函数","webhook","支付","签名","hmac","幂等","public","原始请求体"]
+appliesTo: "Hosted"
+---
+
+支付提供商通过向你给定的地址发送 HTTP 请求，告诉你的后端发生了什么（付款成功、订阅结束）。函数很适合接收它：地址稳定，能让签名密钥不出现在应用中，还能用服务密钥写入数据库。
+
+## 函数 \{#the-function\}
+
+下面的模板对原始请求体校验提供商的签名，拒绝超过 5 分钟或签名错误的事件，然后把事件交给 `handleEvent`，你自己的逻辑写在那里。
+
+<FunctionTemplate id="payment-webhook" />
+
+函数以 `--auth public` 部署，因为提供商没有你的项目密钥。签名才是证明调用真实的依据，因此函数必须始终校验它。
+
+## 设置步骤 \{#set-it-up\}
+
+1. 部署函数并记下地址：`{{API_URL}}/api/p/<project-id>/functions/v1/payment-webhook`。公开函数调用时不带密钥，因此地址中必须带项目 id（项目 id 在项目设置页面上）。
+2. 在支付提供商的后台中，把该地址添加为 webhook 端点，并复制它显示的签名密钥。
+3. 保存密钥：`basefyio functions secrets set WEBHOOK_SIGNING_SECRET=<the secret>`。更改在函数下一次调用时生效。
+4. 从提供商发送一个测试事件，并用 `basefyio functions logs payment-webhook --follow` 查看结果。
+
+模板默认从 `x-signature` 请求头读取签名。如果提供商使用其他请求头名称，请设置 `WEBHOOK_SIGNATURE_HEADER`。
+
+## 校验的工作方式 \{#how-the-check-works\}
+
+- 它把**原始**请求体作为文本读取，并在解析 JSON 之前验证签名。解析后再序列化会改变字节，从而破坏签名。
+- 签名请求头为 `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`。提供商轮换密钥期间可能带有多个 `v1` 值；函数接受其中任一匹配的值。
+- 比较不会在第一个不同字符处停止，时间戳与函数时钟相差超过 5 分钟的事件会作为过期事件拒绝。
+
+这是常见方案。请阅读提供商的文档：若其签名方式不同，请相应修改 `checkSignature`，其余保持不变。basefyio 自己的[告警 webhook](/docs/functions-observability#alerts) 正是使用这一方案，因此同一个函数可以接收它们。
+
+## 每个事件只处理一次 \{#handle-each-event-once\}
+
+提供商会重试事件直到收到 2xx 响应，即便如此也可能把同一事件投递两次。请让 `handleEvent` 对同一事件 id 运行两次也安全：
+
+- 建一张已处理事件表，事件 id 所在列设**唯一约束**。
+- 工作开始时插入该 id。如果插入因 id 已存在而失败，说明事件已处理过：返回 2xx，不再做任何事。
+- 尽可能让工作与插入处于同一事务，这样崩溃时两者都不会只完成一半。
+
+## 快速响应 \{#answer-fast\}
+
+事件一保存好就返回 2xx。如果实际工作较慢（发邮件、调用其他服务），先记录事件并响应，再让[定时任务](/docs/functions-scheduled-jobs)或另一个函数处理。单次调用时间按套餐受限（参见[限额](/docs/functions-acceptable-use#limits-per-plan)），提供商会把慢响应视为失败并重试。
+
+你的函数返回的 4xx 响应（例如模板对错误签名返回的 400）是函数自己的响应，而不是平台错误。提供商会像对待任何非 2xx 一样重试；参见[故障排查](/docs/functions-troubleshooting#a-4xx-from-your-own-code-is-not-a-relay-error)。

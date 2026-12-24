@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- the English text is exported to content/records and translated from there (npm run records:export)
 import type { Comparison } from "./comparisons";
 
 /**
@@ -28,7 +29,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
     intro:
       "Both basefyio and Supabase give you a SQL database with an auto-generated REST API, authentication, storage and realtime. The practical differences are maturity and ecosystem, licensing, and the extra platform features each one ships.",
     positioning:
-      "basefyio is newer and is built to be self-hosted with Docker Compose. Each project gets its own database and its own authentication realm, and the platform adds automation flows, AI search and an App Builder on top. Supabase is the more established choice with a bigger community and edge functions.",
+      "basefyio is newer and is built to be self-hosted with Docker Compose. Each project gets its own database and its own authentication realm, and the platform adds automation flows, AI search and Sheet to App on top. Supabase is the more established choice with a bigger community and edge functions.",
     rows: [
       {
         feature: "Database",
@@ -121,7 +122,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
     whenBasefyio: [
       "You want to run the whole platform on your own infrastructure with Docker Compose, under an AGPL server license.",
       "You want each project to have its own authentication realm and its own database.",
-      "You want automation flows, AI search and an App Builder (spreadsheet to tables) built into the same dashboard.",
+      "You want automation flows, AI search and Sheet to App (spreadsheet to tables) built into the same dashboard.",
       "You are moving off Supabase: basefyio can import a project's schema, data and users.",
     ],
     sources: [

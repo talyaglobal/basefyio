@@ -1,0 +1,39 @@
+{
+  "title": "Pemakaian",
+  "perDay": "Per hari (UTC)",
+  "perMonth": "Per bulan (UTC)",
+  "loading": "Memuat pemakaian",
+  "rangeLabel": "Periode",
+  "range": {
+    "7d": "7 hari",
+    "30d": "30 hari",
+    "90d": "90 hari",
+    "12m": "12 bulan"
+  },
+  "metricLabel": "Angka yang ditampilkan",
+  "metric": {
+    "requests": "Request",
+    "traffic": "Trafik",
+    "database": "Database",
+    "storage": "Penyimpanan",
+    "functions": "Fungsi"
+  },
+  "month": "{value} bulan ini",
+  "latest": "Ukuran terbaru",
+  "unknown": "Belum diukur",
+  "compared": "{change} dibandingkan dengan {period}. Hari ini tidak dihitung.",
+  "comparedMonths": "{change} dibandingkan dengan {period}. Bulan berjalan tidak dihitung.",
+  "comparedSize": "{change} sejak {date}.",
+  "since": "Angka harian disimpan sejak {date}.",
+  "few": "{unit, select, month {Grafik muncul setelah ada data {count} bulan.} other {Grafik muncul setelah ada data {count} hari.}}",
+  "none": "Tidak ada pemakaian dalam periode ini.",
+  "hidden": "{org, select, organization {{count, plural, other {# organisasi tidak disertakan karena peran Anda di sana tidak menampilkan pemakaian.}}} other {{count, plural, other {# tim tidak disertakan karena peran Anda di sana tidak menampilkan pemakaian.}}}}",
+  "soFar": "{date}, sejauh ini",
+  "others": "Proyek lainnya",
+  "asTable": "Tampilkan sebagai tabel",
+  "asChart": "Tampilkan sebagai grafik",
+  "day": "Hari (UTC)",
+  "monthColumn": "Bulan (UTC)",
+  "failed": "Pemakaian gagal dimuat.",
+  "retry": "Coba lagi"
+}

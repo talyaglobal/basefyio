@@ -1,0 +1,126 @@
+---
+title: "AI / 임베딩"
+heading: "AI / 임베딩"
+description: "basefyio AI: 텍스트를 프로젝트 전용 데이터베이스에 벡터로 저장하고(pgvector), 의미 기반으로 검색하며, 스토리지 버킷의 문서를 대상으로 검색을 실행합니다. 대시보드 또는 REST API로 사용합니다."
+nav: "AI / 임베딩"
+icon: "bot"
+keywords: ["임베딩","벡터","pgvector","의미 검색","rag","검색 증강","openai","ollama","cohere","openrouter","gemini","voyage","mistral","네임스페이스"]
+appliesTo: "Hosted and self-hosted"
+---
+
+텍스트를 프로젝트 전용 데이터베이스(pgvector)에 **벡터**로 저장하고, 키워드가 아닌 의미로 검색합니다. 벡터는 **임베딩 제공업체**가 생성합니다. 기본값은 OpenAI이며 OpenRouter, Google Gemini, Voyage AI, Mistral AI, Cohere 또는 Ollama(셀프 호스팅)도 사용할 수 있습니다. 제공업체는 플랫폼 단위로 선택되며 프로젝트별로 재정의할 수 있습니다. 그 위에 **검색(retrieval)** 기능이 이미 스토리지 버킷에 있는 파일을 색인하여 애플리케이션이 검색하고 출처를 인용할 수 있게 합니다.
+
+문서 데이터를 테이블 대신 Data Engine(MongoDB)에 보관하고 있나요? 그곳의 각 레코드와 함께 벡터 임베딩을 저장하고(직접 계산한 벡터 또는 플랫폼이 레코드의 텍스트로 계산한 벡터), 유사도나 텍스트 쿼리로 엔터티를 검색하세요. [Data Engine 벡터](/docs/data-engine#vectors)를 참고하세요. 이 페이지의 라우트는 플랫폼이 텍스트를 임베딩하여 pgvector로 저장하는 관계형 프로젝트용입니다.
+
+## 대시보드에서 \{#in-the-dashboard\}
+
+프로젝트를 열고 **AI / 임베딩**을 선택합니다.
+
+- **벡터 검색(pgvector)**: 켜면 프로젝트 데이터베이스에 pgvector 확장과 임베딩 테이블이 만들어집니다. 끄더라도 삭제를 요청하지 않으면 테이블은 유지됩니다([벡터 검색 끄기](#disable-vector-search) 참고).
+- **임베딩 제공업체**: 이 프로젝트의 제공업체와 모델을 선택합니다. 모델을 전환하면 기존 벡터를 다시 임베딩할 수 있습니다.
+- **API 키**: 플랫폼의 키 대신 선택한 제공업체의 프로젝트별 키를 사용합니다.
+- **데이터가 전송되는 곳**: 제공업체, 모델, 텍스트가 전송되는 국가, 제공업체의 보관 방침 설명을 보여줍니다. 애플리케이션에서도 같은 정보를 사용자에게 표시할 수 있습니다.
+- **API 참조**: 바로 복사할 수 있는 엔드포인트, 키, 빠른 시작.
+
+### 벡터 검색 끄기 \{#disable-vector-search\}
+
+pgvector를 꺼도 기본적으로는 아무것도 삭제되지 않습니다. `kb_embeddings`와 `kb_embeddings_store` 테이블, `vector` 확장은 데이터베이스에 남으며, 다시 켜면 임베딩이 되살아납니다. API에서는 `DELETE /api/projects/:projectId/embeddings/enable`을 호출합니다(팀 멤버의 세션 또는 `embeddings:write` 권한이 있는 API 토큰):
+
+```json
+{
+  "message": "pgvector disabled",
+  "projectId": "…",
+  "dataPreserved": true,
+  "tables": ["kb_embeddings", "kb_embeddings_store"],
+  "extensionKept": true,
+  "note": "…"
+}
+```
+
+두 테이블까지 제거하려면 `?dropData=true`를 추가하세요(또는 `{ "dropData": true }`를 전송). 그러면 응답에 `dataPreserved: false`와 `tables: []`가 담기며, pgvector를 다시 켜면 빈 테이블이 만들어집니다. 이 작업은 되돌릴 수 없습니다. `vector` 확장은 항상 유지되므로 직접 만든 벡터 열은 계속 작동합니다.
+
+### basefyio AI 어시스턴트 \{#the-basefyio-ai-assistant\}
+
+대시보드의 어시스턴트 패널(질문, 계획, 에이전트 모드)은 **Pro 플랜 이상**과 기존 가입자에게 유지되는 Legacy 플랜에 포함됩니다. 에이전트 모드에서 읽기 전용 쿼리는 읽기 전용 트랜잭션 안에서 자동으로 실행됩니다. 데이터나 스키마를 변경하는 모든 구문은 먼저 사용자에게 표시되고 승인한 경우에만 순서대로 실행되며, 첫 번째 오류에서 중단됩니다. 답변은 실제 결과를 바탕으로 작성되며, 실패한 구문은 실패로 보고됩니다. Free 플랜에서는 요청이 `403`과 `code: "AI_PLAN_REQUIRED"`, 업그레이드 안내 메시지로 응답하며, 패널은 열리는 즉시 이를 알립니다. 메시지 입력란이 비활성화되고 업그레이드 링크가 표시되므로, 답할 수 없는 내용은 전송되지 않습니다. 모든 거절과 오류는 대화에 표시됩니다. 대시보드가 영어가 아닌 언어로 되어 있으면, 다른 언어를 요청하거나 다른 언어로 쓰지 않는 한 어시스턴트는 그 언어로 답합니다. 영어 대시보드에서는 메시지의 언어를 따릅니다. SQL, 코드, 이름, 인용된 데이터는 그대로 유지됩니다. 패널은 이 정보를 `GET /api/ai/availability?projectId=<id>`에서 읽으며, 응답은 `{ available, code?, message? }`입니다. 기준이 되는 플랜은 열려 있는 프로젝트의 팀 플랜이며, 없으면 활성 팀의 플랜입니다. 자체 문서에 대한 임베딩과 검색은 이 제한에 포함되지 않습니다.
+
+**자체 키.** *프로젝트 설정 → AI 어시스턴트 제공업체*에서 OpenAI, Google Gemini 또는 Anthropic Claude 키를(선택적으로 모델도) 저장할 수 있습니다. 키는 저장 전에 토큰 1개짜리 요청으로 확인하며, 암호화하여 저장하고 다시는 표시하지 않습니다(마지막 4자만 표시). 키를 저장하면 해당 프로젝트의 어시스턴트는 모든 플랜에서 사용자의 제공업체와 비용으로 작동하며 Pro 요건이 적용되지 않습니다. 키를 제거하면 어시스턴트는 플랫폼 모델로 돌아갑니다. 키는 `PUT /api/projects/:projectId/ai-config`(`{ provider, apiKey, model? }`)로 변경하고, `GET`으로 읽고, `DELETE`로 제거합니다. 프로젝트 팀의 자격 증명 권한이 필요합니다. `POST /api/projects/:projectId/ai-config/test`는 키(요청에 담긴 키 또는 저장된 키)를 저장하지 않고 확인하며, 실패하면 제공업체의 사유를 응답합니다. 저장된 키를 더 이상 읽을 수 없으면 어시스턴트가 이를 알리고 다시 저장하도록 요청합니다. 스스로 플랫폼 키로 전환하는 일은 없으며, 제공업체의 오류 메시지는 키 문자열을 제거한 채 표시됩니다. 이 키는 어시스턴트에만 적용되며 임베딩에는 적용되지 않습니다.
+
+### 플랜과 일일 한도 \{#plans-and-the-daily-limit\}
+
+- **자체 제공업체 키: 모든 플랜에서 무제한.** 자체 키(또는 자체 엔드포인트)를 가진 프로젝트는 제한이나 차단이 없으며, 제공업체가 직접 청구합니다.
+- **플랫폼 키: Pro 플랜 이상**(Enterprise 팀 포함). 그 미만에서는 요청이 `403`과 `EMBEDDING_PLAN_REQUIRED`로 응답하며 제공업체에는 아무것도 전송되지 않습니다.
+- 플랫폼 키는 **프로젝트당 하루 1,000,000 토큰**(UTC 기준)입니다. 이를 초과하면 요청이 `429`와 `EMBEDDING_DAILY_LIMIT`로 응답하며, 본문에 남은 양(`remaining`)과 초기화 시각(`resetsAt`)이 담깁니다.
+- 여기에는 저장, 일괄 처리, 검색, 다시 임베딩과 Data Engine이 대신 계산하는 벡터가 모두 포함됩니다. `GET /embeddings/status`(service 키)는 `platformKeyAllowed`와 `dailyTokens`(`limit`, `used`, `resetsAt`)를 보고합니다.
+
+## 텍스트 저장과 검색 \{#store-and-search-text\}
+
+공개 라우트는 `{{API_URL}}/api/rest/v1/embeddings` 아래에 있으며 `apikey` 헤더로 키를 받습니다. 쓰기에는 **service 키**가 필요하고, 검색에는 anon 키와 로그인한 사용자의 토큰(또는 service 키)이 필요합니다.
+
+```bash
+API={{API_URL}}/api/rest/v1
+
+# Store one text (embedded once per content + namespace)
+curl -s -X POST $API/embeddings \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"content":"To reset your password, open Settings > Security.","namespace":"docs","metadata":{"source":"faq"}}'
+
+# Search by meaning
+curl -s -X POST $API/embeddings/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"query":"how do I reset my password","namespace":"docs","limit":10,"threshold":0.5}'
+# [{ id, namespace, content, metadata, distance, score }]
+```
+
+| 메서드 | 경로 | 키 | 설명 |
+| --- | --- | --- | --- |
+| POST | `/embeddings` | service | 텍스트 하나를 임베딩해 저장 `{ content, namespace?, metadata? }` |
+| POST | `/embeddings/batch` | service | 여러 개를 임베딩해 저장 `{ items: [...] }` |
+| POST | `/embeddings/search` | anon + 사용자 | 의미 검색 `{ query, namespace?, threshold?, limit?, filter? }` |
+| DELETE | `/embeddings` | service | `{ ids }`로 삭제 |
+| DELETE | `/embeddings/namespace` | service | `{ namespace }` 전체 삭제 |
+| GET | `/embeddings/status` | anon | pgvector 활성화 여부와 벡터 폭. service 키를 사용하면 벡터 수, 제공업체, 모델, 토큰 사용량도 포함 |
+| GET | `/embeddings/disclosure` | anon | 제공업체, 모델, 벡터 폭, 국가, 보관 |
+
+`threshold`는 최대 코사인 거리로 0에서 2 사이(기본값 0.5)이고, `limit`의 기본값은 10이며 최대 100입니다. `filter`는 최대 10개의 `metadata` 키를 담은 객체로, 결과는 모든 키가 같은 값이어야 합니다. 같은 네임스페이스에 같은 텍스트를 다시 저장하면 기존 레코드가 반환됩니다.
+
+## 문서 대상 검색 \{#retrieval-over-your-documents\}
+
+> **호스팅 서비스.** 이 문서 색인은 아직 basefyio Cloud에서 켜져 있지 않습니다. 해당 라우트는 `503`과 `code: "FEATURE_NOT_AVAILABLE"`로 응답합니다. 위의 임베딩 라우트는 지금 사용할 수 있습니다. 텍스트를 나누어 `POST /embeddings`로 저장하고 `POST /embeddings/search`로 찾으세요.
+
+이미 스토리지 버킷에 있는 파일을 등록하면 백그라운드에서 조각으로 나뉘어 임베딩되고, 전체 말뭉치를 검색할 수 있습니다. 벡터 저장소에는 행 수준 정책이 없으므로 이 라우트에는 **service 키** 또는 대시보드 세션이 필요하며, 색인과 검색은 임베딩 예산에서 차감됩니다.
+
+```bash
+API={{API_URL}}/api
+
+# Register a storage object (it must already exist in the bucket)
+curl -s -X POST $API/projects/$PROJECT_ID/rag/documents \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"bucketName":"handbooks","objectKey":"hr/leave-policy.pdf","title":"Leave policy"}'
+
+# Search — each hit names its source so you can cite it
+curl -s "$API/projects/$PROJECT_ID/rag/search?q=how+many+days+of+leave&limit=5" \
+  -H "apikey: $SERVICE_KEY"
+# [{ documentId, chunkIndex, title, text, score, distance, bucketName, objectKey }]
+```
+
+`{{API_URL}}/api/projects/:projectId/rag` 아래의 라우트:
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| POST | `/documents` | 스토리지 객체 `{ bucketName, objectKey, title?, granularity?, chunkSize?, chunkOverlap? }`를 등록하고 색인을 대기열에 추가 |
+| GET | `/documents` | 문서 목록(`status`, `limit` 1–100, `offset`) |
+| GET | `/index/status` | 상태별 문서 수 |
+| POST | `/index/reindex` | 문서 하나 또는 프로젝트 전체를 다시 색인 |
+| POST | `/index/reindex-incomplete` | `INDEXED`가 아닌 모든 문서를 대기열에 추가 |
+| GET | `/search` | `?q=&limit=&threshold=` — `limit` 1–25(기본값 8), `threshold` 기본값 0.45 |
+| GET | `/usage` | 이 프로젝트의 말뭉치에 사용한 임베딩 토큰 |
+
+문서는 `PENDING → PROCESSING → INDEXED` 또는 `FAILED`로 이동합니다. 원본 객체가 변경되면 다시 색인할 때까지 `STALE` 상태가 됩니다.
+
+## 참고 사항 및 한도 \{#notes-limits\}
+
+- 벡터는 1536차원의 고정 폭으로 저장됩니다. 폭이 더 좁은 모델의 벡터는 0으로 채워지며(코사인 거리는 동일), 더 넓은 모델은 거부됩니다.
+- 프로젝트를 다른 모델로 전환하면 플랫폼이 정한 행 한도까지 기존 벡터를 다시 임베딩합니다.
+- `400`과 `No OpenAI API key available`는 선택한 제공업체에 대해 플랫폼과 프로젝트 모두 키가 없다는 뜻입니다.
+- 쓰기에 anon 키를 사용하면 `403`이 반환됩니다. 네임스페이스 삭제에는 service 키가 필요합니다.
+- 플랫폼 키의 경우: Pro 플랜 미만은 `403 EMBEDDING_PLAN_REQUIRED`, 프로젝트당 하루 1,000,000 토큰 초과는 `429 EMBEDDING_DAILY_LIMIT`. 자체 키에는 한도가 없습니다.

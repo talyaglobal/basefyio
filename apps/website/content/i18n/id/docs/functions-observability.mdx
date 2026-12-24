@@ -1,0 +1,152 @@
+---
+title: "Fungsi: metrik, log, dan peringatan"
+heading: "Fungsi: metrik, log, dan peringatan"
+description: "Lihat bagaimana Fungsi basefyio Anda berperilaku: grafik panggilan dan error, durasi dan cold start, log yang dapat dicari dan log langsung, serta peringatan lewat email atau webhook bertanda tangan saat tingkat error naik, jadwal gagal, atau panggilan bulanan hampir habis."
+nav: "Observability"
+icon: "radio"
+keywords: ["fungsi","metrik","log","live tail","peringatan","webhook","tingkat error","p95","cold start","observability","pemantauan","status"]
+appliesTo: "Hosted"
+---
+
+Tiga alat memberi tahu Anda bagaimana kinerja fungsi Anda: **metrik** (berapa banyak panggilan, berapa yang gagal, seberapa cepat), **log** (apa yang dicetak kode Anda), dan **peringatan** (pesan kepada Anda saat ada yang perlu diperhatikan). Di dashboard, halaman sebuah fungsi memiliki tab Ringkasan, Metrik, Kode, Uji, Pemanggilan, Log, Versi, Jadwal, Trigger, dan Secret, dan halaman Fungsi memiliki kartu Peringatan.
+
+## Metrik \{#metrics\}
+
+Tab Metrik menggambar panggilan dan error, durasi median (p50) dan persentil ke-95 (p95), cold start, dan waktu CPU untuk satu fungsi, selama satu jam terakhir, 24 jam, 7 hari, atau 14 hari. Dari terminal:
+
+```bash
+basefyio functions stats hello --range 24h
+basefyio functions stats hello --range 7d --json
+```
+
+`--range` bernilai `1h`, `24h`, `7d`, atau `14d` (bawaan `24h`). Angka yang sama tersedia dari API:
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=24h
+```
+
+Memerlukan scope `functions:read`. Jawabannya memuat rentang, ukuran bucket, periode, total, dan sebuah seri:
+
+| Isian | Arti |
+| --- | --- |
+| `range`, `bucketSeconds`, `from`, `to` | rentang yang diminta, ukuran satu bucket dalam detik, dan periode yang dicakup |
+| `totals` | angka untuk seluruh periode |
+| `series` | satu entri per bucket dengan waktu mulai `t` dan angka yang sama; bucket kosong tidak disertakan |
+
+Bucket berukuran 1 menit untuk `1h`, 15 menit untuk `24h`, 2 jam untuk `7d`, dan 4 jam untuk `14d`. Angka-angkanya, di `totals` dan di setiap bucket (`serverErrors` hanya ada di `totals`):
+
+| Angka | Arti |
+| --- | --- |
+| `calls` | panggilan yang dilakukan |
+| `errors` | panggilan saat fungsi gagal: status `error`, `timeout`, atau `crashed`, yang **mencakup jawaban 4xx dari kode Anda sendiri** |
+| `serverErrors` | bagian dari `errors` yang berupa jawaban 5xx, timeout, atau crash |
+| `rejected` | panggilan yang ditolak sebelum kode Anda berjalan (kuota, rate limit, runtime tidak tersedia) |
+| `coldStarts` | panggilan yang menunggu fungsi dimuat |
+| `p50Ms`, `p95Ms` | durasi median dan persentil ke-95, dalam milidetik |
+| `avgCpuMs` | waktu CPU rata-rata per panggilan, dalam milidetik |
+
+`serverErrors` adalah angka yang lebih baik dipantau untuk kesehatan fungsi Anda, karena jawaban 4xx seperti error validasi biasanya berarti kode Anda bekerja sesuai rancangan. Metrik dihitung dari riwayat panggilan 14 hari, sehingga tidak menambah biaya, dan jawabannya di-cache hingga 30 detik.
+
+## Log \{#logs\}
+
+Semua yang ditulis fungsi dengan `console.log`, `info`, `warn`, `error`, dan `debug` dikumpulkan, beserta levelnya. Baris disimpan selama 7 hari; satu proyek menyimpan paling banyak 100.000 baris per hari, dan baris di atas itu dibuang dan dihitung. Sebuah baris dipotong pada 10.000 karakter, dan baris bisa tiba sesaat setelah panggilan berakhir.
+
+Di dashboard, tab Log memiliki chip untuk setiap level, kotak pencarian, dan mode langsung. Dari terminal:
+
+```bash
+basefyio functions logs hello
+basefyio functions logs hello --follow
+basefyio functions logs hello --level warn,error --search timeout --since 2h
+basefyio functions logs hello --invocation <invocation-id> --json
+```
+
+| Opsi | Arti |
+| --- | --- |
+| `--follow`, `-f` | terus mencetak baris baru saat tiba (`--tail` adalah alias) |
+| `--level` | daftar dipisah koma berisi `debug`, `info`, `log`, `warn`, `error` |
+| `--search` | baris yang mengandung teks ini, tanpa membedakan huruf besar/kecil, paling banyak 200 karakter |
+| `--since` | hanya baris setelah waktu ISO, atau waktu lampau seperti `15m`, `2h`, atau `1d` |
+| `--invocation` | hanya baris dari satu panggilan |
+| `--limit` | paling banyak sejumlah baris ini |
+| `--json` | output yang dapat dibaca mesin |
+
+Route API-nya `GET /api/projects/:projectId/functions/:slug/logs`, dengan parameter query berikut:
+
+| Parameter | Arti |
+| --- | --- |
+| `limit` | 1 hingga 1.000, bawaan 200 |
+| `since` | waktu ISO; bawaannya satu jam terakhir |
+| `invocationId` | hanya baris dari satu panggilan |
+| `level` | daftar dipisah koma berisi `debug,info,log,warn,error` |
+| `q` | teks yang dicari, paling banyak 200 karakter, substring tanpa membedakan huruf besar/kecil |
+| `after` | id baris log, untuk live tail |
+
+Dengan `after`, jawabannya memuat baris dengan id lebih besar dari 15 menit terakhir, yang terlama lebih dulu, sehingga klien dapat melakukan polling dan hanya mencetak yang baru; ini juga menangkap baris yang datang terlambat. Jawabannya memiliki `nextAfter`: id tertinggi yang dikembalikan, atau `after` yang Anda kirim bila tidak ada yang baru. Kirim `nextAfter` sebagai `after` pada polling berikutnya.
+
+## Peringatan \{#alerts\}
+
+Peringatan memberi tahu Anda saat ada yang perlu diperhatikan, sehingga Anda tidak perlu mengawasi grafik. Ada satu set pengaturan peringatan per proyek. Dashboard menaruhnya di halaman Fungsi; API-nya:
+
+| Metode | Path | Kegunaan |
+| --- | --- | --- |
+| GET | `/api/projects/:projectId/function-alerts` | membaca pengaturan (scope `functions:read`) |
+| PUT | `/api/projects/:projectId/function-alerts` | mengubahnya (scope `functions:write`) |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | membuat signing secret webhook baru dan mengembalikannya satu kali: `{ webhookSecret }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | mengirim peringatan uji: `{ emails, webhook: { status, error } or null }` |
+
+### Apa yang bisa memicu peringatan \{#what-can-alert\}
+
+| Peringatan | Kapan dipicu | Pengaturan |
+| --- | --- | --- |
+| Tingkat error | setiap 5 menit, untuk setiap fungsi, selama 15 menit terakhir, jawaban 5xx, timeout, dan crash dibagi jumlah panggilan; dikirim **satu kali** saat fungsi melewati ambang dengan setidaknya `minCalls` panggilan, dan satu kali lagi saat pulih, setelah itu dapat dipicu lagi | `errorRate`: aktif secara bawaan, ambang 10%, minimal 20 panggilan |
+| Jadwal gagal | eksekusi terjadwal yang tetap gagal setelah percobaan ulang terakhir; paling banyak satu peringatan per jadwal per jam | `failedSchedules`: aktif secara bawaan |
+| Kuota | panggilan bulanan Anda mencapai 80% dan 100% | `quota`: aktif secara bawaan |
+
+Pemilik tim selalu menerima email kuota. Sakelar `quota` menambahkan alamat tambahan dan webhook ke email tersebut.
+
+### Pengaturan \{#settings\}
+
+| Pengaturan | Arti |
+| --- | --- |
+| `notifyOwners` | kirim peringatan ke pemilik tim (bawaan aktif) |
+| `emails` | hingga 5 alamat tambahan |
+| `webhookUrl` | alamat HTTPS pada host publik yang menerima setiap peringatan |
+| `webhookSecretSet` | apakah signing secret sudah ada (secret itu sendiri tidak pernah dibaca kembali) |
+| `errorRate.enabled`, `.thresholdPct`, `.minCalls` | peringatan tingkat error: aktif atau mati, ambang dari 1 hingga 100 persen, dan jumlah panggilan minimum dari 1 hingga 10.000 |
+| `failedSchedules` | peringatan jadwal gagal, aktif atau mati |
+| `quota` | peringatan kuota untuk alamat tambahan dan webhook, aktif atau mati |
+| `updatedAt` | kapan pengaturan terakhir diubah |
+
+PUT yang pertama kali menetapkan atau mengubah alamat webhook mengembalikan `webhookSecret` **satu kali**: simpan saat itu juga. Gunakan rotate-secret untuk mendapat yang baru. Jawaban 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, dan `INVALID_THRESHOLD` menyebut pengaturan mana yang ditolak. Rotate-secret menjawab 400 `NO_WEBHOOK` bila belum ada alamat webhook. Gunakan route test untuk mengirim peringatan uji ke alamat dan webhook: `emails` adalah jumlah alamat yang dikirimi email dan `webhook` hasil pengirimannya. Diizinkan 10 uji per jam; selebihnya dijawab 429 `TOO_MANY_TESTS`.
+
+### Webhook \{#the-webhook\}
+
+Setiap peringatan adalah `POST` JSON ke alamat webhook Anda:
+
+```json
+{
+  "type": "function.error_rate",
+  "project": { "id": "<project-id>", "name": "My project" },
+  "function": "hello",
+  "at": "2026-12-17T09:30:00.000Z",
+  "details": {}
+}
+```
+
+`type` adalah salah satu dari `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`, `function.quota`, atau `test`. `function` adalah nama fungsi, atau `null` bila peringatan tidak menyangkut satu fungsi. `details` membawa angka di balik peringatan; baca hanya isian yang Anda perlukan, karena isian lain bisa ditambahkan:
+
+| `type` | `details` |
+| --- | --- |
+| `function.error_rate` | `calls`, `serverErrors`, `errorRatePct`, `thresholdPct`, `windowMinutes` |
+| `function.error_rate_resolved` | `calls`, `serverErrors`, `thresholdPct`, `windowMinutes` |
+| `function.schedule_failed` | `scheduleId`, `status`, `httpStatus`, `error`, `attempts` |
+| `function.quota` | `threshold` (80 atau 100), `used`, `limit` |
+| `test` | tidak ada |
+
+Panggilan membawa header `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`, dibuat dengan signing secret Anda. Periksa header itu sebelum memercayai panggilan. Templat [webhook pembayaran](/docs/functions-payment-webhook) memeriksa persis skema ini, sehingga Anda dapat men-deploy-nya apa adanya untuk menerima peringatan di fungsi Anda sendiri: atur signing secret sebagai `WEBHOOK_SIGNING_SECRET` dan `x-basefyio-signature` sebagai `WEBHOOK_SIGNATURE_HEADER`.
+
+Webhook memiliki timeout 10 detik, redirect tidak diikuti, dan pengiriman yang gagal **tidak dicoba ulang**, jadi jawablah 2xx dengan cepat dan tetap aktifkan peringatan email sebagai jalur kedua.
+
+## Halaman status \{#status-page\}
+
+Saat Fungsi diaktifkan untuk server, sebuah baris **Fungsi** muncul di [halaman status]({{STATUS_URL}}). Baris itu diperbarui saat ada insiden; tidak ada pemeriksaan otomatis di halaman publik.

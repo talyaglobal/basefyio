@@ -1,0 +1,9 @@
+{
+  "term": "Recherche plein texte",
+  "definition": "La recherche plein texte trouve les documents correspondant à des requêtes en langage naturel en indexant les mots et leurs variantes, et classe les résultats par pertinence plutôt que par correspondance exacte.",
+  "body.0": "Contrairement à une simple requête LIKE, la recherche plein texte comprend les limites des mots, la racinisation (rapprocher « run » et « running ») et le classement par pertinence. C’est ainsi que les champs de recherche renvoient vite des résultats utiles sur de grandes colonnes de texte.",
+  "body.1": "La base de données d’un projet basefyio intègre la recherche plein texte avec les types tsvector et tsquery et les index GIN : vous pouvez donc ajouter la recherche à vos données sans service de recherche distinct pour de nombreuses charges de travail.",
+  "body.2": "Pour les produits très axés sur la recherche, un moteur dédié peut se justifier, mais la recherche plein texte intégrée couvre un large éventail de besoins sans infrastructure supplémentaire.",
+  "seeAlso.0.label": "basefyio face à Xata",
+  "seeAlso.1.label": "Backend pour les tableaux de bord analytiques"
+}

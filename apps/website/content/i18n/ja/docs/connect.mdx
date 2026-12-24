@@ -1,0 +1,229 @@
+---
+title: "外部データベースアクセス"
+heading: "外部データベースアクセス"
+description: "pgAdmin、DBeaver、DataGrip、TablePlus、ターミナルなどの外部ツールから、basefyioプロジェクトのデータベースに接続します。"
+nav: "接続"
+icon: "link"
+keywords: ["データベースURL","postgres","psql","pgadmin","dbeaver","接続文字列","直接接続"]
+appliesTo: "Hosted and self-hosted"
+---
+
+すべてのbasefyioプロジェクトには専用のデータベースがあり、任意の標準的なSQLクライアントからアクセスできます。pgAdmin、DBeaver、DataGrip、TablePlus、あるいは素の`psql`ターミナルを使えます。ベンダーロックインはありません。
+
+## 接続情報を確認する \{#finding-your-connection-details\}
+
+[basefyioダッシュボード]({{APP_URL}})でプロジェクトを開き、サイドバーの**接続**に移動します。次の項目が表示されます。
+
+| 項目 | 説明 |
+| --- | --- |
+| **ホスト** | 外部データベースのホスト名（例：`db.basefyio.com`） |
+| **ポート** | コネクションプーラーのポート（デフォルト`6432`） |
+| **データベース** | プロジェクトのデータベース名 |
+| **ユーザー** | プロジェクトのデータベースユーザー名 |
+| **パスワード** | データベースのパスワード。**表示**または**コピー**をクリックするまで伏せられます（接続ページから再設定できます） |
+| **接続URI** | 完全な接続文字列。同じように伏せられます。そのままコピーして貼り付けてください |
+
+### パスワードとキーを表示する \{#revealing-the-password-and-keys\}
+
+接続ページでは、データベースのパスワード、読み取り専用ロールと追加ロールのパスワード、それらを含むURI、serviceキーは隠されています。**表示**は値を表示し、**コピー**はクリップボードにコピーします。**ENVをコピー**は実際の値を含む環境変数ブロックをコピーします。ダッシュボード、API、MCPツールが読み取るプロジェクトの詳細には、これらは含まれません。
+
+- チームのオーナーと管理者は表示できます。*データベースパスワードの再設定*権限を持つロールも表示できます。その他のメンバーには伏せられた情報が表示されます。
+- 表示はすべて、誰が行ったかとともにプロジェクトのアクティビティログに記録されます。
+- serviceキーは、アプリケーションが初めて使うまでの間のみ表示されます。その後は、ローテーションするか、**APIキー**でシークレットキーを作成してください。
+- 接続ページの**AIプロンプト**には、パスワードやserviceキーは含まれません。プレースホルダーが入っているため、アシスタントに貼り付けても認証情報は渡りません。
+- スクリプトでは、ダッシュボードのセッションで`POST /api/projects/:id/secrets/reveal`を呼び出すと値が返ります。APIトークンは拒否されます。CLIの`basefyio link`と`basefyio status --show-keys`はこれを使います。
+
+## pgAdmin \{#pgadmin\}
+
+1. pgAdminを開き、**Servers**を右クリックして**Register** → **Server**を選びます
+2. **General**タブで名前を付けます（例：プロジェクト名）
+3. **Connection**タブで次を入力します。
+
+   - **Host**：接続ページのホスト
+   - **Port**：`6432`
+   - **Maintenance database**：データベース名
+   - **Username**：ユーザー
+   - **Password**：パスワード（「Save password」にチェック）
+4. **Save**をクリックします
+
+## DBeaver \{#dbeaver\}
+
+1. **New Database Connection**をクリックします（または<kbd>Ctrl+Shift+N</kbd>）
+2. **PostgreSQL**を選び、**Next**をクリックします
+3. 次を入力します。
+
+   - **Host**：ホスト
+   - **Port**：`6432`
+   - **Database**：データベース名
+   - **Username**：ユーザー
+   - **Password**：パスワード
+4. **Test Connection**をクリックして確認し、**Finish**をクリックします
+
+## DataGrip / TablePlus \{#datagrip-tableplus\}
+
+どちらのツールも、完全な接続URIの貼り付けに対応しています。接続ページの**プーラー接続URI**をコピーし、「URL」または「Import from URL」の欄に貼り付けます。
+
+## ターミナル（psql） \{#terminal-psql\}
+
+ダッシュボードから接続URIをコピーして実行します。
+
+```bash
+psql "postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require"
+```
+
+URIは、接続ページの実際の**プーラー接続URI**に置き換えてください。
+
+**TLSは必須です**。暗号化されていない`db.basefyio.com`への接続は拒否されます。すべての接続文字列に`sslmode=require`を追加してください（このページの例のように）。ホスト、ポート、ユーザー、パスワードは変わりません。`require`は接続を暗号化しますが、応答する相手は確認しません。相手も確認するには、[サーバーを検証する](#verify-full)で説明するプロジェクトのCAを使ってください。
+
+## サーバーを検証する（verify-full） \{#verify-full\}
+
+各プロジェクトには、そのプロジェクト専用に作成された認証局（CA）があります。CAを使うと、クライアントは、途中の何者かではなく自分のプロジェクトのデータベースと通信していることを確認できます。これは重要です。プーラーは暗号化された接続の中でパスワードを要求するため、サーバーを検証しないクライアントは、応答した相手にパスワードを渡してしまいます。
+
+接続ページには**検証付き接続**のセクションが表示され（**Rawエディター**タブには、それを開くボタンを含む通知があります）、**設定 → データベースTLS**にはCAのフィンガープリントと有効期限が表示されます。プロジェクトの読み取り専用ロールと追加のデータベースユーザーにも、それぞれの項目に同じ検証付きの文字列があります。これらはすべて、プロジェクトに証明書が発行され、検証付きのアドレスが利用できるようになると表示されます。それまではページの表示は従来どおりで、上記の接続文字列も変わらず使えます。
+
+1. **CA証明書をダウンロード**をクリックします（またはスクリプトで取得します。ログインは不要です）。
+
+   ```bash
+   curl -fsSLo basefyio-ca.crt {{API_URL}}/api/public/projects/<project-id>/database-ca.crt
+   ```
+
+2. 任意：ページの**SHA-256フィンガープリント**を手元のコピーと比較します。
+
+   ```bash
+   openssl x509 -in basefyio-ca.crt -noout -fingerprint -sha256
+   ```
+
+3. **検証付き接続**セクションの文字列をコピーし、`sslmode=verify-full`と`sslrootcert=basefyio-ca.crt`で接続します。
+
+このCAは、プロジェクト専用のアドレス`<project-id>.db.basefyio.com`に対してのみ有効なため、他のホストを保証することはできません。サーバー証明書は、同じCAのもとで毎年自動的に更新されます。何もダウンロードし直す必要はありません。ページの文字列は`db.basefyio.com`ではなくプロジェクト専用のアドレスを使います。以前の文字列も引き続き使えます。
+
+### 検証できる接続 \{#which-connections-can-be-verified\}
+
+ホスティング版サービスでは、どちらの接続も、それぞれプロジェクト専用のアドレスで、プロジェクトのCAを使って検証できます。ポート`6432`の**プーラー**と、ポート`5432`の**直接接続**です。**検証付き接続**でどちらかを選びます。
+
+以前のアドレス`db.basefyio.com:6432`も引き続き使えます。こちらはすべてのプロジェクトで共有する1つの証明書を提示するため、接続は暗号化されます（`sslmode=require`）が、プロジェクトのCAで確認することはできません。プーラーを検証するには、ホストをプロジェクトのアドレスに変更して`sslmode=verify-full`を使ってください。ポート、ユーザー、パスワード、データベースは変わりません。
+
+| | プーラー | 直接接続 |
+| --- | --- | --- |
+| ポート | `6432` | `5432` |
+| プロジェクトのCAで検証 | 可（プロジェクトのアドレスで） | 可 |
+| 接続 | プール、トランザクションモード | PostgreSQLに直接つながる1セッション |
+| 用途 | アプリケーションのトラフィック | マイグレーション、`LISTEN`/`NOTIFY`、アドバイザリロック、セッション単位のプリペアドステートメント |
+| 上限 | プランのプーラー上限 | プロジェクトごとの同時セッション数の上限（ページに表示） |
+
+アプリケーションのトラフィックはプーラーに流してください。直接接続のセッションは、1つのプロジェクトがデータベースの接続を使い切らないように制限されています。接続ページには、プロジェクトの上限が表示されます。この上限は、直接接続を受け付けるAPIレプリカごとに数えられ、直接接続のセッションにはプラットフォーム全体の上限も適用されるため、保証ではなく上限値として扱ってください。上限を超える接続はSQLSTATE `53300`（接続が多すぎる）で拒否されます。プーラーにはこの上限はありません。直接接続の選択肢は、プロジェクトで利用できる場合にのみ表示されます。TLSを使わない接続や、プロジェクト外のロールやデータベースへの接続は拒否されます。
+
+### クライアントの例 \{#client-examples\}
+
+例では直接接続を使います。プーラーの場合はポートだけが変わります（`6432`）。文字列は`DIRECT_URL`から読み取り、開始したフォルダーに`basefyio-ca.crt`があることを前提とします。`[YOUR-PASSWORD]`は接続ページのパスワードに置き換えてください。
+
+```bash
+# psql
+psql "postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt"
+```
+
+```js
+// Node.js, node-postgres: reads sslrootcert from the string
+import pg from 'pg';
+const client = new pg.Client({ connectionString: process.env.DIRECT_URL });
+await client.connect();
+```
+
+```js
+// Node.js, postgres.js: ignores sslrootcert, so pass the CA yourself
+import { readFileSync } from 'node:fs';
+import postgres from 'postgres';
+
+const sql = postgres(process.env.DIRECT_URL, {
+  max: 1, // direct sessions are limited per project
+  ssl: { ca: readFileSync('basefyio-ca.crt', 'utf8') },
+});
+```
+
+```python
+# Python, psycopg
+import os, psycopg
+with psycopg.connect(os.environ["DIRECT_URL"]) as conn:
+    print(conn.execute("select now()").fetchone())
+```
+
+```go
+// Go, pgx
+conn, err := pgx.Connect(ctx, os.Getenv("DIRECT_URL"))
+```
+
+**Prisma**では、別の形式の文字列を使います。Prismaは`sslmode=verify-full`を指定してもサーバーを検証しません。`sslcert`と`sslaccept=strict`を併せて`sslmode=require`を指定すると検証します。
+
+```text
+# .env (a relative sslcert path is read from the folder that holds schema.prisma)
+DIRECT_URL="postgresql://USER:[YOUR-PASSWORD]@<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=require&sslcert=basefyio-ca.crt&sslaccept=strict"
+```
+
+相対パスの`sslcert`は、作業ディレクトリではなく`schema.prisma`があるフォルダーを基準に読み込まれます。これは`prisma migrate`と実行時のクライアントの両方に当てはまります（Prisma 5.22で確認）。スキーマファイルがコードと一緒に配置されない場合があるデプロイ済みアプリでは、絶対パスを使ってください。
+
+**JDBC**では、pgjdbcドライバーが同じ2つのパラメーターをURLで受け取ります（Java 21上のpgjdbc 42.7で確認）。
+
+```text
+jdbc:postgresql://<project-id>.db.basefyio.com:5432/YOUR_DATABASE?sslmode=verify-full&sslrootcert=basefyio-ca.crt
+```
+
+ユーザーとパスワードは、ドライバーのプロパティとして渡します。`sslrootcert`は、完全なパスを指定しない限り作業ディレクトリから読み込まれます。別のプロジェクトのCAと誤ったホスト名は、どちらも拒否されます。
+
+`channel_binding=require`（pgjdbcでは`channelBinding=require`）は設定しないでください。これらのエンドポイントでは動作しません。デフォルトであれば動作します。
+
+どちらのアドレスも、`sslnegotiation=direct`（psqlとlibpq 17以降）と`max_protocol_version=latest`（psqlとlibpq 18）も受け付けます。どちらのオプションも任意です。
+
+## Prisma、Drizzle、ORM \{#prisma-drizzle-and-orms\}
+
+接続ページの**Rawエディター**タブの接続文字列を使ってください。2つの環境変数が用意されています。
+
+- `DATABASE_URL`：コネクションプーラー（実行時のクエリ用）
+- `DIRECT_URL`：マイグレーションとスキーマのプッシュ用の接続。ホスティング版サービスでは`DATABASE_URL`と同じプーラーのアドレスです。検証付き接続があっても、この2つの変数は変わりません。サーバーを検証する文字列（プーラーまたは直接接続）は、[サーバーを検証する](#verify-full)を参照してください
+
+```text
+# .env
+DATABASE_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+DIRECT_URL=postgresql://USER:PASSWORD@db.basefyio.com:6432/YOUR_DATABASE?sslmode=require
+```
+
+Prismaのスキーマでは次のように指定します。
+
+```text
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+```
+
+## コネクションプーリング \{#connection-pooling\}
+
+外部からのすべての接続は、**トランザクションモード**で動作するコネクションプーラーを経由します。つまり次のようになります。
+
+- 数千のクライアント接続が、より少ない数のデータベース接続に多重化されます
+- 各トランザクションには、その間、専用のデータベース接続が割り当てられます
+- アイドル状態の接続は自動的にプールに戻されます
+
+ほとんどの用途（クエリ、ORM、GUIツール）では、プーラーは意識せずに使えます。セッション単位の機能（たとえば`LISTEN`/`NOTIFY`、アドバイザリロック、トランザクションをまたいで維持する必要のある`SET`、トランザクションをまたぐプリペアドステートメント）は、プーラー経由では利用できません。接続ページの**検証付き接続**に**直接接続**の選択肢がある場合は、それらにはこちらを使ってください（[サーバーを検証する](#verify-full)を参照）。ない場合は、変更通知には[リアルタイム](/docs/realtime)、スキーマの変更にはSQLエディターを使ってください。運用者が直接接続のエンドポイントを設定したインストールでは、接続ページに**直接接続**（プーラーなし）として表示されます。
+
+**セッションの上限**。リリース5.4.6以降に作成されたプロジェクトでは、プロジェクトのデータベースユーザーに`statement_timeout = 60s`と`idle_in_transaction_session_timeout = 5min`が設定されています。それより長いステートメントはキャンセルされ、開いたトランザクション内でアイドル状態のままのセッションは閉じられます。長いマイグレーションなどのために、セッションは`SET statement_timeout = '5min'`（または無制限の`0`）で自分の上限を引き上げられます。それより古いプロジェクトには、こうした上限はありません。
+
+## パスワードの管理 \{#password-management\}
+
+データベースのパスワードは、ダッシュボードの**接続**ページから再設定できます。強力なパスワードを生成することも、自分で設定することもできます。再設定した後は次のようになります。
+
+- `.env`ファイルと接続しているツールのパスワードを更新してください
+- 古いパスワードを使っている有効な接続は切断されます
+- 新しいパスワードはすぐに有効になります
+
+## セキュリティ \{#security\}
+
+- データベースのパスワードをバージョン管理にコミットしないでください
+- ローカル開発では`.env`ファイル（`.gitignore`に追加）を使ってください
+- 本番環境へのデプロイでは、ホスティングプラットフォームのシークレット管理を使ってください
+- 接続にはTLSが必須です（`sslmode=require`）。平文の接続は拒否されます
+- 可能な限り、プロジェクトのCAでサーバーを検証してください（`sslmode=verify-full`）。[サーバーを検証する](#verify-full)を参照してください
+
+---
+
+データベースクライアントを使わないREST APIでのアクセスは、[APIリファレンス](/docs/api)を参照してください。SDKとの統合は、[SDKのドキュメント](/docs/sdk)を参照してください。

@@ -1,0 +1,7 @@
+{
+  "term": "Índice de banco de dados",
+  "definition": "Um índice de banco de dados é uma estrutura de dados que acelera as leituras, permitindo que o banco encontre linhas sem percorrer a tabela inteira, ao custo de mais armazenamento e gravações mais lentas.",
+  "body.0": "Os índices funcionam como o índice de um livro: em vez de ler todas as páginas, o banco de dados vai direto às linhas correspondentes. São essenciais para filtros, ordenações e joins rápidos em tabelas grandes.",
+  "body.1": "Os tipos de índice comuns incluem B-tree (o padrão, ótimo para igualdade e intervalos), GIN (para texto completo e JSON) e índices parciais para subconjuntos de linhas.",
+  "body.2": "Os índices também importam para segurança e desempenho juntos — por exemplo, indexar as colunas referenciadas pelas políticas de segurança em nível de linha mantém rápida a verificação das políticas."
+}

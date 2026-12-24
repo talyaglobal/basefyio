@@ -1,0 +1,10 @@
+{
+  "term": "GraphQL",
+  "definition": "GraphQL, API’ler için bir sorgu dili ve çalışma ortamıdır; istemcilerin tek bir endpoint’ten tam olarak ihtiyaç duydukları alanları istemesine izin verir ve öngörülebilir, türlü yanıtlar döndürür.",
+  "body.0": "GraphQL türlü bir şema ve tek bir endpoint sunar. İstemciler istedikleri veriyi ve biçimi tam olarak tarif eden sorgular gönderir; böylece katı endpoint’lerde görülebilen gereğinden fazla veya az veri çekme önlenir.",
+  "body.1": "Birçok farklı istemci aynı veri grafiğini tükettiğinde veya arayüzler derin biçimde iç içe olduğunda öne çıkar. Ödünleşimleri, daha zor HTTP önbellekleme (genellikle tek bir POST endpoint’idir) ve bir GraphQL sunucusu çalıştırıp güvenceye almanın işletme maliyetidir.",
+  "body.2": "REST ve GraphQL ikisi de iyi çalışır; seçim istemcilerinize, önbellekleme ihtiyacınıza ve ne kadar altyapı çalıştırmak istediğinize bağlıdır. Otomatik oluşturulan REST, sadelik ve önbellekleme konusunda çoğu zaman öndedir.",
+  "seeAlso.0.label": "2026'da REST ve GraphQL",
+  "seeAlso.1.label": "basefyio ve Nhost",
+  "seeAlso.2.label": "basefyio ve Hasura"
+}

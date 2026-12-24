@@ -1,0 +1,71 @@
+---
+title: "Projets : dossiers, tags, désactivation et corbeille"
+heading: "Projets : dossiers, tags, désactivation et corbeille"
+description: "Organisez vos projets basefyio avec des dossiers et des tags, mettez-en un en pause sans rien supprimer (désactivation ; la prochaine requête le rouvre), restaurez un projet supprimé depuis la corbeille et transformez une feuille de calcul en tables avec Sheet to App."
+nav: "Projets"
+icon: "book"
+keywords: ["projets","dossiers","tags","corbeille","restaurer","désactiver","activer","423","project_deactivated","sheet to app","blueprint","excel","csv"]
+appliesTo: "Hosted and self-hosted"
+---
+
+La page **Projets** répertorie les projets de votre organisation. Cette page explique comment les organiser, comment en mettre un en pause ou le supprimer, et comment démarrer un projet à partir d’une feuille de calcul. Les [autorisations des rôles](/docs/teams#role-permissions) déterminent qui peut faire quoi.
+
+## Dossiers et tags \{#folders-tags\}
+
+- Les **dossiers** regroupent des projets. Un projet se trouve dans un seul dossier, ou dans aucun. Choisissez un dossier dans la liste de gauche pour n’afficher que ses projets.
+- Les **tags** étiquettent des projets. Un projet peut avoir plusieurs tags, et vous pouvez filtrer la liste sur un ou plusieurs d’entre eux.
+
+Les deux ont un nom (100 caractères au maximum) et une couleur, et appartiennent à l’organisation : tous ses membres voient les mêmes dossiers et tags. Le nom d’un dossier est unique, celui d’un tag aussi. Supprimer un dossier ou un tag le retire des projets qui l’utilisaient ; les projets restent.
+
+Avec un token d’API de la plateforme (`settings:read` et `settings:write`, voir [Tokens d’API](/docs/api-tokens)) :
+
+| Méthode | Chemin | Description |
+| --- | --- | --- |
+| GET | `/api/project-folders?teamId=` | Lister les dossiers |
+| POST | `/api/project-folders` | Créer `{ teamId, name, color? }` |
+| PATCH / DELETE | `/api/project-folders/:id` | Renommer ou changer la couleur, ou supprimer |
+| GET, POST | `/api/project-tags` | La même chose pour les tags |
+| PATCH / DELETE | `/api/project-tags/:id` | La même chose pour les tags |
+| PATCH | `/api/projects/:id` | Placer un projet dans un dossier ou définir ses tags : `{ folderId, tags }` (`tags` est une liste d’ID de tags ; `folderId: null` le retire de son dossier). Nécessite `projects:write` |
+
+## Désactiver un projet \{#deactivate\}
+
+La désactivation met un projet en pause sans rien supprimer : **Désactiver** dans le menu du projet, ou sélectionnez plusieurs projets dans la liste. Un projet désactivé :
+
+- conserve toutes ses données et n’est **jamais purgé** ;
+- libère sa place dans l’offre : il ne compte donc plus dans la limite de projets ;
+- ferme la connexion des utilisateurs et met fin aux connexions temps réel ouvertes. Le tableau de bord continue de fonctionner ;
+- est **réactivé par la prochaine requête** qui porte l’une de ses clés d’API (REST, RPC, authentification, stockage, temps réel, fonctions), ou qui ouvre l’un de ses fichiers publics ou une URL signée valide. Cette requête reçoit sa réponse comme d’habitude et, dès lors, le projet compte à nouveau dans la limite de projets. L’activité du projet et une notification indiquent qu’une requête l’a activé.
+
+Un projet dont le site web, l’application ou le service envoie encore des requêtes est donc de nouveau actif en quelques secondes. Une clé invalide, un fichier inconnu, une URL signée expirée, une planification et votre propre travail dans le tableau de bord ne l’activent pas.
+
+**La limite de projets de l’offre s’applique toujours.** Si l’organisation utilise déjà tous les projets compris dans son offre, le projet reste fermé et les requêtes reçoivent `423` et `code: "project_deactivated"` ; voir [Erreurs](/docs/errors#project-deactivated). Les requêtes ne l’ouvrent pas non plus tant qu’un passage à une offre inférieure est prévu : ce que vous avez désactivé pour respecter cette offre reste donc fermé. Vous pouvez toujours l’activer vous-même.
+
+**Pour garder un projet fermé**, choisissez l’une de ces solutions :
+
+- arrêtez le site web, l’application ou le service qui envoie les requêtes ;
+- donnez de nouvelles clés au projet dans **Connexion au projet → Clés d’API** (renouvelez la clé anon et la clé de service, révoquez les clés secrètes) : les requêtes avec les anciennes clés reçoivent alors `401`. Ses fichiers publics et les URL signées encore valides peuvent malgré tout l’activer ;
+- placez-le dans [la corbeille](#trash). Aucune requête n’ouvre un projet qui est dans la corbeille, mais il est définitivement supprimé après 24 heures.
+
+Pour en activer un vous-même, retrouvez-le sous **Désactivés** dans la liste des projets et cliquez sur **Activer**. La limite de projets de l’offre est vérifiée là aussi, et l’action est refusée avec `402` quand l’organisation est pleine. Les mêmes actions via l’API sont `POST /api/projects/:id/deactivate` et `POST /api/projects/:id/reactivate`, avec l’autorisation `projects:write`. Seuls le propriétaire de l’organisation, le créateur du projet ou un rôle autorisé à supprimer des projets peuvent désactiver un projet.
+
+## La corbeille \{#trash\}
+
+**Supprimer le projet**, dans le menu d’un projet, le déplace dans la **Corbeille** : vous choisissez un motif et saisissez le nom du projet pour confirmer. Un projet reste dans la corbeille pendant **24 heures**, puis il est supprimé définitivement, avec sa base de données, ses utilisateurs et ses données. D’ici là :
+
+- **Restaurer** le remet en service comme projet actif sous son nom d’origine. Il occupe à nouveau une place dans l’offre : la restauration est donc refusée avec une erreur de quota quand la limite est atteinte. Un nom qu’un autre projet a pris entre-temps est refusé.
+- **Supprimer définitivement** le supprime immédiatement.
+- Les [branches de prévisualisation](/docs/branches) du projet partent avec lui dans la corbeille.
+
+Via l’API : `GET /api/projects/deleted?teamId=` liste la corbeille, `POST /api/projects/:id/restore` restaure et `DELETE /api/projects/:id/permanent` supprime définitivement (le tout avec une session du tableau de bord ou un token d’API disposant de l’autorisation `projects:` correspondante). La suppression exige le propriétaire, le créateur du projet ou un rôle autorisé à supprimer des projets ; la restauration exige un rôle autorisé à les restaurer.
+
+## Sheet to App (blueprints) \{#sheet-to-app\}
+
+**Sheet to App**, dans le menu du tableau de bord, transforme un fichier Excel ou CSV (`.xlsx`, `.xls`, `.csv`) en vraies tables dans un projet.
+
+1. Cliquez sur **Nouveau depuis Excel**, choisissez le fichier (ou partez du **Modèle de départ**), nommez le blueprint et cliquez sur **Analyser**. basefyio lit la ligne d’en-tête et les données, puis propose un modèle de données : tables, colonnes et types.
+2. Ouvrez le blueprint et cliquez sur **Modifier** pour façonner le modèle : renommez des tables et des colonnes, changez des types, ajoutez ou retirez des colonnes, choisissez la **clé primaire** de chaque table (un `id` généré, sauf si vous choisissez l’une de ses colonnes) et **reliez** une colonne à une colonne d’une autre table (une clé étrangère ; les deux doivent avoir le même type). **Enregistrer les changements** vérifie le modèle. Cliquez sur **Approuver** quand il est correct.
+3. Choisissez le **projet cible** et cliquez sur **Générer les tables**. Cochez **Importer aussi les lignes** (et choisissez à nouveau le fichier si on vous le demande) pour charger aussi les données. Les tables portant le même nom qui existent déjà sont laissées telles quelles.
+4. Quand la feuille change, cliquez sur **Synchroniser depuis Excel** pour mettre à jour le modèle, puis sur **Planifier les changements** sous *Migrations de schéma*. Le plan énumère ce qui changerait dans les tables générées ; les changements destructifs (tables ou colonnes supprimées, changements de type, nouvelle clé primaire) demandent une confirmation avant que vous les appliquiez.
+
+Supprimer un blueprint ne supprime pas les tables qu’il a générées. Les mêmes étapes sont disponibles pour un token d’API de la plateforme disposant de `blueprints:read` et `blueprints:write` : `POST /api/blueprints/analyze`, `PATCH /api/blueprints/:id` (le `dataModel` modifié : la `primaryKey` de chaque table, et `relations` pour les liens), `PATCH /api/blueprints/:id/approve`, `POST /api/blueprints/:id/generate`, `POST /api/blueprints/:id/resync`, et pour les migrations `POST /api/blueprints/:id/migrations/plan` et `POST /api/migrations/:runId/apply`.

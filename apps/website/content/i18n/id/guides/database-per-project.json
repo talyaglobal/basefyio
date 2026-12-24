@@ -1,0 +1,23 @@
+{
+  "title": "Mengapa memberi setiap proyek database sendiri",
+  "description": "Database terpisah per proyek mengisolasi data, membatasi dampak kesalahan, dan menyederhanakan backup. Apa biayanya, dan bagaimana basefyio melakukannya.",
+  "answer": "Memberi setiap proyek database sendiri berarti data, beban, dan kesalahan satu proyek tidak bisa menjangkau proyek lain, dan masing-masing bisa di-backup, dipulihkan, atau dipindahkan secara terpisah. Biayanya adalah lebih banyak database yang harus dijalankan dan sedikit overhead tambahan per proyek. basefyio membuat database SQL sendiri dan realm autentikasi terisolasi untuk setiap proyek.",
+  "sections.0.heading": "Yang Anda peroleh",
+  "sections.0.bullets.0": "Isolasi: tidak ada tabel yang dipakai bersama antarproyek, sehingga query atau migrasi yang buruk di satu proyek tidak bisa menyentuh proyek lain.",
+  "sections.0.bullets.1": "Pemulihan independen: sebuah proyek bisa dipulihkan ke proyek baru tanpa memengaruhi proyek lain, dan pada instalasi self-hosted bisa diputar kembali ke suatu titik waktu.",
+  "sections.0.bullets.2": "Akses yang jelas: setiap proyek punya kredensial sendiri, dan role hanya-baca untuk alat BI dan pelaporan.",
+  "sections.0.bullets.3": "Pembicaraan kepatuhan yang lebih sederhana: data pelanggan berada di database miliknya sendiri.",
+  "sections.1.heading": "Apa biayanya",
+  "sections.1.paragraphs.0": "Lebih banyak database berarti lebih banyak yang harus disediakan, dipantau, dan diatur ukurannya. Sebuah platform harus mengotomatiskan pembuatan, connection pooling, dan backup agar tetap terkelola, dan bagian itulah yang diambil alih basefyio. Untuk proyek yang sangat kecil, satu database bersama bisa lebih sederhana dan lebih murah.",
+  "sections.2.heading": "Bagaimana basefyio melakukannya",
+  "sections.2.paragraphs.0": "Saat Anda membuat proyek, basefyio menyediakan database, realm autentikasi, dan penyimpanannya, serta menerbitkan anon key dan service key. Anda melakukan query ke database dengan REST API yang dibuat dari tabel Anda, dengan SDK JavaScript, atau dengan SQL di editor SQL dashboard. Proyek baru juga mendapat role database yang hanya bisa SELECT untuk alat pelaporan.",
+  "faqs.0.question": "Apakah database per proyek sama dengan skema per proyek?",
+  "faqs.0.answer": "Tidak. Skema per proyek berbagi satu database, sehingga kredensial, beban, dan backup dipakai bersama. Database per proyek memisahkan semuanya sepenuhnya.",
+  "faqs.1.question": "Apakah saya masih bisa melakukan query lintas proyek?",
+  "faqs.1.answer": "Proyek sengaja diisolasi, jadi tidak ada query lintas proyek bawaan. Gabungkan data di aplikasi Anda sendiri atau di alat pelaporan yang terhubung ke role hanya-baca setiap proyek.",
+  "faqs.2.question": "Apakah setiap proyek basefyio mendapat database?",
+  "faqs.2.answer": "Ya. Setiap proyek disediakan dengan database SQL sendiri dan realm autentikasi sendiri. Batas paket menentukan berapa banyak proyek yang bisa Anda buat.",
+  "related.0.0": "Backup dan point-in-time recovery",
+  "related.1.0": "Menghubungkan ke proyek",
+  "related.2.0": "Harga dan batas"
+}

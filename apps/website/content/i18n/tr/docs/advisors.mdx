@@ -1,0 +1,65 @@
+---
+title: "Öneriler"
+heading: "Öneriler"
+description: "Öneriler bir proje veritabanını güvenlik ve performans sorunları için tarar: satır düzeyinde güvenliği olmayan tablolar, onu atlayan görünümler, eksik indeksler ve yavaş sorgular; her biri düzeltmesiyle."
+nav: "Öneriler"
+icon: "shield"
+keywords: ["öneriler","advisor","lint","güvenlik kontrolü","performans","yavaş sorgular","pg_stat_statements","indeks","rls kapalı","security definer","security invoker","görünüm","materialized view","yinelenen indeks","birincil anahtar"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Öneriler, projenizin veritabanı kataloğunu okur ve sorun çıkarması muhtemel olanları listeler: public anahtarınıza sahip herkesin değiştirebileceği veriler ve yavaşlayacak tablolar. Proje menüsünden **Öneriler** sayfasını açın. Tarama hiçbir şeyi değiştirmez; her bulgu, kopyalayıp SQL editöründe kendiniz çalıştırabileceğiniz bir düzeltmeyle gelir.
+
+## Tarama nasıl çalışır \{#how-a-scan-works\}
+
+- Her kural, salt okunur tek bir katalog sorgusudur. Yalnızca kendi şemalarınıza bakılır; platforma veya veritabanı motoruna ait şemalar atlanır, bir uzantıya ait tablolar da atlanır.
+- Bir kural en fazla 200 bulgu bildirir. Bir kural bu üst sınıra ulaştığında sayfa bunu belirtir (“200+”): listelenenleri düzeltip yeniden tarayın.
+- Bulgular kurala göre gruplanır, önem derecesine göre sıralanır ve filtrelenebilir. Bir grup, tüm düzeltme SQL'ini tek seferde kopyalayabilir.
+- Sonuçlar proje başına 60 saniye önbelleğe alınır; yeniden taramak için **Yenile** düğmesini seçin.
+- Önem derecesi **Hata** (public anahtarınıza sahip herkes veriyi okuyabilir veya değiştirebilir), **Uyarı** veya **Bilgi** olur.
+
+## Güvenlik kuralları \{#security-rules\}
+
+| Kural | Neyi kontrol eder | Önem derecesi |
+| --- | --- | --- |
+| Satır düzeyinde güvenlik kapalı | Satır düzeyinde güvenliği olmayan bir tablo. `anon` veya `authenticated` bu tabloya ekleme, güncelleme veya silme yapabiliyorsa bulgu, verileri API üzerinden kimin değiştirebileceğini belirtir. Tablonun politikaları varsa bunu da söyler: satır düzeyinde güvenlik açılana kadar uygulanmazlar. | Bunlardan biri yazabiliyorsa Hata, aksi halde Uyarı |
+| Satır düzeyinde güvenlik açık ama politika yok | Satır düzeyinde güvenliği açık ve politikası olmayan bir tablo: Data API hiç satır döndürmez ve her yazmayı reddeder. Bu isteniyorsa sorun yoktur. | Bilgi |
+| Görünüm satır düzeyinde güvenliği atlıyor (`security_definer_view`) | Satır düzeyinde güvenliği olan bir tablo üzerinde, `security_invoker = true` olmayan bir görünüm. Görünüm sahibinin haklarıyla çalışır; bu yüzden tablonun politikaları, görünümü okuyan kişiye uygulanmaz. Düzeltme `ALTER VIEW … SET (security_invoker = true)` komutudur; PostgreSQL 15'ten eski sunucularda düzeltme bunun yerine görünümü API rollerinden alır. | `anon` okuyabiliyorsa Hata, `authenticated` okuyabiliyorsa Uyarı, henüz ikisi de okuyamıyorsa Bilgi |
+| Görünüm, satır düzeyinde güvenliği onu atlayan bir görünüm üzerinden okuyor (`security_definer_view_chain`) | Satır düzeyinde güvenliği olan bir tabloyu, sahibinin haklarıyla çalışan başka bir görünüm üzerinden okuyan bir görünüm. Dıştaki görünüm `security_invoker = true` ile oluşturulmuş olsa bile her satırı gösterebilir, çünkü içteki görünüm politikaları atlar. Zincirdeki her görünümde `security_invoker = true` ayarlayın. | `anon` okuyabiliyorsa Hata, `authenticated` okuyabiliyorsa Uyarı, henüz ikisi de okuyamıyorsa Bilgi |
+| Materialized view, politikaların gizlediği satırları gösteriyor (`materialized_view_exposed`) | Satır düzeyinde güvenliği olan bir tablonun satırlarını doğrudan veya başka görünümler üzerinden saklayan ve `anon` ya da `authenticated` rolünün okuyabildiği bir materialized view. Materialized view'ların politikası yoktur, dolayısıyla saklanan her satır döndürülür. Düzeltme onu API rollerinden alır; sunucunuz servis anahtarıyla yine okuyabilir. Yalnızca herkesin görebileceği toplamları içeriyorsa olduğu gibi bırakın. | `anon` okuyabiliyorsa Hata, aksi halde Uyarı |
+| Uzantı tablosu veya görünümü API kullanıcılarınca okunabiliyor (`extension_relation_exposed`) | Bir uzantının şemalarınızdan birinde oluşturduğu (örneğin `public` içine kurulan `pg_stat_statements`) ve `anon` ya da `authenticated` rolünün okuyabildiği, dolayısıyla Data API'nin sunduğu bir tablo veya görünüm. PostGIS referans tabloları hariç tutulur. Düzeltme API rollerinin erişimini geri alır; uzantıları API'nin dışında tutmak için `WITH SCHEMA extensions` ile kurun. | `anon` okuyabiliyorsa Hata, aksi halde Uyarı |
+| Sabit search_path'i olmayan SECURITY DEFINER fonksiyonu | Sahibinin haklarıyla çalışan ama adları çağıranın `search_path`'i üzerinden arayan bir fonksiyon. | Uyarı |
+
+Bir betik bu türden bir görünüm oluşturduğunda SQL editörü de uyarır. Yeni görünümleri `CREATE VIEW … WITH (security_invoker = true) AS …` ile oluşturun. Politikalar için [Güvenlik ve RLS](/docs/security) sayfasına bakın.
+
+## Performans kuralları \{#performance-rules\}
+
+| Kural | Neyi kontrol eder | Önem derecesi |
+| --- | --- | --- |
+| İndeksi olmayan yabancı anahtar | Sütunlarıyla başlayan bir indeksi olmayan yabancı anahtar: join'ler ve başvurulan tablodaki silmeler tüm tabloyu tarar. Düzeltme bir `CREATE INDEX` komutudur; büyük ve yoğun bir tabloda bunu `CREATE INDEX CONCURRENTLY` olarak çalıştırın. | Uyarı |
+| Kullanılmayan indeks | Hiçbir sorgunun kullanmadığı, benzersiz olmayan bir indeks. Yok sayılanlar: 1 MB'tan küçük tablolar, bir kısıtı veya yabancı anahtarı destekleyen indeksler ve istatistikleri 7 günden yeni veritabanları. | Bilgi |
+| Yinelenen indeks (`duplicate_index`) | Tabloda başka bir indeksle aynı sütunlara, sıraya, koşula ve metoda sahip bir indeks: hiçbir sorgu ikisine birden ihtiyaç duymaz ve her yazma ikisini de günceller. Korunanlar birincil anahtar, kısıtlar ve benzersiz indekslerdir. | Uyarı |
+| Birincil anahtarı olmayan tablo | Satırlar tek tek adreslenemez; tablo editörü, gerçek zamanlı güncellemeler ve mantıksal replikasyon bir anahtar gerektirir. | Bilgi |
+
+## Yavaş sorgular \{#slow-queries\}
+
+Öneriler sayfasında bulguların altındaki **Yavaş sorgular** kartı, bu projenin veritabanında ortalama çalışma süresi en yüksek 20 ifadeyi listeler: çağrı sayısı, ortalama, en yüksek ve toplam süre ve dönen satır sayısı. `pg_stat_statements` üzerinden okur, bu nedenle o uzantıya ihtiyaç duyar:
+
+- Uzantı henüz açık değilse sayfa onu sizin için açar. Onu **Veritabanı → Uzantılar** altından da etkinleştirebilirsiniz.
+- Veritabanı sunucusu kitaplığı başlangıçta yüklemiyorsa (`shared_preload_libraries`), uzantı hiçbir şey toplayamaz ve sayfa bunu belirtir. Kendi sunucunuzdaki bir kurulumda kitaplığı oraya ekleyin ve veritabanı sunucusunu yeniden başlatın.
+- Platformun kendi ifadeleri (oturum kurulumu, katalog okumaları, tablo editörü ve depolama aramaları) sorgularınız arada kaybolmasın diye gizlenir; bir anahtar bunları gösterir.
+- İstatistikler veritabanı başınadır ve uzantı etkinleştirildiğinde başlar; bu yüzden yeni etkinleştirilen bir liste trafik gelene kadar kısadır.
+
+## API üzerinden \{#over-the-api\}
+
+```text
+# Findings (category is optional: security | performance; refresh=true skips the 60 s cache)
+GET /api/projects/{projectId}/advisors?category=security
+
+# Slowest statements (includePlatform=true keeps the platform's own)
+GET /api/projects/{projectId}/advisors/slow-queries
+```
+
+Bir bulgunun metinleri İngilizcedir. Bulguları başka bir dilde göstermek için panelin yaptığı gibi `ruleId`, `entity` ve `params` (metindeki adlar ve sayılar) alanlarından kendi metninizi oluşturun; tanımadığınız bir kural için `title` ve `detail` alanlarına dönün.
+
+İkisi de salt okunurdur ve bir panel oturumu ya da `schema:read` kapsamına sahip bir API token'ı gerektirir ([API token'ları](/docs/api-tokens) sayfasına bakın).

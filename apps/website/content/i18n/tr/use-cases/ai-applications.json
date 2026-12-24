@@ -1,0 +1,19 @@
+{
+  "label": "Yapay zekâ uygulamaları",
+  "title": "Yapay zekâ uygulamaları için backend: LLM uygulamalarına veritabanı, kimlik doğrulama ve depolama",
+  "description": "basefyio üzerinde yapay zekâ ve LLM uygulamaları geliştirin: kullanıcıları, konuşmaları ve belgeleri kendi veritabanlarında saklayın, kimlik doğrulamayı ve dosya yüklemelerini yönetin ve hepsini bir REST API ile sunun.",
+  "intro": "Yapay zekâ uygulamalarının da sıradan bir backend’e ihtiyacı vardır: kullanıcı hesapları, konuşma geçmişi, yüklenen belgeler ve kullanım takibi. basefyio bu temeli (veritabanı, kimlik doğrulama, depolama ve REST API) üstlenir; siz de modele ve ürüne odaklanırsınız.",
+  "benefits.0.title": "Sohbetleri ve geçmişi saklayın",
+  "benefits.0.body": "Konuşmaları, mesajları ve prompt’ları yapılı ve hızlı sorgulanabilen ilişkisel bir veritabanında tutun.",
+  "benefits.1.title": "RAG için belge depolama",
+  "benefits.1.body": "Kaynak dosyaları S3 uyumlu depolamaya yükleyin ve getirme hatları için meta verilerini veritabanında takip edin.",
+  "benefits.2.title": "Kullanıcı kimlik doğrulaması ve kotalar",
+  "benefits.2.body": "Kullanıcıların kimliğini doğrulayın ve kullanım limitlerini şemanızda modelleyip satır düzeyinde güvenlikle uygulayın.",
+  "benefits.3.title": "Standart SQL, genişletilebilir",
+  "benefits.3.body": "Gerçek bir SQL veritabanı olduğu için ekosistemin zaten desteklediği uzantıları ve desenleri benimseyebilirsiniz.",
+  "codeTitle": "Bir konuşma turunu kaydedin",
+  "faqs.0.question": "basefyio üzerinde bir sohbet botu veya LLM uygulaması backend’i kurabilir miyim?",
+  "faqs.0.answer": "Evet. Kullanıcıları, konuşmaları, mesajları ve belgeleri veritabanınızda saklayın, kimlik doğrulamayı ve dosya yüklemelerini yönetin ve uygulamanız modeli çağırırken her şeyi REST API ile sunun.",
+  "faqs.1.question": "basefyio, retrieval-augmented generation (RAG) için uygun mu?",
+  "faqs.1.answer": "Belgeleri nesne depolamada, meta verilerini veritabanında saklayabilirsiniz. Standart SQL olduğu için çevresindeki geniş uzantı ve araç ekosistemini kullanabilirsiniz."
+}

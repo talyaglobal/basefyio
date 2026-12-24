@@ -4,7 +4,7 @@
   "chargedPrices": "Die abgerechneten Preise der Tarife Enterprise und Pro werden im Tab „Tarife“ festgelegt; wenn die Einführung endet, setzen Sie sie dort auf die regulären Preise.",
   "loadFailedTitle": "Laden fehlgeschlagen.",
   "loadFailed": "Einführungspreise konnten nicht geladen werden.",
-  "nowWithEnd": "Jetzt: {state, select, launch {Einführungspreise werden angezeigt} other {reguläre Preise werden angezeigt}} (Ende {end} UTC).",
+  "nowWithEnd": "Jetzt: {state, select, launch {Einführungspreise werden angezeigt} other {reguläre Preise werden angezeigt}} (Ende {end}).",
   "nowWithoutEnd": "Jetzt: {state, select, launch {Einführungspreise werden angezeigt} other {reguläre Preise werden angezeigt}} (kein Enddatum).",
   "endDate": "Enddatum (UTC)",
   "noEndDate": "Kein Enddatum",

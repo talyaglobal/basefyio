@@ -1,0 +1,301 @@
+---
+title: "ストレージ"
+heading: "ストレージ"
+description: "basefyioのストレージ：公開・非公開バケットを持つS3互換のファイルストレージです。フォルダー、アップロード、ダウンロード、署名付きURL、公開リンクを、SDKまたはREST APIで利用できます。"
+nav: "ストレージ"
+icon: "harddrive"
+keywords: ["ファイル","バケット","アップロード","ダウンロード","フォルダー","公開","署名付きurl","s3","オブジェクト","アバター","アセット"]
+appliesTo: "Hosted and self-hosted"
+---
+
+すべてのプロジェクトに**S3互換のオブジェクトストレージ**があります。ファイルは**バケット**に整理し、各バケットは**非公開**（アプリや署名付きURL経由でアクセス）か**公開**（恒久的なURLで直接配信）にできます。アバター、アップロード、エクスポート、静的アセットなどに使えます。
+
+## 概念 \{#concepts\}
+
+| 用語 | 意味 |
+| --- | --- |
+| **バケット** | ファイルを入れる最上位のコンテナー。公開か非公開で作成します。 |
+| **オブジェクト** | パスで指定する1つのファイル（例：`user-123/avatar.png`）。 |
+| **フォルダー** | パスの接頭辞。実際のディレクトリはなく、パス内の`/`がファイルをまとめます。`avatars/2026/pic.png`は`avatars/2026/`フォルダーにあります。 |
+| **公開バケット** | オブジェクトは、トークンなしで恒久的なURLから誰でも読み取れます。アセット向けです。バケット自体は一覧に公開されず、ファイルのURLを知る人だけが読めます。ページ、SVG、XML、スクリプトはダウンロードとして配信され、ブラウザーで実行されることはありません。 |
+| **非公開バケット** | オブジェクトには、アプリのセッションか期限付きの*署名付きURL*が必要です。 |
+
+## バケット \{#buckets\}
+
+バケットは`bf.storage`で管理します。
+
+```ts
+import { createClient } from 'basefyio-js'
+const bf = createClient()
+
+// Create a bucket (private by default)
+await bf.storage.createBucket('avatars')
+
+// Create a PUBLIC bucket
+await bf.storage.createBucket('assets', { public: true })
+
+// List all buckets (service key or dashboard session)
+const { data: buckets } = await bf.storage.listBuckets()
+// [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
+// With a signed-in end user's token: the public buckets only, without objectCount and totalSize
+
+// Change visibility (public ↔ private)
+await bf.storage.updateBucket('avatars', { public: true })
+
+// Upload limits: largest file and accepted types (image/* matches every image type)
+await bf.storage.createBucket('photos', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+await bf.storage.updateBucket('photos', { fileSizeLimit: 10 * 1024 * 1024 })
+await bf.storage.updateBucket('photos', { allowedMimeTypes: null }) // any type again
+
+// Delete a bucket (must be empty; a bucket with files answers 409)
+await bf.storage.deleteBucket('avatars')
+
+// Delete a bucket and every file in it
+await bf.storage.deleteBucket('avatars', { force: true })
+```
+
+バケット名は1～63文字で、小文字の英字、数字、ハイフン、アンダースコア、ドット、空白が使え、先頭と末尾は英字か数字である必要があります。`user_files`と`user-files`のように、区切り文字だけが異なる名前は同じ名前とみなされます。
+
+### アップロードの上限 \{#upload-limits\}
+
+バケットでは、1ファイルのサイズ上限（`fileSizeLimit`：バイト数、または`"5MB"`や`"1.5 GB"`のようなサイズ。1 MB = 1024 KB）と、受け付けるメディアタイプ（`allowedMimeTypes`：`image/png`、`image/*`、`*/*`）を指定できます。`null`で上限を解除します。すべてのアップロード経路が、ファイルの到着時にこれを確認します。SDKとRESTのアップロード、署名付きアップロードURL、再開可能なアップロード、ダッシュボード、別のバケットへのコピーや移動が対象です。上限を超えるファイルは`413`、一覧にない種類は`415`で拒否され、メッセージにはバケット名と上限が示されます。上限を厳しくしても、バケットにある既存のファイルは再確認されません。プランのストレージ容量と1回のアップロードの上限も引き続き適用されるため、最も厳しい上限が優先されます。APIが知らないフィールドを含むバケットのリクエスト本文は`400`で拒否されます。ダッシュボード（ストレージ → バケット → 設定）では、サイズに`0.5` MBのような小数を入力でき、フォームで扱えない値はフィールドの下に表示されます。保存した上限は、バケット一覧と設定タブに表示されます。
+
+バケットは作成したプロジェクトに属し、どの経路も読み書きの前にそれを確認します。自分のプロジェクトが所有していないバケットは、存在しないバケットとまったく同じ応答（`404 Bucket "name" not found`）になります。他のプロジェクトのストレージ名前空間に入ってしまう名前は409で拒否されるので、別の名前を選んでください。
+
+## ファイルをアップロードする \{#uploading-files\}
+
+`bf.storage.from(bucket)`で、操作対象のバケットを指定します。パスに`/`を含めるとフォルダー内に置けます。親フォルダーは暗黙的に作成されます。
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload (browser File/Blob, Uint8Array or ArrayBuffer)
+const { data, error } = await bucket.upload(
+  'user-123/avatar.png',   // path — the "user-123/" folder is implied
+  file,
+  { contentType: 'image/png' }
+)
+
+// Uploading to the same path overwrites the existing object.
+```
+
+> 1回のアップロードリクエストは、デフォルトで最大500 MBのファイルを受け付けます（セルフホスト版では`STORAGE_MAX_UPLOAD_MB`で変更できます）。それより大きいファイルは413で拒否されます。大きいファイルには`uploadResumable()`を使ってください。分割して送信し、接続が切れた後は、サーバーが保存した最後のチャンクから続行します。フォルダーについては、下記のダッシュボードの**フォルダーをアップロード**を参照してください。
+
+TUSプロトコルのエンドポイント（`/storage/v1/upload/resumable`）と、`/storage/v1/s3`配下のS3パスは提供していません。再開可能なアップロードには`uploadResumable()`を使うか、ストレージホストに対して[S3アクセスキー](#s3-access-keys)を使ってください（S3のマルチパートアップロードに対応しています）。
+
+## 再開可能なアップロード \{#resumable-uploads\}
+
+`uploadResumable()`はアップロードセッションを開き、ファイルを分割して送り、オブジェクトを完成させます。失敗したチャンクは、サーバーがすでに何バイト持っているかを問い合わせてから再試行するため、接続が切れても失うのはファイル全体ではなく1チャンクだけです。呼び出しには、ログインユーザーかserviceキーが必要です。
+
+```ts
+const bucket = bf.storage.from('videos')
+
+const { data, error } = await bucket.uploadResumable('clips/intro.mp4', file, {
+  contentType: 'video/mp4',
+  chunkSize: 8 * 1024 * 1024,   // bytes; the server keeps it between 5 and 64 MiB
+  maxRetries: 3,                // failed attempts in a row before giving up (default 3)
+  signal: controller.signal,    // aborting ends the session on the server
+  onProgress: ({ uploaded, total, percent }) => setProgress(percent),
+})
+// data: the stored object (name, size, lastModified, etag) plus sessionId
+```
+
+ページの再読み込み後など、後で続ける場合は、セッションIDを保持して同じファイルをもう一度渡します。ファイルは、セッション作成時と正確に同じサイズでなければなりません。SDKは異なるサイズのファイルをステータス400で拒否します。
+
+```ts
+// Open a session yourself
+const { data: session } = await bucket.createUploadSession('clips/intro.mp4', file.size, { contentType: 'video/mp4' })
+// session: { id, bucket, path, offset, size, chunkSize, contentType, status, expiresAt }
+
+await bucket.getUploadSession(session.id)            // where the server is now (offset)
+await bucket.resumeUpload(session.id, file)          // send what is missing, then complete
+await bucket.abortUpload(session.id)                 // drop the session: { id, status }
+```
+
+バケットの[アップロードの上限](#upload-limits)は、セッション作成時に、申告したサイズと種類で確認されます。HTTPルートは、[ストレージリファレンス](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/storage-api.md#resumable-uploads)の「Resumable uploads」に記載されています。
+
+## 非公開バケットのアクセスルール \{#access-rules\}
+
+非公開バケットには、APIキーでファイルを読み取り、削除、上書きできる人を絞り込むアクセスルールを設定できます。`setBucketPolicy()`と`removeBucketPolicy()`には**serviceキー**が必要なので、サーバーから呼び出してください。バケットは非公開である必要があります。公開バケットはルールの内容に関係なくストレージのアドレスから読み取れるため、この呼び出しは400を返します。
+
+```ts
+// The whole bucket: only the user who uploaded a file may read, delete or overwrite it
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+
+// One folder inside it: any signed-in user may read
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+
+// All rules of the bucket, then remove one
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+await bf.storage.removeBucketPolicy('documents')              // the whole-bucket rule
+```
+
+| `mode` | 効果 |
+| --- | --- |
+| `public-read` | 有効なプロジェクトキーなら何でも読み取れます。ルールのないバケットの動作と同じです。より厳しいバケットの中の1つのフォルダーを開くのに使います。 |
+| `authenticated-read` | 読み取りにはログインしたエンドユーザーが必要で、anonキーだけでは拒否されます。ログインしたエンドユーザーは誰でも、他のユーザーがアップロードしたものを含め、すべてのファイルを上書き、移動、削除できます。 |
+| `owner-write` | 読み取りは`authenticated-read`と同じです。ファイルをアップロードしたユーザーだけが、上書き、移動、削除できます。ログインした全員が閲覧でき、変更はアップロードした人だけに限るファイルに使います。 |
+| `owner-only` | 読み取り、削除、上書きは、オブジェクトをアップロードしたユーザーに限られます。 |
+
+一致する`pathPrefix`のうち最も長いものが優先されます。空の接頭辞はバケット全体です。serviceキーとダッシュボードのチームメンバーは制限を受けません。新しい非公開バケットは`owner-only`ルールで始まります。既存のバケットは現在のルールを維持します。
+
+## ファイルとフォルダーを一覧する \{#listing-files-folders\}
+
+```ts
+// List the bucket root
+const { data } = await bf.storage.from('avatars').list()
+
+// List inside a folder (prefix)
+const { data } = await bf.storage.from('avatars').list('user-123/')
+// Entries with a "prefix" field are folders; entries with "name" are files:
+// { name, size, lastModified, etag }  |  { prefix: 'user-123/' }
+```
+
+## ファイルをダウンロードする \{#downloading-files\}
+
+```ts
+// Download as a Blob
+const { data: blob } = await bf.storage.from('avatars').download('user-123/avatar.png')
+
+// Delete one or more files
+await bf.storage.from('avatars').remove([
+  'user-123/avatar.png',
+  'user-123/old.png',
+])
+```
+
+## 公開リンクと署名付きURL \{#public-links-signed-urls\}
+
+**公開バケット** — オブジェクトは、トークンなしで恒久的なURLから直接配信されます。
+
+```text
+https://storage.basefyio.com/<internal-bucket>/<path>
+```
+
+ダッシュボード（**ストレージ**タブ）から、バケット全体、任意のフォルダー、個々のファイルの公開リンクをコピーでき、バケットの公開・非公開も切り替えられます。非公開バケットには、代わりに**期限付きの署名付きURL**を生成します。
+
+```ts
+// Temporary signed URL for a private object (default 1 hour, max 7 days)
+const { data } = await bf.storage.from('reports').createSignedUrl(
+  'q1/summary.pdf',
+  { expiresIn: 3600 }   // seconds
+)
+// data.url  data.expiresIn
+```
+
+> フォルダーやバケットの公開リンクは、そのオブジェクトの*ベースURL*です。ファイルのパスを追加すると、使えるリンクになります。オブジェクトストレージには匿名のディレクトリ一覧がないため、ベースURLだけでは内容は一覧できません。
+
+## 画像の変換 \{#image-transformations\}
+
+上記の公開リンクは、保存したとおりのファイルを配信します。背後のオブジェクトストアはクエリパラメーターを無視するため、そのURLに`?width=`や`?format=webp`を付けても元の画像が返ります。サイズ変更と再エンコードは、APIのrenderルートで行います。このルートはすべてのプロジェクトで使え、常にキーが必要です。
+
+```text
+# Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
+GET {{API_URL}}/api/projects/<project-id>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon-key>
+
+# Private bucket: the service key (server side only) or a signed-in user's access token.
+# The anon key alone is refused unless an access rule on the bucket allows public reads.
+
+// SDK: builds the first URL, anon key included
+bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, height: 128, format: 'webp' } })
+```
+
+### キーなし（Supabase互換のストレージAPI） \{#without-a-key-supabase-compatible-storage-api\}
+
+2つ目のルートは、キーなしで公開バケットを配信します。これはSupabase互換のストレージAPIの一部で、**デフォルトではオフ**です。ダッシュボードにスイッチはなく、プラットフォーム管理者だけがプロジェクトで有効にできます。有効になるまで、このルートは*The Supabase-compatible API is not enabled for this project*と応答します。プロジェクトIDはパスの一部です。`/api/p/<project-id>`の接頭辞がないと、応答は*Project reference missing*になります。
+
+```text
+{{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+```
+
+- `width`、`height`：ピクセル数。それぞれ最大4096です。
+- `fit`（storage v1ルートでは`resize`）：`cover`（デフォルト）、`contain`、`fill`、`inside`、`outside`。
+- `format`：`jpeg`、`png`、`webp`、`avif`。指定しないと元の形式が維持されます。
+- `quality`：非可逆形式では1～100。
+
+元のファイルは画像（それ以外は415）で、最大25 MB（超えると413）である必要があります。変換結果は1時間キャッシュされ、一致する`If-None-Match`には`304`を返します。無効なパラメーターは、そのパラメーター名を示す`400`になり、黙って元の画像が返ることはありません。
+
+## 公開ファイルのキャッシュ \{#caching-public-files\}
+
+**公開**バケットからのダウンロードには、basefyio cloudでは`Cache-Control: public, max-age=60, stale-while-revalidate=60`（セルフホストではデフォルトで300。運用者が変更できます）、`ETag`、`Last-Modified`が付き、一致する`If-None-Match`には`304`を返します。非公開バケットと、アクセスルールの対象のファイルは`private, no-cache`を返すため、手前のキャッシュが他の人に配信することはありません。置き換えたファイルは、`max-age`が切れるまでキャッシュから配信されることがあります。`stale-while-revalidate`に従うキャッシュは、新しいものを取得する間、さらにその秒数だけ古いコピーを配信することがあり、basefyio cloudでは最大約120秒です（`max-age`の60と60の合計）。キャッシュ時間を`0`にすると、ヘッダーは`public, max-age=0, must-revalidate`になり、読み取りのたびに再検証されます。`createClient`に`cdnUrl`を渡すと、ファイルの参照先をキャッシュ用ホストにできます。`getPublicUrl()`はそのホストのリンクを返します。
+
+```ts
+const bf = createClient({ projectId, apiKey, cdnUrl: 'https://cdn.basefyio.com' })
+bf.storage.from('assets').getPublicUrl('logo.png')
+// https://cdn.basefyio.com/api/projects/<id>/storage/buckets/assets/objects/download?path=logo.png&apikey=…
+```
+
+## ダッシュボードでの操作 \{#in-the-dashboard\}
+
+**ストレージ**タブには、SDKにはない操作があります。
+
+- **新規フォルダー** — 現在の場所に空のフォルダーを作成します。
+- **フォルダーをアップロード** — ローカルのフォルダー全体を、構成を保ったままアップロードします。ファイルがすでにある場合は、上書きするかスキップするかを尋ねられます。
+- **公開リンク** — 公開バケット、フォルダー、ファイルの共有用URLをコピーします。
+- バケットの**公開**と**非公開**を切り替えます。
+- **プレビュー** — ファイルをクリックすると、「ダウンロード」ボタンのあるビューアーで開きます。画像、PDF、テキストファイルはプレビューできます。それ以外の種類は、プレビューがないと表示されます。
+- **リストとグリッド** — ファイルブラウザーの2つの表示を切り替えます。選択はブラウザーに記憶されます。
+- **バケット設定** — サイズ上限（単位付き）と受け付けるファイル形式を設定します。バケット一覧には両方が表示されます。
+
+## REST API \{#rest-api\}
+
+すべてのルートは`{{API_URL}}/api/projects/:projectId/storage`の下にあり、APIキーまたはセッションが必要です。
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| GET | `/buckets` | バケットの一覧。serviceキーとダッシュボードのメンバーは、すべてのバケットを`objectCount`と`totalSize`付きで取得します。エンドユーザーのトークンでは、件数とサイズのない公開バケットだけを取得します |
+| POST | `/buckets` | バケットの作成 `{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`。非公開バケットは、`accessRule`で別のもの（`authenticated-read`、`public-read`、ルールなしの`default`）を指定しない限り、`owner-only`のアクセスルールで始まります |
+| PATCH | `/buckets/:bucket` | 公開設定とアップロードの上限 `{ public, fileSizeLimit, allowedMimeTypes }`。少なくとも1つを送ります。不明なフィールドは400になります |
+| DELETE | `/buckets/:bucket` | バケットの削除 |
+| GET | `/buckets/:bucket/public-url?path=` | 公開URL（公開バケット） |
+| POST | `/buckets/:bucket/folders` | フォルダーの作成 `{ path }` |
+| GET | `/buckets/:bucket/objects?prefix=` | オブジェクトとフォルダーの一覧。任意で`limit`（1～1000）、`offset`、`sortBy`（`name`、`size`、`lastModified`）、`order` |
+| POST | `/buckets/:bucket/objects?path=` | アップロード（multipartの`file`） |
+| POST | `/buckets/:bucket/objects/exists` | `{ paths }`のうち存在するもの |
+| GET | `/buckets/:bucket/objects/download?path=` | ファイルのダウンロード |
+| GET | `/buckets/:bucket/objects/url?path=&expiry=` | 署名付きURL：`expiry`（または`expiresIn`）は60～604800秒（デフォルト3600）。存在しないオブジェクトは404 |
+| POST | `/buckets/:bucket/objects/move` | フォルダーへの移動 `{ sources, destFolder }`。移動先が存在すれば409、移動元がなければ404 |
+| POST | `/buckets/:bucket/objects/copy` | 1つのオブジェクトのコピー `{ source, destination }`（コピー元がなければ404、コピー先が存在すれば409） |
+| POST | `/buckets/:bucket/objects/rename` | 1つのオブジェクトの名前変更 `{ source, destination }` |
+| DELETE | `/buckets/:bucket/objects` | `{ paths }`の削除。件数は、存在していたオブジェクトの数です |
+
+オブジェクトのパスは、空にできず、NUL文字や`.`/`..`のセグメントを含めず（バックスラッシュは区切りとみなされます）、1024バイトを超えてはいけません。新しいオブジェクトのパスにはバックスラッシュを含めないでください。上記のすべてのルートは、これに違反するパスに、このルールを示す`400`を返します。
+
+## S3アクセスキー \{#s3-access-keys\}
+
+すでにS3を扱えるサーバー（AWS SDK、`rclone`、バックアップツール）は、**S3アクセスキー**を使って、プロジェクトのバケットに直接書き込めます。標準のAWS Signature V4、パススタイルのアドレス指定で、`https://storage.basefyio.com`に接続します。各キーは、このプロジェクトのバケットだけに、正確な名前で到達できます。このサーバーがS3キーを提供している場合は、`basefyio storage create-key`、MCPツールの`create_s3_key`、または下記のRESTルートで作成します。キーの管理には、チームの認証情報の権限が必要です。
+
+- シークレットが表示されるのは、キーの作成時の**一度だけ**です。basefyioはコピーを保持しません。紛失した場合は失効させて新しく作成してください。
+- S3クライアントは**物理バケット名**`bf-<project prefix>-<bucket>`を使います。`basefyio storage status`で一覧できます。
+- キーは、オブジェクトの読み取り、書き込み、一覧、削除ができます。バケットの作成や削除、公開設定の変更、他のバケットの一覧はできないため、APIで行ってください。
+- キーを失効させると、次のリクエストから使えなくなります。プロジェクトが同時に持てるキーは5つです。
+
+**サービスレベルの認証情報です。** キーはオブジェクトストアと直接通信するため、ストレージのアクセスルール、バケットごとのサイズとファイル形式の上限、アップロードの容量チェック、アップロードのアクティビティは適用されません（保存バイト数は引き続き請求のために計測されます）。serviceキーと同じように扱い、サーバーでのみ使い、ブラウザーやモバイルアプリには絶対に入れないでください。データベースのポリシーでストレージを認可しているプロジェクトは、キーを作成できません。
+
+```ts
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+
+const s3 = new S3Client({
+  endpoint: 'https://storage.basefyio.com',
+  region: 'us-east-1',
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+  },
+})
+
+await s3.send(new PutObjectCommand({
+  Bucket: 'bf-acme-x1y2z3-invoices', // physical name from `basefyio storage status`
+  Key: '2026/11/inv-1001.pdf',
+  Body: pdfBuffer,
+}))
+```
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| GET | `/s3-keys/info` | エンドポイント、リージョン、パススタイル、物理バケット名、キーが利用できるかどうか（`secrets:read`） |
+| GET | `/s3-keys` | キー：id、名前、アクセスキーID、シークレットの末尾4文字（`secrets:read`） |
+| POST | `/s3-keys` | 作成 `{ name }`。応答に`secretAccessKey`が一度だけ含まれます（`secrets:write`） |
+| DELETE | `/s3-keys/:keyId` | 失効（`secrets:write`） |

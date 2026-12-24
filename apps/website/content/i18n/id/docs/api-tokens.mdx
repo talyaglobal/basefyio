@@ -1,0 +1,79 @@
+---
+title: "Token API"
+heading: "Token API"
+description: "Kendalikan akun dan proyek basefyio Anda dari skrip dan agen dengan token API: route mana yang menerima token, izin yang diperlukan masing-masing, dan bagaimana token tetap berada di dalam timnya."
+nav: "Token API"
+icon: "key"
+keywords: ["bf_pat","personal access token","token akses pribadi","scope","izin","otomasi","ci","management api","pembatasan tim"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Token API (`bf_pat_…`) memungkinkan skrip, job CI, atau agen AI mengelola akun dan proyek Anda tanpa masuk ke dashboard. Setiap token memiliki sekumpulan izin (scope) dan, opsional, sebuah tim: token bisa melakukan apa yang diizinkan izin tersebut, di dalam tim itu, dan tidak lebih.
+
+Token API digunakan untuk management API. Lalu lintas data aplikasi Anda sendiri (baris, penyimpanan, SQL, autentikasi) memakai key proyek; lihat [Referensi API](/docs/api).
+
+## Membuat token \{#create-a-token\}
+
+Buka **Akun → Token API** dan pilih **Buat Token**. Beri nama, aktifkan hanya izin yang diperlukan, pilih tim jika token harus tetap berada di dalam satu tim, dan atur masa berlaku untuk otomasi. Token ditampilkan sekali; salin saat itu juga. Token yang hilang diganti (roll), bukan dipulihkan.
+
+## Menggunakannya \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## Di mana token diterima \{#where-a-token-is-accepted\}
+
+Membaca (`GET`) memerlukan izin `:read` pada area tersebut; membuat, mengubah, dan menghapus (`POST`, `PUT`, `PATCH`, `DELETE`) memerlukan izin `:write`-nya.
+
+| Area | Route | Izin |
+| --- | --- | --- |
+| Proyek | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| Pengaturan proyek | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| Kredensial | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| Objek database | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| Impor data | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| Ekspor, backup, pemulihan | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| Aktivitas | `/api/projects/:id/activity` | `logs:read` |
+| Embedding | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| Realtime | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| Integrasi | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| Tim | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| Penagihan (hanya baca) | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| Notifikasi | `/api/notifications` | `account:read · account:write` |
+| Masukan | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### Selalu sesi dashboard \{#always-a-dashboard-session\}
+
+Yang berikut menjawab `403` untuk token apa pun, apa pun izinnya:
+
+- membuat, mengganti, mendaftar, atau mencabut token API
+- masuk, profil, MFA, dan organisasi
+- setiap perubahan penagihan: checkout, metode pembayaran, perubahan paket, pembatalan atau melanjutkan
+- membuat, menghapus, atau keluar dari tim, mengalihkan kepemilikan, mengubah pengaturan keamanan atau izin peran tim, menjawab undangan, dan memindahkan proyek ke tim lain
+- asisten dashboard, pencarian, dan saran
+
+Route untuk data proyek itu sendiri (tabel, baris, penyimpanan, SQL, alur) memakai key proyek, bukan token API. Agen yang memerlukan akses SQL atau data dengan token bisa memakai [server MCP](/docs/mcp).
+
+Formulir token masih mencantumkan `sql:read` dan `storage:read`, bertanda **Hanya MCP**: keduanya membuka alat MCP `query_sql`, `list_migrations`, `list_buckets`, dan `list_objects`, dan tidak ada yang lain. Memanggil route SQL atau penyimpanan REST dengan token menjawab `403 API tokens are not accepted on this route`.
+
+## Cara akses diberlakukan \{#how-access-is-enforced\}
+
+- **Tertutup secara bawaan.** Sebuah route menerima token hanya jika route itu menyebut izin yang diperlukan. Route yang tidak menyebutkannya ditolak dengan `403`, sehingga fitur baru tidak pernah bisa dijangkau dengan token secara tidak sengaja.
+- **Pembatasan tim.** Token yang dibuat untuk satu tim mendapat `403` `This API token is limited to another team.` pada proyek atau tim mana pun milik tim lain, dan daftar hanya menampilkan timnya sendiri, meskipun Anda anggota beberapa tim.
+- **Hak Anda, tidak pernah lebih.** Token bertindak sebagai Anda: hanya menjangkau tim tempat Anda menjadi anggota, dan peran tim Anda tetap berlaku untuk setiap tindakan.
+
+## Error \{#errors\}
+
+| Status | Arti |
+| --- | --- |
+| `401` | Token tidak ada, tidak valid, dicabut, atau kedaluwarsa |
+| `403` | Token tidak memiliki izin (`API token is missing required scope(s): …`), route memerlukan sesi dashboard, atau targetnya milik tim lain |
+| `404` | Proyek atau sumber daya tidak berada di tim yang bisa dijangkau token |

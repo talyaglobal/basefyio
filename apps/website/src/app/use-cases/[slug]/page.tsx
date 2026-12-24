@@ -7,7 +7,8 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { Block, FaqList, LinkRow, Measure, NextStep, PageHeader, PointList } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
-import { bodyLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
+import { localizeRecord } from "@/lib/i18n/translated-text";
 import { faqSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { guessLang } from "@/lib/code-lang";
@@ -21,9 +22,15 @@ export function generateStaticParams() {
   return getUseCaseSlugs().map((slug) => ({ slug }));
 }
 
+/** The record in the reader's language, or in English while it has no translation. */
+async function find(slug: string) {
+  const record = getUseCase(slug);
+  return record && localizeRecord("use-cases", record, (await getSiteLocale()).locale);
+}
+
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
-  const u = getUseCase(params.slug);
+  const u = await find(params.slug);
   if (!u) {
     const meta = await getTranslations("content.meta");
     return { title: meta("notFound"), robots: { index: false } };
@@ -39,14 +46,15 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 
 export default async function UseCasePage(props: Params) {
   const params = await props.params;
-  const u = getUseCase(params.slug);
+  const u = await find(params.slug);
   if (!u) notFound();
 
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/use-cases/${u.slug}`;
   const signupUrl = getAppSignupUrl();
 
-  const body = await bodyLanguage(`/use-cases/${u.slug}`);
+  const [language, { locale }] = await Promise.all([recordLanguage(), getSiteLocale()]);
+  const body = language(`/use-cases/${u.slug}`);
   const [t, shared, pages, trail] = await Promise.all([
     getTranslations("content.useCase"),
     getTranslations("content"),
@@ -83,8 +91,11 @@ export default async function UseCasePage(props: Params) {
 
         <Block title={t("more")}>
           <LinkRow
-            language={body}
-            items={USE_CASES.filter((o) => o.slug !== u.slug).map((o) => ({ href: `/use-cases/${o.slug}`, label: o.label }))}
+            items={USE_CASES.filter((o) => o.slug !== u.slug).map((o) => ({
+              href: `/use-cases/${o.slug}`,
+              label: localizeRecord("use-cases", o, locale).label,
+              language: language(`/use-cases/${o.slug}`),
+            }))}
           />
         </Block>
 

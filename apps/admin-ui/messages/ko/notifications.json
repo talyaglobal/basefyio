@@ -54,6 +54,11 @@
     "message": "“{name}” 프로젝트가 업데이트되었습니다. 작업자: {actor}",
     "messageWithChanges": "“{name}” 프로젝트가 업데이트되었습니다({changes}). 작업자: {actor}"
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "요청에 의해 프로젝트가 활성화되었습니다",
+    "message": "‘{name}’ 프로젝트가 비활성화되어 있었습니다. 요청이 도착해 다시 활성 상태입니다.",
+    "messageWithSlots": "‘{name}’ 프로젝트가 비활성화되어 있었습니다. 요청이 도착해 다시 활성 상태이며 프로젝트 한도에 포함됩니다: {max, plural, other {#개}} 중 {used, number}개."
+  },
   "PROJECT_DELETED": {
     "title": "프로젝트 삭제",
     "message": "“{name}” 프로젝트가 휴지통으로 이동되었습니다. 작업자: {actor}"

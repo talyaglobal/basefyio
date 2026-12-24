@@ -1,0 +1,4 @@
+{
+  "ACCOUNT_TABLES": "Pares tabla:columna que contienen el id de usuario, por ejemplo todos:user_id,profiles:id.",
+  "ACCOUNT_BUCKETS": "Opcional: buckets cuya carpeta <user id>/ pertenece al usuario."
+}

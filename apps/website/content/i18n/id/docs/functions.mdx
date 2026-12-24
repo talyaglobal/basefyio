@@ -1,0 +1,182 @@
+---
+title: "Fungsi"
+heading: "Fungsi"
+description: "Fungsi basefyio menjalankan TypeScript Anda sendiri di server di samping proyek Anda: webhook, pembayaran, notifikasi push, job terjadwal, dan panggilan yang memerlukan secret key. Mode autentikasi, secret, versi, log, metrik, peringatan, dan jadwal."
+nav: "Ringkasan Fungsi"
+icon: "cloud"
+keywords: ["fungsi","edge function","serverless","typescript","deno","webhook","cron","jadwal","secret","log","metrik","peringatan","versi","rollback"]
+appliesTo: "Hosted"
+---
+
+Fungsi adalah sepotong TypeScript atau JavaScript yang berjalan di basefyio di samping proyek Anda dan menjawab panggilan HTTP di `/functions/v1/<name>`. Gunakan untuk kode yang tidak boleh berada di aplikasi Anda: webhook dari penyedia pembayaran, notifikasi push, panggilan ke penyedia model atau email dengan secret key, pembersihan terjadwal.
+
+Fungsi dibuka proyek demi proyek; di tempat fitur ini aktif, batas dan aturan di [Fungsi: batas dan penggunaan yang diperbolehkan](/docs/functions-acceptable-use) berlaku. Setiap paket, termasuk Free, mencakup Fungsi hingga batas tersebut.
+
+## Jalur cepat \{#quick-path\}
+
+Tautkan proyek Anda sekali dengan `basefyio link`, lalu buat, deploy, dan panggil fungsi dari terminal.
+
+```bash
+basefyio functions new hello --template hello
+basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+`new` menulis `basefyio/functions/hello/index.ts`, `deploy` mengunggahnya sebagai versi baru dan menjadikannya versi aktif, dan `invoke` memanggilnya dengan anon key proyek Anda. Fungsi yang sama kemudian dapat dijangkau dari aplikasi Anda, lihat [quickstart](/docs/functions-quickstart) untuk klien web, React Native, Flutter, iOS, dan Android. Daftar lengkap perintah ada di [Referensi CLI](/docs/cli).
+
+Anda juga dapat membuat fungsi di dashboard, mulai dari templat, lalu mengedit, menguji, dan men-deploy-nya di sana.
+
+## Seperti apa sebuah fungsi \{#what-a-function-looks-like\}
+
+Letakkan kode di sebuah direktori dengan `index.ts` (atau `index.js`, `index.mjs`, `index.tsx`, `index.jsx`) di akarnya. Handler-nya berupa objek dengan metode `fetch`, atau panggilan `Deno.serve`:
+
+```ts title="index.ts"
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
+    return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
+  },
+};
+```
+
+```ts title="index.ts"
+Deno.serve((req) => new Response('ok'));
+```
+
+Fungsi `(req, info)` yang diekspor sebagai default juga bisa. Fungsi yang tidak mengekspor handler menjawab 500 `no_handler`; fungsi yang melempar error menjawab 500 `function_error`, dan error-nya masuk ke lognya. `console.log`, `info`, `warn`, `error`, dan `debug` dikumpulkan sebagai log fungsi. Kontrak HTTP-nya ada di [Referensi API Fungsi](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md).
+
+## Alamat dan panggilan \{#address-and-calls\}
+
+Metode HTTP, sub-path, dan query string apa pun sampai ke fungsi:
+
+```bash
+curl {{API_URL}}/api/functions/v1/hello \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{"name":"Ada"}'
+```
+
+Body request dibaca penuh hingga 10 MB. Response dialirkan, sehingga Server-Sent Events dan body chunked berfungsi. Aplikasi Anda biasanya memanggil fungsi lewat pustaka klien, yang menambahkan key dan token pengguna yang sedang login untuk Anda.
+
+## Mode autentikasi \{#auth-modes\}
+
+Setiap fungsi memiliki mode autentikasi, ditetapkan saat Anda membuat atau men-deploy-nya dan dapat diubah kemudian.
+
+| Mode | Panggilan harus membawa |
+| --- | --- |
+| `key` (bawaan) | header `apikey` proyek: anon key atau service key |
+| `user` | anon key ditambah access token pengguna yang login sebagai `Authorization: Bearer ...`, atau service key |
+| `public` | tidak ada; fungsi yang memutuskan siapa boleh memanggilnya (webhook yang memeriksa tanda tangan memakai mode ini) |
+
+Token sesi dashboard atau token API (`bf_pat_...`) tidak pernah diterima pada jalur panggilan dan tidak pernah diteruskan ke kode Anda. Deploy dengan `--auth user` atau `--auth public` untuk memilih mode: `basefyio functions deploy <name> --auth user`.
+
+## Membaca data sebagai pemanggil \{#reading-data-as-the-caller\}
+
+Fungsi menerima anon key sekaligus service key. **Service key melewati row level security**: query yang dibuat dengannya mengembalikan setiap baris, siapa pun yang memanggil fungsi. Saat fungsi membaca atau menulis data atas nama pengguna yang memanggilnya, gunakan access token milik pemanggil, sehingga policy row level security Anda yang menentukan apa yang boleh dilihat pengguna tersebut.
+
+`ctx.asUser(req)` memberi Anda persis itu: alamat proyek, anon key, dan token pemanggil dari header `Authorization: Bearer ...` pada request, siap dipakai pustaka klien.
+
+```ts title="index.ts"
+import { createClient } from 'npm:basefyio-js'
+
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req) // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers })
+    const { data, error } = await bf.from('todos').select('*') // only the caller's rows, as your policies allow
+    if (error) return Response.json({ error: error.message }, { status: 400 })
+    return Response.json(data)
+  },
+}
+```
+
+- `asUser(req)` mengembalikan `{ url, projectId, apiKey, accessToken, headers, fetch }`. `headers` adalah `{ apikey, Authorization }`; teruskan ke pustaka klien mana pun (dengan `@supabase/supabase-js`: `createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`).
+- `fetch(path, init)` memanggil API proyek dengan header tersebut, misalnya `caller.fetch('/api/rest/v1/todos?select=*')`. Ini hanya menjangkau API proyek itu sendiri, sehingga token pemanggil tidak pernah dikirim ke host lain.
+- Panggilan tanpa token, atau dengan anon key sebagai token, berjalan sebagai **anon**, tidak pernah sebagai service role. API memeriksa token, sehingga token palsu tidak mendapat apa pun. Pemanggil yang mengirim service key tetap memiliki service role yang sudah dipegangnya (jadwal dipanggil dengan cara ini).
+- Untuk mewajibkan pemanggil yang sudah login, deploy fungsi dengan `--auth user`.
+- Pada bentuk `Deno.serve(handler)` dan `(req) => Response`, yang tidak mendapat `ctx`, gunakan `basefyio.asUser(req)` global.
+
+`ctx.asService()` (dan `basefyio.asService()`) memberikan bentuk yang sama dengan service key. Gunakan itu, atau `BASEFYIO_SERVICE_ROLE_KEY`, hanya untuk pekerjaan yang tidak dilakukan atas nama pemanggil: webhook dari penyedia pembayaran, pembersihan terjadwal, tugas admin. Jangan pernah mengembalikan hasilnya kepada pemanggil tanpa difilter.
+
+## Environment variable dan secret \{#environment-variables-and-secrets\}
+
+Fungsi melihat secret proyek ditambah variabel berikut, yang tidak dapat ditimpa oleh secret:
+
+| Variabel | Nilai |
+| --- | --- |
+| `BASEFYIO_URL` | URL dasar API proyek |
+| `BASEFYIO_ANON_KEY` | anon key |
+| `BASEFYIO_SERVICE_ROLE_KEY` | service key: hanya di sisi server, jangan pernah dikembalikan. Key ini **melewati row level security**; untuk data yang dibaca atas nama pemanggil gunakan [`ctx.asUser(req)`](#reading-data-as-the-caller) |
+| `BASEFYIO_PROJECT_ID` | id proyek |
+| `BASEFYIO_FUNCTION_NAME` | nama fungsi |
+
+Atur secret Anda sendiri dengan `basefyio functions secrets set NAME=value`, dengan `secrets import --env-file <path>`, atau di dashboard. Nilai disimpan terenkripsi dan tidak pernah ditampilkan lagi. Perubahan sampai ke fungsi pada panggilan berikutnya. Nama terdiri atas 1 hingga 64 karakter `A-Z`, `0-9`, dan `_`; nama yang diawali `BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`, `NODE_`, `NPM_`, `LD_`, `DYLD_`, `RUST_`, `MALLOC_`, `GLIBC_`, atau `SSL_CERT_`, serta nama seperti `PATH`, `HOME`, `TMPDIR`, dan `HTTP_PROXY`, dicadangkan. Satu proyek menampung paling banyak 100 secret, masing-masing hingga 32 KB.
+
+### API secret \{#secrets-api\}
+
+```
+GET    /api/projects/:projectId/function-secrets
+PUT    /api/projects/:projectId/function-secrets
+DELETE /api/projects/:projectId/function-secrets/:name
+```
+
+Membaca memerlukan scope token API `secrets:read`, menulis dan menghapus memerlukan `secrets:write` (sesi dashboard juga bisa). `PUT` menerima map atau daftar, lalu membuat atau mengganti setiap secret dalam satu transaksi:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/function-secrets \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
+# or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
+```
+
+Jawabannya mencantumkan `{ name, digest, createdAt, updatedAt }` untuk setiap secret proyek. Nilai ditulis satu kali dan tidak pernah dibaca kembali; `digest` adalah digest berkunci yang dapat Anda bandingkan, bukan nilainya. Request ditolak dengan `400` untuk nama yang bukan 1 hingga 64 karakter `A-Z`, `0-9`, dan `_` (tidak diawali angka), nama atau awalan yang dicadangkan, nama yang dikirim dua kali, nilai yang bukan string atau lebih dari 32 KB (32.768 byte), dan proyek yang akan menampung lebih dari 100 secret. `DELETE` menjawab `{ "deleted": true }`, atau `404` untuk nama yang tidak dikenal.
+
+## Panggilan keluar dan allow-list egress \{#outbound-calls-and-the-egress-allow-list\}
+
+Fungsi menjangkau internet lewat proxy egress platform, hanya pada port 80 dan 443. Alamat privat, loopback, dan link-local tidak pernah dapat dijangkau. Secara bawaan host publik mana pun diizinkan; Anda dapat mempersempit daftarnya menjadi host yang dibutuhkan fungsi Anda (nama host atau `*.domain`, hingga 50 entri) di halaman Fungsi pada dashboard, atau dengan route egress API (di bawah). Panggilan ke host di luar daftar akan gagal; lihat [Pemecahan masalah](/docs/functions-troubleshooting#egress-host-not-allowed).
+
+### API allow-list egress \{#egress-allow-list-api\}
+
+```
+GET /api/projects/:projectId/functions/egress
+PUT /api/projects/:projectId/functions/egress
+```
+
+`GET` memerlukan scope `functions:read` dan menjawab `{ "hosts": [...], "tcp": { "available": false, "ports": [] } }`; daftar bawaannya `["*"]`, host publik mana pun. `PUT` memerlukan `functions:write` dan `secrets:write` serta mengganti seluruh daftar:
+
+```bash
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/functions/egress \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hosts":["api.example.com","*.example.org"]}'
+# { "hosts": ["api.example.com", "*.example.org"] }
+```
+
+Body harus berupa `{ "hosts": [...] }` dengan paling banyak 50 entri, masing-masing nama host atau pola `*.domain`, dalam huruf kecil; `["*"]` membuka daftar kembali. Body tanpa `hosts`, entri yang tidak valid, atau lebih dari 50 entri dijawab `400`. Bila server menawarkan TCP ke port lain, sebuah entri juga boleh berupa `host:port` persis (paling banyak 20, tanpa wildcard, tidak pernah port email atau port 80 dan 443): `tcp.available` menyatakan apakah server menawarkannya dan `tcp.ports` mencantumkan port-nya. Perubahan sampai ke setiap fungsi pada panggilan berikutnya.
+
+## Versi dan rollback \{#versions-and-rollback\}
+
+Setiap deploy adalah versi baru yang tidak dapat diubah, bernomor mulai dari 1. Versi yang berhasil di-build langsung aktif, kecuali Anda men-deploy dengan `--no-activate`. 10 versi terbaru disimpan. Untuk kembali, aktifkan versi sebelumnya:
+
+```bash
+basefyio functions versions hello
+basefyio functions rollback hello 3
+```
+
+Build yang gagal disimpan sebagai versi gagal beserta log build-nya, dan versi aktif tetap melayani. Deploy dibatasi 60 per jam per proyek.
+
+## Log, metrik, dan peringatan \{#logs-metrics-and-alerts\}
+
+Setiap panggilan dicatat selama 14 hari dan baris lognya selama 7 hari. Dashboard menampilkan riwayat panggilan, tab Metrik dengan grafik, dan log langsung; CLI membaca data yang sama dengan `basefyio functions logs` dan `basefyio functions stats`. Anda dapat diberi tahu lewat email atau webhook saat tingkat error sebuah fungsi naik, saat eksekusi terjadwal gagal, atau saat panggilan bulanan hampir habis. Lihat [Observability](/docs/functions-observability).
+
+## Jadwal \{#schedules\}
+
+Jadwal memanggil fungsi menurut jadwal cron, pada zona waktu yang Anda pilih, dengan percobaan ulang opsional dan tombol Jalankan sekarang. Eksekusi terjadwal adalah panggilan biasa yang membawa header `x-bf-trigger: cron`, sehingga mudah dibedakan dari pemanggil. Lihat [Job terjadwal](/docs/functions-scheduled-jobs).
+
+## Trigger peristiwa \{#event-triggers\}
+
+Trigger menjalankan fungsi saat sesuatu terjadi di proyek: baris disisipkan, diperbarui, atau dihapus, file disimpan atau dihapus, atau pengguna mendaftar, login, atau dihapus. Pengiriman diantrekan dan dicoba ulang. Lihat [Trigger fungsi](/docs/functions-triggers) untuk daftar peristiwa, payload, dan aturan percobaan ulang, serta `basefyio functions triggers` di [CLI](/docs/cli#functions).
+
+## Langkah selanjutnya \{#where-to-go-next\}
+
+- [Quickstart](/docs/functions-quickstart): panggil fungsi dari aplikasi web, React Native, Flutter, iOS, atau Android.
+- Panduan dengan fungsi siap pakai: [webhook pembayaran](/docs/functions-payment-webhook), [notifikasi push](/docs/functions-push-notifications), [jawaban AI dialirkan](/docs/functions-ai-stream), [penukaran kode OAuth](/docs/functions-oauth-exchange), [pemrosesan gambar](/docs/functions-image-processing), [job terjadwal](/docs/functions-scheduled-jobs), [penghapusan akun](/docs/functions-account-deletion), [pemeriksaan pembelian dalam aplikasi](/docs/functions-in-app-purchases), dan [mengirim email](/docs/functions-send-mail).
+- [Batas](/docs/functions-limits) dan [penggunaan yang diperbolehkan](/docs/functions-acceptable-use).
+- [Kompatibilitas](/docs/functions-compatibility): apa yang berjalan dan apa yang tidak.
+- [Pemecahan masalah](/docs/functions-troubleshooting) dan [kode error](/docs/functions-troubleshooting#relay-errors).

@@ -36,6 +36,8 @@ import { startOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { buildMonthlyData, buildStatusData, monthTrend, projectsCreatedIn } from '@/lib/overview-charts';
 import { PageHeader } from '@/components/ui/page-header';
 import { RootAlertsPanel } from '@/components/root-alerts-on-demand';
+import { OverviewInsights } from '@/components/overview/overview-insights';
+import { SectionFailed } from '@/components/overview/section-failed';
 import { formatDate } from '@/lib/format';
 import { errorText } from '@/lib/i18n/error-text';
 import { knownProjectStatus, projectStatusText } from '@/lib/project-status';
@@ -43,7 +45,7 @@ import { cn, projectStatusBadgeClass } from '@/lib/utils';
 
 // The chart library is about 100 KB: it loads beside the data, not before the page can start.
 const loadCharts = () => import('@/components/overview-charts');
-const chartSpace = () => <div className="h-[200px]" />;
+const chartSpace = () => <div className="h-[160px]" />;
 const MonthlyProjectsChart = dynamic(() => loadCharts().then((m) => m.MonthlyProjectsChart), { ssr: false, loading: chartSpace });
 const ProjectStatusChart = dynamic(() => loadCharts().then((m) => m.ProjectStatusChart), { ssr: false, loading: chartSpace });
 
@@ -65,10 +67,10 @@ function StatCard({
     <Link
       href={href}
       prefetch={false}
-      className="flex w-full flex-col gap-3 rounded-md border bg-card p-4 text-left transition-colors hover:border-brand-border hover:bg-brand-subtle"
+      className="flex w-full min-w-0 flex-col gap-1.5 rounded-md border bg-card p-4 text-left transition-colors hover:border-brand-border hover:bg-brand-subtle"
     >
-      <div className="flex items-center gap-2.5">
-        <IconTile icon={Icon} tone="brand" size="md" />
+      <div className="flex items-start gap-2">
+        <IconTile icon={Icon} tone="brand" size="sm" className="mt-0.5" />
         <span className="min-w-0 flex-1 break-words text-body-sm font-medium text-muted-foreground">{label}</span>
       </div>
       <div className="min-w-0">
@@ -96,6 +98,9 @@ export default function DashboardPage() {
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
   const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [loading, setLoading] = useState(true);
+  // The list did not load: that is not an account without projects.
+  const [projectsFailed, setProjectsFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
 
@@ -155,6 +160,7 @@ export default function DashboardPage() {
       shownScope.current = null;
       setLoading(true);
       setProjects([]);
+      setProjectsFailed(false);
       setMembers(null);
     }
     const all = viewTeamId === 'all';
@@ -182,9 +188,13 @@ export default function DashboardPage() {
       .then((list) => {
         if (cancelled) return;
         setProjects(list);
+        setProjectsFailed(false);
         shownScope.current = viewTeamId;
       })
-      .catch(fail)
+      .catch((err) => {
+        if (!cancelled && shownScope.current !== viewTeamId) setProjectsFailed(true);
+        fail(err);
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
 
     // "All": same scope as the Team page, the active team's members only.
@@ -195,7 +205,7 @@ export default function DashboardPage() {
       });
 
     return () => { cancelled = true; };
-  }, [viewTeamId, activeTeamId, teams, refreshKey]);
+  }, [viewTeamId, activeTeamId, teams, refreshKey, attempt]);
 
   // Deactivated + deleted counts for the By Status chart, scoped like the list.
   useEffect(() => {
@@ -433,60 +443,125 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {loading ? (
-        // Only the parts that need the project list; the header, the scope and the search above work already.
-        <div className="space-y-6 [container-type:inline-size]" role="status" aria-label={t('loading')} data-tour-block>
-          <div className="grid gap-4 sm:grid-cols-2 wider:grid-cols-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-[118px] rounded-md border bg-card" />
-            ))}
-          </div>
-          <div className="grid gap-4 wider:grid-cols-3">
-            <div className="h-[310px] rounded-md border bg-card wider:col-span-2" />
-            <div className="h-[310px] rounded-md border bg-card" />
-          </div>
-        </div>
-      ) : (
-      <>
+      <div className="space-y-4">
       {/* Cards and charts ask the column how wide it is, not the window: the guide panel takes a third of a laptop. */}
       <div className="[container-type:inline-size]">
-      <div className="grid gap-4 sm:grid-cols-2 wider:grid-cols-4" data-tour="overview-stats">
-        <StatCard
-          icon={Database}
-          label={t('stats.total')}
-          value={projects.length}
-          sub={statusBreakdown}
-          href="/dashboard/projects"
-        />
-        <StatCard
-          icon={CheckCircle2}
-          label={t('stats.active')}
-          value={activeCount}
-          sub={projects.length > 0 ? t('stats.activeShare', { percent: Math.round((activeCount / projects.length) * 100) }) : undefined}
-          href="/dashboard/projects?status=ACTIVE"
-        />
-        <StatCard
-          icon={Users}
-          label={t('stats.members')}
-          value={members ? members.length : '…'}
-          sub={members ? t('stats.owners', { count: ownerCount }) : t('stats.activeTeam')}
-          href="/dashboard/team"
-        />
-        <StatCard
-          icon={Calendar}
-          label={t('stats.thisMonth')}
-          value={thisMonth}
-          sub={t(`stats.trend.${monthTrend(totalThisMonth, totalLastMonth)}`)}
-          href="/dashboard/projects?filter=this-month"
-        />
-      </div>
+        {loading ? (
+          // Only the parts that need the project list; the header, the scope and the search above work already.
+          <div className="grid grid-cols-2 gap-4 wide:grid-cols-4" role="status" aria-label={t('loading')} data-tour-block>
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-[106px] rounded-md border bg-card" />
+            ))}
+          </div>
+        ) : projectsFailed ? (
+          <div className="rounded-md border bg-card px-5 py-4">
+            <SectionFailed text={t('listFailed')} onRetry={() => setAttempt((n) => n + 1)} />
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 wide:grid-cols-4" data-tour="overview-stats">
+            <StatCard
+              icon={Database}
+              label={t('stats.total')}
+              value={projects.length}
+              sub={statusBreakdown}
+              href="/dashboard/projects"
+            />
+            <StatCard
+              icon={CheckCircle2}
+              label={t('stats.active')}
+              value={activeCount}
+              sub={projects.length > 0 ? t('stats.activeShare', { percent: Math.round((activeCount / projects.length) * 100) }) : undefined}
+              href="/dashboard/projects?status=ACTIVE"
+            />
+            <StatCard
+              icon={Users}
+              label={t('stats.members')}
+              value={members ? members.length : '…'}
+              sub={members ? t('stats.owners', { count: ownerCount }) : t('stats.activeTeam')}
+              href="/dashboard/team"
+            />
+            <StatCard
+              icon={Calendar}
+              label={t('stats.thisMonth')}
+              value={thisMonth}
+              sub={t(`stats.trend.${monthTrend(totalThisMonth, totalLastMonth)}`)}
+              href="/dashboard/projects?filter=this-month"
+            />
+          </div>
+        )}
       </div>
 
-      {/* Charts Row */}
+      {/* Usage, limits, problems and changes. An account without projects has none of it: its page says how to start. */}
+      {teams.length > 0 && (loading || projectsFailed || projects.length > 0) && <OverviewInsights scope={viewTeamId} refreshKey={refreshKey} />}
+
+      {loading ? (
+        <div className="[container-type:inline-size]">
+          <div className="grid gap-4 wider:grid-cols-3">
+            {[1, 2, 3].map((i) => <div key={i} className="h-[290px] rounded-md border bg-card" />)}
+          </div>
+        </div>
+      ) : projectsFailed ? null : (
       <div className="[container-type:inline-size]">
-      <div className="grid gap-4 wider:grid-cols-3">
+      <div className="grid gap-4 wide:grid-cols-2 wider:grid-cols-3">
+        {/* First here for its place in the row; on a new account it holds the way to start. */}
+        <div className={cn('min-w-0 rounded-md border bg-card p-5 wide:col-span-2', recentProjects.length === 0 ? 'order-last wider:col-span-3' : 'wider:col-span-1')} data-tour="overview-recent">
+          <SectionHeader
+            className="mb-4"
+            icon={FolderOpen}
+            tone="brand"
+            title={t('recent.title')}
+            description={t('recent.description')}
+            action={
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs text-link"
+                onClick={() => router.push('/dashboard/projects')}
+              >
+                {t('recent.viewAll')}
+                <ArrowRight className="ml-1 h-3 w-3" />
+              </Button>
+            }
+          />
+
+          {recentProjects.length === 0 ? (
+            <div className="flex h-40 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-brand-border bg-subtle">
+              <IconTile icon={FolderOpen} tone="brand" size="lg" />
+              <p className="text-sm text-muted-foreground">{t('recent.none')}</p>
+              <Button size="sm" onClick={() => setDialogOpen(true)} data-tour="overview-create-first">
+                <Plus className="mr-1.5 h-3.5 w-3.5" />
+                {t('recent.createFirst')}
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {recentProjects.map((p) => (
+                <Link prefetch={false}
+                  key={p.id}
+                  href={`/dashboard/projects/${p.id}`}
+                  className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left transition-colors hover:bg-brand-subtle"
+                >
+                  <IconTile icon={Database} tone="brand" size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{p.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('recent.updated', { date: formatDate(p.updatedAt) })}
+                    </p>
+                  </div>
+                  <Badge
+                    variant="secondary"
+                    className={cn('shrink-0 text-xs h-5', projectStatusBadgeClass(p.status))}
+                  >
+                    <StatusDot />
+                    {projectStatusText(p.status, tState)}
+                  </Badge>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
         {/* Monthly bar chart: one cobalt series, 4px top radius, no fill gradient. */}
-        <div className="min-w-0 rounded-md border bg-card p-5 wider:col-span-2">
+        <div className={cn('min-w-0 rounded-md border bg-card p-5', recentProjects.length === 0 && 'wider:col-span-2')}>
           <SectionHeader className="mb-4" icon={TrendingUp} tone="brand" title={t('creation.title')} description={t('creation.description')} />
           <MonthlyProjectsChart data={monthlyData} selectedMonth={selectedMonth} onSelect={toggleMonth} />
           {/* Keyboard and screen-reader route to the same list the bars open. */}
@@ -537,10 +612,10 @@ export default function DashboardPage() {
         </div>
 
         {/* Status Bar Chart */}
-        <div className="rounded-md border bg-card p-5">
+        <div className="min-w-0 rounded-md border bg-card p-5">
           <SectionHeader className="mb-4" icon={Activity} tone="brand" title={t('status.title')} description={t('status.description')} />
           {statusData.length === 0 ? (
-            <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
+            <div className="flex h-[160px] items-center justify-center text-sm text-muted-foreground">
               {t('status.none')}
             </div>
           ) : (
@@ -564,70 +639,8 @@ export default function DashboardPage() {
         </div>
       </div>
       </div>
-
-      {/* Recent Projects (full width) */}
-      <div>
-        <div className="rounded-md border bg-card p-5" data-tour="overview-recent">
-          <SectionHeader
-            className="mb-4"
-            icon={FolderOpen}
-            tone="brand"
-            title={t('recent.title')}
-            description={t('recent.description')}
-            action={
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs text-link"
-                onClick={() => router.push('/dashboard/projects')}
-              >
-                {t('recent.viewAll')}
-                <ArrowRight className="ml-1 h-3 w-3" />
-              </Button>
-            }
-          />
-
-          {recentProjects.length === 0 ? (
-            <div className="flex h-40 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-brand-border bg-subtle">
-              <IconTile icon={FolderOpen} tone="brand" size="lg" />
-              <p className="text-sm text-muted-foreground">{t('recent.none')}</p>
-              <Button size="sm" onClick={() => setDialogOpen(true)} data-tour="overview-create-first">
-                <Plus className="mr-1.5 h-3.5 w-3.5" />
-                {t('recent.createFirst')}
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {recentProjects.map((p) => (
-                <Link prefetch={false}
-                  key={p.id}
-                  href={`/dashboard/projects/${p.id}`}
-                  className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left transition-colors hover:bg-brand-subtle group"
-                >
-                  <IconTile icon={Database} tone="brand" size="md" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('recent.updated', { date: formatDate(p.updatedAt) })}
-                    </p>
-                  </div>
-                  <Badge
-                    variant="secondary"
-                    className={cn('shrink-0 text-xs h-5', projectStatusBadgeClass(p.status))}
-                  >
-                    <StatusDot />
-                    {projectStatusText(p.status, tState)}
-                  </Badge>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      </>
       )}
+      </div>
 
       {activeTeamId && (
         <CreateProjectDialog

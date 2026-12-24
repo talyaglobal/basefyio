@@ -1,0 +1,7 @@
+{
+  "term": "Esquema de base de datos",
+  "definition": "El esquema de una base de datos es su estructura (tablas, columnas, tipos, relaciones y restricciones) y define cómo se organizan y validan los datos.",
+  "body.0": "El esquema es el plano de tus datos. Incluye tablas y columnas, tipos de datos, claves primarias y foráneas, índices y restricciones que garantizan la integridad.",
+  "body.1": "Un esquema relacional bien diseñado modela las relaciones reales con claves foráneas, evitando datos inconsistentes en origen en lugar de depender del código de la aplicación.",
+  "body.2": "Con las herramientas de API REST generada automáticamente, el esquema se convierte además en la superficie de la API: añadir una tabla expone el endpoint correspondiente."
+}

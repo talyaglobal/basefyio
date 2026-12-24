@@ -1,0 +1,37 @@
+---
+title: "函数：应用内购买校验"
+heading: "应用内购买校验"
+description: "在 basefyio 函数中校验 App Store 或 Google Play 的购买，让你的应用永远不必相信自己所在的设备来判定订阅是否有效。"
+nav: "应用内购买校验"
+icon: "shield"
+keywords: ["函数","应用内购买","收据","订阅","app store","google play","storekit","授权权益"]
+appliesTo: "Hosted"
+---
+
+用户设备上的应用可能被篡改，因此不应由它来判定购买是否真实。应由你的后端向商店本身查询。函数把商店凭据作为密钥保存，向商店查询并回答该购买是否有效且未过期。
+
+## 函数 \{#the-function\}
+
+在 iOS 上，函数用交易 id 调用 App Store Server API。在 Android 上，它用包名和购买令牌调用 Google Play Developer API；Android 检查读取的是**订阅**。
+
+<FunctionTemplate id="receipt-validation" />
+
+为你发布的平台设置密钥。iOS：来自 App Store Connect 的 In-App Purchase 密钥（`APPSTORE_KEY_P8`、`APPSTORE_KEY_ID`、`APPSTORE_ISSUER_ID`）和应用的 bundle id；除非设为 `production`，否则 `APPSTORE_ENV` 为 `sandbox`。Android：`PLAY_SERVICE_ACCOUNT`，一个有 Play Console 访问权限的服务账户密钥文件。以上全部标为可选，因为你只需要其中一个平台的那一套。
+
+请求体为 `{ "platform": "ios", "transactionId": "..." }` 或 `{ "platform": "android", "packageName": "...", "purchaseToken": "..." }`。响应为 `{ valid, productId, expiresAt }`。购买处于有效状态（Android 上宽限期内也算）且未被撤销时，`valid` 为 true。商店不认识的购买返回 `{ valid: false, reason }`；商店无法访问或拒绝调用时返回 502 `store_rejected`。
+
+函数以 `--auth user` 部署，因此只有已登录用户可以查询。
+
+## 使用查询结果 \{#use-the-answer\}
+
+不要只是在应用里展示结果。当 `valid` 为 true 时，在服务器上记录权益（你自己表中的一行，由本函数或另一个函数用服务密钥写入），并让数据库规则和函数读取它。应用启动时以及 `expiresAt` 过后要再次检查。如果需要在退款和取消发生的当下就得知，还应使用商店的服务器通知；本模板是按请求查询的。
+
+## 从应用中调用 \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('receipt-validation', {
+  body: { platform: 'ios', transactionId },
+})
+```
+
+在 Flutter 中为 `bf.functions.invoke('receipt-validation', body: {...})`；在 Swift 中为 `bf.functions.invoke("receipt-validation", body: .json(...))`。参见[快速入门](/docs/functions-quickstart)。

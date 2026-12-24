@@ -1,0 +1,19 @@
+{
+  "label": "Aplikasi seluler",
+  "title": "Backend untuk Aplikasi Seluler — REST API, Autentikasi & Penyimpanan",
+  "description": "Jalankan aplikasi iOS, Android, atau React Native Anda dengan basefyio: database sendiri, autentikasi, penyimpanan file, dan REST API yang dipanggil langsung oleh SDK. Tanpa kode server yang harus dipelihara.",
+  "intro": "Aplikasi seluler memerlukan backend, tetapi Anda tidak ingin menjalankan server untuk setiap endpoint. basefyio membuka data Anda lewat REST API aman yang dipanggil langsung oleh aplikasi, dengan autentikasi dan penyimpanan file sudah termasuk.",
+  "benefits.0.title": "Bicara langsung dengan data Anda",
+  "benefits.0.body": "SDK melakukan query ke database Anda lewat REST dengan filter, pengurutan, dan penyertaan tabel terkait — tidak perlu men-deploy endpoint kustom untuk setiap layar.",
+  "benefits.1.title": "Autentikasi bawaan",
+  "benefits.1.body": "Masukkan pengguna dengan email atau OAuth dan batasi data mereka dengan row-level security, sehingga klien hanya melihat apa yang seharusnya.",
+  "benefits.2.title": "Penyimpanan file dengan signed URL",
+  "benefits.2.body": "Unggah avatar dan media ke penyimpanan yang kompatibel dengan S3 dan sajikan dengan URL yang aksesnya terkendali.",
+  "benefits.3.title": "REST yang ramah offline",
+  "benefits.3.body": "HTTP dan JSON standar memudahkan caching, percobaan ulang, dan sinkronisasi dari framework seluler apa pun.",
+  "codeTitle": "Ambil data pengguna dari aplikasi",
+  "faqs.0.question": "Apakah basefyio berfungsi dengan React Native dan Flutter?",
+  "faqs.0.answer": "Ya. REST API-nya HTTP/JSON biasa, sehingga framework seluler apa pun bisa memanggilnya. SDK basefyio-js berfungsi di lingkungan JavaScript dan TypeScript, termasuk React Native.",
+  "faqs.1.question": "Bagaimana cara mengamankan data yang diakses dari klien seluler?",
+  "faqs.1.answer": "Gunakan autentikasi ditambah row-level security. Policy berjalan di database, sehingga panggilan API langsung pun hanya mengembalikan baris yang boleh dilihat pengguna yang sedang login."
+}

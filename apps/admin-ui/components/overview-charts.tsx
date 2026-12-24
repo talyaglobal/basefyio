@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { BRAND_BAR, type StatusBar, type buildMonthlyData } from '@/lib/overview-charts';
 
+const AXIS_TEXT = { fontSize: 12, fill: 'hsl(var(--muted-foreground))' };
+
 /** The Overview's two charts, in their own file so the chart library is not part of the page's first load. */
 export function MonthlyProjectsChart({ data, selectedMonth, onSelect }: {
   data: ReturnType<typeof buildMonthlyData>;
@@ -12,7 +14,7 @@ export function MonthlyProjectsChart({ data, selectedMonth, onSelect }: {
 }) {
   const t = useTranslations('home.creation');
   return (
-    <ResponsiveContainer width="100%" height={200}>
+    <ResponsiveContainer width="100%" height={160}>
       <BarChart
         data={data}
         margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
@@ -23,9 +25,9 @@ export function MonthlyProjectsChart({ data, selectedMonth, onSelect }: {
           if (bar) onSelect(bar.key);
         }}
       >
-        <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-        <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} className="text-muted-foreground" />
-        <YAxis tick={{ fontSize: 12 }} allowDecimals={false} tickLine={false} axisLine={false} className="text-muted-foreground" />
+        <CartesianGrid vertical={false} className="stroke-border" />
+        <XAxis dataKey="month" tick={AXIS_TEXT} tickLine={false} />
+        <YAxis tick={AXIS_TEXT} allowDecimals={false} tickLine={false} axisLine={false} />
         <Tooltip
           contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
           labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
@@ -56,7 +58,7 @@ export function ProjectStatusChart({ data, onSelect }: {
 }) {
   const t = useTranslations('home.status');
   return (
-    <ResponsiveContainer width="100%" height={200}>
+    <ResponsiveContainer width="100%" height={160}>
       <BarChart
         data={data}
         margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
@@ -66,9 +68,9 @@ export function ProjectStatusChart({ data, onSelect }: {
           if (bar) onSelect(bar.query);
         }}
       >
-        <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-        <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-        <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
+        <CartesianGrid vertical={false} className="stroke-border" />
+        <XAxis dataKey="name" tick={AXIS_TEXT} tickLine={false} />
+        <YAxis tick={AXIS_TEXT} allowDecimals={false} tickLine={false} axisLine={false} />
         <Tooltip
           contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
           labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}

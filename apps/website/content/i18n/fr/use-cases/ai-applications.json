@@ -1,0 +1,19 @@
+{
+  "label": "Applications d’IA",
+  "title": "Un backend pour les applications d’IA : base de données, authentification et stockage pour les applications LLM",
+  "description": "Créez des applications d’IA sur basefyio : utilisateurs, conversations et documents dans leur propre base, authentification, envois de fichiers, via une API REST.",
+  "intro": "Les applications d’IA ont toujours besoin d’un backend classique : comptes utilisateurs, historique des conversations, documents envoyés et suivi de l’utilisation. basefyio prend en charge ce socle (base de données, authentification, stockage et API REST) pour que vous puissiez vous concentrer sur le modèle et le produit.",
+  "benefits.0.title": "Stocker les discussions et l’historique",
+  "benefits.0.body": "Conservez conversations, messages et prompts dans une base relationnelle structurée et rapide à interroger.",
+  "benefits.1.title": "Stockage de documents pour le RAG",
+  "benefits.1.body": "Envoyez des fichiers sources vers un stockage compatible S3 et suivez leurs métadonnées dans la base pour les pipelines de recherche documentaire (retrieval).",
+  "benefits.2.title": "Authentification et quotas des utilisateurs",
+  "benefits.2.body": "Authentifiez les utilisateurs et modélisez des limites d’utilisation dans votre schéma, appliquées par la sécurité au niveau des lignes.",
+  "benefits.3.title": "SQL standard, extensible",
+  "benefits.3.body": "Comme il s’agit d’une vraie base de données SQL, vous pouvez adopter les extensions et les modèles que l’écosystème prend déjà en charge.",
+  "codeTitle": "Enregistrer un tour de conversation",
+  "faqs.0.question": "Puis-je créer le backend d’un chatbot ou d’une application LLM sur basefyio ?",
+  "faqs.0.answer": "Oui. Stockez utilisateurs, conversations, messages et documents dans votre base, gérez l’authentification et les envois de fichiers, et servez le tout via l’API REST pendant que votre application appelle le modèle.",
+  "faqs.1.question": "basefyio convient-il à la génération augmentée par récupération (RAG) ?",
+  "faqs.1.answer": "Vous pouvez stocker les documents dans le stockage d’objets et leurs métadonnées dans la base. Comme il s’agit de SQL standard, vous pouvez utiliser le vaste écosystème d’extensions et d’outils qui l’entoure."
+}

@@ -1,0 +1,9 @@
+{
+  "term": "Mandantenfähigkeit",
+  "definition": "Mandantenfähigkeit ist eine Architektur, bei der eine Anwendung mehrere isolierte Kunden (Mandanten) bedient und die Daten jedes Mandanten getrennt und sicher hält.",
+  "body.0": "Mandantenfähige SaaS-Produkte müssen garantieren, dass ein Kunde niemals die Daten eines anderen sehen kann. Die Hauptmuster sind ein gemeinsames Schema mit Row Level Security, ein Schema pro Mandant und eine Datenbank pro Mandant — mehr Isolation gegen weniger einfachen Betrieb.",
+  "body.1": "Ein gemeinsames Schema mit RLS ist für viele kleine Mandanten am günstigsten und einfachsten. Eine Datenbank pro Mandant bietet die stärkste Isolation und Backups oder Datenresidenz je Mandant, bei höherem Betriebsaufwand.",
+  "body.2": "Die richtige Wahl hängt von der Zahl der Mandanten, den Isolationsanforderungen und Compliance-Vorgaben ab — und idealerweise lässt sie sich später ohne Neuentwicklung ändern.",
+  "seeAlso.0.label": "Backend für SaaS-Anwendungen",
+  "seeAlso.1.label": "Datenbankmuster für Mandantenfähigkeit"
+}

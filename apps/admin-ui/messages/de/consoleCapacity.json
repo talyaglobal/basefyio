@@ -12,11 +12,11 @@
   },
   "stats": {
     "projectsServed": "Bediente Projekte",
-    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (nicht gelöscht, inkl. Previews)",
+    "awake": "{active} aktiv · {asleep} deaktiviert (nicht gelöscht, inkl. Previews)",
     "documentProjects": "{count, plural, one {# Projekt mit Dokumentdatenbank} other {# Projekte mit Dokumentdatenbank}}",
     "sampled": "Stichprobe {when}",
     "organizations": "Organisationen",
-    "organizationsHint": "Alle Organisationen · {paying} zahlend (Tarif mit Preis, ACTIVE, TRIALING oder PAST_DUE) · Stichprobe {when}",
+    "organizationsHint": "Alle Organisationen · {paying} zahlend (Tarif mit Preis, aktiv, in der Testphase oder überfällig) · Stichprobe {when}",
     "maxProjects": "Max. Projekte beim heutigen Profil",
     "allAwake": "{count}, wenn alle aufwachen",
     "headroom": "Reserve",

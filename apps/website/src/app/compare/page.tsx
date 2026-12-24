@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
@@ -7,7 +7,8 @@ import { IndexList } from "@/components/page/parts";
 import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
-import { recordLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
+import { localizeRecord } from "@/lib/i18n/translated-text";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { COMPARISONS } from "@/lib/content/comparisons";
 import { aboutPlanArgs } from "@/lib/about-plan-args";
@@ -32,7 +33,9 @@ export default async function CompareIndex() {
     getTranslations("content.compare"),
     recordLanguage(),
   ]);
-  const { free, paid } = aboutPlanArgs(PLAN_DATA, await getLocale());
+  const { locale } = await getSiteLocale();
+  const comparisons = COMPARISONS.map((c) => localizeRecord("compare", c, locale));
+  const { free, paid } = aboutPlanArgs(PLAN_DATA, locale);
   const plans = { projects: free.projects, databaseGb: free.databaseGb, price: paid.proPrice };
 
   return (
@@ -40,7 +43,7 @@ export default async function CompareIndex() {
       <JsonLd
         data={itemListSchema(
           t("meta.name"),
-          COMPARISONS.map((c) => ({
+          comparisons.map((c) => ({
             name: c.title,
             url: `${base}/compare/${c.slug}`,
             description: c.description,
@@ -56,11 +59,11 @@ export default async function CompareIndex() {
           name={t("meta.title")}
           description={t("meta.description")}
           paragraphs={[t("intro.scope"), t("intro.sources"), t("intro.plans", plans)]}
-          items={COMPARISONS.map((c) => ({ name: c.title, url: `${base}/compare/${c.slug}` }))}
+          items={comparisons.map((c) => ({ name: c.title, url: `${base}/compare/${c.slug}` }))}
         />
 
         <IndexList glyph="compare"
-          items={COMPARISONS.map((c) => ({
+          items={comparisons.map((c) => ({
             href: `/compare/${c.slug}`,
             title: compare("versus", { competitor: c.competitor }),
             description: <RecordText language={language(`/compare/${c.slug}`)}>{c.intro}</RecordText>,

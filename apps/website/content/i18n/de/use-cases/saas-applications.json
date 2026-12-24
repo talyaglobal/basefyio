@@ -1,0 +1,19 @@
+{
+  "label": "SaaS-Apps",
+  "title": "Das Backend für SaaS — Datenbank, Anmeldung und REST-API",
+  "description": "Mandantenfähige SaaS schneller bauen mit basefyio: Datenbank pro Projekt, Row Level Security, Authentifizierung und automatische REST-API. Features statt Unterbau.",
+  "intro": "SaaS-Produkte stehen und fallen mit ihrem Datenmodell und ihrer Zugriffskontrolle. basefyio gibt jedem Projekt eine eigene Datenbank mit Row Level Security und integrierter Anmeldung, sodass die Mandantenisolation in der Datenbank durchgesetzt wird — nicht nachträglich im Anwendungscode angeflanscht.",
+  "benefits.0.title": "Mandantenisolation mit RLS",
+  "benefits.0.body": "Nutzen Sie Row Level Security, die darauf ausgelegt ist, jeden Mandanten auf seine eigenen Zeilen zu beschränken, bei jeder Abfrage von der Datenbank durchgesetzt.",
+  "benefits.1.title": "Anmeldung ab dem ersten Tag",
+  "benefits.1.body": "Anmeldung per E-Mail und OAuth über den eigenen Auth-Realm jedes Projekts — Sitzungen, Passwort-Resets und Token-Rotation müssen Sie nicht selbst bauen.",
+  "benefits.2.title": "Eine API, die Ihrem Schema folgt",
+  "benefits.2.body": "Fügen Sie eine Tabelle hinzu, und sie ist über eine gefilterte, paginierte REST-API verfügbar. Keine CRUD-Controller zu schreiben oder synchron zu halten.",
+  "benefits.3.title": "Planbar, selbst hostbar",
+  "benefits.3.body": "Betreiben Sie es auf Ihrer eigenen Infrastruktur mit Docker Compose für Compliance, Datenresidenz oder Kostenkontrolle.",
+  "codeTitle": "Row Level Security für Mandanten",
+  "faqs.0.question": "Wie handhabt basefyio Mandantenfähigkeit?",
+  "faqs.0.answer": "Sie modellieren Mandanten in Ihrem Schema (z. B. eine Spalte org_id) und setzen die Isolation mit Richtlinien für Row Level Security durch. REST-API und SDK beachten diese Richtlinien automatisch.",
+  "faqs.1.question": "Kann ich meinen eigenen Auth-Anbieter mitbringen?",
+  "faqs.1.answer": "Die Anmeldung von basefyio unterstützt E-Mail, OAuth und Standard-Identitätsanbieter. Jedes Projekt bekommt einen eigenen isolierten Auth-Realm."
+}

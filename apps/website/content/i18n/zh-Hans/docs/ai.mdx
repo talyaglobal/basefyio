@@ -1,0 +1,126 @@
+---
+title: "AI / 向量嵌入"
+heading: "AI / 向量嵌入"
+description: "basefyio AI：将文本以向量形式存储在项目自己的数据库（pgvector）中，进行语义搜索，并对存储桶中的文档做检索——通过控制台或 REST API 完成。"
+nav: "AI / 向量嵌入"
+icon: "bot"
+keywords: ["向量嵌入","向量","pgvector","语义搜索","rag","检索","openai","ollama","cohere","openrouter","gemini","voyage","mistral","命名空间"]
+appliesTo: "Hosted and self-hosted"
+---
+
+将文本以**向量**形式存储在项目自己的数据库（pgvector）中，按语义而不是关键词进行搜索。向量由**嵌入提供商**生成——默认是 OpenAI，也可以是 OpenRouter、Google Gemini、Voyage AI、Mistral AI、Cohere 或 Ollama（自托管）——由平台统一选定，每个项目可单独覆盖。在此之上，**检索**功能会为已存放在存储桶中的文件建立索引，使应用能够搜索并引用它们。
+
+文档数据放在 Data Engine（MongoDB）而不是表里？可以在那里随每条记录存储向量嵌入——你自己计算的向量，或平台根据记录文本计算的向量——并按相似度或文本查询搜索某个实体：参见 [Data Engine 向量](/docs/data-engine#vectors)。本页的路由面向关系型项目，由平台嵌入你的文本并用 pgvector 存储。
+
+## 在控制台中 \{#in-the-dashboard\}
+
+打开项目并选择 **AI / 向量嵌入**。
+
+- **向量搜索（pgvector）**——启用后会在项目数据库中创建 pgvector 扩展和嵌入表。停用时会保留这些表，除非你要求删除（参见[关闭向量搜索](#disable-vector-search)）。
+- **嵌入提供商**——为本项目选择提供商和模型。切换模型时可重新嵌入现有向量。
+- **API 密钥**——为所选提供商使用项目专属密钥，而不是平台的密钥。
+- **数据去向**——提供商、模型、文本发送到的国家/地区以及提供商的数据保留声明。你的应用可以向它自己的用户展示同样的信息。
+- **API 参考**——端点、你的密钥和快速上手示例，可直接复制。
+
+### 关闭向量搜索 \{#disable-vector-search\}
+
+关闭 pgvector 默认不会删除任何内容。`kb_embeddings` 和 `kb_embeddings_store` 表以及 `vector` 扩展会保留在你的数据库中，重新开启后嵌入即可恢复。通过 API 时，调用 `DELETE /api/projects/:projectId/embeddings/enable`（团队成员的会话，或带 `embeddings:write` 权限的 API 令牌）：
+
+```json
+{
+  "message": "pgvector disabled",
+  "projectId": "…",
+  "dataPreserved": true,
+  "tables": ["kb_embeddings", "kb_embeddings_store"],
+  "extensionKept": true,
+  "note": "…"
+}
+```
+
+如果还要删除这两张表，请添加 `?dropData=true`（或发送 `{ "dropData": true }`）。此时响应中 `dataPreserved: false`、`tables: []`，重新开启 pgvector 会创建空表。此操作无法撤销。`vector` 扩展始终保留，因此你自己的向量列仍可正常工作。
+
+### basefyio AI 助手 \{#the-basefyio-ai-assistant\}
+
+控制台中的助手面板（提问、计划和 agent 模式）包含在 **Pro 套餐及以上**以及沿用的 Legacy 套餐中。在 agent 模式下，只读查询会在只读事务中自动运行；每一条修改数据或 schema 的语句都会先展示给你，只有经你批准后才按顺序执行，遇到第一个错误即停止。回答依据实际结果撰写，失败的语句会如实报告为失败。在 Free 套餐上，请求返回 `403` 和 `code: "AI_PLAN_REQUIRED"` 以及升级提示，面板一打开就会说明这一点：消息输入框被关闭并显示升级链接，因此不会发送任何无法得到回答的内容。任何拒绝或错误都会显示在对话中。当控制台使用英语以外的语言时，助手会用该语言回答，除非你要求使用其他语言或用其他语言书写；在英语控制台中，它跟随你消息的语言。SQL、代码、名称和引用的数据保持原样。面板从 `GET /api/ai/availability?projectId=<id>` 读取该信息，返回 `{ available, code?, message? }`。起作用的套餐是当前打开项目所属团队的套餐，否则为你的当前团队。向量嵌入和对你自己文档的检索不受此限制。
+
+**你自己的密钥。** 在 *项目设置 → AI 助手提供商* 中，可以保存 OpenAI、Google Gemini 或 Anthropic Claude 的密钥（还可选填模型）。密钥在保存前会用一个单令牌请求进行校验，以加密方式存储，之后绝不再次显示（仅显示最后四个字符）。保存密钥后，该项目的助手在任何套餐上都使用你的提供商并计入你的账单，Pro 要求不再适用。移除密钥后，助手会回到平台的模型。密钥通过 `PUT /api/projects/:projectId/ai-config`（`{ provider, apiKey, model? }`）修改，用 `GET` 读取，用 `DELETE` 移除；需要项目所在团队的凭据权限。`POST /api/projects/:projectId/ai-config/test` 可在不保存的情况下校验密钥（请求中的密钥或已保存的密钥），失败时返回提供商给出的原因。如果已保存的密钥无法再读取，助手会说明这一点并请你重新保存；它绝不会自行切换到平台密钥，提供商的错误消息显示时会删除其中的任何密钥文本。该密钥仅用于助手，不用于向量嵌入。
+
+### 套餐与每日限额 \{#plans-and-the-daily-limit\}
+
+- **使用你自己的提供商密钥：所有套餐均不限量。** 使用自有密钥（或自有端点）的项目不受任何门槛或限额限制；由其提供商直接向它计费。
+- **使用平台密钥：Pro 套餐及以上**（包括 Enterprise 团队）。低于此套餐时，请求返回 `403` 和 `EMBEDDING_PLAN_REQUIRED`，且不会向提供商发送任何内容。
+- 使用平台密钥时，**每个项目每天 1,000,000 个令牌**（UTC 日）。超出后，请求返回 `429` 和 `EMBEDDING_DAILY_LIMIT`，响应体会说明剩余额度（`remaining`）和重置时间（`resetsAt`）。
+- 这涵盖此处的存储、批量、搜索和重新嵌入，以及 Data Engine 为你计算的向量。`GET /embeddings/status`（服务密钥）会返回 `platformKeyAllowed` 和 `dailyTokens`（`limit`、`used`、`resetsAt`）。
+
+## 存储和搜索文本 \{#store-and-search-text\}
+
+公开路由位于 `{{API_URL}}/api/rest/v1/embeddings` 下，密钥放在 `apikey` 请求头中。写入需要**服务密钥**；搜索需要 anon 密钥加已登录用户的令牌（或服务密钥）。
+
+```bash
+API={{API_URL}}/api/rest/v1
+
+# Store one text (embedded once per content + namespace)
+curl -s -X POST $API/embeddings \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"content":"To reset your password, open Settings > Security.","namespace":"docs","metadata":{"source":"faq"}}'
+
+# Search by meaning
+curl -s -X POST $API/embeddings/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"query":"how do I reset my password","namespace":"docs","limit":10,"threshold":0.5}'
+# [{ id, namespace, content, metadata, distance, score }]
+```
+
+| 方法 | 路径 | 密钥 | 说明 |
+| --- | --- | --- | --- |
+| POST | `/embeddings` | service | 嵌入并存储一段文本 `{ content, namespace?, metadata? }` |
+| POST | `/embeddings/batch` | service | 嵌入并存储多段文本 `{ items: [...] }` |
+| POST | `/embeddings/search` | anon + user | 语义搜索 `{ query, namespace?, threshold?, limit?, filter? }` |
+| DELETE | `/embeddings` | service | 按 `{ ids }` 删除 |
+| DELETE | `/embeddings/namespace` | service | 删除整个 `{ namespace }` |
+| GET | `/embeddings/status` | anon | pgvector 是否启用及向量维度；使用服务密钥时还返回向量数量、提供商、模型和令牌用量 |
+| GET | `/embeddings/disclosure` | anon | 提供商、模型、向量维度、国家/地区、数据保留 |
+
+`threshold` 是最大余弦距离，取值 0 到 2（默认 0.5），`limit` 默认为 10、上限 100，`filter` 是最多包含 10 个 `metadata` 键的对象，结果必须全部具有且值相等。在同一命名空间中再次存储相同文本会返回已有记录。
+
+## 对你的文档做检索 \{#retrieval-over-your-documents\}
+
+> **托管服务。** 该文档索引在 basefyio Cloud 上尚未开启：其路由返回 `503` 和 `code: "FEATURE_NOT_AVAILABLE"`。上面的嵌入路由现在即可使用：将文本切分，用 `POST /embeddings` 存储各段，再用 `POST /embeddings/search` 查找。
+
+登记已在存储桶中的文件；它们会在后台分块并嵌入，之后你可以搜索整个语料库。由于向量存储没有行级策略，这些路由需要**服务密钥**或控制台会话，建索引和搜索都计入嵌入额度。
+
+```bash
+API={{API_URL}}/api
+
+# Register a storage object (it must already exist in the bucket)
+curl -s -X POST $API/projects/$PROJECT_ID/rag/documents \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"bucketName":"handbooks","objectKey":"hr/leave-policy.pdf","title":"Leave policy"}'
+
+# Search — each hit names its source so you can cite it
+curl -s "$API/projects/$PROJECT_ID/rag/search?q=how+many+days+of+leave&limit=5" \
+  -H "apikey: $SERVICE_KEY"
+# [{ documentId, chunkIndex, title, text, score, distance, bucketName, objectKey }]
+```
+
+`{{API_URL}}/api/projects/:projectId/rag` 下的路由：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/documents` | 登记存储对象 `{ bucketName, objectKey, title?, granularity?, chunkSize?, chunkOverlap? }` 并排队建索引 |
+| GET | `/documents` | 列出文档（`status`、`limit` 1–100、`offset`） |
+| GET | `/index/status` | 各状态的文档数量 |
+| POST | `/index/reindex` | 为单个文档或整个项目重新建索引 |
+| POST | `/index/reindex-incomplete` | 将所有未处于 `INDEXED` 的文档加入队列 |
+| GET | `/search` | `?q=&limit=&threshold=`——`limit` 1–25（默认 8），`threshold` 默认 0.45 |
+| GET | `/usage` | 本项目语料库消耗的嵌入令牌数 |
+
+文档状态依次为 `PENDING → PROCESSING → INDEXED`，或 `FAILED`；如果其源对象发生变化，会变为 `STALE`，直到重新建索引。
+
+## 说明与限额 \{#notes-limits\}
+
+- 向量以固定的 1536 维存储。维度更少的模型用零补齐（余弦距离不变）；维度更多的模型会被拒绝。
+- 将项目切换到其他模型时会重新嵌入现有向量，行数上限由平台设定。
+- 返回 `400` 和 `No OpenAI API key available` 表示平台和项目都没有所选提供商的密钥。
+- 用 anon 密钥写入会返回 `403`；删除命名空间需要服务密钥。
+- 使用平台密钥时：低于 Pro 套餐返回 `403 EMBEDDING_PLAN_REQUIRED`，每个项目每天超过 1,000,000 个令牌返回 `429 EMBEDDING_DAILY_LIMIT`。你自己的密钥永远不受限。

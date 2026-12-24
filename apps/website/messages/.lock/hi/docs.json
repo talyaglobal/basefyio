@@ -79,6 +79,90 @@
     "a85403a70f97",
     "620146dd22a2"
   ],
+  "plans.enterprise": [
+    "72a6dea3710f",
+    "b2aba8cc4367"
+  ],
+  "plans.perMonth": [
+    "29148d6324e4",
+    "d5937b641855"
+  ],
+  "plans.rows.activeUsers": [
+    "0f29d6a6fa91",
+    "43c8d7f53bbb"
+  ],
+  "plans.rows.apiRequests": [
+    "ffb745ff190d",
+    "f7d7f9e3647a"
+  ],
+  "plans.rows.backups": [
+    "5e4b6311643e",
+    "b5d8175beefd"
+  ],
+  "plans.rows.bandwidth": [
+    "21a3e48cc550",
+    "28ab7e7c7d5f"
+  ],
+  "plans.rows.compute": [
+    "cedc516df056",
+    "ec6ee1d1def2"
+  ],
+  "plans.rows.databaseSize": [
+    "9632a7120a14",
+    "7ae42e07f067"
+  ],
+  "plans.rows.embeddings": [
+    "0d4c6e190d27",
+    "bbdb7f0b8352"
+  ],
+  "plans.rows.fileStorage": [
+    "879ebfba113e",
+    "6af17fc891fe"
+  ],
+  "plans.rows.members": [
+    "74156382383b",
+    "f2c97eb65ebb"
+  ],
+  "plans.rows.price": [
+    "e9fce8385a1a",
+    "8da2677742b9"
+  ],
+  "plans.rows.projects": [
+    "04e2a9728af7",
+    "aaa3121ca69f"
+  ],
+  "plans.rows.support": [
+    "be91940b79f4",
+    "5533931a09b7"
+  ],
+  "plans.values.embeddings": [
+    "5e5358c78c6b",
+    "099535faf985"
+  ],
+  "plans.values.enterprisePrice": [
+    "834d86118524",
+    "377c8144bb08"
+  ],
+  "plans.values.included": [
+    "ba829a98b799",
+    "0402fff56d61"
+  ],
+  "plans.values.noLimit": [
+    "f7fcff0d8fea",
+    "5aaa1a145b50"
+  ],
+  "plans.values.priority": [
+    "d60dbba07922",
+    "b5ae2a2d1912"
+  ],
+  "plans.values.proPrice": [
+    "df464145a8d9",
+    "7ec21e4afa04"
+  ],
+  "plans.values.shared": [
+    "e3c4b39d6d50",
+    "54b1266ec4ea"
+  ],
   "search.close": [
     "7d9eb7acb13e",
     "ef9cca4a55ee"
@@ -135,6 +219,10 @@
     "24dd9f03cb0f",
     "b6621d9c31b9"
   ],
+  "shots.branches": [
+    "ae5ebd30307f",
+    "2b5ef04f199d"
+  ],
   "template.authMode": [
     "4ccca2348058",
     "deed38542b81"
@@ -171,8 +259,84 @@
     "85afd27bb402",
     "331b1d2bd84c"
   ],
+  "tree.groups.aiAndVectors": [
+    "76d521de8e34",
+    "24c8f0522815"
+  ],
+  "tree.groups.auth": [
+    "8eb3ea9bbde6",
+    "3adaeb6f10c7"
+  ],
+  "tree.groups.clientsAndTools": [
+    "aba0c4183aa0",
+    "59dab11adc11"
+  ],
+  "tree.groups.database": [
+    "fa7fe67124e9",
+    "ef6bfdce352b"
+  ],
+  "tree.groups.documents": [
+    "b4e929d8bcfe",
+    "4d480010c402"
+  ],
+  "tree.groups.firstSteps": [
+    "ba8770cfc02c",
+    "8208c049da0f"
+  ],
+  "tree.groups.flows": [
+    "53544e3114f2",
+    "cd4ffdfe450a"
+  ],
+  "tree.groups.functions": [
+    "75e942e5b366",
+    "0fd09cc0a903"
+  ],
+  "tree.groups.functionsGuides": [
+    "83bcc282fd11",
+    "d29c8ea91353"
+  ],
+  "tree.groups.httpApi": [
+    "78b0126bdfef",
+    "78b0126bdfef"
+  ],
+  "tree.groups.platform": [
+    "c78ffe195710",
+    "4c6cd0aa6436"
+  ],
+  "tree.groups.realtime": [
+    "c8cdbd2d94cf",
+    "119d11357387"
+  ],
+  "tree.groups.security": [
+    "8f6fb4eb7f42",
+    "76a2441d4c3d"
+  ],
+  "tree.groups.selfHosting": [
+    "b817cbd4d6df",
+    "2321d16e2325"
+  ],
+  "tree.groups.storage": [
+    "a69c4dece144",
+    "1b8e7b23c117"
+  ],
+  "tree.groups.troubleshooting": [
+    "c3af076f92c5",
+    "1c32b3768747"
+  ],
   "tree.tabPages": [
     "3de83be0f73c",
     "2949348ef046"
+  ],
+  "tree.tabs.guides": [
+    "572cd72feb9a",
+    "20ab19f056d7"
+  ],
+  "tree.tabs.reference": [
+    "71bf90935fc2",
+    "f80aad334be8"
+  ],
+  "tree.tabs.selfHosting": [
+    "b817cbd4d6df",
+    "2321d16e2325"
   ]
 }

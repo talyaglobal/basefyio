@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Astro: içerik ve uygulamalar için backend",
+  "description": "Dinamik veri, kimlik doğrulama ve depolama için basefyio’yu Astro ile kullanın. basefyio-js SDK’sı Astro bileşenlerinde ve sunucu endpoint’lerinde çalışır.",
+  "intro": "Astro, etkileşim adacıkları olan hızlı içerik siteleri için harikadır. basefyio, ihtiyaç duyduğunuzda dinamik backend’i (veritabanı, kimlik doğrulama ve depolama) ekler.",
+  "setupTitle": "İstemciyi oluşturun",
+  "setupNote": "anon anahtarı için PUBLIC_ ortam değişkenlerini kullanın. Yükseltilmiş erişim gereken sunucu endpoint’leri için herkese açık olmayan bir değişkenden servis anahtarı kullanın.",
+  "usageTitle": "Sayfada veri getirin",
+  "benefits.0.title": "Derleme veya istek anında getirin",
+  "benefits.0.body": "SDK’yı, Astro çıktı modunuza göre SSG veya SSR için frontmatter’da kullanın.",
+  "benefits.1.title": "Backend’i aşamalı ekleyin",
+  "benefits.1.body": "Astro’nun içerik hızını koruyun ve basefyio’ya yalnızca dinamik veri gereken yerde başvurun.",
+  "benefits.2.title": "Kimlik doğrulama ve depolama hazır",
+  "benefits.2.body": "bf.auth ve bf.storage sunucu endpoint’lerinde kullanılabilir.",
+  "faqs.0.question": "basefyio, Astro SSR ve SSG ile çalışır mı?",
+  "faqs.0.answer": "Evet. SDK’yı bileşen frontmatter’ında veya endpoint’lerde çağırın. SSG’de veri derleme anında, SSR’de her istekte getirilir.",
+  "faqs.1.question": "Etkileşimli, kimlik doğrulamalı adacıklar ekleyebilir miyim?",
+  "faqs.1.answer": "Evet. Kimlik doğrulamalı, etkileşimli bileşenler için SDK ve anon anahtarıyla bir framework adacığı (React, Vue, Svelte) kullanın."
+}

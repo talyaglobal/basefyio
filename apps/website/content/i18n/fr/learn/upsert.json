@@ -1,0 +1,7 @@
+{
+  "term": "Upsert",
+  "definition": "Un upsert insère une ligne, ou la met à jour si une ligne avec la même clé existe déjà : une seule opération qui signifie « insérer ou mettre à jour ».",
+  "body.0": "Les upserts évitent la démarche, sujette aux situations de concurrence, qui consiste à vérifier l’existence d’une ligne puis à l’insérer ou à la mettre à jour. La base le fait de manière atomique en une seule instruction.",
+  "body.1": "Il s’agit typiquement de INSERT ... ON CONFLICT, où vous précisez la clé en conflit et ce qu’il faut mettre à jour. C’est idéal pour la synchronisation de données, les compteurs et les écritures idempotentes.",
+  "body.2": "De nombreux SDK clients exposent directement l’upsert : vous pouvez donc écrire « créer ou mettre à jour cet enregistrement » sans logique de transaction sur mesure."
+}

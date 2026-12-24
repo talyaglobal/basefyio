@@ -1,0 +1,10 @@
+{
+  "term": "JSON Web Token",
+  "aka": "JWT",
+  "definition": "JSON Web Token (JWT), istemci ile sunucu arasında claim’leri (kullanıcının kimliği gibi) güvenle taşıyan, imzalı, küçük bir token’dır; genellikle durumsuz kimlik doğrulama için kullanılır.",
+  "body.0": "Bir JWT’nin, kodlanıp noktalarla birleştirilen üç parçası vardır: başlık, veri yükü ve imza. Veri yükü kullanıcı kimliği ve son kullanma süresi gibi claim’leri taşır; imza ise sunucunun token’ın değiştirilmediğini doğrulamasını sağlar.",
+  "body.1": "Token kendi kendine yeterli ve imzalı olduğu için sunucu bir isteğin kimliğini veritabanı sorgusu yapmadan doğrulayabilir; bu da durumsuz, ölçeklenebilir kimlik doğrulamayı mümkün kılar. Token’lar kısa ömürlü olmalı ve refresh token’larla birlikte kullanılmalıdır.",
+  "body.2": "JWT’ler API kimlik doğrulamasında yaygın olarak kullanılır ve bir kullanıcı e-posta veya OAuth ile giriş yaptıktan sonra kimlik sistemleri tarafından verilir.",
+  "seeAlso.0.label": "SaaS uygulamaları için backend",
+  "seeAlso.1.label": "basefyio'yu Next.js ile kullanın"
+}

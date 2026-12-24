@@ -1,0 +1,7 @@
+{
+  "APNS_KEY_P8": "Isi file key .p8 dari akun developer Apple Anda.",
+  "APNS_KEY_ID": "Id key yang terdiri dari 10 karakter.",
+  "APNS_TEAM_ID": "Team id Anda yang terdiri dari 10 karakter.",
+  "APNS_TOPIC": "Bundle id aplikasi Anda.",
+  "APNS_ENV": "Opsional: production atau sandbox (default sandbox)."
+}

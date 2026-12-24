@@ -49,7 +49,7 @@
   "allProjects": "Semua proyek",
   "wake": {
     "title": "Proyek ini nonaktif",
-    "byMember": "Seorang anggota tim menonaktifkan “{name}”. API, login, penyimpanan, dan realtime-nya tidak merespons apa pun sampai diaktifkan. Tidak ada yang dihapus. Aktifkan sekarang?",
+    "byMember": "Seorang anggota tim menonaktifkan “{name}”. Tidak ada yang dihapus. Request berikutnya ke proyek ini mengaktifkannya lagi. Aktifkan sekarang?",
     "idle": "“{name}” sudah lama tidak menerima request, jadi dinonaktifkan. Tidak ada yang dihapus. Aktifkan sekarang?",
     "confirm": "Ya, aktifkan",
     "cancel": "Tidak sekarang",
@@ -57,7 +57,7 @@
     "failed": "Gagal mengaktifkan proyek"
   },
   "paused": {
-    "notice": "<strong>Proyek ini nonaktif.</strong> API, login, penyimpanan, dan realtime-nya tidak merespons. Anggota tim tetap bisa membukanya di sini dan menjalankan SQL dari dashboard.",
+    "notice": "<strong>Proyek ini nonaktif.</strong> Request berikutnya ke API, login, penyimpanan, atau realtime-nya mengaktifkannya lagi jika paket Anda punya slot proyek kosong. Anggota tim tetap bisa membukanya di sini dan menjalankan SQL dari dashboard.",
     "activate": "Aktifkan",
     "activating": "Mengaktifkan…"
   },

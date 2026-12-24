@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "Страницы раздела {tab}",
-    "allPages": "Страницы документации"
+    "allPages": "Страницы документации",
+    "tabs": {
+      "guides": "Руководства",
+      "reference": "Справочник",
+      "selfHosting": "Свой сервер"
+    },
+    "groups": {
+      "firstSteps": "Первые шаги",
+      "database": "База данных",
+      "documents": "Документы",
+      "auth": "Аутентификация",
+      "storage": "Хранилище",
+      "realtime": "Реальное время",
+      "aiAndVectors": "ИИ и векторы",
+      "flows": "Потоки",
+      "functions": "Функции",
+      "functionsGuides": "Руководства по функциям",
+      "platform": "Платформа",
+      "security": "Безопасность",
+      "troubleshooting": "Устранение неполадок",
+      "httpApi": "HTTP API",
+      "clientsAndTools": "Клиенты и инструменты",
+      "selfHosting": "Свой сервер"
+    }
   },
   "drawer": {
     "open": "Страницы",
@@ -64,5 +87,35 @@
     "no": "Нет",
     "noSecrets": "Этому шаблону не нужны секреты.",
     "authMode": "Режим аутентификации: <code>{mode}</code>. Создайте функцию из шаблона, задайте обязательные секреты и выполните деплой:"
+  },
+  "plans": {
+    "perMonth": "{price} в месяц",
+    "enterprise": "Enterprise (начальные лимиты)",
+    "rows": {
+      "price": "Цена в месяц",
+      "projects": "Проекты",
+      "databaseSize": "Размер базы данных",
+      "fileStorage": "Хранилище файлов",
+      "members": "Участники команды",
+      "bandwidth": "Исходящий трафик в месяц",
+      "apiRequests": "API-запросы в месяц",
+      "activeUsers": "Активные пользователи в месяц",
+      "backups": "Ежедневные бэкапы базы данных",
+      "support": "Поддержка",
+      "compute": "Вычисления",
+      "embeddings": "Эмбеддинги на ключе платформы"
+    },
+    "values": {
+      "proPrice": "{price} (цена на период запуска; обычная {regular})",
+      "enterprisePrice": "От {price} (цена на период запуска; обычная начальная цена {regular})",
+      "noLimit": "Без лимита",
+      "included": "Включено",
+      "priority": "Приоритетная",
+      "shared": "Общие",
+      "embeddings": "{tokens} токенов / проект / день"
+    }
+  },
+  "shots": {
+    "branches": "Страница веток примера проекта todo-app, пока без веток предпросмотра."
   }
 }

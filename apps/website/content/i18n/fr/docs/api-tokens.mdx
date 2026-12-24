@@ -1,0 +1,79 @@
+---
+title: "Tokens d’API"
+heading: "Tokens d’API"
+description: "Pilotez votre compte et vos projets basefyio depuis des scripts et des agents avec des tokens d’API : les routes qui acceptent un token, l’autorisation que chacune exige, et comment un token reste limité à son équipe."
+nav: "Tokens d’API"
+icon: "key"
+keywords: ["bf_pat","token d’accès personnel","scopes","autorisations","automatisation","ci","api de gestion","restriction d’équipe"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Un token d’API (`bf_pat_…`) permet à un script, à un job de CI ou à un agent d’IA de gérer votre compte et vos projets sans se connecter au tableau de bord. Chaque token porte un ensemble d’autorisations (scopes) et, en option, une équipe : il peut faire ce que ces autorisations permettent, au sein de cette équipe, et rien d’autre.
+
+Les tokens d’API sont destinés à l’API de gestion. Le trafic de données de votre application (lignes, stockage, SQL, authentification) utilise plutôt les clés du projet ; consultez la [Référence de l’API](/docs/api).
+
+## Créer un token \{#create-a-token\}
+
+Ouvrez **Compte → Tokens d’API** et choisissez **Créer un token**. Nommez-le, n’activez que les autorisations dont il a besoin, choisissez une équipe s’il doit y rester limité et fixez une expiration pour l’automatisation. Le token n’est affiché qu’une fois ; copiez-le à ce moment-là. Un token perdu se renouvelle, il ne se récupère pas.
+
+## L’utiliser \{#use-it\}
+
+```bash
+curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
+
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
+  -H "Authorization: Bearer $BASEFYIO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write
+```
+
+## Où un token est accepté \{#where-a-token-is-accepted\}
+
+La lecture (`GET`) exige l’autorisation `:read` du domaine ; la création, la modification et la suppression (`POST`, `PUT`, `PATCH`, `DELETE`) exigent son autorisation `:write`.
+
+| Domaine | Routes | Autorisations |
+| --- | --- | --- |
+| Projets | `/api/projects, /api/projects/:id, imports, /api/projects/:id/branches` | `projects:read · projects:write` |
+| Paramètres de projet | `row limit, connection limit, /api/project-folders, /api/project-tags, AI disclosure` | `settings:read · settings:write` |
+| Identifiants | `/api/projects/:projectId/api-keys, database passwords and roles` | `secrets:read · secrets:write` |
+| Objets de base de données | `/api/projects/:projectId/database/* (indexes, triggers, functions, extensions, policies)` | `schema:read · schema:write` |
+| Import de données | `/api/projects/:projectId/data-imports/*` | `data:read · data:write` |
+| Exports, sauvegardes, restauration | `/api/projects/:id/export, /backups, /pitr` | `backups:read · backups:write` |
+| Activité | `/api/projects/:id/activity` | `logs:read` |
+| Embeddings | `/api/projects/:projectId/embeddings/*` | `embeddings:read · embeddings:write` |
+| Temps réel | `/api/projects/:projectId/realtime-bindings` | `realtime:read · realtime:write` |
+| Intégrations | `/api/projects/:projectId/integrations/*, /api/team-integrations/:teamId/*` | `integrations:read · integrations:write` |
+| Sheet to App | `/api/blueprints, /api/migrations/:runId` | `blueprints:read · blueprints:write` |
+| Équipes | `/api/teams, members, roles, invitations` | `team:read · team:write` |
+| Facturation (lecture seule) | `subscription, usage, project costs, invoices, billing account, payment method` | `billing:read` |
+| Notifications | `/api/notifications` | `account:read · account:write` |
+| Retours | `/api/feedback, comments, history` | `feedback:read · feedback:write` |
+
+### Toujours une session du tableau de bord \{#always-a-dashboard-session\}
+
+Les actions suivantes répondent `403` à tout token, quelles que soient ses autorisations :
+
+- créer, renouveler, lister ou révoquer des tokens d’API
+- connexion, profil, MFA et organisations
+- toute modification de la facturation : paiement, moyens de paiement, changement d’offre, résiliation ou reprise
+- créer, supprimer ou quitter une équipe, transférer la propriété, modifier la sécurité ou les autorisations des rôles d’une équipe, répondre à une invitation et déplacer un projet vers une autre équipe
+- l’assistant du tableau de bord, la recherche et les suggestions
+
+Les routes d’accès aux données d’un projet (tables, lignes, stockage, SQL, flux) prennent les clés du projet, pas un token d’API. Un agent qui a besoin d’un accès SQL ou aux données avec un token peut utiliser le [serveur MCP](/docs/mcp).
+
+Le formulaire de token propose encore `sql:read` et `storage:read`, marqués **MCP uniquement** : ils débloquent les outils MCP `query_sql`, `list_migrations`, `list_buckets` et `list_objects`, et rien d’autre. Appeler les routes REST de SQL ou de stockage avec un token répond `403 API tokens are not accepted on this route`.
+
+## Comment l’accès est contrôlé \{#how-access-is-enforced\}
+
+- **Fermé par défaut.** Une route n’accepte un token que si elle désigne l’autorisation qu’elle exige. Toute route qui ne le fait pas est refusée avec `403`, de sorte qu’une nouvelle fonctionnalité ne devient jamais accessible par accident avec un token.
+- **Restriction d’équipe.** Un token créé pour une équipe reçoit `403` `This API token is limited to another team.` sur tout projet ou toute équipe d’une autre équipe, et les listes n’affichent que sa propre équipe, même si vous appartenez à plusieurs équipes.
+- **Vos droits, jamais davantage.** Le token agit en votre nom : il n’atteint que les équipes dont vous êtes membre, et votre rôle dans l’équipe s’applique toujours à chaque action.
+
+## Erreurs \{#errors\}
+
+| Statut | Signification |
+| --- | --- |
+| `401` | Token absent, non valide, révoqué ou expiré |
+| `403` | Le token n’a pas l’autorisation (`API token is missing required scope(s): …`), la route exige une session du tableau de bord, ou la cible appartient à une autre équipe |
+| `404` | Le projet ou la ressource ne fait pas partie d’une équipe accessible au token |

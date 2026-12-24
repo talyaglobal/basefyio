@@ -1,0 +1,19 @@
+{
+  "label": "Outils internes",
+  "title": "Un backend pour les outils internes : une API sur vos données",
+  "description": "Tableaux de bord et outils internes avec basefyio : base de données propre, API REST générée de vos tables, authentification et accès par rôles, sans backend.",
+  "intro": "Les outils internes ont généralement besoin de la même chose : une base de données, une API par-dessus et un contrôle d’accès. basefyio transforme votre schéma en API REST sécurisée : concentrez-vous sur l’interface de l’outil plutôt que sur la plomberie.",
+  "benefits.0.title": "Une API CRUD à partir de vos tables",
+  "benefits.0.body": "Définissez des tables et obtenez des endpoints filtrés et paginés, adaptés aux panneaux d’administration et aux tableaux de bord.",
+  "benefits.1.title": "Accès fondé sur les rôles",
+  "benefits.1.body": "Utilisez les rôles de base de données et la sécurité au niveau des lignes pour donner aux équipes le bon niveau d’accès aux données internes.",
+  "benefits.2.title": "Du vrai SQL pour les rapports",
+  "benefits.2.body": "Exécutez des requêtes ponctuelles, des vues et des agrégats directement dans la base pour les métriques dont votre équipe a besoin.",
+  "benefits.3.title": "Auto-hébergement pour la conformité",
+  "benefits.3.body": "Gardez les données internes sur votre propre infrastructure avec un déploiement Docker Compose.",
+  "codeTitle": "Interroger des données pour un tableau d’administration",
+  "faqs.0.question": "basefyio convient-il aux panneaux d’administration et aux tableaux de bord ?",
+  "faqs.0.answer": "Oui. L’API REST générée à partir de votre base est idéale pour les outils CRUD internes, et l’accès SQL complet simplifie les rapports et les agrégations.",
+  "faqs.1.question": "Puis-je restreindre les données que voit chaque membre de l’équipe ?",
+  "faqs.1.answer": "Oui. Combinez l’authentification avec les rôles de base de données et la sécurité au niveau des lignes pour contrôler l’accès par équipe et par ligne."
+}

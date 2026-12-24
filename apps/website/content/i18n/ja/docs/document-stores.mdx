@@ -1,0 +1,76 @@
+---
+title: "コレクションとエンティティ"
+heading: "コレクションとエンティティ"
+description: "basefyioには2つのドキュメントストアがあります。プロジェクトのデータベース内のNoSQLコレクションと、Data Engineのエンティティです。それぞれの内容、違い、選び方を説明します。"
+nav: "コレクションとエンティティ"
+icon: "database"
+keywords: ["NoSQLコレクション","エンティティ","Data Engine","ドキュメント","JSONB","比較","どちらを使うか","違い"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyioのプロジェクトは、JSONドキュメントを2か所に保存できます。この2つはそれぞれ別のAPIを持つ別のシステムで、データは共有しません。一方に書き込んだドキュメントが、もう一方に現れることはありません。
+
+- **NoSQLコレクション**は、プロジェクト専用のデータベース（スキーマ`nosql`）内のJSONBテーブルです。ダッシュボードの*新規 → NoSQLコレクション*で作成します。
+- **Data Engineのエンティティ**は、プラットフォームのドキュメントストアに保存され、宣言したフィールド一覧を持ちます。ダッシュボードの*新規 → エンティティ*で作成します。[Data Engine](/docs/data-engine)を参照してください。
+
+## どちらを使うべきか \{#which-one-should-i-use\}
+
+- ブラウザーやモバイルアプリが、行レベルセキュリティのポリシーで保護されたドキュメントをanonキーで直接読み書きする場合や、ドキュメントをリアルタイム、データベースのバックアップやブランチ、SQLテーブルの隣で扱いたい場合は、**コレクションを選びます**。
+- 書き込みのたびにスキーマ検査が必要なサーバー側のレコード、`If-Match`によるバージョン管理、ソフトデリートと復元、レコードに隣接するベクトル検索が必要な場合は、**エンティティを選びます**。エンティティにはserviceキーが必要なので、バックエンドから呼び出し、ブラウザーからは決して呼び出さないでください。
+
+## 比較 \{#side-by-side\}
+
+|  | NoSQLコレクション | Data Engineのエンティティ |
+| --- | --- | --- |
+| 保存場所 | プロジェクトのデータベース内のJSONBテーブル | プラットフォームのドキュメントストア |
+| 公開API | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| 作成と削除 | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| キー | anonキー（ポリシーが必要）、ユーザートークン、serviceキー | serviceキーまたはダッシュボードのセッションのみ |
+| アクセス制御 | ロールごとの行レベルセキュリティのポリシー | プロジェクト単位：serviceキーを持つ人 |
+| スキーマ | スキーマなし | 宣言したフィールドを書き込みのたびに検証 |
+| ドキュメントID | `id`のUUID。自分のフィールドは`data`の下 | `_id`。自分のフィールドは`_`のエンベロープと並んで最上位 |
+| バージョン | なし | `_version`、`ETag`、`If-Match`（古い書き込みは409） |
+| 削除 | 完全に削除 | 復元できるソフトデリート。`?purge=true`で完全に削除 |
+| フィルター | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| ソート | `sort={"views":-1}` | `sort={"views":-1}`または`[{"path":"views","direction":"desc"}]`。最大5フィールド |
+| `PATCH` | `data`の最上位のキーをマージ | 最上位のフィールドをマージ |
+| 一覧の応答 | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| レート制限 | 公開ルートはIPごとの上限の対象外 | IPごとに1分あたり300リクエスト（`429`）。一括ルートを使う |
+| 射影 | `project={"title":1}` | `fields=title,address.city` |
+| 件数 | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| 一括書き込み | ドキュメントの配列を`POST` | `POST …/data/:entity/bulk`（1～500件）、`POST …/bulk-delete` |
+| ページサイズ | デフォルト50、最大1000 | 最大1000。`cursor`または`offset` |
+| リアルタイム | あり、`collection:<name>` | なし（アウトボックスイベントのみ） |
+| ベクトル検索 | なし | あり（MongoDBストア） |
+| バックアップ | プロジェクトのデータベースと一緒（[バックアップとPITR](/docs/backups)を参照） | ドキュメントストアの毎晩のバックアップ、14日間保管、依頼に応じて復元 |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## JS SDKでドキュメントを読み取る \{#reading-documents-with-the-js-sdk\}
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users`は`bf.collection('users')`と同じです（basefyio-js 2.13.0以降）。
+
+リアルタイム：`bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))`（コレクション）と`bf.tables.orders.on({ ... })`（SQLテーブル）は、変更をストリームで受け取ります。ここでの`then`は、`unsubscribe()`するまで一致する変更のたびに実行されるリスナーです（1回限りのPromiseではありません。`await sub`は次のイベントで一度だけ解決します）。エンティティに対してリアルタイムを有効にする必要があります。フィルターはクライアント側で照合されます（ストリームはドキュメントのフィールドで絞り込めません）。UPDATEの後に条件に一致しなくなったドキュメントは通知されず、UPDATEの`previous`にはキーのみが含まれます。
+
+## よくある間違い \{#common-mistakes\}
+
+- コレクション名でData EngineのAPIを呼び出すと、`404 Entity "…" is not registered`が返ります。コレクションはエンティティではありません。`/api/rest/v1/collections`を使ってください。
+- anonキーでData EngineのAPIを呼び出すと、`data-engine/health`を除くすべてのルートで`403`が返ります。エンティティはバックエンド向けです。
+- `PATCH`は、コレクションでもエンティティでも、最上位のフィールドのみをマージします。`{ "address": { "city": "Izmir" } }`を送ると`address`オブジェクト全体が置き換わり、`address.country`は失われます。オブジェクト全体を送るか、`PUT`を使ってください。
+- リリース5.4.6以降に作成されたコレクションは、階層の深さにかかわらず、ドットを含むキーや`$`で始まるドキュメントキー（`{ "a.b": 1 }`、`{ "$x": 1 }`）を`400 invalid_document_key`で拒否します。フィルター、ソート、インデックスはそうしたキーをパスや演算子として読むため、到達できないからです。それより前に作成されたコレクションは引き続き受け付けます。
+- コレクションのインデックスは、単純なフィールドインデックスです（`{ "fieldPath": "status" }`を指定した`POST …/collections/:name/indexes`）。一意インデックスはサポートしていません。`"unique": true`のリクエストは`400`（"Unique indexes are not supported on collections"）で拒否されるため、実際には強制されないものが強制されているように見えることはありません。値を一意に保つには、挿入前に既存のドキュメントを探すか、`UNIQUE`制約を持つテーブルにデータを保存してください。
+
+## 一方から他方へドキュメントを移す \{#moving-documents-from-one-to-the-other\}
+
+2つのストア間で移動する組み込みの機能はありません。移すには、移行元からページ単位で読み取り（`limit`は最大1000）、移行先に書き込みます。コレクションは1回の`POST`で配列を受け付け、エンティティは`POST …/data/:entity/bulk`1回につき最大500ドキュメントを受け付けます。取り込む際にすべてのドキュメントが検証されるように、先にエンティティのフィールドを作成してください。
+
+## リファレンス \{#reference\}
+
+- [Data Engine](/docs/data-engine)：エンティティ、レコード、ベクトル、クエリ。
+- [コレクションAPIリファレンス](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md)：コレクションのすべてのルート、フィルター演算子、エラー。
+- [セキュリティとRLS](/docs/security)：コレクションのポリシーの書き方。

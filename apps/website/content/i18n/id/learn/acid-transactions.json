@@ -1,0 +1,7 @@
+{
+  "term": "Transaksi ACID",
+  "definition": "Transaksi ACID menjamin sekelompok operasi database bersifat Atomic, Consistent, Isolated, dan Durable — sehingga perubahan yang saling terkait berhasil semua atau gagal bersama-sama.",
+  "body.0": "ACID adalah yang membuat database relasional andal. Atomicity memastikan perubahan semua atau tidak sama sekali; Consistency menjaga data tetap valid; Isolation mencegah transaksi bersamaan saling mengganggu; Durability membuat data bertahan saat terjadi crash.",
+  "body.1": "Transaksi sangat penting untuk operasi seperti checkout, ketika pesanan dan item di dalamnya harus di-commit bersama — jaminan yang sering kali tidak bisa diberikan database dokumen.",
+  "body.2": "Database SQL memberikan kepatuhan ACID penuh, itulah sebabnya ia dipercaya untuk beban kerja keuangan, e-commerce, dan lainnya yang menuntut ketepatan."
+}

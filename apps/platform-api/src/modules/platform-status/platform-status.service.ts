@@ -37,6 +37,7 @@ import type {
 } from './platform-status.types';
 import { StatusSubscriptionsService } from './status-subscriptions.service';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 export const CANARY_SETTING_KEY = 'platform_status.canary';
 const PUBLIC_CACHE_KEY = 'pstatus:public';
@@ -615,7 +616,7 @@ export class PlatformStatusService {
 
   async createIncident(input: IncidentInput, createdBy: string): Promise<IncidentView> {
     const title = (input.title ?? '').trim();
-    if (title.length < 3 || title.length > 300) throw new BadRequestException('Title must be between 3 and 300 characters');
+    if (title.length < 3 || title.length > 300) throw new BadRequestException(coded('INCIDENT_TITLE_LENGTH', 'Title must be between 3 and 300 characters'));
     const now = new Date();
     const status = input.status ?? 'INVESTIGATING';
     const updates = input.text ? [{ ts: now.toISOString(), status, text: input.text.trim().slice(0, 2000) }] : [];
@@ -640,7 +641,7 @@ export class PlatformStatusService {
 
   async updateIncident(id: string, input: IncidentInput, by: string): Promise<IncidentView> {
     const current = await this.prisma.platformIncident.findUnique({ where: { id } });
-    if (!current) throw new NotFoundException('Incident not found');
+    if (!current) throw new NotFoundException(coded('INCIDENT_NOT_FOUND', 'Incident not found'));
     const now = new Date();
     const updates = Array.isArray(current.updates) ? [...(current.updates as unknown[])] : [];
     const nextStatus = input.status ?? current.status;
@@ -752,7 +753,7 @@ export class PlatformStatusService {
     const existing = await this.canaryConfig();
     if (existing) return existing;
     const team = await this.prisma.team.findFirst({ where: { personalForUserId: userId }, select: { id: true } });
-    if (!team) throw new BadRequestException('The caller has no personal organization to own the canary');
+    if (!team) throw new BadRequestException(coded('CANARY_NO_ORGANIZATION', 'The caller has no personal organization to own the canary'));
 
     const project = await this.projects.create(
       { teamId: team.id, name: 'slo-canary', description: 'Availability probe target; do not delete' } as any,

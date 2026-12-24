@@ -1,0 +1,23 @@
+{
+  "title": "Warum jedes Projekt eine eigene Datenbank bekommen sollte",
+  "description": "Eine eigene Datenbank pro Projekt isoliert Daten, begrenzt die Folgen von Fehlern und vereinfacht Backups. Was das kostet und wie basefyio es macht.",
+  "answer": "Eine eigene Datenbank pro Projekt bedeutet, dass Daten, Last und Fehler eines Projekts kein anderes erreichen und jede einzeln gesichert, wiederhergestellt oder verschoben werden kann. Der Preis sind mehr zu betreibende Datenbanken und etwas mehr Aufwand pro Projekt. basefyio legt für jedes Projekt eine eigene SQL-Datenbank und einen isolierten Auth-Realm an.",
+  "sections.0.heading": "Was Sie gewinnen",
+  "sections.0.bullets.0": "Isolation: Zwischen Projekten gibt es keine gemeinsamen Tabellen, sodass eine fehlerhafte Abfrage oder Migration in einem Projekt kein anderes berühren kann.",
+  "sections.0.bullets.1": "Unabhängige Wiederherstellung: Ein Projekt lässt sich in ein neues Projekt wiederherstellen, ohne andere zu beeinflussen, und auf selbst gehosteten Installationen auf einen Zeitpunkt zurücksetzen.",
+  "sections.0.bullets.2": "Klarer Zugriff: Jedes Projekt hat eigene Zugangsdaten und eine schreibgeschützte Rolle für BI- und Reporting-Werkzeuge.",
+  "sections.0.bullets.3": "Einfachere Compliance-Gespräche: Die Daten eines Kunden liegen in seiner eigenen Datenbank.",
+  "sections.1.heading": "Was es kostet",
+  "sections.1.paragraphs.0": "Mehr Datenbanken bedeuten mehr Bereitstellung, Überwachung und Dimensionierung. Eine Plattform muss Anlegen, Connection-Pooling und Backups automatisieren, damit das beherrschbar bleibt, und diesen Teil übernimmt basefyio. Für winzige Projekte kann eine einzige gemeinsame Datenbank einfacher und günstiger sein.",
+  "sections.2.heading": "Wie basefyio es macht",
+  "sections.2.paragraphs.0": "Wenn Sie ein Projekt anlegen, stellt basefyio dessen Datenbank, Auth-Realm und Speicher bereit und vergibt einen anon-Schlüssel und einen Service-Schlüssel. Sie fragen die Datenbank mit einer aus Ihren Tabellen erzeugten REST-API, mit dem JavaScript-SDK oder mit SQL im SQL-Editor des Dashboards ab. Neue Projekte bekommen außerdem eine Datenbankrolle nur für SELECT für Reporting-Werkzeuge.",
+  "faqs.0.question": "Ist eine Datenbank pro Projekt dasselbe wie ein Schema pro Projekt?",
+  "faqs.0.answer": "Nein. Ein Schema pro Projekt teilt sich eine Datenbank, sodass Zugangsdaten, Last und Backups gemeinsam sind. Eine Datenbank pro Projekt trennt sie vollständig.",
+  "faqs.1.question": "Kann ich trotzdem projektübergreifend abfragen?",
+  "faqs.1.answer": "Projekte sind bewusst isoliert, daher gibt es keine eingebaute projektübergreifende Abfrage. Führen Sie die Daten in Ihrer eigenen Anwendung oder in einem Reporting-Werkzeug zusammen, das sich mit der schreibgeschützten Rolle jedes Projekts verbindet.",
+  "faqs.2.question": "Bekommt jedes basefyio-Projekt eine Datenbank?",
+  "faqs.2.answer": "Ja. Jedes Projekt wird mit eigener SQL-Datenbank und eigenem Auth-Realm bereitgestellt. Die Tariflimits bestimmen, wie viele Projekte Sie anlegen können.",
+  "related.0.0": "Backups und Point-in-Time-Recovery",
+  "related.1.0": "Mit einem Projekt verbinden",
+  "related.2.0": "Preise und Limits"
+}

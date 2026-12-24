@@ -119,8 +119,9 @@ Keys are at most 1024 bytes, never contain `..` or NUL, and never end in `/`. Th
 
 These need the project in the URL (`/api/p/<projectId>/storage/v1/…`), as `getPublicUrl`
 produces; a signed URL also carries the project inside its token. A private bucket answers
-`not_found` on the public route. A paused project is woken by any of these; one that a team
-member deactivated answers 423 until it is activated. Without the prefix the public routes answer
+`not_found` on the public route. A sleeping or deactivated project is opened by any of these
+once the file exists and the signature is valid; a deactivated one that cannot be opened answers 423
+(see [errors.md](./errors.md)). Without the prefix the public routes answer
 `Project reference missing`, for example
 `https://api.basefyio.com/api/p/<projectId>/storage/v1/render/image/public/<bucket>/<path>?width=320`.
 

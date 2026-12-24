@@ -1,0 +1,7 @@
+{
+  "term": "Connection-Pooling",
+  "definition": "Connection-Pooling verwendet eine Menge offener Datenbankverbindungen für viele Anfragen wieder, spart die Kosten für jeweils neue Verbindungen und schützt die Datenbank vor Überlastung.",
+  "body.0": "Das Öffnen einer Datenbankverbindung ist vergleichsweise teuer, und die Datenbank hat ein endliches Verbindungslimit. Ein Pool hält eine feste Zahl von Verbindungen offen und vergibt sie bei Bedarf an Anfragen.",
+  "body.1": "Pooling ist für Serverless- und hochparallele Apps unverzichtbar, in denen Tausende kurzlebige Anfragen sonst die Verbindungen der Datenbank aufbrauchen würden.",
+  "body.2": "Connection-Pooler sitzen zwischen App und Datenbank und bündeln viele Client-Verbindungen auf weniger Serververbindungen."
+}

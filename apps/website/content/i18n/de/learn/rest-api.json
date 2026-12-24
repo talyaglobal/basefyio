@@ -1,0 +1,10 @@
+{
+  "term": "REST-API",
+  "definition": "Eine REST-API ist eine Webschnittstelle, die Ressourcen über HTTP mit Standardmethoden (GET, POST, PUT, DELETE) und JSON bereitstellt, sodass Daten leicht zu lesen, zu cachen und zu integrieren sind.",
+  "body.0": "REST (Representational State Transfer) ist ein Architekturstil für APIs. Ressourcen — etwa Nutzer oder Bestellungen — werden über URLs adressiert und mit HTTP-Verben bearbeitet. Da es schlichtes HTTP und JSON ist, versteht es jede Sprache und jedes Werkzeug bereits.",
+  "body.1": "Ein wichtiger Vorteil von REST ist das Caching: GET-Antworten werden ohne Zusatzaufwand im Browser, im CDN und in Proxys zwischengespeichert. Dadurch sind REST-APIs bei leseintensiven Lasten schnell und skalierbar.",
+  "body.2": "Moderne REST-APIs lassen sich direkt aus einem Datenbankschema erzeugen, mit Filtern, Sortieren, Paginierung und dem Einbetten verwandter Ressourcen ohne handgeschriebene Controller.",
+  "seeAlso.0.label": "REST-API auf Ihrer Datenbank ohne Boilerplate",
+  "seeAlso.1.label": "REST vs. GraphQL 2026",
+  "seeAlso.2.label": "basefyio vs. Hasura"
+}

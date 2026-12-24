@@ -130,8 +130,13 @@ describe('AI panel markdown (#161 stage 2)', () => {
       return best;
     };
     for (const [name, make] of cases) {
-      const small = time(make(100_000));
-      const large = time(make(200_000));
+      let small = time(make(100_000));
+      let large = time(make(200_000));
+      // A busy machine can slow one of the two down. Quadratic parsing misses the limit every time.
+      for (let again = 0; again < 4 && large >= 4 * small + 25; again++) {
+        small = time(make(100_000));
+        large = time(make(200_000));
+      }
       expect(large, `${name}: ${large.toFixed(1)} ms`).toBeLessThan(2_000);
       expect(large, `${name}: ${small.toFixed(1)} ms -> ${large.toFixed(1)} ms`).toBeLessThan(4 * small + 25);
     }

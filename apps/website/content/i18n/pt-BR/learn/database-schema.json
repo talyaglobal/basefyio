@@ -1,0 +1,7 @@
+{
+  "term": "Schema de banco de dados",
+  "definition": "Um schema de banco de dados é a estrutura de um banco — tabelas, colunas, tipos, relacionamentos e restrições — que define como os dados são organizados e validados.",
+  "body.0": "O schema é a planta dos seus dados. Ele inclui tabelas e colunas, tipos de dados, chaves primárias e estrangeiras, índices e restrições que garantem a integridade.",
+  "body.1": "Um schema relacional bem projetado modela relacionamentos reais com chaves estrangeiras, impedindo dados inconsistentes na origem em vez de depender do código da aplicação.",
+  "body.2": "Com ferramentas de API REST gerada automaticamente, o schema também se torna a superfície da API — adicionar uma tabela expõe um endpoint correspondente."
+}

@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + SvelteKit: Backend für Svelte-Apps",
+  "description": "Nutzen Sie basefyio mit SvelteKit für Datenbankzugriff, Anmeldung und Speicher. Das SDK basefyio-js funktioniert in load-Funktionen, Endpunkten und Komponenten.",
+  "intro": "SvelteKit deckt Routing und Rendering ab; basefyio das Backend. Nutzen Sie basefyio-js in load-Funktionen und Server-Endpunkten, um Daten zu laden und zu ändern.",
+  "setupTitle": "Den Client erstellen",
+  "setupNote": "Verwenden Sie PUBLIC_-Umgebungsvariablen mit dem anon-Schlüssel für Client- und load-Code. Bewahren Sie Service-Schlüssel in privaten Umgebungsvariablen für reine Serverlogik auf.",
+  "usageTitle": "Daten für eine Route laden",
+  "benefits.0.title": "Funktioniert in load-Funktionen",
+  "benefits.0.body": "Laden Sie Daten während des SSR oder im Client mit demselben SDK-Aufruf.",
+  "benefits.1.title": "Kein Backend-Boilerplate",
+  "benefits.1.body": "Sparen Sie sich Endpunkte für einfachen Datenzugriff — fragen Sie die Datenbank direkt ab.",
+  "benefits.2.title": "Anmeldung und Speicher inklusive",
+  "benefits.2.body": "bf.auth und bf.storage decken Anmeldung und Datei-Uploads ohne Weiteres ab.",
+  "faqs.0.question": "Kann ich basefyio in Server-Endpunkten von SvelteKit verwenden?",
+  "faqs.0.answer": "Ja. Erstellen Sie in +server.ts oder +page.server.ts einen serverseitigen Client mit Service-Schlüssel für vertrauenswürdige Operationen und einen öffentlichen Client für den Browser.",
+  "faqs.1.question": "Gilt Row Level Security weiterhin?",
+  "faqs.1.answer": "Ja. Mit dem anon-Schlüssel ist jede Abfrage durch Ihre Richtlinien für Row Level Security begrenzt."
+}

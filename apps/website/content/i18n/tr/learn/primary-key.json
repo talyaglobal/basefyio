@@ -1,0 +1,7 @@
+{
+  "term": "Birincil anahtar (primary key)",
+  "definition": "Birincil anahtar, bir tablodaki her satırı benzersiz olarak tanımlayan, veritabanının benzersiz ve boş olmayan olmasını sağladığı bir sütundur (veya sütun kümesidir).",
+  "body.0": "İyi tasarlanmış her tablonun bir birincil anahtarı vardır; böylece her satıra belirsizlik olmadan başvurulabilir. Veritabanı anahtarda yinelenen veya boş (null) değerleri reddeder ve kimliği garanti eder.",
+  "body.1": "Anahtarlar çoğu zaman yapay (otomatik üretilen bir sayı veya UUID) ya da doğaldır (e-posta gibi gerçek dünyada benzersiz bir değer). Yapay anahtarlar kararlı ve küçük oldukları için yaygındır.",
+  "body.2": "Birincil anahtarlar yabancı anahtarların başvurduğu hedeflerdir; bu da onları ilişkisel bütünlüğün omurgası yapar."
+}

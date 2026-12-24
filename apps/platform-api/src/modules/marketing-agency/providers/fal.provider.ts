@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { coded } from '../../../common/errors/coded';
 
 export interface FalRenderResult {
   url: string;
@@ -66,7 +67,7 @@ export class FalProvider {
   private async run(model: string, body: Record<string, unknown>): Promise<FalRenderResult> {
     if (!this.apiKey) {
       throw new ServiceUnavailableException(
-        'Rendering is unavailable: set FAL_KEY to enable image and video generation.',
+        coded('RENDERING_NOT_CONFIGURED', 'Rendering is unavailable: set FAL_KEY to enable image and video generation.'),
       );
     }
 
@@ -87,10 +88,10 @@ export class FalProvider {
     } catch (err: any) {
       if (err?.name === 'AbortError') {
         throw new ServiceUnavailableException(
-          'fal.ai did not finish rendering with ' + model + ' within 10 minutes.',
+          coded('RENDERING_TIMED_OUT', `fal.ai did not finish rendering with ${model} within 10 minutes.`, { model }),
         );
       }
-      throw new ServiceUnavailableException('fal.ai could not be reached: ' + err.message);
+      throw new ServiceUnavailableException(coded('RENDERING_UNREACHABLE', `fal.ai could not be reached: ${err.message}`, { reason: err.message }));
     } finally {
       clearTimeout(timeout);
     }
@@ -99,7 +100,7 @@ export class FalProvider {
       const detail = await res.text().catch(() => '');
       this.logger.error('fal.ai ' + model + ' failed: ' + res.status + ' ' + detail.slice(0, 500));
       throw new ServiceUnavailableException(
-        'fal.ai rejected the render (' + res.status + '). ' + this.summarize(detail),
+        coded('RENDERING_REFUSED', `fal.ai rejected the render (${res.status}). ${this.summarize(detail)}`, { status: res.status, reason: this.summarize(detail) }),
       );
     }
 
@@ -114,7 +115,7 @@ export class FalProvider {
     const url = payload.video?.url || payload.images?.[0]?.url || payload.url;
     if (!url) {
       this.logger.error('fal.ai ' + model + ' returned no asset URL');
-      throw new ServiceUnavailableException('fal.ai returned no asset for ' + model + '.');
+      throw new ServiceUnavailableException(coded('RENDERING_EMPTY', `fal.ai returned no asset for ${model}.`, { model }));
     }
 
     return { url, model };

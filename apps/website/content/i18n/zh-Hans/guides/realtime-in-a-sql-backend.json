@@ -1,0 +1,21 @@
+{
+  "title": "SQL 优先后端中的实时数据",
+  "description": "如何把 SQL 后端的实时 INSERT、UPDATE 和 DELETE 事件推送到应用，以及为某张表开启实时功能前需要决定什么。",
+  "answer": "在 SQL 优先的后端中，实时功能是指每当有行被插入、更新或删除时，你的应用会收到事件，而不必轮询。在 basefyio 中，你按表或集合开启实时功能，然后用 SDK 或普通的 EventSource 连接订阅。",
+  "sections.0.heading": "决定广播什么",
+  "sections.0.paragraphs.0": "在 basefyio 中默认不广播任何内容。你在项目的实时页面为每张表或集合启用实时功能。这是刻意设计的显式选择：变更事件携带完整的行数据，并会送达持有项目 API 密钥的客户端，因此只为可以接受这一点的表启用。",
+  "sections.1.heading": "从客户端订阅",
+  "sections.1.bullets.0": "使用 SDK：订阅某张表或集合，并按事件类型过滤（INSERT、UPDATE、DELETE 或全部）。SDK 以指数退避方式自动重连。",
+  "sections.1.bullets.1": "不使用 SDK：打开到实时流的 EventSource 连接。使用 anon 密钥；查询字符串中的服务密钥会被拒绝。",
+  "sections.1.bullets.2": "每个事件携带类型、实体、新行，对更新和删除还包括旧值，以及提交时间戳。",
+  "sections.2.heading": "变更事件之外",
+  "sections.2.paragraphs.0": "同一个流还承载在线状态（presence，即谁在某个频道上）以及客户端之间的广播，因此一个连接就能服务实时数据、在线成员和简单消息。",
+  "faqs.0.question": "实时功能对每张表都生效吗？",
+  "faqs.0.answer": "只对你启用的表和集合生效。默认不广播任何内容。",
+  "faqs.1.question": "需要 SDK 吗？",
+  "faqs.1.answer": "不需要。可以用普通的 EventSource 消费该流，把 anon 密钥作为查询参数。",
+  "faqs.2.question": "这是轮询吗？",
+  "faqs.2.answer": "不是。变更发生时事件会推送给已连接的客户端。",
+  "related.0.0": "实时文档",
+  "related.1.0": "JavaScript SDK"
+}

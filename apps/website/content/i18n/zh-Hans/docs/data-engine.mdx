@@ -1,0 +1,367 @@
+---
+title: "Data Engine"
+heading: "basefyio Data Engine"
+description: "basefyio Data Engine：由 schema 驱动的文档存储，支持嵌套查询、版本控制、多租户隔离，并可将向量与记录存放在一起。"
+nav: "Data Engine"
+icon: "database"
+keywords: ["nosql","文档","集合","json","表","sql"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**basefyio Data Engine** 是一个与现有数据库并行运行的文档数据平面。存储灵活的、由 schema 驱动的文档，支持嵌套对象、数组、版本控制、软删除和自动的多租户隔离。
+
+文档存储由运营方选择：**MongoDB**、**Couchbase**、**CouchDB**，或平台 SQL 数据库中的 JSONB 表。它们都实现同一接口，因此无论启用哪一个，你的应用代码行为都一致。少数功能取决于具体存储（聚合管道和向量需要 MongoDB）；`GET /api/v1/projects/:projectId/data-query/capabilities` 会告诉你的应用当前启用的存储支持什么。
+
+## 集合还是实体？ \{#collections-or-entities\}
+
+一个项目有两个文档存储，二者不共享数据。**NoSQL 集合**（`/api/rest/v1/collections`）是项目自己 SQL 数据库中的 JSONB 表：控制台的 *新建 → NoSQL 集合* 创建它们，在行级安全下可用 anon 密钥访问。**Data Engine 实体**（本页）位于文档存储中，带有声明的字段列表、版本、软删除和向量搜索，需要服务密钥：*新建 → 实体* 创建它们。集合名称并不是实体，因此对它调用本 API 会返回 `404 Entity "…" is not registered`。并排比较以及如何选择见[集合与实体](/docs/document-stores)。
+
+## 主要功能 \{#key-features\}
+
+- **Schema 驱动的文档** — 定义带类型字段的实体。每次写入时文档都按你的 schema 校验。
+- **嵌套数据** — 对象套对象、对象数组、可重复区段。无需扁平化。
+- **文档版本控制** — 每个文档带有 `_version` 和 `_eventSequence`。乐观并发：在 PATCH 或 PUT 时发送 `If-Match: "<_version>"`，过期版本返回 `409`，多个写入方发送同一版本时只有一个成功；读取和写入都以 `ETag` 返回版本。
+- **软删除** — 已删除的文档会保留。用 `?includeSoftDeleted=true` 列出它们，用 `POST /api/v1/projects/:projectId/data/:entity/:id/restore` 恢复。
+- **多租户隔离** — 服务端向每个查询注入 `_projectId`。项目 A 永远读不到项目 B 的数据。
+- **事件系统** — 每次写入产生一个 outbox 事件：`document.created`、`document.updated`、`document.deleted`。
+- **向量与记录并存** — 在 MongoDB 上，记录可以在字段旁携带向量嵌入，实体可按相似度搜索。见[向量](#vectors)。
+- **与提供方无关** — 运营方用一个环境变量即可切换文档存储。
+
+## 文档信封 \{#document-envelope\}
+
+每个存储的文档都自动带有以下保留字段：
+
+```json
+{
+  "_id": "patients::550e8400-e29b-41d4-a716-446655440000",
+  "_entity": "patients",
+  "_projectId": "prj_abc123",
+  "_schemaVersion": 1,
+  "_version": 5,
+  "_eventSequence": 5,
+  "_status": "active",
+  "_createdAt": "2026-06-09T10:00:00.000Z",
+  "_updatedAt": "2026-06-09T15:30:00.000Z",
+  "_createdBy": "user_456",
+  "_deletedAt": null,
+  "firstName": "John",
+  "lastName": "Smith",
+  "address": {
+    "city": "Istanbul",
+    "country": "TR"
+  }
+}
+```
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `_id` | string | 文档唯一标识 |
+| `_entity` | string | 实体类型名称 |
+| `_projectId` | string | 所属项目（服务端注入，无法覆盖） |
+| `_schemaVersion` | number | 写入该文档时使用的 schema 版本 |
+| `_version` | number | 乐观并发令牌（CAS） |
+| `_eventSequence` | number | 每个文档的单调计数器（用于离线同步） |
+| `_status` | string | `active`、`draft`、`archived`、`deleted` 或 `pending_approval` |
+| `_createdAt` | ISO 8601 | 创建时间戳 |
+| `_updatedAt` | ISO 8601 | 最后修改时间戳 |
+| `_createdBy` | string | 创建文档的用户 ID |
+| `_deletedAt` | ISO 8601 \| null | 软删除时间戳（有效文档为 null） |
+
+用户 schema 不能定义以 `_` 开头的字段。系统会以 HTTP 422 拒绝。你写入的文档的顶层键同样如此：发送上述系统字段会被忽略（因此读出的文档可以原样写回），其他以 `_` 开头的键（例如 `_deleted`）会以 HTTP 422 拒绝。
+
+## REST API \{#rest-api\}
+
+基础路径：`{{API_URL}}/api/v1/projects/:projectId`
+
+身份认证使用项目的**服务密钥**（`apikey` 请求头）或控制台会话。无论是否带用户令牌，anon 密钥在除 `GET /data-engine/health` 之外的所有路由上都返回 `403`：实体没有行级安全，因此请从你的后端调用。客户端访问请使用[集合](/docs/document-stores)。这些路由适用平台限额：每个客户端地址每分钟 300 个请求（超出返回 `429`），因此大量记录请用 `POST /data/:entity/bulk` 写入，而不是逐条请求。
+
+### 实体管理 \{#entity-management\}
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/entities` | 列出所有实体定义 |
+| `POST` | `/entities` | 创建实体定义 |
+| `GET` | `/entities/:entity` | 获取带字段和规则的实体定义 |
+| `PATCH` | `/entities/:entity` | 修改 `displayName` 和 `description` |
+| `POST` | `/entities/:entity/fields` | 添加可选字段（产生下一个 schema 版本） |
+| `POST` | `/entities/:entity/rename` | 重命名实体：`{ "name": "<new name>" }` |
+| `DELETE` | `/entities/:entity` | 删除空实体 |
+
+每个字段定义都需要 `name` 和 `validationRules`（数组，没有则为 `[]`）；缺少时返回指明字段的 `400`，例如 `fields[0].validationRules is required`。实体还需要 `logicalName` 和 `displayName`。规则形如 `{ "type": "maxLength", "config": { "value": 5 } }`；类型有 `required`、`minLength`、`maxLength`、`regex`（`config.pattern`）、`email`、`phone`、`minValue`、`maxValue`、`lookupExists` 和 `customExpression`。未知类型或缺少 `value` 返回指明规则的 `400`。2026年12月14日起创建的实体，每次写入都按规则检查（`lookupExists` 和 `customExpression` 除外），违反规则的值返回指明字段的 `400`；更早实体上的规则仅存储而不应用。实体仍有文档时删除返回 `409`；请先用 `DELETE /data/:entity/:id?purge=true` 清除。
+
+### 文档 CRUD \{#document-crud\}
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/data/:entity` | 创建文档 |
+| `GET` | `/data/:entity` | 列出/查询文档（过滤、排序、分页） |
+| `GET` | `/data/:entity/:id` | 按 ID 获取文档 |
+| `PATCH` | `/data/:entity/:id` | 部分更新：仅合并顶层字段（请求体中的嵌套对象会整体替换已存储的对象） |
+| `PUT` | `/data/:entity/:id` | 整体替换 |
+| `DELETE` | `/data/:entity/:id` | 软删除；`?purge=true` 永久移除文档及其向量（实体的所有文档清除后即可删除该实体） |
+
+过滤条件使用 Mongo 风格运算符：`$eq`、`$ne`（`$neq`）、`$gt`、`$gte`、`$lt`、`$lte`、`$in`、`$nin`、`$contains`、`$containsAny`、`$exists`（布尔）、`$regex`、`$iregex`、`$like`、`$ilike`，可用 `$and`、`$or` 和 `$not` 组合；未知运算符返回指明它的 `400`。`sort` 接受数组形式或 `{"field":-1}`（1、-1、`"asc"` 或 `"desc"`），最多 5 个字段。列表返回 `{ data, total, hasMore, nextCursor? }`。格式错误的过滤或排序返回 `400`。写入按实体字段校验（必填字段和标量类型），请求体必须是最大 1 MB 的 JSON 对象（超过返回 `413`），数组限 1000 项，嵌套限 8 层。
+
+### 查询参数 \{#query-parameters\}
+
+| 参数 | 类型 | 示例 |
+| --- | --- | --- |
+| `filter` | JSON 字符串 | `{"status":"active","address.city":"Istanbul"}` |
+| `sort` | JSON 字符串 | `[{"path":"_createdAt","direction":"desc"}]` |
+| `limit` | number | `50`（1 到 1000；其他值返回 `400`） |
+| `offset` | number | `0` |
+| `cursor` | string | 上一页的 `nextCursor`（用它代替 `offset`） |
+
+## 向量 \{#vectors\}
+
+在 MongoDB 中将向量嵌入与业务文档数据存放在一起：实体的每条记录可以在字段旁携带一个向量，可在实体中搜索与查询向量或文本查询最接近的记录。向量需要 MongoDB 提供方；其他提供方返回 `501 VECTOR_NOT_SUPPORTED`。与记录路由一样，仅限服务密钥。实体的向量来自两种模式之一：
+
+- **`platform`** — 平台根据你指定字段的文本（`sourcePaths`，1 到 8 个点路径，如 `title` 或 `body.text`），用项目的嵌入模型计算每条记录的向量。每次创建、更新、替换或恢复后，向量在后台计算，绝不在你的请求内进行；不改变这些字段文本的写入不产生费用。用 `query`（文本）搜索。
+- **`client`** — 你用自选模型计算向量并发送；平台从不为这类实体调用嵌入模型。
+
+**在 client 模式下发送向量。** 向量不是记录的字段：插入中像 `_vector` 这样的键只作为普通数据存储，永远不会被搜索。请先创建记录，再把向量写入 `PUT /data/:entity/:id/vector`（或一次最多 100 条写入 `POST /data/:entity/vectors`），维度必须与向量配置中设定的完全一致。在 basefyio-js 中：`bf.data.collection('notes').setVector(id, vector)` 和 `.search({ vector, limit })`。当选择 *我发送向量* 时，控制台的向量对话框会展示该实体的这些调用。
+
+- **与记录一起存储** — 向量与记录位于同一文档中，在字段旁，以缩放为单位长度的打包 float32 值保存。
+- **记录读取中永远不含** — `GET`、列表、`PATCH`、`PUT` 和聚合结果都不包含它，写入向量也不改变记录的 `_version`（ETag）。
+- **软删除** — 已删除的记录保留其向量，但永远不会被搜索命中；恢复后重新可搜索。
+- **开启前关闭** — 只有设置了向量配置后实体才存储向量；此前的写入和搜索返回 `409`。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `PUT` | `/entities/:entity/vector-config` | 开启向量：`{ "mode": "platform", "sourcePaths": ["title", "body"] }` 或 `{ "mode": "client", "dimensions": 1536 }`（1 到 2048）；`?purge=true` 先删除现有向量（存在向量时切换模式需要它） |
+| `GET` | `/entities/:entity/vector-config` | 实体的向量配置（platform 模式另含 `sourcePaths` 和 `modelTag`） |
+| `DELETE` | `/entities/:entity/vector-config` | 关闭向量；存在向量时必须带 `?purge=true`，并会删除它们 |
+| `GET` | `/entities/:entity/vector-status` | `{ mode, dimensions, embedded, total, pending, failed, modelTag, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }` |
+| `POST` | `/entities/:entity/reembed` | platform 模式：用项目当前模型重新嵌入每条记录（`202`；运行中再次调用返回 `409`） |
+| `PUT` | `/data/:entity/:id/vector` | 设置记录的向量：`{ "vector": [ ... ] }` |
+| `GET` | `/data/:entity/:id/vector` | 已存储的（单位长度）向量 |
+| `DELETE` | `/data/:entity/:id/vector` | 移除记录的向量 |
+| `POST` | `/data/:entity/vectors` | 一次最多 100 条：`{ "items": [{ "id", "vector" }] }` → `{ written, missing }` |
+| `POST` | `/data/:entity/search` | 最近邻记录：`{ vector \| query, filter?, limit?, threshold? }` — `vector` 和 `query` 二者恰好取一 |
+
+```bash
+# Platform mode: vectors computed from title + body
+curl -s -X PUT {{API_URL}}/api/v1/projects/$PROJECT_ID/entities/articles/vector-config \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "mode": "platform", "sourcePaths": ["title", "body"] }'
+
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "query": "waterproof hiking boots", "filter": { "lang": "en" }, "limit": 5 }'
+
+# Client mode: your own vectors
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "vector": [0.12, -0.03, ...], "filter": { "lang": "en" }, "limit": 5, "threshold": 0.5 }'
+
+# => { "data": [ { "_id": "...", "title": "...", "_distance": 0.12, "_score": 0.88 } ],
+#      "scanned": 840, "strategy": "exact" }
+```
+
+`filter` 使用与列表路由相同的语法，并在打分前应用；`limit` 为 1 到 100（默认 10）；`threshold` 是最大余弦距离，0 到 2（默认 0.5）。`_distance` 是余弦距离（0 表示方向相同），`_score` 是 `1 - _distance`。
+
+搜索是**精确**的：它将查询与每个候选记录比较（匹配过滤条件且有向量的实体有效记录）。一次搜索默认最多比较 10,000 个向量；候选记录更多时返回 `422 VECTOR_SCAN_LIMIT`，而不是只基于实体的一部分返回结果。请用 `filter` 缩小范围。维度错误的向量返回 `400`。
+
+**platform 模式规则。** 文本 `query` 仅适用于 platform 模式实体（在 client 模式实体上返回 `400`：你的向量与平台的查询向量会来自不同模型）。项目的嵌入模型变更时，不会自动重新嵌入：`vector-status` 显示 `mismatch: true`，文本搜索返回 `409 VECTOR_MODEL_MISMATCH`，直到你调用 `reembed` 且它完成。`pending` 统计仍在等待向量的记录，`failed` 统计最近一次嵌入失败的记录。使用平台密钥时，计算向量嵌入需要 **Pro 套餐或更高**（否则返回 `403 EMBEDDING_PLAN_REQUIRED`，设置 platform 模式时即如此），且限额为**每个项目每天 1,000,000 个令牌**（`429 EMBEDDING_DAILY_LIMIT`）。使用你自己的提供商密钥时，所有套餐均可用且不限量。见[套餐与每日限额](/docs/ai#plans-and-the-daily-limit)。
+
+文档存储（包括记录和向量）每晚备份，每份备份保留 14 天。恢复需请求运营方协助；没有自助恢复，也没有时间点恢复，因此恢复会带回某一次每晚备份的状态。platform 模式的向量还可用 `reembed` 重新计算。
+
+### SDK 中的向量 \{#vectors-in-the-sdk\}
+
+每个向量路由都有对应的 basefyio-js 方法。与所有 SDK 调用一样，它们返回 `{ data, error }`，并需要服务密钥。仅在服务器上使用。
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+记录没有向量时 `getVector` 返回 `404`。一次发送最多 100 个向量请用 HTTP 路由 `POST /data/:entity/vectors`；SDK 没有对应方法。
+
+### 批量插入和批量删除 \{#bulk-insert-and-bulk-delete\}
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk` 在一个请求中接收 `{ "documents": [ ... ] }`（1 到 500 个对象）。先校验所有文档：任一不合格（按下标指明）会以 `400` 拒绝整批，不写入任何内容。如果写入中途失败，返回 `207`，带 `inserted`、`failedIndex` 和 `error`。
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk-delete` 接收 `{ "ids": [ ... ], "purge": false }`（1 到 500 个 id）。不带 `purge` 时记录被软删除、可以恢复；`"purge": true` 永久移除。没有对应记录的 id 出现在 `notFound` 中，不会使整批失败；返回 `{ deleted, purged, notFound }`。
+
+### 字段投影和计数 \{#projection-and-counting\}
+
+在 `GET /data/:entity` 或 `GET /data/:entity/:id` 上添加 `fields=name,address.city` 可只返回这些路径（最多 50 个，嵌套字段用点路径）。信封字段（`_id`、`_version` 等）始终返回，因此投影后的记录仍可用 `If-Match` 更新。`GET /api/v1/projects/:projectId/data/:entity/count?filter=…` 对匹配的有效记录返回 `{ "count": n }`。
+
+### 更新和删除实体 \{#updating-and-deleting-an-entity\}
+
+`PATCH /api/v1/projects/:projectId/entities/:entity` 修改 `displayName` 和 `description`；逻辑名称（API 路径）和字段列表保持不变。以 `{ "name": "orders_2026" }` 调用 `POST /api/v1/projects/:projectId/entities/:entity/rename` 修改逻辑名称：记录（含软删除的）、向量、字段和 schema 版本随之移动，API 路径变为 `data/orders_2026`，因此之后使用旧名称的调用返回 `404`（请更新这些调用以及任何指名该实体的已保存查询）。当名称已被占用、向量重新嵌入正在运行，或存储中仍有新名称下的文档时返回 `409`；实体文档超过 100,000 个时返回 `422`（请改为创建新实体并用批量插入复制记录）。在 `DATA_ENGINE_ENTITY_RENAME` 未设为 `on`（默认）的安装上返回 `403`。重命名以 `data.entity.renamed` 记录在审计日志中。`DELETE /api/v1/projects/:projectId/entities/:entity` 对空实体返回 `204`，仍有文档（含软删除的）时返回 `409`：请先清除。
+
+## SDK 用法 \{#sdk-usage\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({ projectId: '...', apiKey: '...' })
+
+// Create an entity
+await bf.data.createEntity({
+  logicalName: 'patients',
+  displayName: 'Patients',
+  fields: [
+    { name: 'firstName', kind: 'scalar', type: 'text', required: true },
+    { name: 'lastName', kind: 'scalar', type: 'text', required: true },
+    { name: 'address', kind: 'object', children: [
+      { name: 'city', kind: 'scalar', type: 'text', required: true },
+      { name: 'country', kind: 'scalar', type: 'text', required: true },
+    ]},
+    { name: 'tags', kind: 'array', itemSchema: {
+      name: 'tag', kind: 'scalar', type: 'text'
+    }},
+  ],
+})
+
+// Insert a document
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  lastName: 'Smith',
+  address: { city: 'Istanbul', country: 'TR' },
+  tags: ['cardiology', 'vip'],
+})
+
+// Find documents with nested filter
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Get by ID
+const { data: doc } = await bf.data.collection('patients').get(patient._id)
+
+// Partial update (merge)
+await bf.data.collection('patients').update(patient._id, {
+  tags: ['cardiology', 'vip', 'follow-up'],
+})
+
+// Only if nobody changed it since you read it (409 otherwise, nothing written)
+await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
+
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
+// Soft delete, list deleted documents, restore one
+await bf.data.collection('patients').delete(patient._id)
+const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
+await bf.data.collection('patients').restore(patient._id)
+
+// List entities
+const { data: entities } = await bf.data.listEntities()
+
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
+
+// Health check
+const { data: health } = await bf.data.health()
+// => { available: true, reachable: true }
+```
+
+`replace()` 是 SDK 中对应 `PUT /data/:entity/:id` 的调用。NoSQL 集合上的同一操作是 `bf.collection('posts').replaceById(id, doc)`，与 `updateById` 和 `deleteById` 并列（见[集合与实体](/docs/document-stores)）。
+
+## 实体 schema 系统 \{#entity-schema-system\}
+
+实体定义保存在数据库元数据中，而不是文档存储中。每个实体带有类型化字段，编译为 JSON Schema 用于校验。
+
+### 字段种类 \{#field-kinds\}
+
+| 种类 | 说明 | 示例 |
+| --- | --- | --- |
+| `scalar` | 简单值（text、number、boolean、date、email、phone、url） | `firstName: text` |
+| `object` | 带子字段的嵌套对象 | `address: { city, country }` |
+| `array` | 带元素 schema 的数组 | `tags: [text]` |
+| `lookup` | 对另一个实体的引用 | `doctorId → doctors` |
+| `media` | 富媒体（url、尺寸、时长） | `avatar: media` |
+| `counter` | 通过事件更新的数值计数器 | `views: counter` |
+| `attachment` | 文件引用（url、mimeType、大小） | `report: attachment` |
+
+### 嵌套数据示例 \{#nested-data-example\}
+
+```ts
+// An entity with nested objects and arrays
+{
+  logicalName: 'orders',
+  fields: [
+    { name: 'customer', kind: 'object', children: [
+      { name: 'name', kind: 'scalar', type: 'text', required: true },
+      { name: 'address', kind: 'object', children: [
+        { name: 'city', kind: 'scalar', type: 'text' },
+        { name: 'country', kind: 'scalar', type: 'text' },
+        { name: 'zip', kind: 'scalar', type: 'text' },
+      ]},
+    ]},
+    { name: 'lineItems', kind: 'array', itemSchema: {
+      name: 'lineItem', kind: 'object', children: [
+        { name: 'productId', kind: 'scalar', type: 'text', required: true },
+        { name: 'quantity', kind: 'scalar', type: 'number', required: true },
+        { name: 'price', kind: 'scalar', type: 'currency' },
+      ]
+    }},
+    { name: 'total', kind: 'scalar', type: 'currency', required: true },
+  ]
+}
+```
+
+## 存储提供方 \{#storage-providers\}
+
+| 提供方 | 适用场景 | 配置 |
+| --- | --- | --- |
+| **MongoDB** | 文档型负载；唯一支持聚合管道和向量的提供方 | `DATA_ENGINE_PROVIDER=mongodb` |
+| **Couchbase** | 现有 Couchbase 集群上的文档型负载 | `DATA_ENGINE_PROVIDER=nosql` |
+| **CouchDB** | CouchDB 上的文档型负载（纯 HTTP，无需驱动） | `DATA_ENGINE_PROVIDER=couchdb` |
+| **SQL 数据库** | 无需额外基础设施：平台数据库中的 JSONB 表 | `DATA_ENGINE_PROVIDER=postgres` |
+| **已停用** | 完全跳过 Data Engine（现有功能不受影响）；所有路由返回 503 | `DATA_ENGINE_PROVIDER=disabled` |
+
+## 配置 \{#configuration\}
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `DATA_ENGINE_PROVIDER` | `disabled` | 提供方：`mongodb`、`nosql`（Couchbase）、`couchdb`、`postgres` 或 `disabled` |
+| `NOSQL_CONNSTR` | — | 文档存储连接字符串 |
+| `NOSQL_USERNAME` | — | 存储管理员用户名 |
+| `NOSQL_PASSWORD` | — | 存储管理员密码 |
+| `DATA_ENGINE_CONTAINER` | `basefyio-apps` | 顶层容器名称 |
+| `DATA_ENGINE_NAMESPACE` | `projects` | 默认命名空间 |
+| `DATA_ENGINE_MAX_DOC_KB` | `1024` | 单个文档最大大小（KB） |
+| `DATA_ENGINE_MAX_NESTING_DEPTH` | `8` | schema 最大嵌套深度 |
+| `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | 每个字段的数组最大元素数 |
+| `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | 一次搜索最多比较的向量数（超过返回 `422 VECTOR_SCAN_LIMIT`） |
+| `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | 单次向量搜索的服务端时间限额 |
+
+## 管理控制台 — 数据标签页 \{#admin-dashboard-data-tab\}
+
+控制台中每个项目的 **数据** 标签页提供：
+
+- **实体侧边栏** — 浏览所有实体，查看 AI 生成徽标，按名称搜索
+- **文档浏览器** — 可展开的 JSON 卡片，带信封元数据（版本、状态、时间戳）
+- **JSON 过滤器** — 用 JSON 语法过滤文档，例如 `{"status":"active"}`
+- **插入 / 编辑 / 删除** — 带 JSON 编辑器的完整 CRUD
+- **删除实体** — 在实体标题栏中；只能删除空实体（仍有文档时 API 返回 409）
+- **API 路径** — 标题栏显示实体的记录路由 `/api/v1/projects/<project-id>/data/<entity>`
+- **分页** — 服务端分页，每页 50 个文档
+- **引擎标签** — 只读的 "basefyio Data Engine" 徽标

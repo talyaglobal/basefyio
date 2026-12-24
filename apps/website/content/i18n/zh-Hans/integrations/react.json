@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + React：React 应用的后端",
+  "description": "通过 basefyio-js SDK 将 React 应用连接到 basefyio，实现数据库访问、身份认证和存储，无需自定义后端。",
+  "intro": "给你的 React 应用一个真正的后端。使用 basefyio-js，可以直接在组件中查询数据库、认证用户和存储文件。",
+  "setupTitle": "创建共享客户端",
+  "setupNote": "在浏览器中始终使用可安全用于客户端的 anon 密钥。行级安全策略决定每个用户能读写什么。",
+  "usageTitle": "在组件中加载数据",
+  "benefits.0.title": "直接与后端通信",
+  "benefits.0.body": "在组件中查询数据库，内置过滤、排序和分页。",
+  "benefits.1.title": "内置认证状态",
+  "benefits.1.body": "用 bf.auth.onAuthStateChange 在 UI 中响应登录和退出登录。",
+  "benefits.2.title": "由数据库保护",
+  "benefits.2.body": "行级安全使 anon 密钥可以安全地发布到浏览器。",
+  "faqs.0.question": "在浏览器中使用 basefyio 安全吗？",
+  "faqs.0.answer": "安全，前提是使用 anon 密钥并启用行级安全。策略在数据库中运行，因此用户只能读写被允许的行。",
+  "faqs.1.question": "能构建自定义认证 hook 吗？",
+  "faqs.1.answer": "可以。把 bf.auth.getUser 和 bf.auth.onAuthStateChange 封装在 React context 中，在整个应用中开放当前用户。"
+}

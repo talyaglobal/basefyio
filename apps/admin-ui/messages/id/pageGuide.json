@@ -21,20 +21,23 @@
       "summary": "Rangkuman proyek dan aktivitas tim Anda, dengan pintasan ke hal-hal yang perlu diperhatikan.",
       "items": {
         "1": "Total proyek, proyek aktif, anggota tim, dan proyek yang dibuat bulan ini",
-        "2": "Grafik Pembuatan Proyek untuk 6 bulan terakhir dan grafik Menurut Status",
-        "3": "Proyek Terbaru, diurutkan menurut pembaruan terakhir",
-        "4": "Kotak pencarian yang menemukan proyek di semua tim Anda",
-        "5": "Tombol Proyek Baru dan Sheet to App"
+        "2": "Perlu Perhatian: backup, impor, dan penyiapan yang gagal, error dari Saran, batas paket yang mencapai 80% atau lebih, dan proyek yang segera dihapus",
+        "3": "Pemakaian selama 7, 30, atau 90 hari atau 12 bulan: request, trafik, database, penyimpanan, dan panggilan fungsi, beserta proyek tersibuk Anda",
+        "4": "Pemakaian setiap batas paket bulan ini, dan perubahan terbaru di proyek Anda",
+        "5": "Proyek Terbaru, grafik Pembuatan Proyek untuk 6 bulan terakhir, dan grafik Menurut Status",
+        "6": "Kotak pencarian untuk proyek di semua tim Anda, serta tombol Proyek Baru dan Sheet to App"
       },
       "tips": {
         "1": "Setiap kartu statistik adalah tautan: buka untuk melihat proyek terkait.",
         "2": "Klik batang di grafik Menurut Status untuk membuka daftar proyek yang difilter ke status itu.",
-        "3": "Gunakan menu tim untuk berpindah antara satu tim dan semua tim."
+        "3": "Gunakan menu tim untuk berpindah antara satu tim dan semua tim.",
+        "4": "Pilih angka di atas grafik pemakaian untuk menampilkannya di grafik; arahkan kursor ke sebuah batang untuk melihat dari proyek mana saja angkanya berasal."
       },
       "details": {
-        "1": "Ringkasan adalah halaman pertama setelah login. Halaman ini menjawab dua pertanyaan dengan cepat: berapa proyek Anda dan dalam status apa, serta apa yang baru berubah.",
+        "1": "Ringkasan adalah halaman pertama setelah login. Halaman ini menjawab tiga pertanyaan dengan cepat: apakah ada yang memerlukan perhatian Anda, seberapa banyak pemakaian proyek Anda, dan apa yang baru berubah.",
         "2": "Angkanya mengikuti tim yang dipilih di menu di bagian atas halaman. Jika “Semua” dipilih, angkanya menjumlahkan semua tim yang Anda ikuti.",
-        "3": "Tidak ada yang mengubah data di halaman ini. Proyek Baru membuka dialog pembuatan proyek; selebihnya mengarah ke halaman yang memuat detailnya."
+        "3": "Tidak ada yang mengubah data di halaman ini. Proyek Baru membuka dialog pembuatan proyek; selebihnya mengarah ke halaman yang memuat detailnya.",
+        "4": "Pemakaian dihitung per hari UTC. Hari-hari sebelum angka harian disimpan tidak ada di grafik; bulan yang sudah ditutup ada di “12 bulan”. Peran tanpa akses ke penagihan melihat halaman ini tanpa bagian pemakaian dan paket."
       }
     },
     "projects": {
@@ -50,13 +53,13 @@
       },
       "tips": {
         "1": "Proyek yang dihapus dapat dipulihkan dari Sampah dalam 24 jam.",
-        "2": "Penonaktifan bisa dibatalkan dan tidak menghapus apa pun; request dijawab 423 sampai Anda mengaktifkan proyek lagi.",
+        "2": "Penonaktifan bisa dibatalkan dan tidak menghapus apa pun; request berikutnya ke proyek mengaktifkannya lagi.",
         "3": "Urutkan menurut ukuran DB untuk menemukan proyek yang memakai ruang paling banyak."
       },
       "details": {
         "1": "Di sinilah Anda mengatur dan mengelola proyek secara keseluruhan. Pekerjaan di dalam proyek (tabel, penyimpanan, auth) dilakukan di halaman proyek yang terbuka saat Anda memilih salah satunya.",
         "2": "Menghapus akan memindahkan proyek ke Sampah. Proyek langsung berhenti merespons dan setelah 24 jam dihapus permanen beserta database dan pengaturan loginnya. Hanya pemilik tim, admin, atau pembuat proyek yang dapat memulihkannya atau menghapusnya untuk selamanya.",
-        "3": "Menonaktifkan membuat proyek berhenti merespons request dan menutup login, sementara setiap byte data tetap tersimpan. Aktifkan lagi di sini atau dari lencana statusnya."
+        "3": "Menonaktifkan membuat proyek berhenti merespons request dan menutup login, sementara setiap byte data tetap tersimpan. Request berikutnya ke proyek mengaktifkannya lagi; Anda juga bisa melakukannya di sini atau dari lencana statusnya."
       }
     },
     "blueprints": {
@@ -138,7 +141,8 @@
         "2": "Backup terakhir, impor terakhir, integrasi tertaut, dan snapshot data",
         "3": "Resource: paket, region, compute, ukuran database, dan penyimpanan file",
         "4": "Host database, auth realm, dan anon key, masing-masing dengan tombol salin",
-        "5": "Saran untuk langkah berguna berikutnya"
+        "5": "Saran untuk langkah berguna berikutnya",
+        "6": "Pemakaian proyek ini selama 7, 30, atau 90 hari atau 12 bulan"
       },
       "tips": {
         "1": "Klik nama proyek untuk menggantinya.",
@@ -147,7 +151,7 @@
       },
       "details": {
         "1": "Ringkasan adalah halaman utama proyek. Gunakan untuk memastikan proyek aktif, melihat berapa banyak paket yang terpakai, dan menyalin nilai yang dibutuhkan aplikasi untuk terhubung.",
-        "2": "Perubahan status berlaku seketika. Proyek nonaktif menjawab 423 untuk API, login, penyimpanan, dan realtime sampai seseorang mengaktifkannya; tidak ada yang dihapus. Hapus memindahkan proyek ke sampah setelah Anda mengetik namanya.",
+        "2": "Perubahan status berlaku seketika. Proyek nonaktif tetap tertutup sampai request berikutnya atau anggota tim mengaktifkannya lagi; tidak ada yang dihapus. Hapus memindahkan proyek ke sampah setelah Anda mengetik namanya.",
         "3": "Sidebar di kiri mengarah ke setiap alat proyek: data, SQL, penyimpanan, auth, fungsi, dan pengaturan."
       }
     },

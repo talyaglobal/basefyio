@@ -1,0 +1,113 @@
+---
+title: "Funktionen: Ereignis-Trigger"
+heading: "Funktions-Trigger"
+description: "Führen Sie eine basefyio-Funktion aus, wenn sich eine Tabellenzeile ändert, eine Datei gespeichert oder gelöscht wird oder ein Nutzer sich registriert, anmeldet oder gelöscht wird: Ereignisliste, Nutzlast, Signatur, Wiederholungen und Limits."
+nav: "Trigger"
+icon: "radio"
+keywords: ["Funktionen","Trigger","Ereignisse","Datenbank-Trigger","Speicherereignisse","Auth-Ereignisse","user.created","object.created","Wiederholungen","Dead Letter","x-bf-event-id","Webhook"]
+appliesTo: "Hosted"
+---
+
+Ein Trigger führt eine Funktion aus, wenn in Ihrem Projekt etwas passiert, ohne dass Ihre App sie aufrufen muss. Jedes Ereignis kommt in eine Warteschlange und wird als `POST` an die Funktion zugestellt, sodass eine langsame oder fehlschlagende Funktion nie den Schreibvorgang, den Upload oder die Anmeldung bremst, die sie ausgelöst hat. Die Zustellung erfolgt mindestens einmal.
+
+Es gibt drei Quellen:
+
+| Quelle | Sie wählen | Ereignisse | Ereignistyp, den Ihre Funktion sieht |
+| --- | --- | --- | --- |
+| `database` | eine Tabelle (`public`, sofern Sie kein Schema nennen) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | einen Bucket oder alle Buckets | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | nichts | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+Ein Trigger ohne `events` hört auf jedes Ereignis seiner Quelle. Eine Funktion hat höchstens einen Trigger pro Tabelle, pro Bucket (oder für alle Buckets) und für Auth: Ändern Sie dessen Ereignisse, statt einen zweiten hinzuzufügen (`409 TRIGGER_EXISTS`).
+
+## Einen Trigger hinzufügen \{#add-a-trigger\}
+
+Öffnen Sie im Dashboard die Funktion und verwenden Sie ihren Tab „Trigger“. Im Terminal:
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+Oder mit der API (Bereiche `functions:write` und `secrets:write`, weil die Funktion mit dem Service-Schlüssel läuft):
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+Der Body ist `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`. `table` ist für `database` erforderlich, `bucket` ist für `storage` optional, `maxAttempts` ist 1 bis 10 (Standard 5), und `enabled: false` erstellt den Trigger ausgeschaltet. Ein Trigger wird mit `id`, `state` (`active`, `paused`, `pending` oder `error`, mit `stateReason`), `keyColumns` und `circuit` zurückgelesen. `PATCH .../triggers/:id` ändert `events`, `enabled` und `maxAttempts`; `DELETE .../triggers/:id` entfernt ihn.
+
+## Datenbankereignisse \{#database-events\}
+
+Das Erstellen eines Datenbank-Triggers installiert einen kleinen Zeilen-Trigger auf dieser Tabelle in einem Schema namens `bf_hooks` Ihrer Projektdatenbank. Er zeichnet die Art der Änderung und den Primärschlüssel der Zeile in derselben Transaktion wie den Schreibvorgang auf, sodass ein zurückgerollter Schreibvorgang nichts sendet und ein Schreibvorgang nie durch die Zustellung blockiert wird. Regeln:
+
+- Die Tabelle braucht einen **Primärschlüssel** (`400 PRIMARY_KEY_REQUIRED`). Das Ereignis enthält den Schlüssel, nicht die Zeile: Lesen Sie die Zeile mit dem Service-Schlüssel, wenn die Funktion sie braucht.
+- Views und Tabellen in Plattform-Schemas wie `auth`, `storage` und `bf_hooks` können keine Trigger haben.
+- Solange ein Trigger ausgeschaltet ist, werden Änderungen nicht erfasst.
+- Ein Ereignis, dessen Daten größer als 16 KB sind, wird verworfen.
+
+## Speicher- und Auth-Ereignisse \{#storage-and-auth-events\}
+
+Speicherereignisse werden bei Uploads und Löschungen ausgelöst, die über die Storage-Routen erfolgen (Dashboard, SDK und Storage-API). Verschiebungen sowie Uploads oder Löschungen, die direkt über das S3-Protokoll mit einem S3-Zugriffsschlüssel erfolgen, senden nichts. Auth-Ereignisse werden ausgelöst für Nutzer, die durch Registrierung, die Admin-API oder anonyme Anmeldung erstellt werden, bei jeder Anmeldung mit Passwort oder sozialem Anbieter und für einen gelöschten Nutzer.
+
+## Was Ihre Funktion erhält \{#what-your-function-receives\}
+
+Ein `POST` mit JSON-Body, aufgerufen als Service-Rolle wie ein [geplanter Lauf](/docs/functions-scheduled-jobs):
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` hängt von der Quelle ab:
+
+| Quelle | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`, wobei `key` die Primärschlüsselspalten enthält |
+| `storage` | `{ bucket, name, size?, contentType? }` (`size` und `contentType` bei einem erstellten Objekt) |
+| `auth` | `{ userId }` |
+
+Header: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (Datenbankereignisse, als `schema.table`) und `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1` ist der HMAC-SHA256 von `"<t>.<raw body>"`, mit dem Service-Schlüssel des Projekts als Schlüssel. Jeder `x-bf-*`-Header, den ein Aufrufer an eine Funktion sendet, wird entfernt, aber prüfen Sie die Signatur, wenn die Funktion auch Aufrufe von anderswo annimmt. Eine Funktion im Modus `key` oder `user` akzeptiert den Aufruf, weil er den Service-Schlüssel enthält. Ein vollständiges Verifizierungsbeispiel steht in der [Functions-API-Referenz](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery).
+
+## Wiederholungen und tote Ereignisse \{#retries-and-dead-events\}
+
+- Ein Status unter 400 stellt das Ereignis zu.
+- Eine `5xx`-, `408`- oder `429`-Antwort, eine Zeitüberschreitung, ein Absturz oder eine nicht erreichbare Laufzeit wird nach 10 Sekunden wiederholt, dann nach 20, 40 und so weiter (höchstens 1 Stunde, mit etwa 20 % Jitter), bis `maxAttempts` Zustellungen erfolgt sind. Danach ist das Ereignis `dead`.
+- Jede andere `4xx`-Antwort oder eine Funktion, die nicht laufen kann (ausgeschaltet, keine aktive Version, kein Tarif oder Kontingent), macht das Ereignis sofort `dead`.
+- Eine Funktion, die 10 Mal hintereinander fehlschlägt, wird für 60 Sekunden pausiert, dann länger (verdoppelnd, bis zu 30 Minuten); ihre Ereignisse warten währenddessen, und der Trigger zeigt `circuit.open`.
+- Ereignisse haben keine garantierte Reihenfolge und können zweimal eintreffen: Verwerfen Sie Wiederholungen anhand von `x-bf-event-id`.
+- Zugestellte Ereignisse werden 3 Tage aufbewahrt, tote 14 Tage. Führen Sie sie erneut aus, sobald die Funktion repariert ist:
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+Die API bietet `GET .../functions/:slug/events` (`status`, `trigger`, `limit` 1 bis 200, `before`), `GET .../events/:id`, `POST .../events/:id/retry` und `POST .../events/retry-dead`. Zum Lesen ist `functions:read` erforderlich; das erneute Ausführen von Ereignissen braucht `functions:write` und `secrets:write`. Jede Zustellung ist ein Aufruf der Funktion mit dem Auslöser `event` in ihren [Ausführungen](/docs/functions-observability) und zählt zu den monatlichen Aufrufen.
+
+## Limits \{#limits\}
+
+| Limit | Free | Bezahlte Tarife |
+| --- | --- | --- |
+| Trigger pro Projekt | 5 | 50 |
+| Trigger pro Funktion | 10 | 10 |
+| Angenommene Ereignisse pro Minute | 300 | 3.000 |
+| Auf Zustellung wartende Ereignisse | 10.000 | 100.000 |
+
+Speicher- und Auth-Ereignisse über diese Limits hinaus werden verworfen. Datenbankänderungen warten stattdessen in der Outbox des Projekts; warten dort mehr als 100.000 Zeilen, werden die Datenbank-Trigger des Projekts pausiert, bis der Rückstand unter 50.000 liegt.
+
+## Asynchrone Aufrufe \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async` (oder ein Aufruf mit dem Header `Prefer: respond-async`) stellt einen Aufruf auf dieselbe Weise in die Warteschlange: Die Antwort ist `202` mit einer Ausführungs-ID, und der Aufruf wird wie ein Ereignis wiederholt. `basefyio functions invocation <id>` zeigt, wie er ausgegangen ist. Siehe die [CLI](/docs/cli#functions).

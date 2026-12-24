@@ -54,6 +54,11 @@
     "message": "{actor}, “{name}” projesini güncelledi.",
     "messageWithChanges": "{actor}, “{name}” projesini güncelledi ({changes})."
   },
+  "PROJECT_OPENED_BY_REQUEST": {
+    "title": "Proje bir istekle etkinleştirildi",
+    "message": "“{name}” devre dışıydı. Projeye bir istek geldiği için yeniden etkin.",
+    "messageWithSlots": "“{name}” devre dışıydı. Projeye bir istek geldiği için yeniden etkin ve proje limitinden sayılıyor: {used, number}/{max, plural, one {# proje} other {# proje}}."
+  },
   "PROJECT_DELETED": {
     "title": "Proje silindi",
     "message": "{actor}, “{name}” projesini çöp kutusuna taşıdı."

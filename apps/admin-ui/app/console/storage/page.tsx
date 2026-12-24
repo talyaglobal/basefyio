@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
 import type { ConsoleStorage, StorageCategory } from '@/lib/console-types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +35,7 @@ const CATEGORIES: StorageCategory[] = ['project', 'deleted_project', 'backups', 
 export default function ConsoleStoragePage() {
   const timeAgo = useTimeAgo();
   const t = useTranslations('consoleStorage');
+  const tErrors = useTranslations('errors');
   const [data, setData] = useState<ConsoleStorage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,15 +54,15 @@ export default function ConsoleStoragePage() {
       if (poll.current) clearTimeout(poll.current);
       measuring.current = next.refreshing;
       if (next.refreshing) poll.current = setTimeout(load, 5000);
-    } catch (err: any) {
-      setError(err.message || t('loadFailed'));
+    } catch (err) {
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
       // One failed answer does not end the wait for a running pass.
       if (poll.current) clearTimeout(poll.current);
       if (measuring.current) poll.current = setTimeout(load, 5000);
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     load();
@@ -74,8 +76,8 @@ export default function ConsoleStoragePage() {
       const { started } = await api.console.refreshStorage();
       toast.message(started ? t('measureStarted') : t('measureRunning'));
       load();
-    } catch (err: any) {
-      toast.error(err.message || t('measureFailed'));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('measureFailed') }));
     }
   }
 

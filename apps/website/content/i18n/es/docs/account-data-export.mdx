@@ -1,0 +1,44 @@
+---
+title: "Descargar mis datos"
+heading: "Descargar mis datos"
+description: "Obtén una copia de los datos personales que basefyio guarda sobre tu cuenta en un ZIP de archivos JSON: cómo pedirla, cómo confirmas quién eres, qué contiene y cuánto tiempo está disponible."
+nav: "Descargar mis datos"
+icon: "shield"
+keywords: ["exportar datos","descargar mis datos","rgpd","kvkk","portabilidad de datos","derecho de acceso","datos de la cuenta","privacidad"]
+appliesTo: "Hosted"
+---
+Puedes descargar en cualquier momento una copia de los datos personales que basefyio guarda sobre tu cuenta: **Cuenta → Descargar mis datos**. Es un archivo ZIP con archivos JSON y un README que explica cada uno. Cubre el derecho de acceso y la portabilidad de los datos (artículos 15 y 20 del RGPD) y tus derechos de información según el artículo 11 de la KVKK.
+
+## Pedir una exportación \{#request-an-export\}
+
+1. Abre **Cuenta** en el panel y elige **Descargar mis datos**.
+2. Confirma quién eres. Si tienes una contraseña de basefyio, introduce la contraseña y, si la autenticación en dos pasos está activada, el código de autenticación. Si inicias sesión con Google o GitHub, basefyio envía un código de 6 dígitos a la dirección de correo de tu cuenta; es válido durante 10 minutos y funciona una sola vez.
+3. El archivo suele estar listo poco después de pedirlo. Recibes un correo con un enlace a la página de la cuenta; el archivo nunca se adjunta al correo.
+4. Descárgalo desde la página de la cuenta. Está disponible durante 7 días y después se elimina.
+
+Puedes pedir una exportación cada 24 horas. Si una exportación falla, se levanta el límite para que puedas volver a intentarlo. La petición y la descarga de una exportación quedan registradas en el registro de auditoría de tu cuenta.
+
+## Qué contiene el archivo \{#what-is-in-the-archive\}
+
+| Archivo | Contenido |
+|---|---|
+| `README.txt` | Qué contiene cada archivo y qué se ha dejado fuera. |
+| `profile.json` | Id, correo, nombre, rol, fecha de registro y del último inicio de sesión, estado de la autenticación en dos pasos, preferencias de notificaciones y de novedades de producto, recorridos guiados. |
+| `consent.json` | Cuándo aceptaste los Términos de uso y el aviso de privacidad (momento y versiones), tu consentimiento para comunicaciones comerciales (momento y dónde lo diste) y su retirada, cuándo se desactivó una cuenta y los consentimientos de migración. |
+| `memberships.json` | Tus organizaciones y tu rol en cada una. |
+| `billing.json` | En las organizaciones de las que eres propietario: la suscripción, los importes y periodos de las facturas. En tu organización personal: sus datos de facturación. |
+| `api-tokens.json` | Nombre, prefijo, permisos, estado, fecha de creación, último uso y caducidad de cada token. |
+| `audit-log.json` | Acciones en las que figuras como autor (las 50.000 más recientes): momento, acción, recurso, resultado, método y ruta de la solicitud, estado, dirección IP y navegador. |
+| `feedback.json` | Los tickets de feedback y los comentarios que has escrito. |
+
+## Qué no se incluye nunca \{#what-is-never-included\}
+
+Contraseñas, secretos de autenticación, valores o hashes de tokens, claves de servicio, datos de tarjetas, datos personales de otras personas (por ejemplo, de otros miembros de tus organizaciones) y los datos que hay dentro de tus proyectos. Los datos de los proyectos tienen su propia exportación: abre el proyecto y usa **Copias y exportación**.
+
+## Uso de la API \{#using-the-api\}
+
+La exportación solo está disponible desde una sesión del panel; los tokens de API personales se rechazan. Las rutas son `GET /api/auth/me/export`, `POST /api/auth/me/export`, `POST /api/auth/me/export/email-code`, `GET /api/auth/me/export/:id` y `GET /api/auth/me/export/:id/download`. Un id de exportación pertenece a la cuenta que la inició; cualquier otra cuenta recibe `404`, y una descarga pasados 7 días responde `410`.
+
+## Preguntas sobre tus datos \{#questions-about-your-data\}
+
+Para rectificar o eliminar datos, o para preguntar cualquier otra cosa sobre cómo se tratan tus datos, escribe a [support@basefyio.com](mailto:support@basefyio.com). Consulta la [Política de privacidad](/privacy) y el [aviso KVKK](/kvkk).

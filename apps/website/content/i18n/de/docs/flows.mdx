@@ -1,0 +1,101 @@
+---
+title: "Abläufe"
+heading: "Abläufe"
+description: "basefyio Abläufe: ein benannter Auslöser plus eine geordnete Liste von Aktionen (Protokoll, HTTP-Anfrage), im Hintergrund ausgeführt, mit festgehaltenem Ergebnis für jeden Schritt – im Dashboard oder über die REST-API."
+nav: "Abläufe"
+icon: "code"
+keywords: ["Automatisierung","Workflow","Auslöser","Aktionen","HTTP-Anfrage","Webhook","Läufe","Hintergrundjobs"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Ein **Ablauf** (Flow) ist ein benannter **Auslöser** plus eine geordnete Liste von **Aktionen**. Wird der Ablauf ausgelöst, laufen seine Aktionen der Reihe nach in der Hintergrund-Jobwarteschlange der Plattform, und jeder Lauf wird mit dem Ergebnis jedes Schritts festgehalten. Nutzen Sie Abläufe, um nach einem Ereignis in Ihrer App einen Webhook aufzurufen oder um einen Routineaufruf zu automatisieren, ohne einen eigenen Worker zu betreiben.
+
+## Konzepte \{#concepts\}
+
+| Begriff | Bedeutung |
+| --- | --- |
+| **Auslöser** | `manual`, `webhook` oder `schedule`. Ein `manual`-Ablauf läuft über die Schaltfläche „Ausführen“ im Dashboard oder die Route `trigger`. Ein `webhook`-Ablauf erhält eine eigene URL, `POST /api/webhooks/flows/:flowId`, und ein Secret, das beim Speichern einmal angezeigt wird; jeder Aufruf muss `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>` enthalten, und der JSON-Body wird zur Eingabe des Laufs. Ein Zeitstempel, der mehr als 300 Sekunden von der Uhr des Servers abweicht, oder die Wiederholung einer bereits angenommenen Anfrage wird mit 401 abgelehnt, sodass eine mitgeschnittene Anfrage nicht erneut abgespielt werden kann. Der ältere Header `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` wird weiterhin akzeptiert, ist aber veraltet (seine Antworten tragen einen `Deprecation`-Header). Ein `schedule`-Ablauf braucht einen Cron-Ausdruck mit 5 Feldern in UTC (`trigger.cron`) und wird jede Minute geprüft. |
+| **Aktion** | Ein Schritt. `log` schreibt eine Meldung; `http.request` ruft eine URL auf (`method`, `url`, optional `headers` und `body`); `sql.read` führt ein nur lesendes `SELECT` in der Datenbank des Projekts aus (`query`) und meldet die Zeilenzahl und die ersten Zeilen. |
+| **Lauf** | Eine Ausführung. Er speichert seinen Status, die erhaltene Eingabe und je Aktion ein Ergebnis `{ type, ok, status?, detail? }`. |
+
+## Im Dashboard \{#in-the-dashboard\}
+
+Öffnen Sie Ihr Projekt und wählen Sie **Abläufe**.
+
+- **Neuer Ablauf** – geben Sie ihm einen Namen, wählen Sie einen Auslöser und fügen Sie eine oder mehrere Aktionen hinzu (eine zu protokollierende Meldung oder eine Methode und URL zum Aufrufen).
+- **Ausführen** – löst einen Ablauf jetzt aus. Ein deaktivierter Ablauf kann nicht ausgeführt werden.
+- Aktivieren oder deaktivieren Sie einen Ablauf, sehen Sie seine letzten Läufe an oder löschen Sie ihn.
+
+## Definition \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` ist erforderlich, und es muss mindestens eine Aktion geben.
+- Schlägt eine Aktion fehl, bricht der Lauf ab – es sei denn, die Aktion setzt `continueOnError`.
+- Die URL eines `http.request` wird zweimal geprüft: beim Speichern des Ablaufs und erneut beim Ausführen. Loopback-, private und Link-Local-Adressen (etwa `127.0.0.1` oder `169.254.169.254`) und die eigenen internen Hosts der Plattform werden abgelehnt, sodass ein Ablauf nicht genutzt werden kann, um interne Dienste zu erreichen. Beim Speichern lautet die Antwort `400` mit `url host is not allowed` oder `could not be resolved`, wenn der Hostname keine Adresse hat.
+- Um einen Ablauf aus Code auszuführen, rufen Sie die unten beschriebene Route `trigger` auf. Eine Route `/run` gibt es nicht.
+
+## Was läuft und was (noch) nicht \{#what-flows-do-not-do\}
+
+- **Vorlagenwerte.** Die `message` eines Protokolls, die URL eines `http.request` (nur Pfad und Query, nie der Host), seine Header-Werte und sein Body dürfen `{{input.who}}` (die Eingabe des Laufs: der Webhook-Body oder das `input` der Trigger-Route), `{{steps.0.status}}` (`ok`, `status`, `detail` oder `type` eines früheren Schritts, ab 0 gezählt), `{{run.id}}`, `{{flow.id}}` und `{{flow.name}}` verwenden. Ein fehlender Wert ist leer, ein Objekt wird zu seinem JSON, und innerhalb einer URL werden Werte URL-kodiert. Eine Body-Zeichenfolge, die genau aus einem Platzhalter besteht (`"{{input.order}}"`), behält den Typ des Werts. Anderer Text der Form `{{…}}` wird wie geschrieben gesendet, und SQL-Abfragen nehmen keine Vorlagenwerte an.
+- **Laufdetails.** Öffnen Sie einen Ablauf und dann eine Zeile unter *Letzte Läufe*: Jeder Schritt zeigt, ob er erfolgreich war, seinen HTTP-Status, sein Detail (die protokollierte Meldung oder die Zeilen, die ein SQL-Schritt gelesen hat) und wie lange er gedauert hat. Das Ende jedes Laufs wird außerdem in das Projektprotokoll geschrieben (`flow.run_finished`).
+- **Jetzt mit Eingabe ausführen.** Die Schaltfläche „Ausführen“ im Dashboard sendet keine Eingabe. Die Schaltfläche **Mit Eingabe ausführen** (`{ }`) daneben nimmt einen optionalen JSON-Wert an. Rufen Sie aus Code die Trigger-Route mit dem Service-Schlüssel auf: `POST /api/projects/:projectId/flows/:id/trigger` mit `{ "input": { … } }`.
+- **Wiederholungen und Zeitlimits.** Ein fehlgeschlagener Lauf (eine Aktion schlägt ohne `continueOnError` fehl) wird nach etwa 3 Sekunden einmal wiederholt, ab der ersten Aktion; der Lauf zeigt seine Versuchsnummer. Jedes `http.request` wartet bis zu 10 Sekunden oder die von Ihnen gesetzte `timeoutMs` (1000 bis 30000). Weiterleitungen werden nicht verfolgt, und eine 3xx-Antwort lässt den Schritt fehlschlagen. Eine Antwort, die größer als 1 MB ist, lässt den Schritt fehlschlagen. Die Laufdetails zeigen jedem Mitglied des Teams die ersten 2000 Zeichen jeder Antwort; Token, Passwörter, Schlüssel, Cookies und geheime Header-Werte darin werden maskiert, aber rufen Sie mit einem Ablauf keinen Dienst auf, dessen Antwort privat bleiben muss. Header, die wie Zugangsdaten benannt sind (`Authorization`, `apikey`, `Cookie`, alles mit `token`, `secret` oder `key`), werden nach dem Speichern als `***` angezeigt.
+- **Auslöser und Aktionen.** Auslöser sind `manual`, `webhook` und `schedule`; es gibt keinen Auslöser für Datenbankänderungen oder Auth-Ereignisse. Aktionen sind `log`, `http.request` und `sql.read` (nur lesend); es gibt keine Schreib- oder E-Mail-Aktion. Um auf Zeilenänderungen zu reagieren, abonnieren Sie von einem Server aus mit [Echtzeit](/docs/realtime) und rufen Sie den Webhook des Ablaufs auf.
+
+## REST-API \{#rest-api\}
+
+Alle Routen liegen unter `{{API_URL}}/api/projects/:projectId/flows`. Sie benötigen den **Service-Schlüssel** Ihres Projekts (Header `apikey`) oder eine Dashboard-Sitzung; der anon-Schlüssel wird mit 403 abgelehnt.
+
+| Methode | Pfad | Beschreibung |
+| --- | --- | --- |
+| GET | `/` | Abläufe auflisten |
+| POST | `/` | Einen Ablauf erstellen |
+| GET | `/:id` | Ein Ablauf |
+| PATCH | `/:id` | Die Definition ersetzen |
+| DELETE | `/:id` | Löschen – gibt `{ deleted: true }` zurück |
+| POST | `/:id/enable` | Aktivieren |
+| POST | `/:id/disable` | Deaktivieren |
+| POST | `/:id/trigger` | Jetzt ausführen. Optionaler Body `{ "input": … }`; gibt `{ runId, status }` zurück |
+| GET | `/:id/runs` | Die letzten 50 Läufe, neueste zuerst |
+
+### Beispiel \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## Fehler \{#errors\}
+
+- **400** – ein fehlender `name`, ein unbekannter Auslöser- oder Aktionstyp, keine Aktionen, ein `http.request` ohne `url` oder das Auslösen eines deaktivierten Ablaufs (`Flow is disabled`).
+- **403** – der anon-Schlüssel oder ein Aufrufer, der kein Mitglied des Teams des Projekts ist.
+- **404** – `Flow not found`.

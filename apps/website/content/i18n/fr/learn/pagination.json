@@ -1,0 +1,7 @@
+{
+  "term": "Pagination",
+  "definition": "La pagination découpe un grand ensemble de résultats en pages plus petites, renvoyées une tranche à la fois, pour que les API et les interfaces restent rapides et économes en mémoire.",
+  "body.0": "Plutôt que de renvoyer des milliers de lignes d’un coup, la pagination renvoie une page bornée. Les deux approches courantes sont la pagination par décalage (limit/offset) et la pagination par curseur ou par clé (récupérer les lignes après une valeur connue).",
+  "body.1": "La pagination par décalage est simple, mais ralentit sur les pages profondes et peut sauter ou répéter des lignes quand les données changent. La pagination par clé est plus efficace et plus stable pour de grands jeux de données souvent mis à jour.",
+  "body.2": "Une bonne API REST expose la pagination par des paramètres de requête, pour que les clients contrôlent la taille et la position de la page sans endpoints sur mesure."
+}

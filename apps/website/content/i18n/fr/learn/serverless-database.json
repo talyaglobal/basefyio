@@ -1,0 +1,9 @@
+{
+  "term": "Base de données serverless",
+  "definition": "Une base de données serverless adapte automatiquement la puissance de calcul et peut descendre à zéro en cas d’inactivité, en facturant l’usage réel plutôt qu’un serveur fixe toujours allumé.",
+  "body.0": "Les bases de données serverless séparent le stockage du calcul et allouent ou libèrent des ressources selon la charge. Quand le trafic s’arrête, elles peuvent descendre à zéro : vous ne payez donc que peu, voire rien, pendant l’inactivité.",
+  "body.1": "Ce modèle convient aux charges irrégulières ou imprévisibles et aux environnements de développement. Des fonctions comme la création instantanée de branches permettent aux équipes de créer des copies isolées d’une base pour les tests.",
+  "body.2": "La gestion des connexions compte davantage en contexte serverless, où de nombreuses fonctions éphémères se connectent en même temps, d’où l’importance du pooling de connexions.",
+  "seeAlso.0.label": "basefyio face à Neon",
+  "seeAlso.1.label": "basefyio face à Xata"
+}

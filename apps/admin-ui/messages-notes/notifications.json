@@ -10,5 +10,6 @@
   "FEEDBACK_REPORTER_NOTIFIED.message": "{changes} is one or more of the sentences below.",
   "FEEDBACK_COMMENT_ADDED.messageWithComment": "{comment} is the start of the comment. The name of the person, where the comment was written, then its text.",
   "JOB_APPLICATION_CREATED": "To operators. {role} is the title of a job, {reference} a code like BF-ABC123.",
-  "PROJECT_CREATED": "{actor} is the name of a person, {name} the name of the project. The same in every PROJECT_ group."
+  "PROJECT_CREATED": "{actor} is the name of a person, {name} the name of the project. The same in every PROJECT_ group.",
+  "PROJECT_OPENED_BY_REQUEST": "“Activated” and “deactivated” as on the Activate and Deactivate buttons of a project. “Request” is an HTTP request of an app, a website or a service, not a person asking for something. {used} of {max}: projects in use out of those the plan includes."
 }

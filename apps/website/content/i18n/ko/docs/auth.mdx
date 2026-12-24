@@ -1,0 +1,420 @@
+---
+title: "인증"
+heading: "인증"
+description: "basefyio로 앱에 인증을 추가하세요: 이메일과 비밀번호, 이메일 인증, 비밀번호 재설정, 매직 링크, 소셜 로그인(Google, GitHub). SDK 또는 REST API로 사용합니다."
+nav: "인증"
+icon: "key"
+keywords: ["가입","로그인","회원가입","비밀번호","oauth","google","github","매직 링크","이메일 인증","비밀번호 재설정","사용자","세션"]
+appliesTo: "Hosted and self-hosted"
+---
+
+모든 basefyio 프로젝트에는 자체 인증 서비스가 함께 제공됩니다. **앱의 최종 사용자**를 위한 별도의 격리된 사용자 디렉터리입니다. 이는 basefyio 대시보드 계정과 *다릅니다*. 고객은 *여러분의* 애플리케이션에 가입하고 로그인하며, basefyio는 [행 수준 보안](/docs/security)으로 데이터를 보호하는 데 사용할 수 있는 JSON Web Token(JWT)을 발급합니다.
+
+이메일과 비밀번호, 이메일 인증, 비밀번호 재설정, 매직 링크, 소셜 로그인(Google, GitHub), 패스키를 SDK 또는 REST API에서 바로 사용할 수 있습니다.
+
+## 설정 \{#setup\}
+
+SDK를 설치하고 프로젝트 ID와 **anon 키**([대시보드]({{APP_URL}})의 **연결 → API 키**에서 확인)로 클라이언트를 만듭니다. anon 키는 브라우저에 포함해 배포해도 안전합니다. 데이터 접근은 여전히 RLS 정책이 통제합니다.
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+모든 인증 메서드는 `bf.auth` 아래에 있습니다.
+
+## 이메일과 비밀번호 \{#email-password\}
+
+새 사용자를 가입시킨 다음 로그인합니다. SDK는 세션을 저장하고 자동으로 갱신합니다.
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+})
+
+// The signed-in user
+const { data: user } = await bf.auth.getUser()
+
+// Sign out: ends the session on the server and clears it locally (basefyio-js 2.5.0)
+await bf.auth.signOut()
+// Sign out every other device, or every session
+await bf.auth.signOut({ scope: 'others' })
+await bf.auth.signOut({ scope: 'global' })
+```
+
+모든 메서드는 `{ data, error }`를 반환합니다. `data`를 사용하기 전에 `error`를 확인하세요. 프로젝트당 이메일 하나에 계정 하나만 허용되므로, 중복된 `signUp`은 오류를 반환합니다.
+
+## 세션과 토큰 \{#sessions-and-tokens\}
+
+로그인 후 SDK는 세션을 메모리에 보관하고 액세스 토큰이 만료되기 전에 갱신합니다. 언제든지 세션을 읽거나, 자체 백엔드 호출에 토큰을 첨부하거나, 인증 상태 변화에 반응할 수 있습니다.
+
+**일회용 리프레시 토큰.** 인증 > 정책에서 각 리프레시 토큰을 한 번만 사용할 수 있게 설정할 수 있습니다. 이미 사용한 토큰은 거부되므로, 도난당한 토큰은 다음 갱신 이후에는 작동하지 않습니다. 사용한 토큰을 다시 제시하면 이전 갱신에서 반환된 토큰을 포함해 해당 세션도 종료되므로 사용자는 다시 로그인해야 합니다. 갱신이 실행 중이거나 갱신 후 2초 이내에 도착한 반복 요청만 동일한 새 토큰을 받습니다(두 탭이 동시에 갱신하는 경우). 릴리스 5.4.6 이후에 만든 프로젝트는 무차별 대입 방지와 최소 8자 비밀번호와 마찬가지로 이 설정이 켜진 상태로 시작합니다. 이전 프로젝트는 직접 켜기 전까지 꺼져 있습니다. 켠 경우에는 한 곳에서 한 번에 하나씩 갱신하세요. basefyio-js 2.4.0 이상은 같은 순간에 이루어진 호출 간에 갱신 하나를 공유하며, 네트워크 오류가 발생해도 세션을 유지합니다.
+
+```ts
+const session = bf.auth.getSession()
+const token = bf.auth.getAccessToken()   // send as: Authorization: Bearer <token>
+
+// React to sign-in / sign-out / token refresh
+const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'EMAIL_VERIFIED' | ...
+})
+```
+
+## 이메일 인증 \{#email-verification\}
+
+**가입 시 이메일 확인 코드 보내기**가 켜져 있으면(프로젝트 → **인증 → 설정**), SDK나 API로 가입한 사용자는 이메일로 코드를 받습니다. 호스팅 로그인 페이지(신원 서버 자체의 Register 양식)에서 등록한 사용자는 자동으로 받지 않으므로 `resendVerification`으로 메일을 보내세요. 주소가 확인될 때까지 로그인을 막는 설정은 없습니다. 사용자는 인증하기 전에도 `emailVerified: false` 상태로 로그인할 수 있습니다. 사용자가 입력한 코드를 확인하세요. 주소가 확인되기 전까지 해당 사용자의 토큰은 데이터에 대해 anon 키로 간주됩니다. REST 데이터 라우트, SQL, 실시간 스트림 티켓, `user` 모드의 함수는 호출자를 `anon`으로 처리하므로 `auth.uid()`는 null이고, 로그인한 사용자를 위해 작성한 행 수준 정책은 아무것도 일치시키지 않습니다. 토큰은 `/auth/...` 라우트에서는 계속 작동하므로, 사용자는 코드를 확인하거나 새 코드를 요청하거나 로그아웃할 수 있습니다. `verifyEmail` 후에 다시 로그인하면 정상적인 로그인 토큰을 받습니다.
+
+```ts
+const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
+
+const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
+
+// The code expired or never arrived: mail a new one (same answer for any address)
+await bf.auth.resendVerification('ada@example.com')
+```
+
+`resendVerification`은 해당 주소에 계정이 있든 없든 똑같이 응답하므로, 누가 가입했는지 알아내는 데 사용할 수 없습니다. 한 주소에 대해 한 시간에 세 번 요청하면 429로 응답합니다.
+
+## 비밀번호 재설정 \{#password-reset\}
+
+사용자의 이메일로 재설정 코드를 보낸 다음, 그 코드로 새 비밀번호를 설정합니다.
+
+```ts
+// 1. Email the user a reset code
+await bf.auth.forgotPassword('jane@example.com')
+
+// 2. User enters the code; set the new password
+await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@example.com' })
+```
+
+코드를 보낸 주소를 전달하세요(basefyio-js 2.6.0). 그러면 코드는 해당 계정에서만 작동하며, 코드를 다섯 번 잘못 입력하면 사용자는 새 코드를 요청해야 합니다.
+
+## 로그아웃 \{#sign-out\}
+
+`signOut()`은 서버의 세션도 종료합니다. 리프레시 토큰이 폐기되므로 새 토큰을 발급받을 수 없습니다. `{ scope: 'others' }`는 다른 모든 기기에서 로그아웃하고, `{ scope: 'global' }`는 이 세션을 포함한 모든 세션을 종료합니다. 종료된 세션의 액세스 토큰은 만료 시점뿐 아니라 즉시 REST API와 실시간에서 거부됩니다. 서버에 연결할 수 없어도 로컬 세션은 지워집니다.
+
+```ts
+await bf.auth.signOut()
+await bf.auth.signOut({ scope: 'others' })
+```
+
+## 익명 사용자 \{#anonymous-users\}
+
+방문자가 계정을 만들기 전에 앱을 사용할 수 있게 합니다. 인증 > 설정에서 켜세요(“익명 로그인 허용”). 켜기 전에는 호출이 403으로 거부됩니다. 로그인할 때마다 `anon_<random>`이라는 이름의 사용자가 생성됩니다. 토큰에는 `is_anonymous` 클레임이 담기므로 정책에서 이 사용자들을 구분할 수 있습니다. 로그인은 클라이언트 IP별, 프로젝트별 하루 단위로 속도가 제한됩니다(429).
+
+```ts
+const { data, error } = await bf.auth.signInAnonymously()
+bf.auth.isAnonymous()   // true
+
+// Later: keep the same user id and data, add an email and password
+await bf.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' })
+```
+
+익명 사용자를 읽기 전용으로 유지하는 정책: `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false`.
+
+## 매직 링크(비밀번호 없는 로그인) \{#magic-links-passwordless\}
+
+일회용 로그인 코드를 이메일로 보낸 다음 세션으로 교환합니다.
+
+```ts
+await bf.auth.sendMagicLink('jane@example.com')
+const { data } = await bf.auth.verifyMagicLink('482917', { email: 'jane@example.com' })
+```
+
+코드와 함께 주소를 보내세요. 그래야 응답에 `userId`와 `email`이 포함됩니다. 메일의 링크에는 일회용 토큰이 담겨 있고 API 키는 없습니다. 잘못된 코드는 IP 주소별, 프로젝트별로 제한되며, 너무 많으면 `Retry-After`와 함께 `429`로 응답합니다.
+
+## 소셜 로그인(Google 및 GitHub) \{#social-login-google-github\}
+
+프로젝트에서 제공업체를 사용 설정하면(아래 참고) `signInWithProvider`로 흐름을 시작합니다. 브라우저는 제공업체로 리디렉션되었다가 앱으로 돌아옵니다.
+
+```ts
+// Kicks off the redirect to Google / GitHub
+await bf.auth.signInWithProvider('google', {
+  redirectTo: '/dashboard',   // a path in YOUR app
+})
+
+// On the page the user lands back on, finish the flow:
+const tokens = bf.auth.handleProviderCallback()  // reads the URL, stores the session
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()  // { error: 'access_denied' | 'missing_profile' | ... }
+}
+```
+
+옵션: `prompt`(다시 로그인하려면 `login`, 계정 선택기는 `select_account`, `consent`, 또는 `none`: 페이지 없이 진행하며 세션이 없으면 `login_required`)와 `state`(직접 지정하는 값으로 `A-Z a-z 0-9 - . _ ~` 중 최대 512자이며 콜백에서 반환됨). `redirectTo`의 쿼리 문자열은 유지됩니다.
+
+```ts
+await bf.auth.signInWithProvider('github', {
+  redirectTo: 'https://app.example.com/auth/callback?next=/billing',
+  prompt: 'select_account',
+  state: csrfToken,
+})
+```
+
+사용자는 신원 서버 페이지를 보지 않습니다. 이름과 성은 선택 사항이며 제공업체에 있으면 거기에서 채웁니다. 로그인을 완료할 수 없는 경우에도 브라우저는 토큰 대신 오류 코드와 함께 `redirectTo`로 돌아옵니다. Google과 GitHub 주소는 인증된 것으로 간주합니다(`email_verified: true`). 제공업체별로 로그인 제공업체 패널에서 이 설정을 끌 수 있습니다(“Google의 이메일 주소 신뢰” 또는 GitHub).
+
+### 브라우저 세션에서 로그아웃 \{#signing-out-of-the-browser-session\}
+
+소셜 로그인 후에는 브라우저에도 로그인 세션이 남습니다. 이 세션도 종료하려면 `redirectTo`(등록된 리디렉션 URL)를 전달하세요. 확인 페이지는 표시되지 않습니다.
+
+```ts
+await bf.auth.signOut({ redirectTo: 'https://app.example.com/' })
+```
+
+### 제공업체 사용 설정 \{#enabling-a-provider\}
+
+[대시보드]({{APP_URL}})에서 프로젝트를 열고 **인증 → 로그인 제공업체**로 이동해 Google 또는 GitHub를 선택한 다음, 제공업체의 개발자 콘솔에서 가져온 **Client ID**와 **Client Secret**을 붙여 넣고 사용 설정합니다.
+
+<Callout tone="warning" label="중요: 리디렉션 URI">
+
+Google Cloud Console / GitHub OAuth 앱에서 **Authorized redirect URI**는 로그인 제공업체 패널에 표시된 URL과 정확히 같아야 합니다. basefyio는 인증 서비스를 통해 로그인을 중개하므로 URL은 다음과 같은 형태입니다.
+
+```text
+https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint
+```
+
+로그인 제공업체 패널에서 직접 복사하세요(복사 버튼이 있습니다). 여기가 일치하지 않는 것이 소셜 로그인이 `redirect_uri_mismatch`로 실패하는 가장 흔한 원인입니다.
+
+</Callout>
+
+## 다단계 인증(인증 앱) \{#mfa\}
+
+사용자는 로그인의 두 번째 단계로 인증 앱(TOTP)을 추가할 수 있습니다. 계정에 인증 앱이 있으면 `signIn`은 세션을 반환하지 않습니다. `data`는 null, `error.code`는 `mfa_required`이며 `mfa`에 챌린지가 담깁니다. 앱의 코드 또는 일회용 복구 코드로 완료합니다.
+
+```ts
+const { data, error, mfa } = await bf.auth.signIn({ email, password })
+if (mfa) {
+  // mfa: { challengeId, methods: ['totp', 'recovery'], expiresIn, enrollmentRequired }
+  await bf.auth.verifyMfa(mfa.challengeId, '123456')
+  // or, with a recovery code:
+  await bf.auth.verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await bf.auth.enrollMfa()
+const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
+// done.recoveryCodes: shown once, each works a single time instead of an app code
+```
+
+인증 앱을 확인하면 사용자는 다른 모든 곳에서 로그아웃됩니다. 다른 세션은 새 인증 요소를 통과한 적이 없으므로 종료되고, 등록을 진행한 세션은 유지됩니다. 다른 세션을 유지하려면 `verifyMfaEnrollment`에 `{ signOutOtherSessions: false }`를 전달하세요.
+
+소셜 로그인과 패스키도 코드를 요구합니다. 인증 앱이 있는 계정은 세션 없이 `redirectTo`로 돌아오며, `providerCallbackError()`가 동일한 `mfa` 챌린지와 함께 `error: 'mfa_required'`로 응답합니다.
+
+```ts
+const failed = bf.auth.providerCallbackError()
+if (failed?.error === 'mfa_required' && failed.mfa) {
+  await bf.auth.verifyMfa(failed.mfa.challengeId, '123456')
+}
+```
+
+SDK를 사용하지 않으면 URL 프래그먼트에 `error=mfa_required`, `mfa_challenge_id`, `mfa_methods`, `mfa_expires_in`, `mfa_enrollment_required`가 담깁니다. `POST /api/rest/v1/auth/mfa/challenge`로 완료하세요.
+
+이후에는 호출 세 가지로 관리합니다. 모두 로그인한 사용자에게 적용됩니다.
+
+```ts
+// Is an authenticator set up, and how many recovery codes are left?
+const { data: status } = await bf.auth.getMfaStatus()
+// { enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }
+
+// Turn it off. Needs a current app code, or a recovery code with { recovery: true }
+await bf.auth.disableMfa('123456')
+await bf.auth.disableMfa('a1b2c3d4', { recovery: true })   // answers { enabled: false }
+
+// Make new recovery codes. The old ones stop working. Needs a current app code
+const { data: fresh } = await bf.auth.regenerateRecoveryCodes('123456')
+// { recoveryCodes: [...] }   shown once
+```
+
+REST 라우트는 `GET /api/rest/v1/auth/mfa`, `POST …/mfa/disable`, `POST …/mfa/recovery-codes`이며 anon 키와 사용자의 액세스 토큰을 사용합니다. 잘못된 코드는 `code: "invalid_code"`와 함께 `401`입니다. 이 호출에서 잘못된 코드는 사용자별로 계산됩니다. 15분 동안 10회를 초과해 시도하면 `code: "too_many_attempts"`와 함께 `403`으로 응답합니다. 잘못된 코드가 너무 많은 로그인 챌린지는 `401`과 같은 코드로 종료되며, 사용자는 다시 로그인해야 합니다. service 키로 `{ userId }`와 함께 `POST …/mfa/disable`을 호출하면 코드 없이 한 사용자의 인증 앱을 끌 수 있습니다(예: 앱과 복구 코드를 모두 잃어버린 경우).
+
+사용자에게 등록을 요청하고(대시보드의 인증 → MFA) 등록을 로그인 조건으로 만들 수도 있습니다(인증 → 설정 → **로그인 시 MFA 등록 강제**). 이 설정이 없으면 로그인 응답에 `mfaEnrollmentRequired`가 담기며 앱에서 이를 처리합니다.
+
+## 호스팅 로그인 페이지와 패스키 \{#hosted-login\}
+
+소셜 로그인, 패스키, 인증 앱 설정은 basefyio가 제공하는 프로젝트의 **호스팅 로그인 페이지**에서 실행됩니다. 주소는 대시보드의 인증 → 설정 → **호스팅 로그인 페이지**에 복사 버튼과 함께 표시됩니다. 앱이 고정된 페이지로 링크하는 일은 없습니다. 각 로그인은 SDK가 시작하며(또는 anon 키로 `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…`를 호출하면 해당 시도의 `{ url }`을 응답), 브라우저는 `redirect_to`로 돌아옵니다. 이 주소는 로그인 제공업체 → 리디렉션 URL에 등록되어 있어야 합니다.
+
+패스키는 기본적으로 꺼져 있습니다. 인증 → 설정 → **패스키**에서 켜세요. 비밀번호 로그인과 소셜 로그인은 계속 작동합니다. 패스키는 호스팅 로그인 페이지의 호스트 이름에 속하므로 그곳에서 사용하며, 자체 도메인의 양식에서는 사용할 수 없습니다.
+
+```ts
+// sign in with a passkey (navigates to the hosted login page)
+await bf.auth.signInWithPasskey({ redirectTo: 'https://app.example.com/auth/callback' })
+
+// on the callback page, exactly as after a social sign-in
+const tokens = bf.auth.handleProviderCallback()
+
+// a signed-in user adds a passkey (signs in once more on the hosted page)
+await bf.auth.registerPasskey({ redirectTo: 'https://app.example.com/settings' })
+
+// list and remove the signed-in user's passkeys
+const { data: keys } = await bf.auth.listPasskeys()
+await bf.auth.removePasskey(keys[0].id)
+```
+
+REST: `GET /api/rest/v1/auth/signin/passkey`(패스키가 꺼져 있으면 400), `POST /api/rest/v1/auth/passkey/register`, `GET /api/rest/v1/auth/passkeys`, `DELETE /api/rest/v1/auth/passkeys/:id`이며, 뒤의 세 개는 사용자의 액세스 토큰이 필요합니다. 호스팅 페이지에서 설정한 인증 앱은 인증 → MFA에 “호스팅 로그인”으로 표시됩니다.
+
+## 봇 방지(CAPTCHA) \{#captcha\}
+
+각 프로젝트는 **Cloudflare Turnstile** 또는 **hCaptcha**를 사용해 자체 최종 사용자에게 CAPTCHA를 요구할 수 있습니다. **기본적으로 꺼져** 있으며 여러분의 제공업체 계정을 사용합니다.
+
+1. 제공업체에서 위젯을 만들고 **site key**와 **secret key**를 기록합니다.
+2. 프로젝트를 열고 **인증 → 설정 → 봇 방지**에서 **CAPTCHA 필수**를 켠 다음, 제공업체를 선택하고 두 키를 저장합니다. 시크릿 키는 암호화하여 저장되며 다시 표시되지 않습니다. 키를 제거하면 보호가 꺼집니다.
+3. site key로 앱에 제공업체의 위젯을 렌더링하고, 위젯이 반환한 토큰을 각 요청과 함께 보냅니다.
+
+```ts
+// token comes from the Turnstile / hCaptcha widget; it is single-use
+await bf.auth.signUp({ email, password, captchaToken: token })
+await bf.auth.signIn({ email, password, captchaToken: token })
+await bf.auth.forgotPassword(email, { captchaToken: token })
+await bf.auth.sendMagicLink(email, { captchaToken: token })
+await bf.auth.resendVerification(email, { captchaToken: token })
+```
+
+REST API에서는 `signup`, `signin`, `signin/anonymous`, `magic-link`, `forgot-password`, `verify-email/resend`의 JSON 본문에 토큰을 `captchaToken`으로 넣습니다. 토큰이 없거나 거부되었거나 만료되면 `code: "captcha_failed"`와 함께 `400`으로 응답합니다. 5초 안에 제공업체에 연결할 수 없는 경우에도 요청이 거부되므로, 중단을 기다려 검사를 건너뛸 수는 없습니다.
+
+## 다른 서비스에서 토큰 검증 \{#jwks\}
+
+액세스 토큰은 프로젝트 자체의 로그인 영역(realm)이 **RS256**으로 서명한 JWT입니다. 어떤 서비스든 프로젝트의 공개 서명 키를 사용해 basefyio를 호출하지 않고 검증할 수 있습니다. 다음 주소는 모든 프로젝트에서 작동합니다.
+
+```text
+# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration
+
+# Its signing keys (public parts only)
+https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs
+```
+
+프로젝트에서 Supabase 호환 API를 켠 경우, 같은 키가 `/api/auth/v1/.well-known/jwks.json`에서도 제공됩니다(anon 키를 `apikey`로 전송). 이 설정이 없으면 이 주소는 404로 응답하므로 위의 realm 주소를 사용하는 것이 좋습니다.
+
+realm 이름은 **인증 → 로그인 제공업체**에 표시된 리디렉션 URI의 이름입니다. 토큰 헤더의 `kid`와 일치하는 키로 서명을 확인하고, `RS256`을 요구하며, `iss`가 realm URL과 같은지, 토큰이 만료되지 않았는지 확인하세요. 키 세트는 키가 교체되면 바뀌므로, 영구히 고정하지 말고 알 수 없는 `kid`를 만나면 다시 가져오세요.
+
+```ts
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(
+  new URL('https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs'),
+)
+const { payload } = await jwtVerify(token, jwks, {
+  issuer: 'https://auth.basefyio.com/realms/<your-realm>',
+  algorithms: ['RS256'],
+})
+// payload.sub is the user id; payload.role is 'authenticated'
+```
+
+## 비밀번호 정책과 로그인 잠금 \{#password-policy\}
+
+대시보드에서 **인증 → 정책**을 열어 최종 사용자의 비밀번호 규칙과 비밀번호를 반복해서 틀렸을 때의 동작을 설정합니다.
+
+| 설정 | 의미 |
+| --- | --- |
+| 최소 길이 | 6~128자. 릴리스 5.4.6 이후에 만든 프로젝트는 **8**에서 시작하며, 이전 프로젝트는 자체 값을 유지합니다(변경하지 않았다면 6). 같은 최솟값이 인증 → 설정 → 비밀번호 정책에도 표시됩니다. |
+| 대문자, 소문자, 숫자, 특수 문자 필수 | 각각 켜기 전까지 꺼져 있습니다. |
+| 비밀번호 이력 | 사용자가 재사용할 수 없는 이전 비밀번호 0~24개. |
+| 만료(일) | 0이면 비밀번호가 만료되지 않습니다. |
+| 무차별 대입 방지 | 반복 실패 후 계정을 잠시 잠급니다. 새 프로젝트에서는 켜져 있습니다: 실패 10회(`Max login failures`), 대기 증가분 60초, 최대 대기 900초이며 모두 편집할 수 있고, 영구 잠금을 선택할 수도 있습니다. |
+| 일회용 리프레시 토큰 | [세션과 토큰](#sessions-and-tokens)을 참고하세요. |
+
+가입 시 정책이 거부한 비밀번호는 `code: "weak_password"`와 실패한 규칙이 담긴 `400`입니다(예: `Password must be at least 8 characters`). 최솟값보다 짧은 비밀번호로 비밀번호를 재설정하거나 익명 계정을 전환하는 경우도 `400`이며, 메시지는 있지만 해당 코드는 없습니다. `/api/auth/v1` 아래의 Supabase 호환 API에서는 거부가 `422 weak_password`입니다.
+
+**로그인 잠금.** 무차별 대입 방지가 계정을 잠그면 `signin`은 `code: "too_many_attempts"`, 메시지 `Too many failed sign-in attempts. Try again in N seconds.`, 프로젝트의 대기 증가분(기본 60초)을 담은 `Retry-After` 헤더와 함께 `429`로 응답합니다. 잠금이 유지되는 동안에는 올바른 비밀번호에도 같은 응답이 오며, 계정이 없는 주소도 같은 횟수만큼 실패하면 같은 응답을 받으므로 어떤 주소에 계정이 있는지 드러나지 않습니다. 사용자에게 대기 시간을 보여주고 그 후에 다시 시도하세요.
+
+```ts
+const { error } = await bf.auth.signIn({ email, password })
+if (error?.status === 429 && error.code === 'too_many_attempts') {
+  // wait, then let the user try again
+}
+```
+
+같은 코드 `too_many_attempts`는 일회용 코드의 한도에도 사용됩니다(주소당 시간당 인증, 비밀번호 재설정, 매직 링크 메일 각 3통, 클라이언트 IP당 시간당 각 20통, 주소당 잘못된 코드 5회). 메일 한도는 주소에 계정이 있든 없든 계산하므로, 429로는 누가 가입했는지 알 수 없습니다. [오류](/docs/errors#too-many-attempts)를 참고하세요.
+
+## 대시보드의 세션 \{#sessions-dashboard\}
+
+**인증 → 세션**에는 프로젝트 최종 사용자의 모든 활성 세션이 나열됩니다. 사용자, IP 주소, 위치, 세션을 사용하는 클라이언트, 시작 시각, 마지막 사용 시각이 표시됩니다. **폐기**는 세션 하나를 종료합니다. 해당 리프레시 토큰은 즉시 작동을 멈추고(다음 갱신은 `401`), 액세스 토큰도 REST API와 실시간에서 즉시 거부됩니다. **인증 → 사용자**의 사용자 상세 패널에도 그 사용자의 세션이 같은 폐기 버튼과 함께 나열됩니다. 폐기된 사용자는 다시 로그인하면 새 세션을 얻습니다.
+
+## 대시보드에서 사용자 관리 \{#managing-users-from-the-dashboard\}
+
+프로젝트 → **인증 → 사용자**에는 가입한 모든 사용자가 나열됩니다. 사용자를 직접 추가하거나(**사용자 추가**), 비밀번호를 재설정하거나, 프로필을 편집하거나, 삭제할 수 있습니다. 이미 있는 이메일로 사용자를 추가하면 거부됩니다.
+
+## Supabase에서 가져온 사용자 \{#imported-users\}
+
+Supabase에서 프로젝트를 가져오면 사용자도 기존과 동일한 사용자 ID로 함께 가져옵니다. `auth.users`를 참조하는 행과 `auth.uid()`와 비교하는 정책이 같은 사람에게 계속 일치하므로, 로그인한 사용자는 이전과 똑같은 데이터를 봅니다.
+
+가져오기에 Supabase의 **데이터베이스 비밀번호**(Supabase → Settings → Database)를 제공하면 비밀번호도 함께 옮겨집니다. 사용자는 재설정이나 메일 없이 기존에 쓰던 이메일과 비밀번호로 로그인합니다. 처음 성공한 `bf.auth.signIn`이 Supabase에 저장된 비밀번호와 대조하여 이후로는 그 비밀번호를 보관합니다. 데이터베이스 비밀번호가 없어도 계정과 ID는 도착하지만, 각 사용자는 로그인하기 전에 비밀번호를 재설정해야 합니다.
+
+- 이메일 확인, 차단, 가입 날짜가 그대로 이전됩니다. 이메일 주소가 없는 사용자(전화번호 전용 또는 익명)는 가져오지 않습니다.
+- Supabase에서 Google 등 다른 제공업체로 로그인하던 사용자는 프로젝트에서 해당 제공업체를 사용 설정하면 같은 방식으로 로그인합니다.
+- 프로젝트의 비밀번호 규칙이 Supabase보다 엄격하면, 기존 비밀번호가 기준에 못 미치는 사용자는 `password_reset_required` 오류 코드를 받고 [비밀번호 재설정](#password-reset) 흐름으로 새 비밀번호를 선택할 수 있습니다.
+- 이후 동기화를 실행하면 가져오기 이후 Supabase에서 만들어진 사용자를 추가하고, 아직 여기서 로그인하지 않은 사용자의 경우 Supabase에서 변경된 비밀번호를 가져옵니다.
+
+## auth.users 테이블 \{#auth-users-table\}
+
+사용자는 프로젝트의 인증 서비스에 있으므로 새 프로젝트에는 `auth.users` 테이블이 없습니다. 외래 키나 가입 트리거를 위해 스키마에 필요하면, 프로젝트의 **인증 → 설정 → auth.users 테이블**을 열고 켠 뒤 저장하세요. basefyio가 테이블을 만들고 사용자를 복사한 다음 최신 상태로 유지합니다. 기본적으로 꺼져 있습니다.
+
+- 읽기 전용으로 취급하세요. 사용자 생성, 편집, 삭제는 대시보드나 SDK에서 하세요.
+- `anon`과 `authenticated` 역할은 읽을 수 없고, `service_role`은 읽을 수 있습니다.
+- 끄면 업데이트가 중지되며 테이블과 행은 유지됩니다.
+- 직접 만든 가입 트리거나 제약 조건이 한 사용자에 대해 실패하면 그 사용자만 빠지고 나머지는 계속 복사되며, 해당 사용자는 매시간 다시 시도합니다. 데이터베이스가 모든 사용자를 거부하면 켤 때 그 사유가 응답됩니다.
+
+같은 스위치를 service 키로 REST API에서 조작할 수 있습니다.
+
+```http
+PUT /api/projects/<project-id>/auth/users-table
+{ "enabled": true }
+```
+
+## REST API \{#rest-api\}
+
+JavaScript를 사용하지 않나요? 모든 메서드는 `/api/rest/v1/auth/` 아래의 REST 엔드포인트에 대응합니다. anon 키를 `apikey` 헤더로 보내세요. 키를 URL에 넣지 마세요. 쿼리 문자열은 로그와 referrer에 남습니다.
+
+| 메서드와 경로 | 본문 | 용도 |
+| --- | --- | --- |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | 사용자를 만들고 세션 시작. `verificationRequired: true`이면 주소가 아직 확인되지 않은 상태 |
+| `POST /api/rest/v1/auth/signin` | `{ email, password }` | 로그인, 토큰 반환 |
+| `POST /api/rest/v1/auth/verify-email` | `{ otp }` | 이메일 코드 확인 |
+| `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | 새 인증 코드 메일 전송 |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | 재설정 코드 메일 전송. 한 시간에 주소당 3회(또는 IP당 20회) 이후 429 |
+| `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | 새 비밀번호 설정 |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | 매직 링크 코드 메일 전송. 한 시간에 주소당 3회(또는 IP당 20회) 이후 429 |
+| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp, email }` | 코드를 토큰으로 교환 |
+| `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | 액세스 토큰 갱신 |
+| `GET /api/rest/v1/auth/me` | — | 현재 사용자(Bearer 토큰), `provider`와 `providers` 포함 |
+| `GET /api/rest/v1/auth/signin/:provider` | `?redirect_to=&prompt=&state=` | 소셜 로그인 리디렉션 시작 |
+| `POST /api/rest/v1/auth/signout` | `{ refreshToken }` 또는 `{ scope: "others" \| "global" }` | 서버의 세션 종료(204) |
+| `POST /api/rest/v1/auth/signin/anonymous` | `{ captchaToken? }` | 계정 없는 세션(프로젝트에서 허용하지 않으면 꺼짐) |
+| `POST /api/rest/v1/auth/anonymous/upgrade` | `{ email, password, firstName?, lastName? }` | 익명 사용자를 이메일/비밀번호 계정으로 전환(Bearer 토큰) |
+| `POST /api/rest/v1/auth/mfa/enroll` | `{ challengeId? }` | 인증 앱 등록 시작 |
+| `POST /api/rest/v1/auth/mfa/verify-enrollment` | `{ code, challengeId? }` | 첫 코드 확인. 복구 코드 반환 |
+| `POST /api/rest/v1/auth/mfa/challenge` | `{ challengeId, code }` | 2차 인증 요소를 요구한 로그인 완료 |
+| `GET /api/rest/v1/auth/mfa` | — | 로그인한 사용자의 2차 인증 상태(Bearer 토큰) |
+| `POST /api/rest/v1/auth/mfa/disable` | `{ code }` 또는 `{ recoveryCode }` | 인증 앱 끄기(Bearer 토큰) |
+| `POST /api/rest/v1/auth/mfa/recovery-codes` | `{ code }` | 복구 코드 교체(Bearer 토큰) |
+| `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | 브라우저 세션을 종료하는 URL |
+
+```bash
+curl -X POST "{{API_URL}}/api/rest/v1/auth/signin" \
+  -H "apikey: <anon-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jane@example.com","password":"a-strong-password"}'
+```
+
+## 토큰으로 데이터 보호하기 \{#using-the-token-to-protect-data\}
+
+데이터 요청에 사용자의 액세스 토큰을 함께 보내면 basefyio가 그 사용자로서 [행 수준 보안](/docs/security) 정책을 평가합니다. 따라서 사람들은 허용된 행만 읽고 쓸 수 있습니다. 사용자가 로그인하면 SDK가 토큰을 자동으로 첨부합니다.

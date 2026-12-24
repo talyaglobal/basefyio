@@ -1,0 +1,71 @@
+---
+title: "Projeler: klasörler, etiketler, devre dışı bırakma ve çöp kutusu"
+heading: "Projeler: klasörler, etiketler, devre dışı bırakma ve çöp kutusu"
+description: "basefyio projelerini klasör ve etiketlerle düzenleyin, hiçbir şey silmeden birini duraklatın (devre dışı bırakın; bir sonraki istek yeniden açar), silinen bir projeyi çöp kutusundan geri yükleyin ve Sheet to App ile bir hesap tablosunu tablolara dönüştürün."
+nav: "Projeler"
+icon: "book"
+keywords: ["projeler","klasörler","etiketler","çöp kutusu","geri yükleme","devre dışı bırakma","etkinleştirme","423","project_deactivated","sheet to app","blueprint","excel","csv"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**Projeler** sayfası organizasyonunuzun projelerini listeler. Bu sayfa projeleri nasıl düzenleyeceğinizi, birini nasıl duraklatacağınızı veya sileceğinizi ve bir hesap tablosundan nasıl proje başlatacağınızı anlatır. Kimin ne yapabileceğini [rol izinleri](/docs/teams#role-permissions) belirler.
+
+## Klasörler ve etiketler \{#folders-tags\}
+
+- **Klasörler** projeleri gruplar. Bir proje ya tek bir klasördedir ya da hiçbirinde. Yalnızca o klasörün projelerini görmek için soldaki listeden bir klasör seçin.
+- **Etiketler** projeleri işaretler. Bir projenin birden çok etiketi olabilir ve listeyi bunlardan birine veya birkaçına göre süzebilirsiniz.
+
+İkisinin de bir adı (en fazla 100 karakter) ve bir rengi vardır ve organizasyona aittir: organizasyondaki herkes aynı klasör ve etiketleri görür. Klasör adı benzersizdir, etiket adı da öyle. Bir klasörü veya etiketi silmek onu kullanan projelerden kaldırır; projeler kalır.
+
+Bir platform API token’ı ile (`settings:read` ve `settings:write`, bkz. [API token’ları](/docs/api-tokens)):
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/api/project-folders?teamId=` | Klasörleri listele |
+| POST | `/api/project-folders` | Oluştur `{ teamId, name, color? }` |
+| PATCH / DELETE | `/api/project-folders/:id` | Yeniden adlandır veya rengini değiştir, ya da sil |
+| GET, POST | `/api/project-tags` | Aynısı etiketler için |
+| PATCH / DELETE | `/api/project-tags/:id` | Aynısı etiketler için |
+| PATCH | `/api/projects/:id` | Bir projeyi klasöre koy veya etiketlerini ayarla: `{ folderId, tags }` (`tags` etiket kimliklerinin listesidir; `folderId: null` projeyi klasöründen çıkarır). `projects:write` gerekir |
+
+## Projeyi devre dışı bırakma \{#deactivate\}
+
+Devre dışı bırakmak bir projeyi hiçbir şey silmeden duraklatır: projenin menüsündeki **Devre dışı bırak** ya da listede birden çok proje seçip aynı işlem. Devre dışı bırakılan bir proje:
+
+- tüm verisini korur ve **hiçbir zaman kalıcı olarak temizlenmez**;
+- plandaki yerini geri verir, yani proje limitinden sayılmaz;
+- girişi kapatır ve açık gerçek zamanlı bağlantıları sonlandırır. Panel çalışmaya devam eder;
+- API anahtarlarından birini taşıyan (REST, RPC, kimlik doğrulama, depolama, gerçek zamanlı, fonksiyonlar) ya da herkese açık bir dosyasını veya geçerli bir imzalı URL'yi açan **bir sonraki istekle yeniden etkinleşir**. Bu istek her zamanki gibi yanıtlanır ve proje o andan itibaren yeniden proje limitinden sayılır. Projenin etkinlik kaydı ve bir bildirim, projeyi bir isteğin etkinleştirdiğini söyler.
+
+Yani web sitesi, uygulaması veya servisi hâlâ istek gönderen bir proje saniyeler içinde yeniden etkin olur. Geçersiz bir anahtar, var olmayan bir dosya, süresi dolmuş bir imzalı URL, bir zamanlama ve paneldeki kendi işlemleriniz projeyi etkinleştirmez.
+
+**Planın proje limiti yine geçerlidir.** Organizasyon planının içerdiği tüm projeleri zaten kullanıyorsa proje kapalı kalır ve istekler `423` ve `code: "project_deactivated"` ile yanıtlanır; bkz. [Hatalar](/docs/errors#project-deactivated). Daha küçük bir plana geçiş planlanmışken de istekler projeyi açmaz; böylece o plana sığmak için devre dışı bıraktıklarınız kapalı kalır. Projeyi yine kendiniz etkinleştirebilirsiniz.
+
+**Bir projeyi kapalı tutmak için** şunlardan birini yapın:
+
+- istekleri gönderen web sitesini, uygulamayı veya servisi durdurun;
+- **Bağlantı → API anahtarları** altında projeye yeni anahtarlar verin (anon anahtarını ve servis anahtarını yenileyin, secret anahtarlarını iptal edin); böylece eski anahtarlarla gelen istekler `401` alır. Herkese açık dosyaları ve hâlâ geçerli olan imzalı URL'ler o durumda da projeyi etkinleştirebilir;
+- projeyi [çöp kutusuna](#trash) taşıyın. Çöp kutusundaki bir projeyi hiçbir istek açmaz, ancak proje 24 saat sonra kalıcı olarak silinir.
+
+Bir projeyi kendiniz etkinleştirmek için onu Projeler listesindeki **Devre dışı** altında bulun ve **Etkinleştir** düğmesine basın. Bu işlem de planın proje limitini kontrol eder ve organizasyon doluysa `402` ile reddedilir. Aynı işlemler API üzerinden `projects:write` izniyle `POST /api/projects/:id/deactivate` ve `POST /api/projects/:id/reactivate` ile yapılır. Bir projeyi yalnızca organizasyonun Sahibi, projeyi oluşturan kişi veya proje silebilen bir rol devre dışı bırakabilir.
+
+## Çöp kutusu \{#trash\}
+
+Projenin menüsündeki **Sil**, projeyi **Çöp kutusu**na taşır: bir neden seçer ve onaylamak için projenin adını yazarsınız. Proje çöp kutusunda **24 saat** kalır, ardından veritabanı, kullanıcıları ve verisiyle birlikte kalıcı olarak kaldırılır. O zamana kadar:
+
+- **Geri yükle** onu özgün adıyla etkin bir proje olarak geri getirir. Yeniden plandan bir yer kaplar, bu yüzden limite ulaşıldıysa kota hatasıyla reddedilir. Adı bu arada başka bir proje almışsa geri yükleme reddedilir.
+- **Kalıcı olarak sil** projeyi hemen kaldırır.
+- Projenin [önizleme branch’leri](/docs/branches) de onunla birlikte çöp kutusuna gider.
+
+API üzerinden: `GET /api/projects/deleted?teamId=` çöp kutusunu listeler, `POST /api/projects/:id/restore` geri yükler ve `DELETE /api/projects/:id/permanent` kalıcı olarak siler (hepsi panel oturumu veya ilgili `projects:` iznine sahip bir API token’ı ile). Silmek için Sahip, projeyi oluşturan kişi veya proje silebilen bir rol gerekir; geri yüklemek için projeleri geri yükleyebilen bir rol gerekir.
+
+## Sheet to App (Blueprints) \{#sheet-to-app\}
+
+Panel menüsündeki **Sheet to App**, bir Excel veya CSV dosyasını (`.xlsx`, `.xls`, `.csv`) bir projedeki gerçek tablolara dönüştürür.
+
+1. **Excel’den yeni** düğmesine basın, dosyayı seçin (veya **Başlangıç şablonu** ile başlayın), blueprint’e bir ad verin ve **Analiz et** düğmesine basın. basefyio başlık satırını ve veriyi okur ve bir veri modeli önerir: tablolar, sütunlar ve türler.
+2. Blueprint’i açın ve modeli şekillendirmek için **Düzenle** düğmesine basın: tabloları ve sütunları yeniden adlandırın, türleri değiştirin, sütun ekleyin veya kaldırın, her tablonun **birincil anahtarını** seçin (sütunlarından birini seçmezseniz üretilen bir `id` kullanılır) ve bir sütunu başka bir tablonun sütununa **bağlayın** (yabancı anahtar; ikisinin türü aynı olmalıdır). **Değişiklikleri kaydet** modeli kontrol eder. Doğru olduğunda **Onayla** düğmesine basın.
+3. **Hedef projeyi** seçin ve **Tabloları oluştur** düğmesine basın. Veriyi de yüklemek için **Satırları da içe aktar** seçeneğini işaretleyin (istenirse dosyayı yeniden seçin). Aynı ada sahip mevcut tablolar olduğu gibi bırakılır.
+4. Tablo dosyası değiştiğinde modeli güncellemek için **Excel’den eşitle** düğmesine, ardından *Şema migration’ları* altında **Değişiklikleri planla** düğmesine basın. Plan, oluşturulan tablolarda neyin değişeceğini listeler; yıkıcı değişiklikler (silinen tablo veya sütunlar, tür değişiklikleri, yeni bir birincil anahtar) uygulamadan önce onay ister.
+
+Bir blueprint’i silmek, oluşturduğu tabloları kaldırmaz. Aynı adımlar `blueprints:read` ve `blueprints:write` izinli bir platform API token’ı ile de yapılabilir: `POST /api/blueprints/analyze`, `PATCH /api/blueprints/:id` (düzenlenmiş `dataModel`: her tablonun `primaryKey` değeri ve bağlantılar için `relations`), `PATCH /api/blueprints/:id/approve`, `POST /api/blueprints/:id/generate`, `POST /api/blueprints/:id/resync` ve migration’lar için `POST /api/blueprints/:id/migrations/plan` ile `POST /api/migrations/:runId/apply`.

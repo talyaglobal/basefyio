@@ -2,22 +2,14 @@
 
 import { useEffect, useRef } from "react";
 import { LocaleLink } from "@/ui/locale-link";
-import { useRecordLanguage, useSitePathname } from "@/components/i18n/locale-provider";
 import { cx } from "@/ui/cx";
-import { docsPath, normalizeDocsPathname } from "@/lib/public-hosts";
-import { DOCS_PAGES, DOCS_TABS, type DocsTab } from "@/lib/docs/tree";
+import { docsPath } from "@/lib/public-hosts";
+import type { DocsNavTab } from "@/lib/docs/nav-tree";
 import { fillText } from "@/lib/fill-text";
+import { useDocsTree } from "./docs-tree-context";
 
 /** `tabPages` keeps its {tab} place: the tab the reader is in is known only here. */
 export type DocsTreeText = Record<"tabPages" | "allPages", string>;
-
-/** The tab the current page belongs to (Guides for anything unknown). */
-export function useDocsLocation(): { href: string; tab: DocsTab } {
-  const href = normalizeDocsPathname(useSitePathname());
-  const page = DOCS_PAGES.find((p) => p.href === href);
-  const tab = DOCS_TABS.find((t) => t.id === page?.tab) ?? DOCS_TABS[0];
-  return { href, tab };
-}
 
 /**
  * Scrolls the scroller that holds the tree so the current page's link is inside it. Only the
@@ -33,21 +25,20 @@ export function revealCurrent(root: HTMLElement | null): void {
   scroller.scrollTop += row.top - box.top - (box.height - row.height) / 2;
 }
 
-function TabTree({ tab, current }: { tab: DocsTab; current: string }) {
-  const language = useRecordLanguage();
+function TabTree({ tab, current }: { tab: DocsNavTab; current: string }) {
   return (
     <>
       {tab.groups.map((group) => (
         <div key={group.title} className="pb-4">
           {/* A group of one page with the group's own name ("Storage") shows the link alone, not the name twice. */}
           {group.pages.length === 1 && group.pages[0].nav === group.title ? null : (
-            <p className="px-2 pb-1 text-body-sm font-medium text-muted-foreground" {...language("/docs")}>{group.title}</p>
+            <p className="px-2 pb-1 text-body-sm font-medium text-muted-foreground">{group.title}</p>
           )}
           <ul className="flex flex-col">
             {group.pages.map((page) => {
               const active = page.href === current;
               return (
-                <li key={page.href} {...language(page.href)}>
+                <li key={page.href} {...page.language}>
                   <LocaleLink
                     href={docsPath(page.href)}
                     aria-current={active ? "page" : undefined}
@@ -74,8 +65,7 @@ function TabTree({ tab, current }: { tab: DocsTab; current: string }) {
  * "all" (the mobile drawer) lists every tab, each under its own name.
  */
 export function DocsSidebar({ mode = "tab", text }: { mode?: "tab" | "all"; text: DocsTreeText }) {
-  const { href, tab } = useDocsLocation();
-  const language = useRecordLanguage();
+  const { tree, href, tab } = useDocsTree();
   const ref = useRef<HTMLElement>(null);
   // On mount (the drawer mounts when it opens) and whenever the page changes.
   useEffect(() => revealCurrent(ref.current), [href]);
@@ -88,9 +78,9 @@ export function DocsSidebar({ mode = "tab", text }: { mode?: "tab" | "all"; text
   }
   return (
     <nav ref={ref} aria-label={text.allPages}>
-      {DOCS_TABS.map((t) => (
+      {tree.map((t) => (
         <div key={t.id} className="border-b border-border pb-2 pt-4 first:pt-0 last:border-b-0">
-          <p className="px-2 pb-2 text-title-sm text-foreground" {...language("/docs")}>{t.label}</p>
+          <p className="px-2 pb-2 text-title-sm text-foreground">{t.label}</p>
           <TabTree tab={t} current={href} />
         </div>
       ))}

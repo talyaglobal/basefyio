@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + Remix：loaderとactionで使うデータベースバックエンド",
+  "description": "Remixでbasefyioを使い、データベースアクセス、認証、ストレージを実現します。basefyio-js SDKは、サーバー側のデータアクセス向けのRemixのloaderとactionに適しています。",
+  "intro": "Remixのloaderとactionは、バックエンド呼び出しの自然な置き場所です。サーバー側でbasefyio-jsを使い、リクエストごとにbasefyioのデータを読み取り、変更します。",
+  "setupTitle": "サーバー用クライアントを作成する",
+  "setupNote": "キーがブラウザーに届かないように、クライアントは.serverファイルに置きます。serviceキーは信頼できる操作だけに使います。",
+  "usageTitle": "ルートでデータを読み込む",
+  "benefits.0.title": "設計としてサーバー側",
+  "benefits.0.body": "loaderとactionはサーバーで実行されるため、キーとクエリはクライアントに渡りません。",
+  "benefits.1.title": "actionによる変更",
+  "benefits.1.body": "actionで、フォーム送信時にbasefyioのデータを挿入、更新します。",
+  "benefits.2.title": "完全なバックエンドを同梱",
+  "benefits.2.body": "データベース、認証、ストレージを1つのSDKで。",
+  "faqs.0.question": "Remixではbasefyioのクライアントをどこに置くべきですか？",
+  "faqs.0.answer": "ブラウザー向けにバンドルされないように、.serverファイルに置きます。loaderとactionはデータアクセスのためにそれをインポートします。",
+  "faqs.1.question": "Remixで認証はどう扱いますか？",
+  "faqs.1.answer": "bf.authで認証し、セッションをRemixのCookieセッションに保持して、loaderとactionで検証します。"
+}

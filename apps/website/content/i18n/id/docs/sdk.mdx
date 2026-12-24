@@ -1,0 +1,459 @@
+---
+title: "Referensi SDK"
+heading: "SDK JavaScript / TypeScript"
+description: "SDK JavaScript / TypeScript (basefyio-js) dan pustaka klien untuk Python, Go, Dart / Flutter, Swift, dan Kotlin: query, autentikasi, dan penyimpanan dari aplikasi Anda."
+nav: "SDK"
+icon: "code"
+keywords: ["javascript","typescript","klien","bf.from","autentikasi","penyimpanan"]
+appliesTo: "Hosted and self-hosted"
+---
+
+SDK basefyio menyediakan client yang type-safe untuk berinteraksi dengan database, autentikasi, dan penyimpanan proyek Anda dari lingkungan JavaScript atau TypeScript mana pun.
+
+## Instalasi \{#installation\}
+
+```bash
+npm install basefyio-js
+```
+
+## Inisialisasi \{#initialization\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+// Reads BASEFYIO_PROJECT_ID, BASEFYIO_ANON_KEY and BASEFYIO_API_URL from the
+// environment automatically — a .env (e.g. written by `basefyio link`) is enough.
+const bf = createClient()
+
+// Or pass them explicitly:
+const bf2 = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+| Variabel lingkungan | Dipetakan ke |
+| --- | --- |
+| `BASEFYIO_PROJECT_ID` | `projectId` |
+| `BASEFYIO_ANON_KEY` | `apiKey` |
+| `BASEFYIO_API_URL` | `apiUrl` |
+
+| Opsi | Tipe | Deskripsi |
+| --- | --- | --- |
+| `apiUrl` | string | URL dasar API basefyio |
+| `projectId` | string | ID proyek Anda |
+| `apiKey` | string | Anon key (aman di client) atau service key (hanya server) |
+| `autoRefreshToken` | boolean | Menyegarkan token autentikasi secara otomatis (default: true) |
+| `headers` | object | Header kustom untuk setiap request |
+
+## Pustaka klien \{#client-libraries\}
+
+Sisa halaman ini membahas client JavaScript / TypeScript. Bahasa lain memiliki client sendiri untuk API proyek yang sama: memasukkan pengguna dan menyimpan sesinya, membaca dan menulis tabel, menjalankan SQL dengan nilai yang di-bind, dan mengelola penyimpanan. Semuanya mengirim key proyek Anda di header `apikey` dan token pengguna yang masuk sebagai Bearer token, menyegarkan token sebelum kedaluwarsa, melaporkan kegagalan dengan status HTTP, kode, dan pesan, serta menolak kesalahan query (operator filter yang tidak dikenal, limit negatif) sebelum request apa pun dikirim.
+
+| Bahasa | Instalasi | Cakupan |
+| --- | --- | --- |
+| TypeScript / JavaScript | `npm install basefyio-js` (registry npm) | Autentikasi, tabel, SQL, penyimpanan, fungsi, waktu nyata, passkey, perlindungan bot |
+| Python | Dari repositori: `pip install packages/sdk-python`. Belum ada di PyPI. | Autentikasi, tabel, SQL, penyimpanan |
+| Go | `go get github.com/talyaglobal/basefyio/packages/sdk-go` (modul Go di repositori ini) | Autentikasi, tabel, SQL, penyimpanan |
+| Dart / Flutter | `dart pub add basefyio` (atau `flutter pub add basefyio`), paket [`basefyio` 0.2.0 di pub.dev](https://pub.dev/packages/basefyio). | Autentikasi, tabel, SQL, penyimpanan, fungsi; semua platform Flutter, termasuk web |
+| Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | Paket Swift di `https://github.com/talyaglobal/basefyio-swift` (mirror dari `packages/sdk-swift`), produk `Basefyio`. Tambahkan di Xcode atau `Package.swift`; paket ini tidak diterbitkan di registry paket, dan tag berversi dimulai pada rilis pertama. | Autentikasi, tabel, SQL, penyimpanan, fungsi |
+| Kotlin (Android, JVM) | `implementation("com.basefyio:basefyio-kotlin:0.1.0")` dari Maven Central. Lihat halaman [Klien Kotlin](/docs/kotlin). | Autentikasi, tabel, SQL, penyimpanan, fungsi |
+
+Client Python, Go, Dart, Swift, dan Kotlin tidak mencakup waktu nyata atau passkey; untuk itu gunakan client JavaScript, atau route HTTP di dokumentasi [Waktu nyata](/docs/realtime) dan [Autentikasi](/docs/auth). Satu pembacaan mengembalikan paling banyak 1000 baris per request, jadi gunakan range atau offset untuk paginasi.
+
+Query pertama di setiap bahasa, terhadap tabel bernama `todos`:
+
+<CodeTabs>
+
+```python title="Python"
+# Python
+import basefyio
+bf = basefyio.create_client(url="{{API_URL}}", key="<anon-key>", project_id="<project-id>")
+res = bf.from_("todos").select("id,title").eq("done", False).limit(20).execute()
+print(res.data)
+```
+
+```go title="Go"
+// Go
+bf, err := basefyio.NewClient(basefyio.Options{
+    URL: "{{API_URL}}", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project-id>",
+})
+res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Execute()
+```
+
+```dart title="Dart / Flutter"
+# Dart / Flutter: dart pub add basefyio  (pubspec.yaml: basefyio: ^0.2.0)
+
+// Dart
+final bf = BasefyioClient(url: '{{API_URL}}', key: '<anon-key>', projectId: '<project-id>');
+final res = await bf.from('todos').select('id,title').eq('done', false).limit(20).execute();
+```
+
+```swift title="Swift"
+// Swift (Package.swift: .package(path: "../basefyio/packages/sdk-swift"))
+import Basefyio
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>", projectId: "<project-id>")
+let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+```kotlin title="Kotlin"
+// Kotlin (build.gradle.kts: implementation("com.basefyio:basefyio-kotlin:0.1.0"))
+import com.basefyio.BasefyioClient
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>", projectId = "<project-id>")
+val res = bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
+```
+
+</CodeTabs>
+
+Untuk memanggil Fungsi milik proyek dari client ini, lihat [Quickstart Fungsi](/docs/functions-quickstart). Setiap paket memiliki README sendiri di `packages/` dengan cakupan lengkapnya. Referensi untuk semuanya ada di [docs/reference/client-libraries.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/client-libraries.md).
+
+## Aplikasi starter \{#starter-app\}
+
+Repositori menyertakan aplikasi Next.js kecil di `examples/nextjs-starter`. Aplikasi ini mendaftarkan dan memasukkan pengguna, menyimpan daftar todo per pengguna yang dilindungi row-level security, mengunggah file, dan menyegarkan tab lain secara langsung. Salin foldernya, jalankan `schema.sql`-nya di editor SQL, tambahkan id proyek dan anon key Anda ke `.env.local`, lalu jalankan dengan `npm run dev`.
+
+## Database \{#database\}
+
+### Query Builder \{#query-builder\}
+
+`bf.from(table)` mengembalikan query builder yang bisa dirangkai.
+
+```ts
+// Select all posts
+const { data, error } = await bf.from('posts').select()
+
+// Select specific columns with filters
+const { data } = await bf.from('posts')
+  .select('id, title, created_at')
+  .eq('status', 'published')
+  .order('created_at', { ascending: false })
+  .limit(10)
+
+// Insert
+const { data } = await bf.from('posts')
+  .insert({ title: 'Hello', body: 'World' })
+
+// Update
+const { data } = await bf.from('posts')
+  .update({ title: 'Updated' })
+  .eq('id', 1)
+
+// Delete
+const { error } = await bf.from('posts')
+  .delete()
+  .eq('id', 1)
+
+// Upsert
+const { data } = await bf.from('posts')
+  .upsert({ id: 1, title: 'Upserted' }, { onConflict: 'id' })
+```
+
+`update()` dan `delete()` memerlukan minimal satu filter. Tanpa filter, panggilan tidak mengirim apa pun dan menjawab `{ data: null, error }` (pesannya diawali `update() requires at least one filter`), seperti panggilan gagal lainnya; hanya SQL builder `toSQL()` dan `toQuery()` yang melempar error. Jadi `.eq()` yang terlupa tidak akan pernah bisa mengubah atau menghapus seluruh tabel. Untuk sengaja mengubah semua baris, tulis pernyataannya sendiri dengan `bf.sql()`.
+
+### Tabel terkait \{#related-tables\}
+
+Sebutkan tabel terkait di daftar kolom untuk memuatnya lewat foreign key-nya. Select seperti itu pergi ke table data API, bukan SQL; filter, `or()`, `order()`, paginasi, dan `single()` bekerja sama.
+
+```ts
+const { data } = await bf.from('people')
+  .select('id, name, company:companies(name)')
+  .eq('active', true)
+// [{ id: 1, name: 'Ada', company: { name: 'Acme' } }]
+```
+
+### Filter \{#filters\}
+
+| Method | Padanan SQL | Contoh |
+| --- | --- | --- |
+| `.eq(col, val)` | `= val` | `.eq('status', 'active')` |
+| `.neq(col, val)` | `!= val` | `.neq('role', 'admin')` |
+| `.gt(col, val)` | `> val` | `.gt('age', 18)` |
+| `.gte(col, val)` | `>= val` | `.gte('score', 90)` |
+| `.lt(col, val)` | `< val` | `.lt('price', 100)` |
+| `.lte(col, val)` | `<= val` | `.lte('qty', 0)` |
+| `.like(col, pattern)` | `LIKE` | `.like('name', '%john%')` |
+| `.ilike(col, pattern)` | `ILIKE` | `.ilike('name', '%john%')` |
+| `.is(col, val)` | `IS` | `.is('deleted_at', null)` |
+| `.in(col, vals)` | `IN (...)` | `.in('id', [1,2,3])` |
+| `.not(col, op, val)` | `NOT` | `.not('status', 'eq', 'draft')` |
+| `.or(callback)` | `OR` | `.or(q => q.eq('status', 'active').eq('role', 'admin'))` |
+| `.orRaw(sql)` | grup `OR` mentah | `.orRaw("status = 'active' OR role = 'admin'")` |
+
+`orRaw()` memasukkan teks yang Anda berikan, di dalam tanda kurung, ke klausa `WHERE` apa adanya, digabungkan dengan `AND` ke filter lain. Teks itu **tidak di-escape atau di-bind**, jadi jangan pernah memasukkan input pengguna ke dalamnya: gunakan `.or()`, yang mem-bind nilainya. `.maybeSingle()` menjawab `{ data: null, error: null }` bila tidak ada baris yang cocok dan error bila lebih dari satu; `.single()` juga menganggap nol baris sebagai error.
+
+### Modifier \{#modifiers\}
+
+| Method | Deskripsi |
+| --- | --- |
+| `.order(col, opts?)` | Mengurutkan hasil. `{ ascending: false }` |
+| `.limit(n)` | Membatasi jumlah baris |
+| `.offset(n)` | Melewati baris |
+| `.range(from, to)` | Rentang paginasi |
+| `.single()` | Mengembalikan satu objek (error bila tidak tepat satu) |
+| `.maybeSingle()` | Mengembalikan satu objek atau null (error bila lebih dari satu) |
+
+### SQL mentah \{#raw-sql\}
+
+```ts
+const { data, error } = await bf.sql('SELECT COUNT(*) FROM users')
+
+const { data } = await bf.listTables()
+const { data } = await bf.getColumns('posts')
+```
+
+### Fungsi database (rpc) \{#database-functions-rpc\}
+
+Fungsi di skema `public` bisa dipanggil berdasarkan namanya, dengan argumen sebagai objek. Hasilnya adalah baris dari fungsi tersebut; panggilan yang gagal melempar error dengan pesan dari API.
+
+```ts
+// { data, error }, never throws
+const { data, error } = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 }, { throwOnError: false })
+
+// the rows; throws on failure
+const rows = await bf.rpc('add_to_cart', { product_id: 42, qty: 2 })
+
+try {
+  await bf.rpc('settle_order', { order_id: id })
+} catch (err) {
+  console.error(err.message) // e.g. the function is SECURITY DEFINER and the caller is anonymous
+}
+```
+
+Fungsi `SECURITY DEFINER` berjalan sebagai pemiliknya, di luar row-level security, sehingga tidak bisa dipanggil hanya dengan anon key: masukkan penggunanya, atau panggil dari server Anda dengan service key. Untuk membuka satu fungsi bagi pengunjung yang belum masuk (misalnya pencarian undangan sebelum mendaftar), cabut dari `PUBLIC` dan berikan ke `anon` lewat koneksi database langsung: `REVOKE EXECUTE ON FUNCTION public.get_invitation_details(text) FROM PUBLIC; GRANT EXECUTE ON FUNCTION public.get_invitation_details(text) TO anon;` Fungsi baru secara default bisa dijalankan oleh `PUBLIC`, dan grant default itu tidak membukanya bagi anon key: tanpa revoke, pengunjung tetap ditolak.
+
+## Autentikasi \{#authentication\}
+
+Semua method autentikasi berada di bawah `bf.auth`.
+
+### Daftar & Masuk \{#sign-up-sign-in\}
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Sign out
+await bf.auth.signOut()
+```
+
+### Verifikasi email \{#email-verification\}
+
+```ts
+// User receives OTP via email after sign up
+const { data, error } = await bf.auth.verifyEmail('123456', { email: 'ada@example.com' })
+```
+
+### Reset kata sandi \{#password-reset\}
+
+```ts
+// Request reset
+await bf.auth.forgotPassword('user@example.com')
+
+// Reset with OTP
+await bf.auth.resetPassword('123456', 'newpassword', { email: 'ada@example.com' })
+```
+
+### Magic Link \{#magic-link\}
+
+```ts
+// Send magic link
+await bf.auth.sendMagicLink('user@example.com')
+
+// Verify (from email link)
+const { data } = await bf.auth.verifyMagicLink('otp-from-url', { email: 'ada@example.com' })
+```
+
+### OAuth \{#oauth\}
+
+```ts
+// Redirect to Google
+const { data } = await bf.auth.signInWithProvider('google', {
+  redirectTo: 'https://myapp.com/auth/callback',
+})
+// data.url → redirect user to this URL
+
+// On the page the user lands back on: reads the URL, stores the session, clears it.
+// Returns the tokens, or null when the URL carries none (then check the error).
+const tokens = bf.auth.handleProviderCallback()
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()   // { error, description?, state? } or null
+}
+```
+
+### Pengelolaan sesi \{#session-management\}
+
+```ts
+const user = await bf.auth.getUser()
+const session = await bf.auth.getSession()
+const token = bf.auth.getAccessToken()
+
+// Listen to auth changes
+bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED'
+})
+```
+
+Secara default sesi disimpan di memori, sehingga memuat ulang halaman membuat pengguna logout. Aktifkan persistensi untuk mempertahankannya: `createClient({ ..., auth: { persistSession: true } })` menyimpannya di `localStorage` pada browser. Untuk server-side rendering, berikan store Anda sendiri, objek apa pun dengan `getItem`, `setItem`, dan `removeItem` (masing-masing boleh mengembalikan Promise), lalu `await bf.auth.initialize()` sebelum panggilan pertama sebagai pengguna yang masuk:
+
+```ts
+const bf = createClient({
+  projectId, apiKey,
+  auth: {
+    storage: {
+      getItem: (k) => jar.get(k)?.value ?? null,          // jar = await cookies() in Next.js
+      setItem: (k, v) => jar.set(k, v, { httpOnly: true, secure: true, path: '/' }),
+      removeItem: (k) => jar.delete(k),
+    },
+  },
+})
+await bf.auth.initialize()
+```
+
+### Method autentikasi lainnya \{#other-auth-methods\}
+
+| Method | Deskripsi |
+| --- | --- |
+| `signOut({ scope? })` | Mengakhiri sesi di server; `'others'` atau `'global'` untuk perangkat lain |
+| `signInAnonymously()` | Sesi tanpa akun (bila proyek mengizinkan login anonim) |
+| `upgradeAnonymous({ email, password })` | Mengubah pengguna anonim menjadi akun email/kata sandi, id pengguna sama |
+| `isAnonymous()` | Apakah sesi saat ini anonim |
+| `enrollMfa()` / `verifyMfaEnrollment(code)` | Menambahkan aplikasi autentikator; mengembalikan kode pemulihan |
+| `verifyMfa(challengeId, code, { recovery? })` | Menyelesaikan login yang meminta faktor kedua; `{ recovery: true }` bila kodenya kode pemulihan |
+| `getMfaStatus()` | `{ enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }` milik pengguna yang masuk |
+| `disableMfa(code, { recovery? })` | Mematikan autentikator; memerlukan kode aplikasi saat ini atau kode pemulihan. Menjawab `{ enabled: false }` |
+| `regenerateRecoveryCodes(code)` | Kode pemulihan baru (`{ recoveryCodes }`, ditampilkan sekali); kode lama tidak berlaku lagi. Memerlukan kode aplikasi saat ini |
+| `signOut({ redirectTo, state? })` | Setelah login sosial, juga mengakhiri sesi login di browser dan mendarat di `redirectTo` (URL redirect yang terdaftar). Meminta alamatnya ke `POST /rest/v1/auth/logout-url`; alamat itu juga dikembalikan sebagai `data.url` |
+| `handleProviderCallback()` / `providerCallbackError()` | Menyelesaikan login sosial atau passkey di halaman tujuan, atau membaca mengapa gagal |
+| `changeEmail(newEmail)` | Meminta perubahan email |
+| `confirmChangeEmail(otp)` | Mengonfirmasi dengan OTP |
+| `requestReauth()` | Meminta OTP untuk autentikasi ulang |
+| `verifyReauth(otp)` | Memverifikasi autentikasi ulang |
+| `inviteUser(email)` | Mengundang pengguna (hanya service key) |
+| `refreshSession()` | Menyegarkan token secara manual |
+| `setAccessToken(token)` | Mengatur token secara manual |
+
+Method yang bisa dilindungi [perlindungan bot](/docs/auth#captcha) menerima token widget sebagai `captchaToken`: di kredensial `signUp` dan `signIn`, dan sebagai `{ captchaToken }` di argumen terakhir `signInAnonymously`, `sendMagicLink`, `forgotPassword`, dan `resendVerification`. Login yang terkunci setelah terlalu banyak kata sandi salah menjawab `error.status` 429 dengan `error.code` `too_many_attempts` (lihat [Error](/docs/errors#too-many-attempts)); kata sandi yang ditolak saat mendaftar adalah `weak_password`. Detail setiap method autentikasi ada di halaman [Autentikasi](/docs/auth).
+
+## Penyimpanan \{#storage\}
+
+Penyimpanan file yang kompatibel dengan S3 lewat `bf.storage`.
+
+### Pengelolaan bucket \{#bucket-management\}
+
+```ts
+// List buckets
+const { data } = await bf.storage.listBuckets()
+
+// Create bucket
+await bf.storage.createBucket('avatars', { public: true })
+
+// Delete bucket
+await bf.storage.deleteBucket('avatars')
+
+// Update bucket
+await bf.storage.updateBucket('avatars', { public: false })
+
+// Upload limits: largest file and accepted types (413 / 415 on upload)
+await bf.storage.updateBucket('avatars', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
+```
+
+### Aturan akses dan unggahan yang bisa dilanjutkan \{#access-rules-and-resumable-uploads\}
+
+```ts
+// Access rules for a private bucket (service key, server side). Modes: 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only'
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+
+// Large files in chunks; a dropped connection costs one chunk
+const bucket = bf.storage.from('videos')
+await bucket.uploadResumable('clips/intro.mp4', file, { onProgress: (p) => console.log(p.percent) })
+const { data: s } = await bucket.createUploadSession('clips/intro.mp4', file.size)
+await bucket.getUploadSession(s.id)
+await bucket.resumeUpload(s.id, file)
+await bucket.abortUpload(s.id)
+```
+
+`updateBucket()` juga menerima `fileSizeLimit` dan `allowedMimeTypes` (ditunjukkan di atas). Halaman [Penyimpanan](/docs/storage#access-rules) menjelaskan aturan akses dan [unggahan yang bisa dilanjutkan](/docs/storage#resumable-uploads).
+
+### Operasi file \{#file-operations\}
+
+```ts
+const bucket = bf.storage.from('avatars')
+
+// Upload
+const { data, error } = await bucket.upload(
+  'user-123/photo.jpg',
+  file,
+  { contentType: 'image/jpeg' }
+)
+
+// Download
+const { data } = await bucket.download('user-123/photo.jpg')
+
+// List files
+const { data } = await bucket.list('user-123/')
+
+// Signed URL (temporary access). data is { url, expiresIn }.
+// The lifetime is in seconds: pass a number or { expiresIn }.
+const { data } = await bucket.createSignedUrl('user-123/photo.jpg', 3600)
+
+// Signed upload URL: someone without a key can upload this one object (2 hours).
+// The upload still counts against the plan and the bucket's rules; no overwrite unless upsert.
+const { data: up } = await bucket.createSignedUploadUrl('user-123/avatar.png', { upsert: false })
+// up.signedUrl to hand out, or upload with the token:
+await bucket.uploadToSignedUrl('user-123/avatar.png', up.token, file)
+// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<project-id>/storage/v1),
+// which is off by default and enabled per project by a platform administrator. Until then these two
+// calls answer "The Supabase-compatible API is not enabled for this project". See Storage.
+
+// Download-route URL (a plain string). It carries the anon key as ?apikey=, so a
+// browser can open it for a public object; for a private one use createSignedUrl().
+const url = bucket.getPublicUrl('user-123/photo.jpg')
+
+// Delete
+await bucket.remove(['user-123/photo.jpg', 'user-123/old.jpg'])
+```
+
+## Data Engine \{#data-engine\}
+
+Entitas diakses dengan `bf.data` dan service key (hanya di sisi server). Halaman [Data Engine](/docs/data-engine#sdk-usage) memuat cakupan lengkapnya; panggilan vektornya adalah:
+
+```ts
+const notes = bf.data.collection('notes')
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })   // .get(), .delete({ purge? })
+const { data: status } = await bf.data.vectorStatus('notes')                     // embedded, total, pending, failed, ...
+await notes.setVector(id, vector)
+const { data: stored } = await notes.getVector(id)                               // { id, dims, model, source, hash, updatedAt, vector }
+await notes.deleteVector(id)
+const { data: hits } = await notes.search({ vector, limit: 5 })                  // or { query: 'text' } in platform mode
+await notes.replace(id, doc, { ifMatch: version })                               // PUT; on NoSQL collections: bf.collection('x').replaceById(id, doc)
+```
+
+## Waktu nyata \{#realtime\}
+
+```ts
+// Table or collection changes
+const sub = bf.realtime.subscribe({ table: 'orders', event: 'INSERT' }, (change) => console.log(change.new))
+sub.unsubscribe()
+bf.tables.orders.on({ status: 'open' }, (e) => console.log(e.type, e.document))   // filtered in the client
+
+// A channel with presence and broadcast
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => console.log(room.presenceState()))
+await room.subscribe()
+await room.track({ status: 'typing' })   // join, or change your meta
+await room.untrack()                     // leave presence, stay subscribed
+await room.send({ event: 'cursor', payload: { x: 1, y: 2 } })
+```
+
+`presenceState()` mengembalikan anggota yang saat ini ada di channel sebagai `{ key, meta?, lastSeen }`. Lihat [Waktu nyata](/docs/realtime#presence-sdk) untuk aturannya.

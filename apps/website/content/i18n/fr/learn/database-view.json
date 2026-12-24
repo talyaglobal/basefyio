@@ -1,0 +1,7 @@
+{
+  "term": "Vue de base de données",
+  "definition": "Une vue est une requête enregistrée qui se comporte comme une table virtuelle : elle permet d’encapsuler une logique complexe et d’exposer une interface simplifiée et réutilisable sur les données.",
+  "body.0": "Une vue enregistre une instruction SELECT sous un nom. Interroger la vue exécute la requête sous-jacente : vous pouvez ainsi masquer les jointures et les calculs derrière une surface propre, semblable à une table.",
+  "body.1": "Les vues sont excellentes pour le reporting et pour mettre les données en forme pour une API : définissez une métrique ou une forme dénormalisée une fois, puis lisez-la partout. Les vues matérialisées vont plus loin en mettant les résultats en cache pour la rapidité.",
+  "body.2": "Avec une API REST générée automatiquement, une vue est exposée comme endpoint au même titre qu’une table, ce qui rend des requêtes complexes accessibles aux clients sans code sur mesure."
+}

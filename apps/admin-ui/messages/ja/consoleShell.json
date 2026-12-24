@@ -25,6 +25,11 @@
     "gamification": "ゲーミフィケーション",
     "careers": "採用"
   },
+  "menu": {
+    "open": "コンソールのメニューを開く",
+    "button": "メニュー",
+    "close": "メニューを閉じる"
+  },
   "newApplications": "{count, plural, other {新着の応募{count}件}}",
   "openApp": "アプリを開く",
   "signOut": "ログアウト",

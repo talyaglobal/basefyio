@@ -10,6 +10,7 @@ const messages = {
   projectField: { name: 'Name', tags: 'Tags' },
   PROJECT_UPDATED: { title: 'Projekt geändert', message: '{actor} hat „{name}“ geändert.', messageWithChanges: '{actor} hat „{name}“ geändert ({changes}).' },
   PROJECT_PURGE_WARNING: { title: 'Achtung', message: '„{name}“ in {hours, plural, one {# Stunde} other {# Stunden}} weg.' },
+  PROJECT_OPENED_BY_REQUEST: { title: 'Wieder aktiv', message: '„{name}“ ist wieder aktiv.', messageWithSlots: '„{name}“ ist wieder aktiv: {used, number} von {max, number}.' },
   PROJECT_DELETED: { title: 'Entfernt', message: '{broken' },
 };
 const onError = vi.fn();
@@ -31,6 +32,11 @@ describe('notificationText', () => {
 
   it('has a word for a name that is missing', () => {
     expect(write('PROJECT_UPDATED', null).message).toBe('Jemand hat „ein Projekt“ geändert.');
+  });
+
+  it('names the project count of a project a request opened, when it is known', () => {
+    expect(write('PROJECT_OPENED_BY_REQUEST', { name: 'Shop', used: 2, max: 3 }).message).toBe('„Shop“ ist wieder aktiv: 2 von 3.');
+    expect(write('PROJECT_OPENED_BY_REQUEST', { name: 'Shop', used: 2, max: null }).message).toBe('„Shop“ ist wieder aktiv.');
   });
 
   it('shows the stored text for an old row, an unknown kind and params that say too little', () => {

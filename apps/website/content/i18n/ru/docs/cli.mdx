@@ -1,0 +1,418 @@
+---
+title: "Справочник CLI"
+heading: "Справочник CLI"
+description: "CLI basefyio: вход, проекты, миграции, типы и рабочие процессы в терминале."
+nav: "CLI"
+icon: "terminal"
+keywords: ["командная строка","bf","basefyio init","link","migrate","login"]
+appliesTo: "Hosted and self-hosted"
+---
+
+CLI basefyio позволяет управлять проектами, отправлять схемы, выполнять миграции, генерировать типы и многое другое — прямо из терминала.
+
+## Установка \{#installation\}
+
+```bash
+npm install -g basefyio-cli
+basefyio --help   # bf is the same program under a shorter name
+```
+
+### basefyio upgrade \{#basefyio-upgrade\}
+
+Устанавливает последнюю опубликованную версию. `update` — псевдоним.
+
+```bash
+basefyio upgrade
+```
+
+## Аутентификация \{#authentication\}
+
+### basefyio login \{#basefyio-login\}
+
+Выполняет вход в ваш аккаунт basefyio. CLI открывает браузер по умолчанию, где вы проходите аутентификацию через службу аутентификации. После входа показывается страница подтверждения: нажмите **Разрешить доступ**, чтобы подключить CLI к аккаунту, или **Отмена**, чтобы прервать. Вкладку браузера можно закрыть, когда терминал подтвердит вход.
+
+```bash
+basefyio login
+
+# Custom API URL
+basefyio login --api-url https://api.your-domain.com
+```
+
+Учётные данные хранятся в `config.json` в папке конфигурации вашей ОС для `basefyio-nodejs` (`~/.config/basefyio-nodejs/` в Linux) и доступны на чтение только вам. Чтобы сменить аккаунт, в любой момент снова выполните `basefyio login`.
+
+Обычно CLI получает собственную сессию: выход из панели управления не выполняет выход из CLI, и вход сохраняется, пока вы пользуетесь им хотя бы раз в 30 дней. Если вы входили в панель управления по паролю, браузер может один раз попросить подтвердить его, чтобы создать эту отдельную сессию; этот шаг можно пропустить и использовать общую с панелью сессию. Когда отдельная сессия невозможна (например, с приложением-аутентификатором после входа по паролю), CLI использует сессию панели управления, и при входе сообщается, какую вы получили.
+
+### basefyio logout \{#basefyio-logout\}
+
+Выполняет выход и удаляет сохранённые учётные данные. Собственная сессия CLI завершается на сервере; вход в панель управления сохраняется.
+
+```bash
+basefyio logout
+```
+
+## Настройка проекта \{#project-setup\}
+
+### basefyio init \{#basefyio-init\}
+
+Создаёт новый проект и привязывает к нему текущий каталог.
+
+```bash
+basefyio init
+# Interactive — prompts for name, team, etc.
+
+basefyio init --name my-app
+```
+
+### basefyio link \{#basefyio-link\}
+
+Привязывает текущий каталог к существующему проекту.
+
+```bash
+basefyio link --project-id <uuid>
+```
+
+### basefyio unlink \{#basefyio-unlink\}
+
+Удаляет привязку проекта из текущего каталога.
+
+```bash
+basefyio unlink
+```
+
+### basefyio status \{#basefyio-status\}
+
+Показывает сведения о проекте, учётные данные и строки подключения.
+
+```bash
+basefyio status
+
+# Show API keys (masked by default)
+basefyio status --show-keys
+```
+
+## Управление проектами \{#project-management\}
+
+### basefyio projects \{#basefyio-projects\}
+
+Перечисляет все проекты вашей активной команды.
+
+```bash
+basefyio projects
+# or
+basefyio list
+```
+
+### basefyio projects:create \{#basefyio-projectscreate\}
+
+```bash
+basefyio projects:create --name "My App" --description "Production app"
+```
+
+### basefyio projects:delete \{#basefyio-projectsdelete\}
+
+```bash
+basefyio projects:delete <project-id>
+```
+
+## База данных \{#database\}
+
+### basefyio db push \{#basefyio-db-push\}
+
+Отправляет локальную схему в удалённую базу данных. Используется первый из файлов `prisma/schema.prisma`, `db/schema.sql` или `schema.sql`. Сокращение: `basefyio push`.
+
+```bash
+basefyio db push
+
+# Run any other SQL file
+basefyio db execute --file changes.sql
+
+# Shortcut
+basefyio push
+```
+
+### basefyio db pull \{#basefyio-db-pull\}
+
+Сохраняет структуру удалённой базы данных в `db/schema.sql` — тот же скрипт, что пишет `db dump`. В проекте с `prisma/schema.prisma` вместо этого выполняется `prisma db pull`.
+
+```bash
+basefyio db pull
+```
+
+### basefyio db reset \{#basefyio-db-reset\}
+
+Удаляет все таблицы в базе данных проекта.
+
+```bash
+basefyio db reset
+# Skips confirmation
+basefyio db reset --force
+```
+
+### basefyio db seed \{#basefyio-db-seed\}
+
+Выполняет seed-файл в базе данных.
+
+```bash
+basefyio db seed
+```
+
+### basefyio db dump \{#basefyio-db-dump\}
+
+Экспортирует структуру схемы `public` в виде SQL: типы, таблицы с ключами и ограничениями, функции, представления, индексы, триггеры и политики защиты на уровне строк. Файл можно применить к пустому проекту и повторно выполнить в нём же. Данных он не содержит; для этого используйте `backup create`. Расширения, которые нужно включить заранее, названы в начале файла.
+
+```bash
+basefyio db dump
+basefyio db dump --output schema.sql
+```
+
+### basefyio db diff \{#basefyio-db-diff\}
+
+Показывает различия между локальной схемой Prisma и удалённой базой данных.
+
+```bash
+basefyio db diff
+```
+
+### basefyio db execute \{#basefyio-db-execute\}
+
+Выполняет произвольный SQL.
+
+```bash
+# From file
+basefyio db execute --file query.sql
+
+# Inline
+basefyio db execute --query "SELECT * FROM users LIMIT 5"
+```
+
+### basefyio db vector \{#basefyio-db-vector\}
+
+Включает или выключает pgvector (эмбеддинги).
+
+```bash
+basefyio db vector status
+basefyio db vector enable
+basefyio db vector disable [--force]
+```
+
+### basefyio db rotate-password \{#basefyio-db-rotate-password\}
+
+Задаёт новый пароль базы данных проекта. Если вы не передадите свой, он будет сгенерирован.
+
+```bash
+basefyio db rotate-password [--password <value>] [--force]
+```
+
+### basefyio db roles \{#basefyio-db-roles\}
+
+Дополнительные роли базы данных с собственным входом или группы NOLOGIN. Перед созданием именованных ролей задайте префикс ролей проекта.
+
+```bash
+basefyio db roles list
+basefyio db roles create reporting [--label <text>] [--group] [--member-of <roles>]
+basefyio db roles reset-password <role>
+basefyio db roles drop <role>
+```
+
+## Просмотр \{#inspect\}
+
+### basefyio inspect \{#basefyio-inspect\}
+
+Показывает таблицы с числом строк и размерами.
+
+```bash
+# All tables
+basefyio inspect
+
+# Specific table
+basefyio inspect --table users
+```
+
+## Миграции \{#migrations\}
+
+### basefyio migration new \{#basefyio-migration-new\}
+
+Создаёт новый файл миграции.
+
+```bash
+basefyio migration new add_orders_table
+```
+
+### basefyio migration up \{#basefyio-migration-up\}
+
+Применяет ожидающие миграции.
+
+```bash
+# Apply all pending
+basefyio migration up
+
+# Apply one step
+basefyio migration up --step 1
+
+# Dry run (show SQL without executing)
+basefyio migration up --dry-run
+```
+
+### basefyio migration down \{#basefyio-migration-down\}
+
+Откатывает миграции.
+
+```bash
+basefyio migration down
+basefyio migration down --step 2
+basefyio migration down --dry-run
+```
+
+### basefyio migration status \{#basefyio-migration-status\}
+
+Показывает применённые и ожидающие миграции.
+
+```bash
+basefyio migration status
+```
+
+## Генерация кода \{#code-generation\}
+
+### basefyio gen types \{#basefyio-gen-types\}
+
+Генерирует определения типов TypeScript из схемы вашей базы данных. Типы соответствуют тому, что отправляет API: `bigint` и `numeric` — строки, поэтому ни одна цифра не теряется, а enum — это объединение его значений.
+
+```bash
+basefyio gen types
+# --output is a directory (default ./types); this writes src/types/database.ts
+basefyio gen types --output src/types
+```
+
+### basefyio gen client \{#basefyio-gen-client\}
+
+Записывает файл клиента с уже подставленным ID проекта. `--lang` — `typescript` (по умолчанию), `javascript` или `python`; `--output` — каталог (по умолчанию `./lib`). Файлы TypeScript и JavaScript настраивают [`basefyio-js`](/docs/sdk) (`npm install basefyio-js`); файлу Python нужен `requests`. Ключ читается из `BASEFYIO_ANON_KEY`.
+
+```bash
+basefyio gen client
+basefyio gen client --lang python --output src/lib
+```
+
+## Служебные команды \{#utilities\}
+
+### basefyio logs \{#basefyio-logs\}
+
+Показывает ваши последние запуски SQL в привязанном проекте — из CLI и из панели управления.
+
+```bash
+basefyio logs
+basefyio logs --tail 50
+```
+
+### basefyio secrets \{#basefyio-secrets\}
+
+Управляет переменными в локальном файле `.env` привязанного проекта. На платформу ничего не отправляется.
+
+```bash
+# List (values are masked)
+basefyio secrets list
+
+# Set
+basefyio secrets set DATABASE_URL "database://..."
+
+# Remove
+basefyio secrets unset DATABASE_URL
+```
+
+### basefyio storage \{#basefyio-storage\}
+
+Бакеты и ключи доступа S3. Ключ работает с любым стандартным S3-клиентом (AWS SigV4, path-style) и даёт доступ только к бакетам этого проекта; его секрет выводится один раз, при создании.
+
+```bash
+basefyio storage buckets
+basefyio storage create-bucket invoices [--public]
+basefyio storage delete-bucket invoices [--force]
+
+# Endpoint, region, path-style and the bucket names an S3 client uses (no secrets)
+basefyio storage status
+
+basefyio storage keys
+basefyio storage create-key "backup server"
+basefyio storage revoke-key <keyId> [--force]
+```
+
+## Функции \{#functions\}
+
+`basefyio functions` (псевдоним `fn`) создаёт, деплоит, вызывает и отслеживает [Функции](/docs/functions). Функции открываются по проектам постепенно; там, где они выключены, команды об этом сообщают.
+
+```bash
+basefyio functions new hello --template hello      # write a function from a template
+basefyio functions serve hello                     # run it locally (needs Deno 2)
+basefyio functions deploy hello [--auth key|user|public] [--no-activate]
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
+basefyio functions list
+basefyio functions versions hello
+basefyio functions rollback hello 3
+basefyio functions download hello [--version 3]
+basefyio functions delete hello
+```
+
+Секреты, логи, метрики и расписания:
+
+```bash
+basefyio functions secrets set NAME=value [NAME=value ...]
+basefyio functions secrets list | unset NAME | import --env-file .env
+basefyio functions logs hello [--follow] [--level warn,error] [--search text] [--since 2h] [--invocation id] [--limit n] [--json]
+basefyio functions stats hello [--range 1h|24h|7d|14d] [--json]
+basefyio functions schedule add hello "15 3 * * *" [--timezone Europe/Istanbul] [--retries 2] [--payload '{"a":1}'] [--disabled]
+basefyio functions schedule update hello <id> [--cron "..."] [--timezone ...] [--retries 0-3] [--payload ...] [--enable|--disable]
+basefyio functions schedule run hello <id>
+basefyio functions schedule list hello | remove hello <id>
+```
+
+Триггеры событий и их доставки (псевдоним `trigger`):
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add` принимает `--max-attempts` (от 1 до 10, по умолчанию 5) и `--disabled`; каждая команда `triggers` принимает `--project <id>` и `--json`. `invoke --async` ставит вызов в очередь и отвечает ID вызова; `invocation <id>` показывает, чем этот вызов закончился, и читается с тем же ключом проекта (`BASEFYIO_ANON_KEY` или, с `--key service`, `BASEFYIO_SERVICE_KEY` из привязанного `.env`). События, полезная нагрузка и повторы описаны в [Триггерах функций](/docs/functions-triggers).
+
+`new --template` принимает один из `hello`, `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`, `scheduled-cleanup`, `account-deletion`, `receipt-validation` и `send-mail`; он записывает `index.ts` шаблона и выводит нужные ему секреты. Каждая команда может выполняться в CI с [API-токеном](/docs/api-tokens) в `BASEFYIO_ACCESS_TOKEN` и `--project <id>`; токену для деплоя нужны разрешения `functions:write` и `secrets:write`. См. [быстрый старт](/docs/functions-quickstart), [Наблюдаемость](/docs/functions-observability), [Задания по расписанию](/docs/functions-scheduled-jobs) и [Триггеры функций](/docs/functions-triggers).
+
+## Бэкапы \{#backups\}
+
+### basefyio backup \{#basefyio-backup\}
+
+Экспортирует проект (база данных, пользователи аутентификации, хранилище, конфигурация) в архив .zip.
+
+```bash
+basefyio backup create [--out <file>] [--no-wait]
+basefyio backup list [--kind auto|manual|all]
+basefyio backup status <jobId>
+basefyio backup download <jobId>
+```
+
+### basefyio restore \{#basefyio-restore\}
+
+Восстанавливает из локального архива или облачной копии. Таблицы из архива удаляются и создаются заново; сначала команда просит подтверждение.
+
+```bash
+basefyio restore ./my-app-backup.zip
+basefyio restore latest
+basefyio restore latest --new-project my-app-copy
+```
+
+## Конфигурация \{#configuration\}
+
+CLI хранит конфигурацию в `.basefyio` в каталоге вашего проекта, а учётные данные — в `config.json` в папке конфигурации вашей ОС для `basefyio-nodejs`, с правами `0600`.
+
+```text
+# .basefyio (project config)
+{
+  "projectId": "uuid",
+  "apiUrl": "{{API_URL}}"
+}
+```

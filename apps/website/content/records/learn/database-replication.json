@@ -1,0 +1,7 @@
+{
+  "term": "Database Replication",
+  "definition": "Database replication copies data from a primary database to one or more replicas, improving availability, read scalability, and disaster recovery.",
+  "body.0": "Replication streams changes from a primary to replicas. Read replicas absorb read traffic and serve as standbys that can be promoted if the primary fails.",
+  "body.1": "It can be synchronous (a write waits for replicas, stronger durability, higher latency) or asynchronous (faster, with a small lag). SQL databases support streaming replication natively.",
+  "body.2": "Replication underpins high availability and is a key part of operating a database reliably, alongside backups and failover planning."
+}

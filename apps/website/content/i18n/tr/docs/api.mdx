@@ -1,0 +1,425 @@
+---
+title: "API başvurusu"
+heading: "API başvurusu"
+description: "basefyio REST API'si: kimlik doğrulama başlıkları, otomatik üretilen sorgular, depolama ve proje kapsamlı endpoint’ler."
+nav: "API başvurusu"
+icon: "server"
+keywords: ["rest","endpoint’ler","http","rpc","sorgu"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio REST API'sine `{{API_URL}}/api` adresinden erişilir. Proje kapsamlı tüm endpoint’ler bir JWT token'ı veya `apikey` başlığıyla gönderilen bir API anahtarı gerektirir.
+
+## Kimlik doğrulama başlıkları \{#authentication-headers\}
+
+| Başlık | Açıklama |
+| --- | --- |
+| `Authorization: Bearer <jwt>` | Giriş/kayıttan alınan platform JWT'si |
+| `apikey: <anon-key \| service-key \| secret-key>` | SDK ve herkese açık endpoint’ler için proje API anahtarı |
+
+Anon anahtarı herkese açıktır. Sunucu anahtarları tam erişime sahiptir ve yalnızca sunucunuzda durmalıdır: servis anahtarı (`bf_service_…`) ve **Bağlantı → API anahtarları** altında oluşturup adlandırdığınız ve iptal ettiğiniz istediğiniz sayıda secret anahtarı (`bf_secret_…`). Bir secret anahtarı yalnızca oluşturulduğunda bir kez gösterilir; servis anahtarı, bir uygulama onu ilk kez kullanana kadar orada görüntülenebilir ve istediğiniz zaman yenilenebilir. Anon anahtarı da orada yenilenebilir; onu içeren uygulamaların sonrasında yenisine ihtiyacı olur. Sunucu anahtarları yalnızca `apikey` başlığında kabul edilir, sorgu dizesinde asla kabul edilmez.
+
+## Herkese açık REST API (otomatik üretilen) \{#public-rest-api-auto-generated\}
+
+Bu endpoint’ler API anahtarını kullanır ve otomatik üretilen bir sorgu arayüzünü izler. Temel yol: `/api/rest/v1`.
+
+### Satır seçme \{#select-rows\}
+
+```http
+GET /api/rest/v1/:table?select=*&id=eq.1
+
+Headers:
+  apikey: <anon-key>
+
+Query params:
+  select    — columns to return (default: *)
+  <column>  — filter value: eq.<v>, neq.<v>, gt.<v>, gte.<v>, lt.<v>, lte.<v>, like.<pattern>, ilike.<pattern>, is.null|true|false, in.(a,b,c)
+  order     — column.asc or column.desc, optionally .nullsfirst / .nullslast (comma-separated)
+  limit     — max rows
+  offset    — skip rows
+```
+
+**NULL'lar nereye sıralanır.** `.nullsfirst` veya `.nullslast` olmadan bir basefyio-js veya basefyio-python isteği NULL'ları artan sırada başa, azalan sırada sona koyar. PostgREST tarzı bir istek (supabase-js, postgrest-js) PostgreSQL'i izler: artan sırada NULL'lar sonda, azalan sırada başta. İkisinden de aynı sırayı almak için `.nullsfirst` veya `.nullslast` ekleyin, örneğin `order=price.desc.nullslast`. basefyio-js'de `order()` fonksiyonuna `{ nullsFirst: true }` veya `{ nullsFirst: false }` verin.
+
+### Yanıt biçimi \{#response-format\}
+
+Aynı URL iki biçimden biriyle yanıt verir. Varsayılan (basefyio-js, basefyio-python, düz `fetch`) okumalar için `{ "data": [...], "count": N }`, yazmalar için `{ "count": N }` biçimidir. PostgREST istemcileri düz diziler, `Content-Range`, `Prefer` ipuçları ve PostgREST hataları alır; supabase-js ve postgrest-js, `X-Client-Info` ve `Accept-Profile` başlıklarından tanınır. Bir fetch sarmalayıcısı bu başlıkları düşürüyorsa biçimi kendiniz belirtin:
+
+```text
+# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest
+```
+
+Her yanıt, hangi biçimin yanıt verdiğini görebilmeniz için `X-Basefyio-Dialect: postgrest` veya `platform` taşır. `compat` adlı bir sütun yine her zamanki gibi filtreler (`?compat=eq.1`).
+
+**CSV.** `Accept: text/csv` (postgrest-js `.csv()`) ile yapılan bir tablo okuması veya rpc çağrısı CSV yanıtı verir: sütun adlarının olduğu bir başlık satırı, ardından her satır için bir satır (tek değer döndüren bir fonksiyon, adını fonksiyondan alan tek bir sütun verir). Bir ekleme, satırlarını `Content-Type: text/csv` ile CSV olarak gönderebilir: ilk satır sütunları adlandırır, boş alan boş dizedir ve `NULL`, PostgREST'te olduğu gibi SQL null'dır. Tek bir CSV gövdesi en fazla 10 MB, 100.000 satır, 1.600 sütun ve 500.000 değer (satır x sütun), tek bir değer veya sütun adı ise en fazla 1 MiB (1.048.576 karakter) taşır; satır, sütun, değer sayısı veya değer uzunluğu limitini aşan gövde 400 yanıtı alır (10 MB aşılırsa 413), bu yüzden büyük içe aktarmaları birkaç eklemeye bölün ve çok büyük değerleri JSON gövdesiyle gönderin. Varsayılan olarak değerler, PostgREST'te olduğu gibi saklandıkları şekilde yazılır: `=`, `+`, `-` veya `@` ile başlayan bir değer kaçışlanmaz; bu yüzden bir hesap tablosu (Excel, LibreOffice, Google Sheets) dosya açıldığında onu formül olarak çalıştırabilir. Tablo, son kullanıcıların yazabildiği metinler içeriyorsa dışa aktarımı bir hesap tablosunda açmadan önce bu tür değerleri temizleyin (örneğin başlarına tek tırnak `'` ekleyin) veya dosyayı doğrudan açmak yerine metin olarak içe aktarın. Bunu REST API'nin yapmasını isterseniz **Ayarlar → CSV formül koruması** ayarını açın (veya `{ "formulaGuard": true }` ile `PATCH /api/projects/:id/rest-csv`): projenin CSV yanıtları bundan sonra `=`, `+`, `-`, `@`, sekme veya satır başı ile başlayan metin değerlerinin önüne `'` koyar; böylece o CSV'yi okuyan bir program, tabloda `=x` olan yerde `'=x` alır. Varsayılan olarak kapalıdır. Panelin CSV dışa aktarımları (Tablo editörü, SQL ve sorgu sonuçları, proje günlükleri) bunu sizin için yapar: `=`, `+`, `-`, `@`, sekme veya satır başı ile başlayan bir metin değeri önüne `'` alır, `-5` gibi düz sayılar ise olduğu gibi yazılır.
+
+### Satır ekleme \{#insert-rows\}
+
+```http
+POST /api/rest/v1/:table
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "value", "column2": 123 }
+  — or array for bulk insert —
+Body: [{ "column1": "a" }, { "column1": "b" }]
+```
+
+### Upsert ile satır ekleme veya güncelleme \{#upsert-rows\}
+
+```http
+POST /api/rest/v1/:table?on_conflict=column   # default: the primary key
+Headers:
+  apikey: <service-key>
+  Prefer: resolution=merge-duplicates          # or resolution=ignore-duplicates
+
+Body: { "id": 7, "done": true }
+```
+
+`Prefer: return=minimal` gövdesiz yanıt verir (ekleme için 201, güncelleme veya silme için 204). `limit` en fazla 1000'dir ve tam sayı olmayan bir değer 400'dür.
+
+### Satır güncelleme \{#update-rows\}
+
+```http
+PATCH /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "new-value" }
+```
+
+### Satır silme \{#delete-rows\}
+
+```http
+DELETE /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Prefer: return=representation   # optional
+```
+
+### Koşullu istekler (ETag) \{#conditional-requests-etag\}
+
+Her okuma, tarayıcının okuyabildiği bir `ETag` ile yanıt verir. Aynı URL'nin bir sonraki okumasında bunu `If-None-Match` olarak geri gönderin; satırlar değişmediği sürece gövdesiz `304 Not Modified` alırsınız (`If-None-Match` ve `If-Modified-Since` çapraz kaynak isteklerinde izinlidir; `Last-Modified` yoktur, bu yüzden `If-Modified-Since` tek başına etki etmez).
+
+Başkasının değişikliğinin üzerine yazmamak için okumanızın ETag'ini aynı filtreli bir `PATCH` veya `DELETE` isteğinde `If-Match` olarak gönderin. Satırlar o zamandan beri değiştiyse yanıt `412 Precondition Failed` olur ve hiçbir şey yazılmaz. Kontrol, yazmadan hemen önce satırları yeniden okur ve etiketleri zayıf karşılaştırır. `If-Match` olmadan (veya `If-Match: *` ile) yazmalar eskisi gibi çalışır.
+
+### Veritabanı fonksiyonu çağırma (rpc) \{#call-a-database-function-rpc\}
+
+```http
+POST /api/rest/v1/rpc/:function
+Headers:
+  apikey: <anon-or-service-key>
+  Authorization: Bearer <user-access-token>   # for a signed-in user
+  Content-Type: application/json
+
+Body: { "product_id": 42, "qty": 2 }   # the function's argument names
+
+200 → the function's rows, as an array
+```
+
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2`, salt okunur bir fonksiyonu argümanları sorgu dizesinde olacak şekilde çağırır; salt okunur bir transaction içinde çalışır ve yazan bir fonksiyon 405 yanıtı alır. Bilinmeyen bir fonksiyon `PGRST202` koduyla 404; eksik zorunlu bir argüman 400; yalnızca anon anahtarıyla çağrılan bir `SECURITY DEFINER` fonksiyonu 403 yanıtı alır. Secret anahtarıyla `GET /api/rest/v1/`, tabloların, görünümlerin ve o anahtarın çağırabildiği fonksiyonların (`/rpc/<name>`) OpenAPI (Swagger 2.0) açıklamasını döndürür; anon anahtarı 403 alır.
+
+### Yerel mod ve PostgREST uyumlu mod \{#native-mode-and-postgrest-compatible-mode\}
+
+REST API iki biçimden biriyle yanıt verir. supabase-js ve postgrest-js'den gelen istekler (`X-Client-Info`, `Accept-Profile` veya `vnd.pgrst` medya türü gönderirler) PostgREST uyumlu biçimi alır; basefyio-js dahil diğer tüm çağıranlar yerel biçimi alır. Uyumlu biçimi seçmek için ham bir HTTP isteğine `X-Basefyio-Compat: postgrest` ekleyin. Filtreler, sıralama, sayfalama ve gömmeler (embed) ikisinde de aynı çalışır. Bir gömme; tabloyu (`author:users(name)`), yabancı anahtar sütununu (`author:author_id(name)`) veya kısıtı adlandırabilir ve `comments(count)`, satırlar yerine `[{ "count": n }]` döndürür.
+
+- Liste gövdesi: yerel `{ "data": [...], "count": n }`; uyumlu: düz dizi.
+- Satır sayısı: yerel biçim bunu gövdede döndürür ve `Content-Range` göndermez; uyumlu biçim `Prefer: count=exact` ile `Content-Range: 0-9/n` gönderir ve kısmi sayfa için 206 yanıtı verir.
+- Skaler döndüren `rpc`: yerel biçimde satır dizisi (`[{ "add": 5 }]`); uyumlu biçimde değerin kendisi (`5`).
+- Bilinmeyen tablo: yerelde `PGRST205` kodlu 400; uyumlu biçimde 404 `PGRST205`.
+- `rpc` içinde bilinmeyen fonksiyon: ikisinde de `PGRST202` kodlu 404.
+- Hatalar: yerel `{ statusCode, message, code?, timestamp }`; uyumlu `{ code, message, details, hint }`.
+
+### public dışındaki şemalar \{#schemas-other-than-public\}
+
+REST API varsayılan olarak `public` şemasını sunar. Bir proje sahibi veya yöneticisi, `PATCH /api/projects/:id/rest-schemas` ve `{ "exposedSchemas": ["r6s"] }` ile daha fazla şema açabilir (yalnızca panel oturumu). Bir PostgREST veya supabase-js istemcisi her istekte birini seçer: okumalar için `Accept-Profile`, yazmalar ve rpc için `Content-Profile`.
+
+```http
+GET /api/rest/v1/items?select=*
+Headers:
+  apikey: <anon-key>
+  Accept-Profile: r6s
+
+// supabase-js
+const { data } = await supabase.schema('r6s').from('items').select('*')
+```
+
+Başlık yoksa `public` anlamına gelir. Açılmamış bir şema, açık olanları listeleyen 406 `PGRST106` yanıtı verir. Bir şemayı açmak hiçbir yetki vermez: API rollerine üzerinde `USAGE` ve tablolarında ayrıcalıkları siz verin; satır düzeyinde güvenlik `public`'te olduğu gibi uygulanır. Sistem şemaları (`pg_*`, `information_schema`, `auth`, `storage`, `extensions`, …) açılamaz. Gerçek zamanlı olaylar yalnızca `public` tabloları için gönderilir.
+
+**Değer biçimleri.** Varsayılan olarak `numeric` dize olarak, `date` / `timestamp` / `timestamptz` ise UTC'de ISO dizeleri olarak döner. PostgREST biçimlerini almak için **Ayarlar → REST değer biçimleri** ayarını açın (veya `{ "postgrestTypes": true }` ile `PATCH /api/projects/:id/rest-value-formats`): `numeric` JSON sayısı olur, tarih `"2026-12-13"`, timestamptz ise `"2026-12-13T10:00:00+00:00"` olur. Varsayılan olarak kapalıdır; bu yüzden mevcut uygulamalar bir değişiklik görmez.
+
+## SDK kimlik doğrulama endpoint’leri \{#sdk-auth-endpoints\}
+
+Proje kullanıcılarının kimlik doğrulaması. Temel yol: `/api/rest/v1/auth`. `apikey` başlığı gerektirir.
+
+### Kaydolma \{#sign-up\}
+
+```http
+POST /api/rest/v1/auth/signup
+Body: {
+  "email": "user@example.com",
+  "password": "secret123",
+  "firstName": "John",   // optional
+  "lastName": "Doe"      // optional
+}
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Giriş yapma \{#sign-in\}
+
+```http
+POST /api/rest/v1/auth/signin
+Body: { "email": "user@example.com", "password": "secret123" }
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### E-posta doğrulama \{#verify-email\}
+
+```http
+POST /api/rest/v1/auth/verify-email
+Body: { "otp": "123456" }
+```
+
+### Parolamı unuttum \{#forgot-password\}
+
+```http
+POST /api/rest/v1/auth/forgot-password
+Body: { "email": "user@example.com" }
+```
+
+### Parola sıfırlama \{#reset-password\}
+
+```http
+POST /api/rest/v1/auth/reset-password
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.
+```
+
+### Sihirli bağlantı \{#magic-link\}
+
+```http
+POST /api/rest/v1/auth/magic-link
+Body: { "email": "user@example.com" }
+
+POST /api/rest/v1/auth/magic-link/verify
+Body: { "otp": "123456" }
+```
+
+### OAuth \{#oauth\}
+
+```http
+GET /api/rest/v1/auth/signin/:provider?redirect_to=https://myapp.com/callback
+  — provider: google, github
+  — Returns: { url } — redirect user to this URL
+
+GET /api/rest/v1/auth/callback/:projectId/:provider
+  — auth service redirects here after OAuth
+  — Redirects to your app with tokens in URL hash
+```
+
+### Token yenileme \{#refresh-token\}
+
+```http
+POST /api/rest/v1/auth/refresh
+Body: { "refreshToken": "..." }
+
+Response: { accessToken, refreshToken, expiresIn }
+```
+
+### Geçerli kullanıcıyı alma \{#get-current-user\}
+
+```http
+GET /api/rest/v1/auth/me
+Headers:
+  Authorization: Bearer <access-token>
+
+Response: { id, email, username, emailVerified, ... }
+```
+
+### Çıkış yapma \{#sign-out\}
+
+```http
+POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204
+```
+
+### Anonim kullanıcılar \{#anonymous-users\}
+
+```http
+POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false
+```
+
+Anonim bir kullanıcının token'ları `is_anonymous` talebini (claim) taşır; bunu bir politikada `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)` ile okuyun.
+
+### İkinci faktör (MFA) \{#second-factor-mfa\}
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/mfa/challenge` | `mfaRequired` döndüren bir girişi tamamlar: `{ challengeId, code }` veya `{ challengeId, recoveryCode }` |
+| GET | `/api/rest/v1/auth/mfa` | Kullanıcının ikinci faktör durumu |
+| POST | `/api/rest/v1/auth/mfa/enroll` | Bir doğrulama uygulaması kaydını başlatır (`otpauthUrl` döndürür) |
+| POST | `/api/rest/v1/auth/mfa/verify-enrollment` | İlk kodu onaylar; kurtarma kodlarını döndürür |
+| POST | `/api/rest/v1/auth/mfa/disable` | Faktörü kapatır (kod gerektirir) |
+| POST | `/api/rest/v1/auth/mfa/recovery-codes` | Kurtarma kodlarını yeniler |
+
+### Diğer kimlik doğrulama endpoint’leri \{#other-auth-endpoints\}
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/change-email` | E-posta değişikliği ister |
+| POST | `/api/rest/v1/auth/change-email/verify` | E-posta değişikliğini onaylar |
+| POST | `/api/rest/v1/auth/reauth` | Yeniden kimlik doğrulama ister |
+| POST | `/api/rest/v1/auth/reauth/verify` | Yeniden doğrulama OTP'sini doğrular |
+| POST | `/api/rest/v1/auth/invite` | Kullanıcı davet eder (yalnızca servis anahtarı) |
+
+## Proje yönetimi \{#project-management\}
+
+Platform JWT'si gerektirir. Temel yol: `/api/projects`.
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| POST | `/projects` | Proje oluşturur (hazır olduğunda 201; `?async=1` veya `"async": true` ile kurulum sürerken 202) |
+| GET | `/projects?teamId=...` | Projeleri listeler |
+| GET | `/projects/:id` | Proje ayrıntılarını alır (veritabanı parolası veya servis anahtarı hiçbir zaman dahil edilmez) |
+| GET | `/projects/:id/provisioning` | Async oluşturmanın kurulum durumu ve adımları |
+| POST | `/projects/:id/provisioning/retry` | `FAILED` durumundaki bir projeyi yeniden kurar |
+| POST | `/projects/:id/secrets/reveal` | Bağlantı kimlik bilgilerini gösterir (panel oturumu; sahipler, yöneticiler, veritabanı parolası izni; günlüğe kaydedilir) |
+| DELETE | `/projects/:id` | Projeyi siler |
+
+### Async oluşturma \{#async-create\}
+
+Bayrak olmadan `POST /api/projects`, her zaman olduğu gibi proje hazır olduğunda yanıt verir. `?async=1` (veya gövdede `"async": true`) ile önce ad, izin, plan limiti ve kimlik hizmeti kontrol edilir, proje `status: "PROVISIONING"` ile kaydedilir ve çağrı, proje kimliği ile bir `provisioning` nesnesi içeren `202` yanıtı verir (`steps`: veritabanı, kimlik doğrulama, API; her biri `pending`, `running`, `done` veya `failed`). `status` `ACTIVE` veya bir `error` ile `FAILED` olana kadar birkaç saniyede bir `GET /api/projects/:id/provisioning` sorgulayın. Başarısız bir kurulum, onun için oluşturulan her şeyi kaldırır; yeniden deneyin veya projeyi silin. 10 dakikadan sonra hâlâ süren bir kurulum `FAILED` olarak işaretlenir. `PROVISIONING` durumundaki bir proje planın proje limitine sayılır, `FAILED` durumundaki sayılmaz. Bir proje kurulurken diğer rotaları `409` yanıtı verir (`PROJECT_PROVISIONING` veya `PROJECT_PROVISIONING_FAILED`). Ayrılmış işlem gücü boyutları her zaman senkron oluşturulur, bu yüzden hem `201` hem `202` yanıtını kabul edin.
+
+## Tablo yönetimi \{#table-management\}
+
+JWT veya API anahtarı gerektirir.
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/projects/:id/tables` | Tabloları listeler |
+| POST | `/projects/:id/tables` | Tablo oluşturur |
+| PATCH | `/projects/:id/tables/:name` | Tabloyu yeniden adlandırır |
+| DELETE | `/projects/:id/tables/:name` | Tabloyu kaldırır (drop) |
+| GET | `/projects/:id/tables/:name/columns` | Sütunları listeler |
+| POST | `/projects/:id/tables/:name/columns` | Sütun ekler |
+| PUT | `/projects/:id/tables/:name/columns/:col` | Sütunu düzenler |
+| DELETE | `/projects/:id/tables/:name/columns/:col` | Sütunu siler |
+| GET | `/projects/:id/tables/:name/rows` | Satırları alır |
+| POST | `/projects/:id/tables/:name/rows` | Satır ekler |
+| PUT | `/projects/:id/tables/:name/rows` | Satırı günceller (gövdede `pkWhere` + `data` bulunur) |
+| DELETE | `/projects/:id/tables/:name/rows` | Satırı siler |
+| GET | `/projects/:id/tables/:name/foreign-keys` | Yabancı anahtarları listeler |
+| POST | `/projects/:id/tables/:name/foreign-keys` | Yabancı anahtar ekler |
+| DELETE | `/projects/:id/tables/:name/foreign-keys/:fk` | Yabancı anahtarı siler |
+
+### CSV, Excel veya JSON dosyası içe aktarma \{#importing-a-csv-excel-or-json-file\}
+
+Panelde **Tablo editörü → Veri içe aktar**, bir dosyadan tablo oluşturur veya mevcut bir tabloya satır ekler. Yükleme endpoint’leri `POST /api/projects/:id/data-imports/inspect` (önizleme ve çıkarılan sütunlar; dosya olmadan `400 Missing file` yanıtı verir) ve `POST /api/projects/:id/data-imports/jobs` (içe aktarmayı başlatır) şeklindedir; bir kullanıcı token'ı veya `data:write` kapsamına sahip bir kişisel erişim token'ı gerektirirler.
+
+Sütun adları ASCII'dir. Her başlık düz bir tanımlayıcıya dönüştürülür: aksanlı harfler ASCII karşılığına indirgenir (`şehir`, `sehir` olur; `açıklama`, `aciklama` olur), ad küçük harfe çevrilir, diğer her karakter `_` olur, baştaki rakama `_` öneki eklenir ve ad 63 baytta kesilir. Unicode sütun adları bilinçli olarak desteklenmez; böylece aynı ad SQL'de, REST filtrelerinde ve her SDK'da tırnaksız çalışır. İçe aktarma planında `a-z`, `0-9` ve `_` dışındaki bir hedef sütun adı `400` ("not a valid column name") yanıtıyla karşılanır. Dosyada `id` sütunu varsa birincil anahtar olur; yoksa otomatik numaralanan bir `id` eklenir. Örneklenen satırlarda boş bir hücre varsa sütun null olabilir olarak işaretlenir; önizlemedeki her sütunun *Null olabilir* onay kutusu bunu değiştirir.
+
+## Depolama \{#storage\}
+
+S3 uyumlu dosya depolama. JWT veya API anahtarı gerektirir.
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/projects/:id/storage/buckets` | Bucket'ları listeler |
+| POST | `/projects/:id/storage/buckets` | Bucket oluşturur |
+| DELETE | `/projects/:id/storage/buckets/:name` | Bucket'ı siler |
+| PATCH | `/projects/:id/storage/buckets/:name` | Herkese açık durumunu değiştirir |
+| GET | `/projects/:id/storage/buckets/:name/objects?prefix=` | Nesneleri listeler |
+| POST | `/projects/:id/storage/buckets/:name/objects?path=` | Yükler (multipart) |
+| GET | `/projects/:id/storage/buckets/:name/objects/download?path=` | Nesneyi indirir |
+| GET | `/projects/:id/storage/buckets/:name/objects/url?path=` | İmzalı URL |
+| DELETE | `/projects/:id/storage/buckets/:name/objects` | Nesneleri siler |
+
+## SQL çalıştırma \{#sql-execution\}
+
+`RETURNING` ile biten tek bir `INSERT`, `UPDATE` veya `DELETE`, panelin SQL editörü dahil hangi istemciden gelirse gelsin, döndürülen her satır için bir gerçek zamanlı olay yayınlar. `RETURNING` olmadan (ve çok ifadeli betiklerde) hiçbir şey yayınlanmaz; sessizce yazmak için onu kullanmayın.
+
+```http
+POST /api/sql/execute
+Headers:
+  Authorization: Bearer <jwt>
+Body: {
+  "projectId": "...",
+  "query": "SELECT * FROM users LIMIT 10"
+}
+
+Response: { columns: [...], rows: [...], rowCount, duration }
+```
+
+### Bir ifade reddedildiğinde \{#when-a-statement-is-refused\}
+
+SQL koruması, herhangi bir şey çalışmadan önce betiğin tamamını kontrol eder ve reddedilen kalıbı adıyla belirten bir mesajla `400` yanıtı verir. Betikten hiçbir şey çalıştırılmaz. Sık görülen durumlar ve çözüm yolu:
+
+| Reddedilen | Bunun yerine |
+| --- | --- |
+| `CREATE EXTENSION` | Eklentiyi **Veritabanı → Eklentiler** altından açın ve satırı kaldırın. |
+| `GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES` | **Ayarlar → Veri erişimi**, yeni tablolar için `anon` ve `authenticated` rollerine yetki verir. Kendi yetkileriniz için migration'ı doğrudan veritabanı bağlantısı üzerinden çalıştırın; orada proje sahibi olarak çalışır. |
+| `SET ROLE service_role` | Aynı çalıştırmanın ilk ifadesi olarak `SET LOCAL ROLE service_role;` kullanın. Çalıştırmayla birlikte sona erer ve satır düzeyinde güvenliği atlar; bu yüzden onu zorunlu kılan tablolara örnek veri ekleyebilir. |
+| `COPY` | Tablo editörünün CSV içe aktarımını veya doğrudan bağlantı üzerinden psql'in `\copy` komutunu kullanın. |
+| `CREATE TABLE`, `CREATE POLICY`, `CREATE VIEW` ve diğer şema ifadeleri | Panel sahibi ve servis anahtarı için izinlidir; yalnızca anon anahtarı kullanan bir istek için reddedilir. |
+
+Yalnızca anon anahtarıyla, bir `SECURITY DEFINER` fonksiyonunun adını geçen bir ifade, `/rest/v1/rpc` üzerinden aynı çağrıda olduğu gibi `403` yanıtı alır: böyle bir fonksiyon, satır düzeyinde güvenliğin dışında, sahibi olarak çalışır. Onu giriş yapmış bir kullanıcının token'ıyla veya servis anahtarıyla çağırın ya da yalnızca o fonksiyonu `anon` rolüne açın (doğrudan veritabanı bağlantısı üzerinden `REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;`).
+
+Bir betik tek bir transaction olarak çalışır: herhangi bir ifade başarısız olursa hiçbiri kalmaz. Her ifadeyi tek başına çalıştırmak için `"separateStatements": true` gönderin (SQL editörünün *İfadeleri ayrı ayrı çalıştır* anahtarı); başarısız bir ifade bildirilir ve sonraki yine çalışır; SQL korumasının reddettiği bir ifade (`GRANT`, `REVOKE`, …) tüm betiği reddetmek yerine atlanır ve listelenir. Bir ifade 30 saniye sonra durdurulur. Tam liste: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## Platform sağlığı \{#platform-health\}
+
+`GET /api/health` herkese açıktır, anahtar istemez ve hız limitine tabi değildir. Platform sağlıklı olsun olmasın `200` yanıtı verir; bu yüzden `status` alanını okuyun:
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "ga", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status`, `ok` veya `degraded` (aksıyor) olur (başarısız bir kontrol ya da teslim edilemeyen e-posta). `release`, sürüm aşamasını ve platform sürümünü belirtir. Her kontrol tek bir kelimedir: `ok`, `failing` veya `skipped` (yapılandırılmamış); `email` ayrıca `unchecked` veya `not-configured` olabilir. Kapanış sırasındaki bir yanıt `draining: true` ekler. Hata metinleri, gecikmeler ve hangi kopyanın yanıtladığı herkese açık yanıtta yer almaz. `GET /api/health/ready`, `200 {"ready":true}` ya da platform veritabanı yanıt vermediğinde veya süreç boşaltılırken `503` yanıtı verir. [Kendi sunucunuzda çalıştırma](/docs/self-hosting#monitoring) sayfasına ve [sağlık rehberine](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md) bakın.
+
+## Ele alınacak hatalar \{#errors-to-handle\}
+
+| Durum | Anlamı | Ne yapmalı |
+| --- | --- | --- |
+| `400` | Doğrulama, reddedilen bir SQL ifadesi veya SQL'inizdeki bir Postgres hatası (mesaj veritabanınındır). | İsteği düzeltin. |
+| `401` / `403` | Eksik veya yanlış anahtar ya da token veya bunu yapmasına izin verilmeyen bir anahtar. | Anahtarı ve kullanıcının token'ını kontrol edin. |
+| `413` / `415` | Bir depolama yüklemesi bucket'ın boyut limitini aşıyor veya türüne izin verilmiyor. | [Depolama](/docs/storage) sayfasına bakın. |
+| `423` | Proje **devre dışı** ve bu istek onu etkinleştiremedi (`code: "project_deactivated"`); çoğunlukla planda boş proje yeri olmadığı için. Nedenini `details.reason` söyler. | Bkz. [Hatalar](/docs/errors#project-deactivated). Panel bu sırada çalışmaya devam eder. |
+| `429` | Proje, planının istek hızını kullandı (`rate_limited`). | `Retry-After` saniye sonra, jitter ekleyerek yeniden deneyin. |
+| `503` | API eşzamanlılık limitinde veya yeniden başlıyor (`overloaded`) ya da devre dışı bir proje tam o sırada etkinleştiriliyor (`project_activating`). | Idempotent istekleri `Retry-After` sonrasında yeniden deneyin. |

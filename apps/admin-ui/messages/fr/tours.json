@@ -144,6 +144,10 @@
         "title": "Chiffres clés",
         "text": "Chaque carte affiche un total ; sélectionnez-en une pour ouvrir la page associée."
       },
+      "overview-usage": {
+        "title": "Utilisation",
+        "text": "Requêtes, trafic et tailles au fil du temps : choisissez une donnée pour l’afficher dans le graphique."
+      },
       "overview-recent": {
         "title": "Projets récents",
         "text": "Les projets mis à jour le plus récemment sont listés ici pour un accès rapide."

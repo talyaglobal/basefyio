@@ -1,0 +1,7 @@
+{
+  "term": "Índice de base de datos",
+  "definition": "Un índice de base de datos es una estructura de datos que acelera las lecturas al permitir encontrar filas sin recorrer toda la tabla, a cambio de más almacenamiento y escrituras más lentas.",
+  "body.0": "Los índices funcionan como el índice de un libro: en lugar de leer todas las páginas, la base de datos salta directamente a las filas que coinciden. Son esenciales para filtrar, ordenar y hacer joins con rapidez en tablas grandes.",
+  "body.1": "Los tipos habituales incluyen B-tree (el predeterminado, muy bueno para igualdades y rangos), GIN (para texto completo y JSON) e índices parciales para subconjuntos de filas.",
+  "body.2": "Los índices también importan para la seguridad y el rendimiento a la vez: por ejemplo, indexar las columnas a las que hacen referencia las políticas de seguridad a nivel de fila mantiene rápidas las comprobaciones de las políticas."
+}

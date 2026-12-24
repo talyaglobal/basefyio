@@ -1,0 +1,367 @@
+---
+title: "Data Engine"
+heading: "basefyio Data Engine"
+description: "basefyio Data Engine: хранилище документов по схеме с вложенными запросами, версионированием, мультиарендной изоляцией и векторами рядом с записями."
+nav: "Data Engine"
+icon: "database"
+keywords: ["nosql","документы","коллекции","json","таблицы","sql"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**basefyio Data Engine** — это уровень работы с документами, действующий рядом с вашими базами данных. Храните гибкие документы по схеме с вложенными объектами, массивами, версионированием, мягким удалением и автоматической мультиарендной изоляцией.
+
+Хранилище документов выбирает оператор: **MongoDB**, **Couchbase**, **CouchDB** или JSONB-таблицы в SQL-базе платформы. Все они реализуют один интерфейс, поэтому код приложения работает одинаково, какое бы из них ни было активно. Часть возможностей зависит от хранилища (конвейеры агрегации и векторы требуют MongoDB); `GET /api/v1/projects/:projectId/data-query/capabilities` сообщает приложению, что поддерживает активное.
+
+## Коллекции или сущности? \{#collections-or-entities\}
+
+У проекта два хранилища документов, и они не имеют общих данных. **NoSQL-коллекции** (`/api/rest/v1/collections`) — это JSONB-таблицы в собственной SQL-базе проекта: их создаёт пункт панели управления *Создать → NoSQL-коллекция*, и они работают с anon-ключом под защитой на уровне строк. **Сущности Data Engine** (эта страница) живут в хранилище документов, имеют объявленный список полей, версии, мягкое удаление и векторный поиск и требуют сервисного ключа: их создаёт *Создать → Сущность*. Имя коллекции не является сущностью, поэтому этот API отвечает на него `404 Entity "…" is not registered`. Сравнение бок о бок и что выбрать — в разделе [Коллекции и сущности](/docs/document-stores).
+
+## Основные возможности \{#key-features\}
+
+- **Документы по схеме** — определяйте сущности с типизированными полями. Документы проверяются по схеме при каждой записи.
+- **Вложенные данные** — объекты внутри объектов, массивы объектов, повторяющиеся секции. Уплощать ничего не нужно.
+- **Версионирование документов** — каждый документ несёт `_version` и `_eventSequence`. Оптимистичная конкуренция: отправьте `If-Match: "<_version>"` в PATCH или PUT, и устаревшая версия получит `409`, а из нескольких писателей с одной версией успешен только один; чтение и запись возвращают версию в `ETag`.
+- **Мягкое удаление** — удалённые документы сохраняются. Перечислить их можно с `?includeSoftDeleted=true`, а вернуть — через `POST /api/v1/projects/:projectId/data/:entity/:id/restore`.
+- **Мультиарендная изоляция** — в каждый запрос на стороне сервера подставляется `_projectId`. Проект A никогда не может читать данные проекта B.
+- **Система событий** — каждая запись порождает событие outbox: `document.created`, `document.updated`, `document.deleted`.
+- **Векторы рядом с записями** — в MongoDB запись может нести векторный эмбеддинг рядом с полями, а по сущности можно искать по сходству. См. [Векторы](#vectors).
+- **Независимость от провайдера** — оператор переключает хранилище документов одной переменной окружения.
+
+## Конверт документа \{#document-envelope\}
+
+Каждый сохранённый документ автоматически несёт эти зарезервированные поля:
+
+```json
+{
+  "_id": "patients::550e8400-e29b-41d4-a716-446655440000",
+  "_entity": "patients",
+  "_projectId": "prj_abc123",
+  "_schemaVersion": 1,
+  "_version": 5,
+  "_eventSequence": 5,
+  "_status": "active",
+  "_createdAt": "2026-06-09T10:00:00.000Z",
+  "_updatedAt": "2026-06-09T15:30:00.000Z",
+  "_createdBy": "user_456",
+  "_deletedAt": null,
+  "firstName": "John",
+  "lastName": "Smith",
+  "address": {
+    "city": "Istanbul",
+    "country": "TR"
+  }
+}
+```
+
+| Поле | Тип | Описание |
+| --- | --- | --- |
+| `_id` | string | Уникальный идентификатор документа |
+| `_entity` | string | Имя типа сущности |
+| `_projectId` | string | Проект-владелец (подставляется на сервере, переопределить нельзя) |
+| `_schemaVersion` | number | Версия схемы, по которой записан документ |
+| `_version` | number | Токен оптимистичной конкуренции (CAS) |
+| `_eventSequence` | number | Монотонный счётчик на документ (для офлайн-синхронизации) |
+| `_status` | string | `active`, `draft`, `archived`, `deleted` или `pending_approval` |
+| `_createdAt` | ISO 8601 | Время создания |
+| `_updatedAt` | ISO 8601 | Время последнего изменения |
+| `_createdBy` | string | ID пользователя, создавшего документ |
+| `_deletedAt` | ISO 8601 \| null | Время мягкого удаления (null, если документ активен) |
+
+Пользовательские схемы не могут определять поля, начинающиеся с `_`. Система отклоняет их с HTTP 422. То же относится к ключам верхнего уровня записываемого документа: системные поля выше при отправке игнорируются (чтобы прочитанный документ можно было записать обратно), а любой другой ключ, начинающийся с `_`, например `_deleted`, отклоняется с HTTP 422.
+
+## REST API \{#rest-api\}
+
+Базовый путь: `{{API_URL}}/api/v1/projects/:projectId`
+
+Аутентификация — **Сервисный ключ** проекта (заголовок `apikey`) или сессия панели управления. anon-ключ, с токеном пользователя или без, получает `403` на всех маршрутах, кроме `GET /data-engine/health`: у сущностей нет защиты на уровне строк, поэтому вызывайте их из своего бэкенда. Для доступа на стороне клиента используйте [коллекции](/docs/document-stores). Эти маршруты подпадают под лимит платформы 300 запросов в минуту на адрес клиента (сверх него `429`), поэтому записывайте много записей через `POST /data/:entity/bulk`, а не по одному запросу на каждую.
+
+### Управление сущностями \{#entity-management\}
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| `GET` | `/entities` | Список всех определений сущностей |
+| `POST` | `/entities` | Создать определение сущности |
+| `GET` | `/entities/:entity` | Получить определение сущности с полями и правилами |
+| `PATCH` | `/entities/:entity` | Изменить `displayName` и `description` |
+| `POST` | `/entities/:entity/fields` | Добавить необязательные поля (следующая версия схемы) |
+| `POST` | `/entities/:entity/rename` | Переименовать сущность: `{ "name": "<new name>" }` |
+| `DELETE` | `/entities/:entity` | Удалить пустую сущность |
+
+Каждому определению поля нужны `name` и `validationRules` (массив, `[]`, если правил нет); отсутствие даёт `400` с указанием на него, например `fields[0].validationRules is required`. Сущности также нужны `logicalName` и `displayName`. Правило выглядит как `{ "type": "maxLength", "config": { "value": 5 } }`; типы: `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists` и `customExpression`. Неизвестный тип или отсутствующее `value` даёт `400` с указанием правила. Для сущностей, созданных с 14 декабря 2026 года, каждая запись проверяется по правилам (кроме `lookupExists` и `customExpression`), и значение, нарушающее правило, даёт `400` с названием поля; правила более старых сущностей хранятся, но не применяются. Удаление сущности, пока в ней есть документы, отвечает `409`; сначала удалите их окончательно через `DELETE /data/:entity/:id?purge=true`.
+
+### CRUD документов \{#document-crud\}
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| `POST` | `/data/:entity` | Создать документ |
+| `GET` | `/data/:entity` | Список и запрос документов (фильтр, сортировка, страницы) |
+| `GET` | `/data/:entity/:id` | Получить документ по ID |
+| `PATCH` | `/data/:entity/:id` | Частичное обновление: объединяет только поля верхнего уровня (вложенный объект в теле заменяет сохранённый целиком) |
+| `PUT` | `/data/:entity/:id` | Полная замена |
+| `DELETE` | `/data/:entity/:id` | Мягкое удаление; `?purge=true` удаляет документ и его вектор безвозвратно (сущность можно удалить, когда все её документы удалены окончательно) |
+
+Фильтры используют операторы в стиле Mongo: `$eq`, `$ne` (`$neq`), `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$contains`, `$containsAny`, `$exists` (boolean), `$regex`, `$iregex`, `$like`, `$ilike`, объединяемые через `$and`, `$or` и `$not`; неизвестный оператор даёт `400` с его названием. `sort` принимает форму массива или `{"field":-1}` (1, -1, `"asc"` или `"desc"`), не более 5 полей. Список отвечает `{ data, total, hasMore, nextCursor? }`. Некорректный фильтр или сортировка возвращают `400`. Записи проверяются по полям сущности (обязательные поля и скалярные типы), тело должно быть JSON-объектом до 1 MB (сверх этого `413`), массивы ограничены 1000 элементами, а вложенность — 8 уровнями.
+
+### Параметры запроса \{#query-parameters\}
+
+| Параметр | Тип | Пример |
+| --- | --- | --- |
+| `filter` | строка JSON | `{"status":"active","address.city":"Istanbul"}` |
+| `sort` | строка JSON | `[{"path":"_createdAt","direction":"desc"}]` |
+| `limit` | number | `50` (от 1 до 1000; всё остальное даёт `400`) |
+| `offset` | number | `0` |
+| `cursor` | string | `nextCursor` предыдущей страницы (используйте вместо `offset`) |
+
+## Векторы \{#vectors\}
+
+Храните векторные эмбеддинги рядом с рабочими данными документов в MongoDB: каждая запись сущности может нести один вектор рядом с полями, а в сущности можно искать записи, ближайшие к вектору запроса или текстовому запросу. Векторам нужен провайдер MongoDB; другие отвечают `501 VECTOR_NOT_SUPPORTED`. Только сервисный ключ, как и для маршрутов записей. Векторы сущности берутся из одного из двух режимов:
+
+- **`platform`** — платформа вычисляет вектор каждой записи из текста названных вами полей (`sourcePaths`, от 1 до 8 путей через точку, например `title` или `body.text`) с моделью эмбеддингов вашего проекта. После каждого создания, обновления, замены или восстановления вектор вычисляется в фоне, никогда не внутри вашего запроса; запись, не меняющая текст этих полей, ничего не стоит. Ищите с `query` (текст).
+- **`client`** — вы вычисляете векторы моделью по своему выбору и отправляете их; платформа никогда не вызывает модель эмбеддингов для таких сущностей.
+
+**Отправка векторов в режиме client.** Вектор не является полем записи: ключ вроде `_vector` во вставке сохраняется как обычные данные и никогда не участвует в поиске. Сначала создайте запись, затем запишите её вектор в `PUT /data/:entity/:id/vector` (или до 100 сразу в `POST /data/:entity/vectors`) точно с той шириной, что задана в настройке векторов. В basefyio-js: `bf.data.collection('notes').setVector(id, vector)` и `.search({ vector, limit })`. Окно «Векторы» в панели управления показывает эти вызовы для сущности, когда выбрано *Я отправляю векторы*.
+
+- **Хранится вместе с записью** — вектор лежит в том же документе, что и запись, рядом с её полями, в виде упакованных значений float32, нормированных до единичной длины.
+- **Никогда не в чтении записей** — результаты `GET`, списка, `PATCH`, `PUT` и агрегации его не содержат, а запись вектора не меняет `_version` записи (ETag).
+- **Мягкое удаление** — удалённая запись сохраняет вектор, но никогда не попадает в результаты поиска; восстановление снова делает её доступной для поиска.
+- **Выключено, пока не включите** — сущность хранит векторы только после задания настройки векторов; запись и поиск до этого отвечают `409`.
+
+| Метод | Путь | Описание |
+| --- | --- | --- |
+| `PUT` | `/entities/:entity/vector-config` | Включить векторы: `{ "mode": "platform", "sourcePaths": ["title", "body"] }` или `{ "mode": "client", "dimensions": 1536 }` (от 1 до 2048); `?purge=true` сначала удаляет существующие векторы (нужно для смены режима при наличии векторов) |
+| `GET` | `/entities/:entity/vector-config` | Настройка векторов сущности (режим platform добавляет `sourcePaths` и `modelTag`) |
+| `DELETE` | `/entities/:entity/vector-config` | Выключить векторы; если векторы есть, обязателен `?purge=true`, и он удаляет их |
+| `GET` | `/entities/:entity/vector-status` | `{ mode, dimensions, embedded, total, pending, failed, modelTag, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }` |
+| `POST` | `/entities/:entity/reembed` | Режим platform: перестроить эмбеддинги всех записей текущей моделью проекта (`202`; `409`, пока выполняется другой запуск) |
+| `PUT` | `/data/:entity/:id/vector` | Задать вектор записи: `{ "vector": [ ... ] }` |
+| `GET` | `/data/:entity/:id/vector` | Сохранённый (единичной длины) вектор |
+| `DELETE` | `/data/:entity/:id/vector` | Удалить вектор записи |
+| `POST` | `/data/:entity/vectors` | До 100 сразу: `{ "items": [{ "id", "vector" }] }` → `{ written, missing }` |
+| `POST` | `/data/:entity/search` | Ближайшие записи: `{ vector \| query, filter?, limit?, threshold? }` — ровно одно из `vector` и `query` |
+
+```bash
+# Platform mode: vectors computed from title + body
+curl -s -X PUT {{API_URL}}/api/v1/projects/$PROJECT_ID/entities/articles/vector-config \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "mode": "platform", "sourcePaths": ["title", "body"] }'
+
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "query": "waterproof hiking boots", "filter": { "lang": "en" }, "limit": 5 }'
+
+# Client mode: your own vectors
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "vector": [0.12, -0.03, ...], "filter": { "lang": "en" }, "limit": 5, "threshold": 0.5 }'
+
+# => { "data": [ { "_id": "...", "title": "...", "_distance": 0.12, "_score": 0.88 } ],
+#      "scanned": 840, "strategy": "exact" }
+```
+
+`filter` использует ту же грамматику, что и маршрут списка, и применяется до оценки; `limit` — от 1 до 100 (по умолчанию 10); `threshold` — максимальное косинусное расстояние, от 0 до 2 (по умолчанию 0,5). `_distance` — косинусное расстояние (0 = то же направление), а `_score` — `1 - _distance`.
+
+Поиск **точный**: он сравнивает запрос с каждым кандидатом (действующими записями сущности, подходящими под фильтр и имеющими вектор). По умолчанию один поиск сравнивает не более 10 000 векторов; когда кандидатов больше, он отвечает `422 VECTOR_SCAN_LIMIT` вместо результатов по части сущности. Сузьте выборку через `filter`. Вектор неверной ширины даёт `400`.
+
+**Правила режима platform.** Текстовый `query` работает только для сущностей в режиме platform (для сущности в режиме client это `400`: ваши векторы и запрос платформы были бы получены разными моделями). Когда меняется модель эмбеддингов проекта, ничего само не перестраивается: `vector-status` показывает `mismatch: true`, а текстовый поиск отвечает `409 VECTOR_MODEL_MISMATCH`, пока вы не вызовете `reembed` и он не завершится. `pending` считает записи, всё ещё ждущие вектора, `failed` — те, у которых последнее построение эмбеддинга не удалось. С ключом платформы вычисление эмбеддингов требует **тарифа Pro или выше** (иначе `403 EMBEDDING_PLAN_REQUIRED`, уже при установке режима platform) и ограничено **1 000 000 токенов на проект в день** (`429 EMBEDDING_DAILY_LIMIT`). С вашим собственным ключом провайдера это работает на любом тарифе без лимита. См. [тарифы и дневной лимит](/docs/ai#plans-and-the-daily-limit).
+
+Хранилище документов, включая записи и векторы, резервируется каждую ночь, и каждый бэкап хранится 14 дней. Восстановление выполняется с помощью оператора по запросу; самостоятельного восстановления и восстановления на момент времени нет, поэтому восстанавливается состояние одного из ночных бэкапов. Векторы режима platform также можно вычислить заново через `reembed`.
+
+### Векторы в SDK \{#vectors-in-the-sdk\}
+
+У каждого векторного маршрута есть метод basefyio-js. Как и все вызовы SDK, они возвращают `{ data, error }`, и им нужен сервисный ключ. Используйте их только на своём сервере.
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+`getVector` отвечает `404`, когда у записи нет вектора. Чтобы отправить до 100 векторов сразу, используйте HTTP-маршрут `POST /data/:entity/vectors`; в SDK метода для этого нет.
+
+### Пакетная вставка и пакетное удаление \{#bulk-insert-and-bulk-delete\}
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk` принимает `{ "documents": [ ... ] }` (от 1 до 500 объектов) в одном запросе. Сначала проверяется каждый документ: неверный, названный по индексу, отклоняет весь пакет с `400`, и ничего не записывается. Если запись прерывается на середине, ответ — `207` с `inserted`, `failedIndex` и `error`.
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk-delete` принимает `{ "ids": [ ... ], "purge": false }` (от 1 до 500 ID). Без `purge` записи удаляются мягко, и их можно восстановить; `"purge": true` удаляет их безвозвратно. ID без записи возвращаются в `notFound` и не ломают пакет; ответ — `{ deleted, purged, notFound }`.
+
+### Проекция и подсчёт \{#projection-and-counting\}
+
+Добавьте `fields=name,address.city` к `GET /data/:entity` или `GET /data/:entity/:id`, чтобы получить только эти пути (не более 50, для вложенных полей — пути через точку). Поля конверта (`_id`, `_version`, …) возвращаются всегда, поэтому запись с проекцией всё ещё можно обновить с `If-Match`. `GET /api/v1/projects/:projectId/data/:entity/count?filter=…` отвечает `{ "count": n }` для действующих записей, подходящих под фильтр.
+
+### Изменение и удаление сущности \{#updating-and-deleting-an-entity\}
+
+`PATCH /api/v1/projects/:projectId/entities/:entity` меняет `displayName` и `description`; логическое имя (путь API) и список полей остаются прежними. `POST /api/v1/projects/:projectId/entities/:entity/rename` с `{ "name": "orders_2026" }` меняет логическое имя: вместе с ним переносятся записи (включая мягко удалённые), векторы, поля и версии схемы, а путь API становится `data/orders_2026`, поэтому вызовы со старым именем после этого отвечают `404` (обновите их, а также все сохранённые запросы, называющие сущность). Ответ `409` — когда имя занято, пока выполняется перестроение векторов или когда в хранилище под новым именем ещё лежат документы, и `422` — для сущности с более чем 100 000 документов (создайте новую сущность и перенесите записи пакетной вставкой). Ответ `403` — в установках, где `DATA_ENGINE_ENTITY_RENAME` не равно `on` (по умолчанию). Переименование записывается в журнал аудита как `data.entity.renamed`. `DELETE /api/v1/projects/:projectId/entities/:entity` отвечает `204` для пустой сущности и `409`, пока в ней есть документы (включая мягко удалённые): сначала удалите их окончательно.
+
+## Использование SDK \{#sdk-usage\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({ projectId: '...', apiKey: '...' })
+
+// Create an entity
+await bf.data.createEntity({
+  logicalName: 'patients',
+  displayName: 'Patients',
+  fields: [
+    { name: 'firstName', kind: 'scalar', type: 'text', required: true },
+    { name: 'lastName', kind: 'scalar', type: 'text', required: true },
+    { name: 'address', kind: 'object', children: [
+      { name: 'city', kind: 'scalar', type: 'text', required: true },
+      { name: 'country', kind: 'scalar', type: 'text', required: true },
+    ]},
+    { name: 'tags', kind: 'array', itemSchema: {
+      name: 'tag', kind: 'scalar', type: 'text'
+    }},
+  ],
+})
+
+// Insert a document
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  lastName: 'Smith',
+  address: { city: 'Istanbul', country: 'TR' },
+  tags: ['cardiology', 'vip'],
+})
+
+// Find documents with nested filter
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Get by ID
+const { data: doc } = await bf.data.collection('patients').get(patient._id)
+
+// Partial update (merge)
+await bf.data.collection('patients').update(patient._id, {
+  tags: ['cardiology', 'vip', 'follow-up'],
+})
+
+// Only if nobody changed it since you read it (409 otherwise, nothing written)
+await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
+
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
+// Soft delete, list deleted documents, restore one
+await bf.data.collection('patients').delete(patient._id)
+const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
+await bf.data.collection('patients').restore(patient._id)
+
+// List entities
+const { data: entities } = await bf.data.listEntities()
+
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
+
+// Health check
+const { data: health } = await bf.data.health()
+// => { available: true, reachable: true }
+```
+
+`replace()` — это вызов SDK для `PUT /data/:entity/:id`. Та же операция для NoSQL-коллекции — `bf.collection('posts').replaceById(id, doc)`, рядом с `updateById` и `deleteById` (см. [Коллекции и сущности](/docs/document-stores)).
+
+## Система схем сущностей \{#entity-schema-system\}
+
+Определения сущностей хранятся в метаданных базы данных, а не в хранилище документов. У каждой сущности есть типизированные поля, которые компилируются в JSON Schema для проверки.
+
+### Виды полей \{#field-kinds\}
+
+| Вид | Описание | Пример |
+| --- | --- | --- |
+| `scalar` | Простое значение (text, number, boolean, date, email, phone, url) | `firstName: text` |
+| `object` | Вложенный объект с дочерними полями | `address: { city, country }` |
+| `array` | Массив со схемой элемента | `tags: [text]` |
+| `lookup` | Ссылка на другую сущность | `doctorId → doctors` |
+| `media` | Мультимедиа (url, размеры, длительность) | `avatar: media` |
+| `counter` | Числовой счётчик, обновляемый событиями | `views: counter` |
+| `attachment` | Ссылка на файл (url, mimeType, size) | `report: attachment` |
+
+### Пример вложенных данных \{#nested-data-example\}
+
+```ts
+// An entity with nested objects and arrays
+{
+  logicalName: 'orders',
+  fields: [
+    { name: 'customer', kind: 'object', children: [
+      { name: 'name', kind: 'scalar', type: 'text', required: true },
+      { name: 'address', kind: 'object', children: [
+        { name: 'city', kind: 'scalar', type: 'text' },
+        { name: 'country', kind: 'scalar', type: 'text' },
+        { name: 'zip', kind: 'scalar', type: 'text' },
+      ]},
+    ]},
+    { name: 'lineItems', kind: 'array', itemSchema: {
+      name: 'lineItem', kind: 'object', children: [
+        { name: 'productId', kind: 'scalar', type: 'text', required: true },
+        { name: 'quantity', kind: 'scalar', type: 'number', required: true },
+        { name: 'price', kind: 'scalar', type: 'currency' },
+      ]
+    }},
+    { name: 'total', kind: 'scalar', type: 'currency', required: true },
+  ]
+}
+```
+
+## Провайдеры хранилища \{#storage-providers\}
+
+| Провайдер | Когда использовать | Конфигурация |
+| --- | --- | --- |
+| **MongoDB** | Документные нагрузки; единственный провайдер с конвейерами агрегации и векторами | `DATA_ENGINE_PROVIDER=mongodb` |
+| **Couchbase** | Документные нагрузки в существующем кластере Couchbase | `DATA_ENGINE_PROVIDER=nosql` |
+| **CouchDB** | Документные нагрузки на CouchDB (обычный HTTP, без драйвера) | `DATA_ENGINE_PROVIDER=couchdb` |
+| **SQL-база данных** | Без дополнительной инфраструктуры: JSONB-таблицы в базе платформы | `DATA_ENGINE_PROVIDER=postgres` |
+| **Отключено** | Data Engine полностью пропускается (имеющиеся функции не затронуты); каждый маршрут отвечает 503 | `DATA_ENGINE_PROVIDER=disabled` |
+
+## Конфигурация \{#configuration\}
+
+| Переменная | По умолчанию | Описание |
+| --- | --- | --- |
+| `DATA_ENGINE_PROVIDER` | `disabled` | Провайдер: `mongodb`, `nosql` (Couchbase), `couchdb`, `postgres` или `disabled` |
+| `NOSQL_CONNSTR` | — | Строка подключения к хранилищу документов |
+| `NOSQL_USERNAME` | — | Имя администратора хранилища |
+| `NOSQL_PASSWORD` | — | Пароль администратора хранилища |
+| `DATA_ENGINE_CONTAINER` | `basefyio-apps` | Имя контейнера верхнего уровня |
+| `DATA_ENGINE_NAMESPACE` | `projects` | Пространство имён по умолчанию |
+| `DATA_ENGINE_MAX_DOC_KB` | `1024` | Максимальный размер документа в KB |
+| `DATA_ENGINE_MAX_NESTING_DEPTH` | `8` | Максимальная глубина вложенности схемы |
+| `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | Максимум элементов массива на поле |
+| `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | Максимум векторов, сравниваемых одним поиском (сверх этого `422 VECTOR_SCAN_LIMIT`) |
+| `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | Серверный лимит времени одного векторного поиска |
+
+## Панель управления: вкладка «Данные» \{#admin-dashboard-data-tab\}
+
+Вкладка **Данные** каждого проекта в панели управления даёт:
+
+- **Боковую панель сущностей** — просмотр всех сущностей, значки «создано ИИ», поиск по имени
+- **Просмотр документов** — раскрывающиеся JSON-карточки с метаданными конверта (версия, статус, отметки времени)
+- **JSON-фильтр** — фильтрация документов синтаксисом JSON, например `{"status":"active"}`
+- **Вставить / Изменить / Удалить** — полный CRUD с JSON-редакторами
+- **Удалить сущность** — в заголовке сущности; удалить можно только пустую (API отвечает 409, пока остаются документы)
+- **Путь API** — в заголовке показан маршрут записей сущности, `/api/v1/projects/<project-id>/data/<entity>`
+- **Постраничный вывод** — на стороне сервера, по 50 документов на странице
+- **Метка движка** — значок «basefyio Data Engine» только для чтения

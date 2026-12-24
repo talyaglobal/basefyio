@@ -1,0 +1,4 @@
+{
+  "WEBHOOK_SIGNING_SECRET": "決済プロバイダーがこのエンドポイント向けに表示する署名シークレット。",
+  "WEBHOOK_SIGNATURE_HEADER": "任意：署名を運ぶヘッダー（既定はx-signature）。"
+}

@@ -1,0 +1,75 @@
+---
+title: "Fungsi: jawaban AI dialirkan"
+heading: "Jawaban AI dialirkan"
+description: "Panggil API model dari Fungsi basefyio dengan secret key Anda dan alirkan jawabannya ke aplikasi web, Flutter, iOS, atau Android saat dihasilkan. Key tidak pernah sampai ke aplikasi."
+nav: "Jawaban AI dialirkan"
+icon: "bot"
+keywords: ["fungsi","ai","llm","stream","sse","server-sent events","model","chat","secret key"]
+appliesTo: "Hosted"
+---
+
+Key penyedia model tidak boleh berada di aplikasi: siapa pun bisa mengambilnya dan menghabiskan anggaran Anda. Sebuah fungsi menyimpan key itu sebagai secret, menerima prompt pengguna, memanggil penyedia, dan mengalirkan jawabannya sepotong demi sepotong, sehingga aplikasi dapat langsung menampilkan kata-kata pertama.
+
+## Fungsinya \{#the-function\}
+
+Templat ini meneruskan stream penyedia tanpa mengubahnya: setiap potongan sampai ke aplikasi begitu penyedia mengirimnya. Saat aplikasi pergi, fungsi juga menghentikan panggilan ke penyedia, sehingga Anda berhenti membayar token yang tidak dibaca siapa pun.
+
+<FunctionTemplate id="ai-stream" />
+
+Atur `AI_API_URL` ke endpoint chat penyedia Anda yang mengalirkan server-sent events dan `AI_API_KEY` ke key Anda. `AI_MODEL` bersifat opsional. Body panggilan adalah `{ "prompt": "..." }` dengan paling banyak 8.000 karakter. Fungsi di-deploy dengan `--auth user`, sehingga hanya pengguna yang login yang dapat memakai anggaran model Anda; pustaka klien mengirim token pengguna yang login untuk Anda.
+
+Tambahkan host penyedia ke [allow-list egress](/docs/functions#outbound-calls-and-the-egress-allow-list) Anda bila Anda telah mempersempitnya.
+
+## Batas yang penting untuk sebuah stream \{#limits-that-matter-for-a-stream\}
+
+- **Waktu nyata berjalan per paket mencakup seluruh stream, termasuk body**: 30 dtk pada Free dan 150 dtk pada paket berbayar. Stream yang masih terbuka saat batas tercapai akan diputus. Jaga jawaban tetap di dalamnya, misalnya dengan meminta model membatasi panjangnya.
+- Stream yang terbuka dihitung sebagai panggilan yang sedang berjalan selama masa hidupnya. Sebuah proyek boleh menjalankan 2 panggilan sekaligus pada Free, 10 pada Pro, dan 30 pada Enterprise (bawaan); selebihnya mendapat 429 `rate_limited`.
+- Memori dan CPU dihitung per panggilan dan kecil: templat tidak menyimpan jawaban di memori.
+
+Lihat [batas](/docs/functions-acceptable-use#limits-per-plan) untuk tabel lengkapnya.
+
+## Membaca stream di aplikasi Anda \{#read-the-stream-in-your-app\}
+
+Jawaban tiba sebagaimana penyedia mengirimnya, biasanya server-sent events (baris `data: ...`). Parse sesuai dokumentasi penyedia Anda.
+
+Di web atau React Native:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+Di Flutter:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+Di Swift:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+Di Kotlin:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render` mewakili kode Anda sendiri yang menambahkan teks ke layar. Stream yang terputus, karena batas waktu atau koneksi yang hilang, berakhir dengan error transport dan tidak pernah tampak seperti jawaban yang selesai. Di React Native, `stream` memerlukan `fetch` yang mengalirkan body-nya; bila tidak, seluruh jawaban tiba dalam satu potongan (lihat [quickstart](/docs/functions-quickstart#react-native-and-expo)).
+
+Kegagalan sebelum byte pertama, seperti panggilan yang ditolak atau penyedia menolak key, kembali sebagai error biasa sebelum stream dimulai: templat menjawab 502 `upstream_error` saat penyedia menolak.

@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Astro : un backend pour le contenu et les applications",
+  "description": "Utilisez basefyio avec Astro pour les données dynamiques, l’authentification et le stockage. Le SDK basefyio-js fonctionne dans les composants et endpoints Astro.",
+  "intro": "Astro est excellent pour des sites de contenu rapides avec des îlots d’interactivité. basefyio apporte le backend dynamique (base de données, authentification et stockage) quand vous en avez besoin.",
+  "setupTitle": "Créer le client",
+  "setupNote": "Utilisez des variables d’environnement PUBLIC_ pour la clé anon. Pour les endpoints serveur qui exigent un accès élevé, utilisez une clé de service issue d’une variable non publique.",
+  "usageTitle": "Récupérer des données dans une page",
+  "benefits.0.title": "Récupération au build ou à la requête",
+  "benefits.0.body": "Utilisez le SDK dans le frontmatter pour le SSG ou le SSR, selon le mode de sortie d’Astro.",
+  "benefits.1.title": "Ajouter un backend progressivement",
+  "benefits.1.body": "Gardez la rapidité de contenu d’Astro et ne recourez à basefyio que là où vous avez besoin de données dynamiques.",
+  "benefits.2.title": "Authentification et stockage prêts",
+  "benefits.2.body": "bf.auth et bf.storage sont disponibles dans les endpoints serveur.",
+  "faqs.0.question": "basefyio fonctionne-t-il avec le SSR et le SSG d’Astro ?",
+  "faqs.0.answer": "Oui. Appelez le SDK dans le frontmatter d’un composant ou dans des endpoints. En SSG, les données sont récupérées au build ; en SSR, à chaque requête.",
+  "faqs.1.question": "Puis-je ajouter des îlots interactifs et authentifiés ?",
+  "faqs.1.answer": "Oui. Utilisez un îlot de framework (React, Vue, Svelte) avec le SDK et la clé anon pour des composants interactifs et authentifiés."
+}

@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { CopyableId } from '@/components/ui/copyable-id';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { formatDateTime, uiLocale } from '@/lib/format';
+import { formatDateInputValue, formatDateTime, formatNumber, uiLocale } from '@/lib/format';
 import type { QuickbooksSuspectSyncs } from '@/lib/types';
 
 function money(cents: number, currency = 'usd') {
@@ -152,14 +152,14 @@ export function QuickbooksTab() {
 
       {/* Connection banner */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm">
-        <div className="flex items-center gap-2 text-success-text">
-          <span className="h-2 w-2 rounded-full bg-success" />
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-success-text">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
           {data.companyName || live.company?.name
             ? text.rich('connectedTo', { company: data.companyName || live.company?.name, b: (c) => <strong>{c}</strong> })
             : text.rich('connectedToYours', { b: (c) => <strong>{c}</strong> })}
           <span className="text-muted-foreground">· {data.environment} · {text('since', { date: fmtDate(data.connectedAt) })}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={runTest} disabled={testing}>{testing ? text('creating') : text('runTest')}</Button>
           <Button variant="outline" size="sm" onClick={load} disabled={busy}>{text('refresh')}</Button>
           <Button variant="outline" size="sm" onClick={connect} disabled={busy}>{text('reconnect')}</Button>
@@ -169,21 +169,21 @@ export function QuickbooksTab() {
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label={text('stats.inQuickbooks')} value={String(s.success ?? 0)} tone="emerald" />
-        <Stat label={text('stats.deleted')} value={String(s.deleted ?? 0)} />
-        <Stat label={text('stats.failed')} value={String(s.failed ?? 0)} tone={s.failed ? 'red' : undefined} />
+        <Stat label={text('stats.inQuickbooks')} value={formatNumber(s.success ?? 0)} tone="emerald" />
+        <Stat label={text('stats.deleted')} value={formatNumber(s.deleted ?? 0)} />
+        <Stat label={text('stats.failed')} value={formatNumber(s.failed ?? 0)} tone={s.failed ? 'red' : undefined} />
         <Stat label={text('stats.total')} value={money(s.totalAmountCents ?? 0)} />
       </div>
 
       {/* Auto-create toggle */}
-      <label className="flex items-center justify-between rounded-lg border p-4">
+      <label className="flex items-center justify-between gap-3 rounded-lg border p-4">
         <div>
           <p className="text-sm font-medium text-foreground">{text('autoCreate')}</p>
           <p className="text-xs text-muted-foreground">{text('autoCreateHint', { date: fmtDate(s.lastSyncAt) })}</p>
         </div>
         <button aria-label={text('autoCreateLabel')} type="button" role="switch" aria-checked={data.autoCreate} disabled={busy} onClick={toggleAuto}
-          className={`relative h-6 w-11 rounded-full transition-colors ${data.autoCreate ? 'bg-primary' : 'bg-muted'}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform ${data.autoCreate ? 'translate-x-5' : 'translate-x-0.5'}`} />
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${data.autoCreate ? 'bg-primary' : 'bg-muted'}`}>
+          <span className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-background transition-transform ${data.autoCreate ? 'translate-x-5' : 'translate-x-0.5'}`} />
         </button>
       </label>
 
@@ -201,7 +201,7 @@ export function QuickbooksTab() {
           <p className="px-4 py-4 text-sm text-muted-foreground">{text('noReceipts')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-lg:min-w-[46rem]">
               <thead><tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                 <th className="px-4 py-2">{text('columns.date')}</th><th className="px-4 py-2">{text('columns.docNumber')}</th><th className="px-4 py-2">{text('columns.customer')}</th>
                 <th className="px-4 py-2 text-right">{text('columns.amount')}</th><th className="px-4 py-2">{text('columns.note')}</th><th className="px-4 py-2"></th>
@@ -209,7 +209,7 @@ export function QuickbooksTab() {
               <tbody>
                 {live.salesReceipts.map((r: any) => (
                   <tr key={r.id} className="border-b last:border-0">
-                    <td className="px-4 py-2">{r.txnDate || '—'}</td>
+                    <td className="px-4 py-2">{formatDateInputValue(r.txnDate) || r.txnDate || '—'}</td>
                     <td className="px-4 py-2 font-mono text-xs">{r.docNumber || r.id}</td>
                     <td className="px-4 py-2">{r.customer || '—'}</td>
                     <td className="px-4 py-2 text-right font-medium">{dollars(r.total, r.currency)}</td>
@@ -236,7 +236,7 @@ export function QuickbooksTab() {
             </p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-lg:min-w-[46rem]">
               <thead><tr className="border-b border-warning/40 text-left text-xs text-muted-foreground">
                 <th className="px-4 py-2">{text('columns.when')}</th><th className="px-4 py-2">{text('columns.invoice')}</th><th className="px-4 py-2">{text('columns.customer')}</th>
                 <th className="px-4 py-2 text-right">{text('columns.amount')}</th><th className="px-4 py-2">{text('columns.note')}</th><th className="px-4 py-2">intuit_tid</th>
@@ -265,7 +265,7 @@ export function QuickbooksTab() {
           <p className="px-4 py-4 text-sm text-muted-foreground">{text('noActivity')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-lg:min-w-[46rem]">
               <thead><tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                 <th className="px-4 py-2">{text('columns.when')}</th><th className="px-4 py-2">{text('columns.customer')}</th><th className="px-4 py-2 text-right">{text('columns.amount')}</th>
                 <th className="px-4 py-2">{text('columns.status')}</th><th className="px-4 py-2">{text('columns.receipt')}</th><th className="px-4 py-2">intuit_tid</th>

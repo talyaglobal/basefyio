@@ -1,0 +1,7 @@
+{
+  "term": "Procedimiento almacenado",
+  "definition": "Un procedimiento almacenado (o función) es lógica guardada y ejecutada dentro de la base de datos, que permite hacer operaciones complejas cerca de los datos en una sola llamada.",
+  "body.0": "Los procedimientos almacenados y las funciones encapsulan lógica de varios pasos (validación, cálculos, varias escrituras) en el servidor de base de datos. Se ejecutan en un solo viaje de ida y vuelta y pueden imponer invariantes de forma centralizada.",
+  "body.1": "Las funciones de base de datos se pueden escribir en SQL o PL/pgSQL y llamarse desde consultas o API. Son útiles para operaciones atómicas y para la lógica que debe ejecutarse siempre, sea cual sea el cliente.",
+  "body.2": "Usados con criterio, reducen el ir y venir por la red y mantienen las reglas críticas junto a los datos; usados en exceso, pueden dispersar la lógica de negocio, así que la clave es el equilibrio."
+}

@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- the English text is exported to content/records and translated from there (npm run records:export)
 /**
  * Data registry powering the programmatic `/learn/[slug]` glossary. Each term is
  * a long-tail SEO landing page: a real definition plus related terms for
@@ -244,7 +245,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     body: [
       "ACID is what makes relational databases reliable. Atomicity ensures all-or-nothing changes; Consistency keeps data valid; Isolation prevents concurrent transactions from interfering; Durability survives crashes.",
       "Transactions are critical for operations like checkout, where an order and its line items must commit together — a guarantee document databases often can't provide.",
-      "SQL databases provide full ACID compliance, which is why it's trusted for financial, e-commerce, and other correctness-critical workloads.",
+      "SQL databases provide full ACID compliance, which is why they are trusted for financial, e-commerce, and other correctness-critical workloads.",
     ],
     related: ["database-schema", "row-level-security", "database-migration"],
   },
@@ -321,8 +322,8 @@ export const GLOSSARY: GlossaryTerm[] = [
       "Full-text search finds documents matching natural-language queries by indexing words and their variants, ranking results by relevance rather than exact matching.",
     body: [
       "Unlike a simple LIKE query, full-text search understands word boundaries, stemming (matching 'run' and 'running'), and relevance ranking. It's how search boxes return useful results quickly over large text columns.",
-      "The database has built-in full-text search using tsvector and tsquery types and GIN indexes, so you can add search to your data without a separate search service for many workloads.",
-      "For very search-heavy products, a dedicated search engine may be warranted, but Built-in full-text search covers a wide range of needs with no extra infrastructure.",
+      "The database behind a basefyio project has built-in full-text search using tsvector and tsquery types and GIN indexes, so you can add search to your data without a separate search service for many workloads.",
+      "For very search-heavy products, a dedicated search engine may be warranted, but built-in full-text search covers a wide range of needs with no extra infrastructure.",
     ],
     related: ["database-index", "database-schema", "rest-api"],
     seeAlso: [

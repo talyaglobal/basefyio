@@ -1,0 +1,57 @@
+---
+title: "Funções: limites e uso aceitável"
+heading: "Funções: limites e uso aceitável"
+description: "Para que as Funções do basefyio podem e não podem ser usadas, os limites de cada plano, o que acontece em um limite (as chamadas param, nada é cobrado) e como o abuso é tratado."
+nav: "Funções: uso e limites"
+icon: "shield"
+keywords: ["funções","edge functions","serverless","limites","cota","uso aceitável","abuso","plano free","suspensão","tráfego de saída","mineração"]
+appliesTo: "Hosted"
+---
+
+As Funções executam o seu próprio TypeScript junto ao seu projeto em `/functions/v1/<name>`; comece pela [visão geral](/docs/functions). A liberação das Funções é gradual, projeto por projeto; onde elas estão ativadas, valem as regras desta página. Todos os planos, inclusive o Free, incluem Funções até os limites abaixo.
+
+## Limites por plano \{#limits-per-plan\}
+
+| Limite | Free | Pro | Enterprise |
+| --- | --- | --- | --- |
+| Chamadas por projeto por mês | 100.000 | 2.000.000 | 50.000.000 |
+| Funções por projeto | 10 | 50 | 100 |
+| Tempo por chamada (tempo real decorrido, corpo incluído) | 30 s | 150 s | 150 s |
+| Tempo de CPU por chamada | 1 s | 2 s | 2 s |
+| Memória por função | 128 MB | 256 MB | 256 MB |
+| Chamadas simultâneas por projeto | 2 | 10 | 30 |
+| Corpo da requisição e da resposta | 10 MB | 10 MB | 10 MB |
+| Menor intervalo de agendamento | 5 min | 1 min | 1 min |
+
+O plano Legacy, mantido para clientes antigos, tem os limites do Pro. A coluna Enterprise mostra os padrões, que podem ser combinados de outra forma por organização. Os limites iguais em todos os planos (tamanho do corpo, deploys, arquivos compactados, secrets, retenção de logs, agendamentos) estão em [Funções: limites](/docs/functions-limits). A página de configurações do projeto e a página Uso mostram os limites em vigor para o seu projeto, e são elas que valem se forem diferentes desta tabela.
+
+**No plano Free**, as Funções podem estar ativadas em 2 projetos por conta, contados entre as organizações Free que pertencem à conta. Os projetos Free também compartilham uma parte da capacidade da plataforma: quando essa parte está ocupada, uma chamada é recusada com HTTP 429 `rate_limited` e pode ser repetida em pouco tempo.
+
+## O que acontece em um limite \{#what-happens-at-a-limit\}
+
+Os limites são uma parada rígida. Nada é cobrado pelas Funções e não há cobrança por excedente.
+
+- **Chamadas mensais.** Quando um projeto atinge as chamadas mensais, as chamadas seguintes são recusadas com HTTP 429 e o código `quota_exceeded` até o contador ser zerado no dia 1º do mês (UTC), ou até a organização passar para um plano maior. Os proprietários da organização recebem um e-mail em 80% e em 100%.
+- **Tempo, CPU e memória.** Uma chamada que ultrapassa o limite de tempo, CPU ou memória é interrompida e respondida com um erro do relay (`function_timeout` ou `function_crashed`). As outras funções continuam respondendo.
+- **Chamadas simultâneas.** Acima do número de chamadas que um projeto pode ter em execução ao mesmo tempo, novas chamadas recebem HTTP 429 `rate_limited`.
+
+## Uso aceitável \{#acceptable-use\}
+
+As Funções são para o backend da sua própria aplicação: webhooks, pagamentos e assinaturas, notificações push, chamadas a provedores de modelos e de e-mail, limpezas agendadas, processamento de imagens e trabalhos semelhantes para os seus usuários.
+
+Não é permitido:
+
+- Minerar criptomoedas, ou qualquer trabalho cuja finalidade seja consumir computação (benchmarks da plataforma, geração de carga contra terceiros).
+- Varrer, sondar ou atacar outros hosts ou redes, inclusive varreduras de portas, credential stuffing e tráfego de negação de serviço.
+- Enviar spam ou mensagens em massa não solicitadas, ou operar proxies abertos, relays ou endpoints de VPN.
+- Hospedar páginas de phishing, malware ou conteúdo que seja ilegal ou viole direitos de terceiros.
+- Contornar os limites, por exemplo distribuindo uma carga de trabalho por várias contas ou organizações Free.
+- Tentar alcançar, a partir de uma função, os sistemas da própria plataforma ou os projetos de outros clientes.
+
+Os [termos](/terms) gerais também se aplicam.
+
+## Como o abuso é tratado \{#how-abuse-is-handled\}
+
+O tráfego de saída passa por um proxy que permite hosts públicos nas portas 80 e 443, e outras portas de banco de dados e de cache somente para o host e a porta exatos que um projeto concedeu. Portas de e-mail (25, 465, 587, 2525) nunca são acessíveis: envie e-mail por uma API de e-mail HTTPS. O proxy registra o nome do host e o número de requisições e conexões por projeto. Caminhos, cabeçalhos e corpos nunca são registrados. O proxy, as contagens de chamadas, as chamadas recusadas e a atividade de deploy são monitorados em busca de sinais de abuso.
+
+Quando um projeto viola essas regras, as Funções dele podem ser **suspensas**: toda chamada, agendamento e deploy do projeto é recusado imediatamente, o código, as versões e os secrets do projeto são mantidos, e a página de configurações do projeto mostra o motivo. O restante do projeto (banco de dados, autenticação, armazenamento) continua funcionando. Entre em contato com [support@basefyio.com](mailto:support@basefyio.com?subject=basefyio%20Functions%20suspension) para resolver uma suspensão.

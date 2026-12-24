@@ -1,0 +1,9 @@
+{
+  "term": "OAuth",
+  "definition": "OAuth delegated authorization का एक ओपन स्टैंडर्ड है, जिससे यूज़र पासवर्ड साझा किए बिना किसी ऐप्लिकेशन को अपने अकाउंट का सीमित ऐक्सेस दे सकते हैं (जैसे 'Sign in with Google')।",
+  "body.0": "OAuth 2.0 से यूज़र किसी ऐप को identity प्रोवाइडर के ज़रिए अपनी ओर से काम करने का अधिकार देता है। ऐप को यूज़र की credentials के बजाय एक टोकन मिलता है, जिससे जोखिम सीमित रहता है।",
+  "body.1": "यह 'Sign in with Google/GitHub' जैसे परिचित flow चलाता है और social login की रीढ़ है। OpenID Connect के साथ यह सिर्फ़ authorization ही नहीं, पहचान भी बताता है।",
+  "body.2": "बैकएंड आम तौर पर auth सर्विस या identity प्रोवाइडर से OAuth जोड़ते हैं, फिर बाद के API कॉल के लिए अपना सेशन या JWT जारी करते हैं।",
+  "seeAlso.0.label": "SaaS ऐप्लिकेशन के लिए बैकएंड",
+  "seeAlso.1.label": "basefyio को React Native के साथ इस्तेमाल करें"
+}

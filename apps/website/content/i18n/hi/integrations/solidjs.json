@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + SolidJS: Solid ऐप के लिए बैकएंड",
+  "description": "डेटाबेस ऐक्सेस, auth और स्टोरेज के लिए basefyio को SolidJS के साथ इस्तेमाल करें। basefyio-js SDK Solid resources और signals के साथ साफ़-सुथरा बैठता है।",
+  "intro": "SolidJS आपको fine-grained reactivity देता है; basefyio उसे बैकएंड देता है। createResource और basefyio-js SDK से डेटा लोड करें।",
+  "setupTitle": "क्लाइंट बनाएँ",
+  "setupNote": "ब्राउज़र में anon key इस्तेमाल करें; रो-लेवल सिक्योरिटी डेटाबेस पर ऐक्सेस लागू करती है।",
+  "usageTitle": "resource से डेटा लोड करें",
+  "benefits.0.title": "resources के साथ काम करता है",
+  "benefits.0.body": "डेटा लाने के लिए createResource async SDK कॉल के साथ स्वाभाविक रूप से जुड़ता है।",
+  "benefits.1.title": "पूरा बैकएंड शामिल",
+  "benefits.1.body": "डेटाबेस, auth और स्टोरेज एक ही SDK में।",
+  "benefits.2.title": "स्टैंडर्ड SQL",
+  "benefits.2.body": "असली SQL और रो-लेवल सिक्योरिटी, pg_dump से पूरी तरह पोर्टेबल।",
+  "faqs.0.question": "क्या basefyio-js SolidStart के साथ काम करता है?",
+  "faqs.0.answer": "हाँ। SolidStart सर्वर और क्लाइंट कोड दोनों सपोर्ट करता है, और SDK दोनों में चलता है। क्लाइंट पर anon key और service key सिर्फ़ server functions में इस्तेमाल करें।",
+  "faqs.1.question": "SolidJS में auth कैसे संभालें?",
+  "faqs.1.answer": "bf.auth को context या store में लपेटें, और मौजूदा यूज़र को reactive रखने के लिए bf.auth.onAuthStateChange इस्तेमाल करें।"
+}

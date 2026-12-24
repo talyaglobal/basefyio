@@ -1,0 +1,35 @@
+---
+title: "関数：メール送信"
+heading: "メール送信"
+description: "basefyioの関数から、メールプロバイダーのHTTPS APIを通じてトランザクションメールを送ります。送信用のメールポートは閉じられているため、HTTPSを使います。"
+nav: "メール送信"
+icon: "cloud"
+keywords: ["関数","メール","SMTP","トランザクションメール","HTTPS API","送信ドメイン"]
+appliesTo: "Hosted"
+---
+
+関数はメールを送れますが、SMTPは使えません。送信用のメールポート（25、465、587）は閉じられており、関数はポート80と443でのみインターネットに接続します。アプリケーション向けのプロバイダーはどれも提供している、メールプロバイダーのHTTPS APIを使ってください。
+
+## 関数 \{#the-function\}
+
+このテンプレートは、キーをBearerトークンとして、プロバイダーのHTTPSエンドポイントを通じてメッセージを1通送ります。
+
+<FunctionTemplate id="send-mail" />
+
+`MAIL_API_URL`にはプロバイダーの送信エンドポイントを、`MAIL_API_KEY`にはキーを、`MAIL_FROM`にはプロバイダーで認証済みのドメインの送信元アドレスを設定します。本文は`{ "to": "someone@example.com", "subject": "...", "text": "...", "html": "<p>...</p>" }`で、`subject`と、`text`か`html`の少なくとも一方が必須です。
+
+ほとんどのプロバイダーはこのJSONの形を受け付けます。お使いのプロバイダーでフィールド名が異なる場合は、関数内の`message`オブジェクトを変更してください。[送信許可リスト](/docs/functions#outbound-calls-and-the-egress-allow-list)を絞り込んでいる場合は、プロバイダーのホストを追加してください。
+
+## 誰が呼び出せるか \{#who-may-call-it\}
+
+このテンプレートは`key`モードでデプロイするため、アプリに含まれるプロジェクトのanonキーを持つ人は誰でもメール送信を依頼できてしまいます。スパム送信に使われないようにするには、`--auth user`でデプロイする、送る内容を制限する（たとえば固定のテンプレートで、ログインユーザー自身のアドレスのみ）、または他の関数やスケジュールからserviceキーでのみ呼び出してください。関数を通じたスパム送信は禁止されています。[利用規定](/docs/functions-acceptable-use#acceptable-use)を参照してください。
+
+## アプリからの呼び出し \{#call-it-from-your-app\}
+
+```ts
+const { error } = await bf.functions.invoke('send-mail', {
+  body: { to: 'ada@example.com', subject: 'Welcome', text: 'Thanks for signing up.' },
+})
+```
+
+FlutterとiOSのクライアントも同じ本文を送ります。[クイックスタート](/docs/functions-quickstart)を参照してください。プロバイダー側の失敗は、プロバイダーのステータスとともに502 `provider_rejected`として返ります。

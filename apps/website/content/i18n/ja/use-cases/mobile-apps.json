@@ -1,0 +1,19 @@
+{
+  "label": "モバイルアプリ",
+  "title": "モバイルアプリのバックエンド：REST API、認証、ストレージ",
+  "description": "basefyioで、iOS、Android、React Nativeのアプリを支えます。専用データベース、認証、ファイルストレージ、SDKが直接やり取りするREST API。保守するサーバーコードはありません。",
+  "intro": "モバイルアプリにはバックエンドが必要ですが、エンドポイントごとにサーバーを運用したくはありません。basefyioは、アプリが直接呼び出す安全なREST APIでデータを公開し、認証とファイルストレージも備えています。",
+  "benefits.0.title": "データと直接やり取り",
+  "benefits.0.body": "SDKは、絞り込み、並べ替え、関連テーブルの埋め込みを使い、REST経由でデータベースにクエリします。画面ごとにデプロイする独自エンドポイントはありません。",
+  "benefits.1.title": "組み込みの認証",
+  "benefits.1.body": "メールかOAuthでユーザーをログインさせ、行レベルセキュリティでデータの範囲を限定するため、クライアントには見えるべきものだけが見えます。",
+  "benefits.2.title": "署名付きURLのファイルストレージ",
+  "benefits.2.body": "アバターやメディアをS3互換ストレージにアップロードし、アクセス制御されたURLで配信します。",
+  "benefits.3.title": "オフラインに対応しやすいREST",
+  "benefits.3.body": "標準のHTTPとJSONなので、どのモバイルフレームワークからもキャッシュ、再試行、同期が簡単です。",
+  "codeTitle": "アプリからユーザーのデータを取得する",
+  "faqs.0.question": "basefyioはReact NativeとFlutterで動作しますか？",
+  "faqs.0.answer": "はい。REST APIは素のHTTP/JSONなので、どのモバイルフレームワークからも呼び出せます。basefyio-js SDKは、React Nativeを含むJavaScriptとTypeScriptの環境で動作します。",
+  "faqs.1.question": "モバイルクライアントからアクセスするデータはどう保護しますか？",
+  "faqs.1.answer": "認証と行レベルセキュリティを使います。ポリシーはデータベースで実行されるため、APIを直接呼び出しても、ログインしたユーザーが見ることを許可された行だけが返ります。"
+}

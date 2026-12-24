@@ -23,6 +23,7 @@ import {
   type UpdatePrecondition,
 } from './project-update-conflict';
 import { isProjectHeld } from '../../common/project-hold';
+import { ProjectWakeService } from '../../common/project-wake/project-wake.service';
 import { csvFormulaGuardEnabled, REST_CSV_FORMULA_GUARD_KEY } from '../../common/csv/formula-guard';
 import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/value-format';
 import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
@@ -267,6 +268,9 @@ export interface RlsDiagnostic {
   sentinelPassed: boolean;
 }
 
+/** How long activating a project waits for the organization's usage to be counted again. */
+const COUNT_WAIT_MS = 2_000;
+
 const AUTH_RECREATED_MESSAGE =
   'Project reactivated. Authentication was recreated; previous users and settings could not be restored.';
 
@@ -285,6 +289,7 @@ function onlyNewNameExists(rows: { name: string }[], oldName: string, newName: s
 @Injectable()
 export class ProjectsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(ProjectsService.name);
+  private readonly wake: ProjectWakeService;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -309,7 +314,14 @@ export class ProjectsService implements OnApplicationBootstrap {
     @Optional() private readonly dbCertificates?: DbCertificatesService,
     @Optional() private readonly keyCache?: ApiKeyCacheService,
     @Optional() private readonly alerts?: PlatformAlertsService,
-  ) {}
+    @Optional() wake?: ProjectWakeService,
+  ) {
+    this.wake =
+      wake ??
+      new ProjectWakeService(prisma, undefined, {
+        keycloak, quota, usage: usageService, pgbouncer, s3Keys, activity, realtime, keyCache,
+      });
+  }
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
   onApplicationBootstrap(): void {
@@ -3334,9 +3346,10 @@ export class ProjectsService implements OnApplicationBootstrap {
    * Deactivate a project on request: the same state the idle sweep produces,
    * chosen deliberately. Its API answers nothing and its users cannot sign in
    * until it is activated again; nothing is deleted, and it gives its plan slot
-   * back (#406): activating it checks the limit again. Unlike the idle sweep's sleep, a request carrying its key does not
-   * wake it (#314): deactivatedAt makes it a hold that only a team member's
-   * activation lifts. No notice is sent: the person asking is the one who would get it.
+   * back (#406): activating it checks the limit again. A team member activates it, or the next
+   * request with its key does (owner, 2026-12-24; ProjectWakeService). deactivatedAt tells it from
+   * the idle sweep's sleep, which kept its slot. No notice is sent: the person asking is the one who
+   * would get it.
    */
   async sleep(id: string, userId: string) {
     const project = await this.findOne(id, userId);
@@ -3368,8 +3381,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     // Flip only if it is still active, so two tabs racing deactivate it once.
     const { count } = await this.prisma.project.updateMany({
       where: { id, status: 'ACTIVE' },
-      // deactivatedAt marks a deliberate deactivation (#314): requests no longer wake it,
-      // the API answers 423 until a team member activates it. The idle sweep leaves it null.
+      // deactivatedAt marks a deliberate deactivation (#314), which gives the plan slot back. The
+      // idle sweep leaves it null.
       data: { status: 'PAUSED', pausedAt: new Date(), deactivatedAt: new Date(), idleWarningSentAt: null },
     });
     if (count === 0) {
@@ -3384,6 +3397,13 @@ export class ProjectsService implements OnApplicationBootstrap {
     await this.keycloak.disableRealm(project.keycloakRealm).catch((err: any) =>
       this.logger.warn(`Deactivate: realm not disabled for "${project.name}": ${err?.message ?? err}`),
     );
+    // A request may have activated it again in between; sign-in must not stay closed behind it.
+    const now = await this.prisma.project.findUnique({ where: { id }, select: { status: true } }).catch(() => null);
+    if (now?.status === 'ACTIVE') {
+      await this.keycloak.enableRealm(project.keycloakRealm).catch((err: any) =>
+        this.logger.warn(`Deactivate: realm not opened again for "${project.name}": ${err?.message ?? err}`),
+      );
+    }
 
     // The pooler routes active projects only; drop this one from its config.
     this.pgbouncer.regenerateConfig().catch((err) =>
@@ -3400,8 +3420,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       kind: ProjectActivityKind.PROJECT_UPDATED,
       title: 'Project deactivated',
       detail:
-        'A team member deactivated it from the dashboard. Its API, sign-in, storage and realtime stop answering ' +
-        'until a team member activates it again; nothing is deleted.',
+        'A team member deactivated it from the dashboard. Its API stops answering until it is activated; ' +
+        'nothing is deleted, and a request carrying its key activates it again.',
     });
 
     {
@@ -3424,7 +3444,8 @@ export class ProjectsService implements OnApplicationBootstrap {
   /**
    * Reactivate a deactivated project. This re-consumes a project slot, so the
    * plan quota is enforced — if the team is already at its limit the caller must
-   * upgrade, or delete/deactivate another project first.
+   * upgrade, or delete/deactivate another project first. The opening is the one a request does too
+   * (ProjectWakeService.open); only a person's activation may rebuild a realm that is gone.
    */
   async reactivate(id: string, userId: string) {
     const project = await this.prisma.project.findUnique({ where: { id } });
@@ -3444,49 +3465,31 @@ export class ProjectsService implements OnApplicationBootstrap {
     // membership (owner decision, 2026-10-26). Deactivating stays with the
     // owner and the creator.
 
-    // Reactivating consumes a project slot again — enforce the plan quota with a
-    // message that spells out the user's options. A project a team member
-    // deactivated gave its slot back (#406), so it is checked like a legacy
-    // DEACTIVATED one. A project the idle sweep put to sleep never gave its slot
-    // up, so waking it can never be refused.
-    const releasedSlot = isProjectHeld(project);
+    let authRecreated = false;
     try {
-      if (releasedSlot) await this.quota.assertCanCreateProject(project.teamId);
-    } catch (err) {
+      // A project a team member deactivated gave its slot back (#406), so the limit is checked, like for
+      // a legacy DEACTIVATED one. A project the idle sweep put to sleep never gave its slot up.
+      ({ signInRebuilt: authRecreated } = await this.wake.open(project, {
+        // Legacy case: the realm is really gone. Rebuild it with the same bootstrap project creation
+        // uses (createRealm + createClients).
+        rebuildSignIn: async () => {
+          await this.keycloak.createRealm(project.keycloakRealm, { registrationAllowed: await this.allowSignupOf(id) });
+          const clients = await this.keycloak.createClients(project.keycloakRealm);
+          await this.prisma.project.update({
+            where: { id },
+            data: { anonKey: clients.anonKey, serviceKey: clients.serviceKey },
+          });
+        },
+      }));
+    } catch (err: any) {
       if (err instanceof QuotaExceededException) {
+        // A message that spells out the user's options.
         throw new QuotaExceededException(
           coded('PROJECT_REACTIVATE_PLAN_LIMIT', `Reactivating "${project.name}" would exceed your plan's project limit. ` +
             `Upgrade your plan, or delete or deactivate another project first.`, { project: project.name }),
           'projects',
         );
       }
-      throw err;
-    }
-
-    // Sign-in comes back first, and the project only turns ACTIVE once it is
-    // proven to work. enableRealm sends only {enabled:true}, so every user,
-    // client and setting the realm kept while the project slept is untouched.
-    let authRecreated = false;
-    try {
-      const realmName = project.keycloakRealm;
-      const state = await this.keycloak.getRealmState(realmName);
-      if (state === 'missing') {
-        // Legacy case: the realm is really gone. Rebuild it with the same
-        // bootstrap project creation uses (createRealm + createClients).
-        await this.keycloak.createRealm(realmName, { registrationAllowed: await this.allowSignupOf(id) });
-        const clients = await this.keycloak.createClients(realmName);
-        await this.prisma.project.update({
-          where: { id },
-          data: { anonKey: clients.anonKey, serviceKey: clients.serviceKey },
-        });
-        authRecreated = true;
-      } else {
-        if (state === 'disabled') await this.keycloak.enableRealm(realmName);
-        if ((await this.keycloak.getRealmState(realmName)) !== 'enabled') {
-          throw new Error('realm still disabled after enabling');
-        }
-      }
-    } catch (err: any) {
       this.logger.error(`Reactivate: sign-in for "${project.name}" could not be restored: ${err?.message ?? err}`);
       await this.activity
         .append(id, {
@@ -3501,27 +3504,13 @@ export class ProjectsService implements OnApplicationBootstrap {
       );
     }
 
-    await this.prisma.project.update({
-      where: { id },
-      data: { status: 'ACTIVE', deactivatedAt: null, pausedAt: null, idleWarningSentAt: null },
-    });
-
-    // Count waking as use. Without it the idle sweep would still read the old
-    // stamp and could put a just-woken project straight back to sleep.
-    await this.prisma.projectUsage
-      .updateMany({ where: { projectId: id }, data: { lastRequestAt: new Date() } })
-      .catch(() => undefined);
-
-    // Only a deactivated project had released its slot.
-    if (releasedSlot) {
-      this.usageService.recalculateTeamUsage(project.teamId).catch(() => {});
-    }
-    this.pgbouncer.regenerateConfig().catch((err) =>
-      this.logger.warn(`PgBouncer config update failed: ${err}`),
-    );
-
-    // Its S3 keys reach the buckets again now, not at the next sweep (#314). Best effort, never fails or holds up the request.
-    void this.s3Keys?.syncProjectPolicy(id);
+    // The answer waits a moment for the new project count, so the page that asked shows it at once.
+    await Promise.race([
+      this.wake.afterOpen(project),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, COUNT_WAIT_MS).unref?.();
+      }),
+    ]);
 
     this.logger.log(`Project "${project.name}" reactivated by user ${userId}`);
 

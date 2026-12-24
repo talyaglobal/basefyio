@@ -1,0 +1,7 @@
+{
+  "term": "Replikasi Database",
+  "definition": "Replikasi database menyalin data dari database utama ke satu atau beberapa replika, meningkatkan ketersediaan, skalabilitas pembacaan, dan pemulihan bencana.",
+  "body.0": "Replikasi mengalirkan perubahan dari primary ke replika. Read replica menyerap trafik baca dan berfungsi sebagai cadangan siaga yang bisa dipromosikan jika primary gagal.",
+  "body.1": "Replikasi bisa sinkron (penulisan menunggu replika, durabilitas lebih kuat, latensi lebih tinggi) atau asinkron (lebih cepat, dengan sedikit jeda). Database SQL mendukung streaming replication secara native.",
+  "body.2": "Replikasi menjadi dasar ketersediaan tinggi dan merupakan bagian penting dari mengoperasikan database secara andal, bersama backup dan perencanaan failover."
+}

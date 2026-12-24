@@ -128,7 +128,13 @@
       "start": "从与你的产品最接近的场景开始，再顺着链接查阅文档。"
     },
     "usesLabel": "所用功能",
-    "uses": "用到："
+    "uses": "用到：",
+    "capability": {
+      "database": "数据库",
+      "auth": "认证",
+      "storage": "存储",
+      "restApi": "REST API"
+    }
   },
   "comparisons": {
     "meta": {
@@ -185,5 +191,6 @@
       "product": "词条还会说明该概念在 basefyio 中的体现，适用时附上默认套餐限额。",
       "browse": "可在下方按字母顺序浏览，或沿着词条底部的相关术语继续阅读。"
     }
-  }
+  },
+  "planLine": "Free 套餐：{freePrice}，{freeProjects, plural, other {# 个项目}}，{freeMembers, plural, other {# 名团队成员}}，{freeDatabaseGb, number} GB 数据库，{freeStorageGb, number} GB 文件存储，每月 {freeRequests, plural, other {# 次 API 请求}}和 {freeUsers, plural, other {# 名月活跃用户}}；限额按组织计算。付费套餐每月 {proPrice} 起（Pro，首发优惠价）。"
 }

@@ -49,6 +49,39 @@ describe('ProjectCostService.getTeamReport', () => {
   });
 });
 
+describe('ProjectCostService: a project a request opened again', () => {
+  const report = async (projectActivityLog: any) => {
+    jest.useFakeTimers({ now: new Date('2026-11-11T00:00:00Z') });
+    try {
+      const prisma: any = {
+        systemSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+        subscription: { findUnique: jest.fn().mockResolvedValue(null) },
+        project: { findMany: jest.fn().mockResolvedValue([project('a', 1, 0, 0), project('b', 1, 0, 0)]), count: jest.fn().mockResolvedValue(0) },
+        projectActivityLog,
+      };
+      const usage: any = { getLiveProjectCounters: jest.fn().mockResolvedValue(new Map()) };
+      return await new ProjectCostService(prisma, usage).getTeamReport('t1');
+    } finally {
+      jest.useRealTimers();
+    }
+  };
+
+  it('is not charged compute for the days it was closed', async () => {
+    const findMany = jest.fn().mockResolvedValue([
+      { projectId: 'a', title: 'Project deactivated', createdAt: new Date('2026-11-02T00:00:00Z') },
+      { projectId: 'a', title: 'Project activated by a request', createdAt: new Date('2026-11-07T00:00:00Z') },
+    ]);
+    const hours = Object.fromEntries((await report({ findMany })).projects.map((p) => [p.projectId, p.activeHours]));
+    expect(hours).toEqual({ a: 120, b: 240 });
+    expect(findMany.mock.calls[0][0].where).toMatchObject({ projectId: { in: ['a', 'b'] }, createdAt: { gte: new Date('2026-11-01T00:00:00Z') } });
+  });
+
+  it('is still reported when the log cannot be read', async () => {
+    const out = await report({ findMany: jest.fn().mockRejectedValue(new Error('timeout')) });
+    expect(out.projects.map((p) => p.activeHours)).toEqual([240, 240]);
+  });
+});
+
 describe('isPayingSubscription', () => {
   it('counts live priced subscriptions only, whatever the team has in projects', () => {
     expect(isPayingSubscription('ACTIVE', 4000)).toBe(true);

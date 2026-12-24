@@ -53,7 +53,11 @@
       "storage": "ストレージ",
       "dataImport": "データインポート",
       "export": "エクスポート",
-      "backup": "バックアップ"
+      "backup": "バックアップ",
+      "dataQuery": "データクエリ",
+      "migration": "移行",
+      "customDomain": "カスタムドメイン",
+      "agent": "AIエージェント"
     }
   }
 }

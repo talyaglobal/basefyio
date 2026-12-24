@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "Seiten: {tab}",
-    "allPages": "Seiten der Dokumentation"
+    "allPages": "Seiten der Dokumentation",
+    "tabs": {
+      "guides": "Anleitungen",
+      "reference": "Referenz",
+      "selfHosting": "Self-Hosting"
+    },
+    "groups": {
+      "firstSteps": "Erste Schritte",
+      "database": "Datenbank",
+      "documents": "Dokumente",
+      "auth": "Anmeldung",
+      "storage": "Speicher",
+      "realtime": "Echtzeit",
+      "aiAndVectors": "KI und Vektoren",
+      "flows": "Abläufe",
+      "functions": "Funktionen",
+      "functionsGuides": "Funktions-Anleitungen",
+      "platform": "Plattform",
+      "security": "Sicherheit",
+      "troubleshooting": "Fehlerbehebung",
+      "httpApi": "HTTP-API",
+      "clientsAndTools": "Clients und Tools",
+      "selfHosting": "Self-Hosting"
+    }
   },
   "drawer": {
     "open": "Seiten",
@@ -64,5 +87,35 @@
     "no": "Nein",
     "noSecrets": "Diese Vorlage benötigt keine Secrets.",
     "authMode": "Anmeldemodus: <code>{mode}</code>. Aus der Vorlage erstellen, erforderliche Secrets setzen und deployen:"
+  },
+  "plans": {
+    "perMonth": "{price} pro Monat",
+    "enterprise": "Enterprise (Einstiegslimits)",
+    "rows": {
+      "price": "Preis pro Monat",
+      "projects": "Projekte",
+      "databaseSize": "Datenbankgröße",
+      "fileStorage": "Dateispeicher",
+      "members": "Teammitglieder",
+      "bandwidth": "Bandbreite (Egress) pro Monat",
+      "apiRequests": "API-Anfragen pro Monat",
+      "activeUsers": "Monatlich aktive Nutzer",
+      "backups": "Tägliche Datenbank-Backups",
+      "support": "Support",
+      "compute": "Rechenleistung",
+      "embeddings": "Embeddings über den Schlüssel der Plattform"
+    },
+    "values": {
+      "proPrice": "{price} (Einführungspreis; regulär {regular})",
+      "enterprisePrice": "Ab {price} (Einführungspreis; regulärer Einstiegspreis {regular})",
+      "noLimit": "Kein Limit",
+      "included": "Enthalten",
+      "priority": "Priorisiert",
+      "shared": "Geteilt",
+      "embeddings": "{tokens} Token / Projekt / Tag"
+    }
+  },
+  "shots": {
+    "branches": "Die Seite mit den Branches des Beispielprojekts todo-app, noch ohne Vorschau-Branch."
   }
 }

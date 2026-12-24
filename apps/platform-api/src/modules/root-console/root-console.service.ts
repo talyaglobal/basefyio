@@ -13,6 +13,7 @@ import {
   displayProjectName,
 } from '../projects/project-deletion-records';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 /** Cost figures for one project, ours and the customer's, for the current calendar month. */
 export interface ConsoleProjectCost {
@@ -426,7 +427,7 @@ export class RootConsoleService {
   /** The per-project switch of the Supabase-compatible surfaces; see the controller. */
   async setSupabaseCompat(projectId: string, enabled: boolean, actorId: string) {
     const project = await this.prisma.project.findUnique({ where: { id: projectId }, select: { id: true, slug: true } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.prisma.project.update({ where: { id: projectId }, data: { supabaseCompat: enabled } });
     this.logger.log(`Supabase-compatible API ${enabled ? 'enabled' : 'disabled'} for project ${project.slug} by ${actorId}`);
     return { projectId, slug: project.slug, supabaseCompat: enabled };
@@ -438,7 +439,7 @@ export class RootConsoleService {
    */
   async setTeamInternal(teamId: string, isInternal: boolean, actorId: string) {
     const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { id: true, name: true, slug: true } });
-    if (!team) throw new NotFoundException('Organization not found');
+    if (!team) throw new NotFoundException(coded('ORGANIZATION_NOT_FOUND', 'Organization not found'));
     await this.prisma.team.update({ where: { id: teamId }, data: { isInternal } });
     this.logger.log(`Organization ${team.slug} ${isInternal ? 'marked internal' : 'marked as customer'} by ${actorId}`);
     return { teamId, slug: team.slug, isInternal };
@@ -486,7 +487,7 @@ export class RootConsoleService {
         usage: { select: { storageCalculatedAt: true, dbSizeCalculatedAt: true } },
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const [cost, buckets, tables, history, activity] = await Promise.all([
       this.costs.getProjectReport(projectId),

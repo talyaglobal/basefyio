@@ -1,0 +1,19 @@
+{
+  "category": "フレームワーク",
+  "title": "basefyio + Nuxt：Nuxtアプリのデータベースバックエンド",
+  "description": "Nuxt 3でbasefyioを使い、データベースバックエンド、認証、ストレージを実現します。basefyio-js SDKはコンポーザブル、サーバールート、プラグインで動作します。",
+  "intro": "NuxtはVueの上でレンダリングとルーティングを担い、basefyioはサーバーとクライアントの両方で、basefyio-js SDKを通じてバックエンド（データベース、認証、ストレージ）を提供します。",
+  "setupTitle": "クライアントを作成する",
+  "setupNote": "クライアントで使うanonキーはruntimeConfig.publicで公開します。昇格したアクセスが必要なサーバールートでは、代わりに非公開のruntimeConfigからserviceキーを読み取ります。",
+  "usageTitle": "コンポーネントでデータを取得する",
+  "benefits.0.title": "サーバーとクライアント",
+  "benefits.0.body": "コンポーザブル、サーバールート（/server/api）、プラグインで、1回の設定のままSDKを使えます。",
+  "benefits.1.title": "バックエンドの定型コードは不要",
+  "benefits.1.body": "基本的なCRUDのためにサーバールートを書く代わりに、データベースに直接クエリします。",
+  "benefits.2.title": "認証とストレージを同梱",
+  "benefits.2.body": "bf.authとbf.storageで、ログインとアップロードがすぐに使えます。",
+  "faqs.0.question": "basefyioはNuxt 3のサーバールートで動作しますか？",
+  "faqs.0.answer": "はい。信頼できる操作には/server/apiのルートでserviceキーを使うサーバー側クライアントを、ブラウザーには公開クライアントを作成します。",
+  "faqs.1.question": "Nuxtではbasefyioのキーをどこに置きますか？",
+  "faqs.1.answer": "公開のanonキーはruntimeConfig.publicに置き、serviceキーは非公開のruntimeConfigに置いて、サーバールートだけでアクセスします。"
+}

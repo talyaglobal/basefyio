@@ -1,0 +1,19 @@
+{
+  "category": "फ़्रेमवर्क",
+  "title": "basefyio + Angular: Angular ऐप के लिए बैकएंड",
+  "description": "डेटाबेस ऐक्सेस, auth और स्टोरेज के लिए basefyio-js SDK को एक injectable service में लपेटकर Angular ऐप को basefyio से जोड़ें।",
+  "intro": "बिना बनाए अपने Angular ऐप को बैकएंड दें। basefyio-js SDK को एक injectable service में लपेटें और components व resolvers में इस्तेमाल करें।",
+  "setupTitle": "injectable क्लाइंट बनाएँ",
+  "setupNote": "anon key को environment.ts में रखें। रो-लेवल सिक्योरिटी उसे ब्राउज़र में सुरक्षित रखती है। service key को कभी Angular bundle में न भेजें।",
+  "usageTitle": "component में service इस्तेमाल करें",
+  "benefits.0.title": "Dependency-injection के अनुकूल",
+  "benefits.0.body": "क्लाइंट को injectable service से दें और जहाँ तक Angular DI पहुँचे वहाँ इस्तेमाल करें।",
+  "benefits.1.title": "पूरा बैकएंड शामिल",
+  "benefits.1.body": "डेटाबेस, auth और स्टोरेज एक ही SDK से — जोड़ने के लिए अलग सेवाएँ नहीं।",
+  "benefits.2.title": "डेटाबेस से सुरक्षित",
+  "benefits.2.body": "रो-लेवल सिक्योरिटी anon key को ब्राउज़र में भेजना सुरक्षित बनाती है।",
+  "faqs.0.question": "क्या Angular ऐप में basefyio इस्तेमाल करना सुरक्षित है?",
+  "faqs.0.answer": "हाँ, anon key और रो-लेवल सिक्योरिटी चालू होने पर। policies डेटाबेस में चलती हैं, इसलिए यूज़र सिर्फ़ वही रो देख पाते हैं जिनकी उन्हें अनुमति है।",
+  "faqs.1.question": "Angular में मौजूदा यूज़र को कैसे ट्रैक करें?",
+  "faqs.1.answer": "अपनी service से bf.auth.getUser और bf.auth.onAuthStateChange दें और यूज़र को signal या RxJS subject में रखें।"
+}

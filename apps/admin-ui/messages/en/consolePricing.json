@@ -4,7 +4,7 @@
   "chargedPrices": "The Enterprise and Pro plan prices charged are set in the Pricing Plans tab; when the launch ends, update them there to the regular prices.",
   "loadFailedTitle": "Could not load.",
   "loadFailed": "Could not load the launch pricing.",
-  "nowWithEnd": "Now: {state, select, launch {launch prices are shown} other {regular prices are shown}} (end {end} UTC).",
+  "nowWithEnd": "Now: {state, select, launch {launch prices are shown} other {regular prices are shown}} (end {end}).",
   "nowWithoutEnd": "Now: {state, select, launch {launch prices are shown} other {regular prices are shown}} (no end date).",
   "endDate": "End date (UTC)",
   "noEndDate": "No end date",

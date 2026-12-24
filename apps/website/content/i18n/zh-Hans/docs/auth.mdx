@@ -1,0 +1,420 @@
+---
+title: "身份认证"
+heading: "身份认证"
+description: "用 basefyio 为你的应用添加身份认证：邮箱和密码、邮箱验证、密码重置、魔法链接以及社交登录（Google、GitHub）——通过 SDK 或 REST API。"
+nav: "身份认证"
+icon: "key"
+keywords: ["注册","登录","密码","oauth","google","github","魔法链接","验证邮箱","重置密码","用户","会话"]
+appliesTo: "Hosted and self-hosted"
+---
+
+每个 basefyio 项目都自带身份认证服务——一个独立、隔离的用户目录，供**你应用的终端用户**使用。它与你的 basefyio 控制台账户*不是*一回事：你的客户在*你的*应用中注册和登录，basefyio 向他们签发 JSON Web Token（JWT），你可以用它配合[行级安全](/docs/security)保护数据。
+
+邮箱和密码、邮箱验证、密码重置、魔法链接、社交登录（Google、GitHub）和通行密钥开箱即用——通过 SDK 或 REST API。
+
+## 设置 \{#setup\}
+
+安装 SDK，用项目 ID 和 **anon 密钥**（在[控制台]({{APP_URL}})的 **连接 → API 密钥** 下）创建客户端。anon 密钥可以安全地随浏览器代码发布；数据访问仍受你的 RLS 策略约束。
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+所有认证方法都在 `bf.auth` 下。
+
+## 邮箱和密码 \{#email-password\}
+
+先注册新用户，再让其登录。SDK 会保存会话并自动刷新。
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+})
+
+// The signed-in user
+const { data: user } = await bf.auth.getUser()
+
+// Sign out: ends the session on the server and clears it locally (basefyio-js 2.5.0)
+await bf.auth.signOut()
+// Sign out every other device, or every session
+await bf.auth.signOut({ scope: 'others' })
+await bf.auth.signOut({ scope: 'global' })
+```
+
+每个方法都返回 `{ data, error }`——使用 `data` 前请先检查 `error`。每个项目内一个邮箱只能有一个账户，因此重复的 `signUp` 会返回错误。
+
+## 会话与令牌 \{#sessions-and-tokens\}
+
+登录后，SDK 将会话保存在内存中，并在访问令牌到期前刷新它。你可以随时读取会话、把令牌附加到自己的后端调用上，或响应认证状态变化：
+
+**一次性刷新令牌。** 在“认证 > 策略”下，可以让每个刷新令牌只能使用一次：已用过的令牌会被拒绝，因此被盗的令牌在下次刷新后就失效。再次出示已用过的令牌还会结束其会话（包括此前那次刷新返回的令牌），用户需要重新登录；只有在那次刷新进行期间或其后 2 秒内到达的重复请求会拿到同样的新令牌（两个标签页同时刷新）。自 5.4.6 版本起创建的项目默认开启此项，同时默认开启暴力破解防护和 8 个字符的最小密码长度；更早的项目在你开启之前保持关闭。开启后，请一次只从一处刷新；basefyio-js 2.4.0 及更高版本会让同一时刻的调用共享一次刷新，并在网络错误时保留会话。
+
+```ts
+const session = bf.auth.getSession()
+const token = bf.auth.getAccessToken()   // send as: Authorization: Bearer <token>
+
+// React to sign-in / sign-out / token refresh
+const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'EMAIL_VERIFIED' | ...
+})
+```
+
+## 邮箱验证 \{#email-verification\}
+
+如果开启了 **注册时发送邮箱验证码**（项目 → **认证 → 设置**），通过 SDK 或 API 注册的用户会收到邮件验证码。在托管登录页（身份服务器自带的 Register 表单）上注册的用户不会自动收到：请用 `resendVerification` 发送。没有任何设置会在地址确认之前阻止登录：用户可以在验证前登录，此时 `emailVerified: false`。请确认他们输入的验证码。在地址确认之前，该用户的令牌对你的数据而言等同于 anon 密钥：REST 数据路由、SQL、实时流票据以及 `user` 模式下的函数都将调用者视为 `anon`，因此 `auth.uid()` 为 null，针对已登录用户编写的行级策略匹配不到任何内容。该令牌在 `/auth/...` 路由上仍然有效，因此用户可以确认验证码、申请新的验证码或退出登录。`verifyEmail` 之后，请重新登录以获得正常的已登录令牌：
+
+```ts
+const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
+
+const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
+
+// The code expired or never arrived: mail a new one (same answer for any address)
+await bf.auth.resendVerification('ada@example.com')
+```
+
+无论地址是否有账户，`resendVerification` 的响应都相同，因此无法用它查出谁注册过。同一地址一小时内请求三次之后，返回 429。
+
+## 密码重置 \{#password-reset\}
+
+向用户邮箱发送重置验证码，再用该验证码设置新密码：
+
+```ts
+// 1. Email the user a reset code
+await bf.auth.forgotPassword('jane@example.com')
+
+// 2. User enters the code; set the new password
+await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@example.com' })
+```
+
+请传入验证码所发送到的地址（basefyio-js 2.6.0）。这样该验证码仅对该账户有效，输错五次后用户必须重新申请。
+
+## 退出登录 \{#sign-out\}
+
+`signOut()` 也会在服务器端结束会话：刷新令牌被撤销，无法再签发新令牌。`{ scope: 'others' }` 退出其他所有设备，`{ scope: 'global' }` 退出包括当前会话在内的所有会话。已结束会话的访问令牌会立即被 REST API 和实时服务拒绝，而不是等到过期。即使无法连接服务器，本地会话也会被清除。
+
+```ts
+await bf.auth.signOut()
+await bf.auth.signOut({ scope: 'others' })
+```
+
+## 匿名用户 \{#anonymous-users\}
+
+让访问者在创建账户之前就能使用你的应用。在“认证 > 设置”下开启（“允许匿名登录”）；在此之前调用会以 403 拒绝。每次登录都会创建一个名为 `anon_<random>` 的用户；令牌带有 `is_anonymous` 声明，因此策略可以区分这类用户。登录按客户端 IP 和项目每日限流（429）。
+
+```ts
+const { data, error } = await bf.auth.signInAnonymously()
+bf.auth.isAnonymous()   // true
+
+// Later: keep the same user id and data, add an email and password
+await bf.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' })
+```
+
+让匿名用户只读的策略：`coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false`。
+
+## 魔法链接（无密码） \{#magic-links-passwordless\}
+
+通过邮件发送一次性登录验证码，再用它换取会话：
+
+```ts
+await bf.auth.sendMagicLink('jane@example.com')
+const { data } = await bf.auth.verifyMagicLink('482917', { email: 'jane@example.com' })
+```
+
+请随验证码一起发送邮箱地址：只有这样响应才包含 `userId` 和 `email`。邮件中的链接携带一次性令牌，不含任何 API 密钥。错误验证码按 IP 地址和项目限流，次数过多时返回 `429` 和 `Retry-After`。
+
+## 社交登录（Google 和 GitHub） \{#social-login-google-github\}
+
+为项目启用某个提供商后（见下文），用 `signInWithProvider` 开始流程。浏览器会跳转到提供商，再返回你的应用：
+
+```ts
+// Kicks off the redirect to Google / GitHub
+await bf.auth.signInWithProvider('google', {
+  redirectTo: '/dashboard',   // a path in YOUR app
+})
+
+// On the page the user lands back on, finish the flow:
+const tokens = bf.auth.handleProviderCallback()  // reads the URL, stores the session
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()  // { error: 'access_denied' | 'missing_profile' | ... }
+}
+```
+
+选项：`prompt`（`login` 表示重新登录，`select_account` 显示账户选择器，`consent`，或 `none`：不显示页面，无会话时返回 `login_required`）和 `state`，即你自己的值（最多 512 个 `A-Z a-z 0-9 - . _ ~` 字符），会在回调中原样返回。`redirectTo` 的查询字符串会保留。
+
+```ts
+await bf.auth.signInWithProvider('github', {
+  redirectTo: 'https://app.example.com/auth/callback?next=/billing',
+  prompt: 'select_account',
+  state: csrfToken,
+})
+```
+
+你的用户永远不会看到身份服务器页面：名和姓为可选项，提供商有时会自动填入。当登录无法完成时，浏览器仍会返回 `redirectTo`，带错误码而非令牌。Google 和 GitHub 的邮箱地址视为已验证（`email_verified: true`）；可在登录提供商面板中按提供商关闭（“信任来自 Google 的邮箱地址”，GitHub 同理）。
+
+### 退出浏览器会话 \{#signing-out-of-the-browser-session\}
+
+社交登录后，浏览器中还保留一个登录会话。传入 `redirectTo`（已登记的重定向 URL）可一并结束它；不会显示确认页面：
+
+```ts
+await bf.auth.signOut({ redirectTo: 'https://app.example.com/' })
+```
+
+### 启用提供商 \{#enabling-a-provider\}
+
+在[控制台]({{APP_URL}})中打开项目 → **认证 → 登录提供商**，选择 Google 或 GitHub，粘贴提供商开发者控制台中的 **Client ID** 和 **Client Secret**，然后启用。
+
+<Callout tone="warning" label="重要——重定向 URI">
+
+在 Google Cloud Console / GitHub OAuth 应用中，**Authorized redirect URI** 必须与登录提供商面板中显示的 URL 完全一致。basefyio 通过其认证服务代理登录，因此该 URL 形如：
+
+```text
+https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint
+```
+
+直接从登录提供商面板复制（有复制按钮）——此处不匹配是社交登录因 `redirect_uri_mismatch` 失败的首要原因。
+
+</Callout>
+
+## 多因素认证（身份验证器应用） \{#mfa\}
+
+用户可以添加身份验证器应用（TOTP）作为登录的第二步。账户启用后，`signIn` 不返回会话：`data` 为 null，`error.code` 为 `mfa_required`，`mfa` 携带质询。用应用中的验证码或一次性恢复码完成登录。
+
+```ts
+const { data, error, mfa } = await bf.auth.signIn({ email, password })
+if (mfa) {
+  // mfa: { challengeId, methods: ['totp', 'recovery'], expiresIn, enrollmentRequired }
+  await bf.auth.verifyMfa(mfa.challengeId, '123456')
+  // or, with a recovery code:
+  await bf.auth.verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await bf.auth.enrollMfa()
+const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
+// done.recoveryCodes: shown once, each works a single time instead of an app code
+```
+
+确认身份验证器后，用户在其他地方的登录会全部退出：他们的其他会话从未通过新的验证因素，因此会被结束，而完成绑定的会话保留。向 `verifyMfaEnrollment` 传入 `{ signOutOtherSessions: false }` 可保留它们。
+
+社交登录和通行密钥同样要求输入验证码。对于启用了身份验证器的账户，浏览器会返回你的 `redirectTo` 但没有会话；`providerCallbackError()` 返回 `error: 'mfa_required'` 以及相同的 `mfa` 质询：
+
+```ts
+const failed = bf.auth.providerCallbackError()
+if (failed?.error === 'mfa_required' && failed.mfa) {
+  await bf.auth.verifyMfa(failed.mfa.challengeId, '123456')
+}
+```
+
+不使用 SDK 时，URL 片段携带 `error=mfa_required`、`mfa_challenge_id`、`mfa_methods`、`mfa_expires_in` 和 `mfa_enrollment_required`；用 `POST /api/rest/v1/auth/mfa/challenge` 完成。
+
+之后可以用另外三个调用进行管理。它们都作用于已登录用户：
+
+```ts
+// Is an authenticator set up, and how many recovery codes are left?
+const { data: status } = await bf.auth.getMfaStatus()
+// { enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }
+
+// Turn it off. Needs a current app code, or a recovery code with { recovery: true }
+await bf.auth.disableMfa('123456')
+await bf.auth.disableMfa('a1b2c3d4', { recovery: true })   // answers { enabled: false }
+
+// Make new recovery codes. The old ones stop working. Needs a current app code
+const { data: fresh } = await bf.auth.regenerateRecoveryCodes('123456')
+// { recoveryCodes: [...] }   shown once
+```
+
+REST 路由为 `GET /api/rest/v1/auth/mfa`、`POST …/mfa/disable` 和 `POST …/mfa/recovery-codes`，使用 anon 密钥和用户的访问令牌。错误验证码返回 `401` 和 `code: "invalid_code"`。这些调用上的错误验证码按用户计数：15 分钟内尝试超过 10 次返回 `403` 和 `code: "too_many_attempts"`。登录质询中错误次数过多时以 `401` 和相同代码结束，用户需重新登录。使用服务密钥以 `{ userId }` 调用 `POST …/mfa/disable`，可在无验证码的情况下为单个用户关闭（例如他们丢失了应用和恢复码时）。
+
+你还可以要求用户登记（控制台中的“认证 → MFA”），并把登记设为登录条件（认证 → 设置 → **登录时强制登记 MFA**）。如果不强制，登录响应会携带 `mfaEnrollmentRequired`，供你的应用处理。
+
+## 托管登录页和通行密钥 \{#hosted-login\}
+
+社交登录、通行密钥和身份验证器应用设置在你项目的**托管登录页**上进行，该页面由 basefyio 提供。其地址显示在控制台的“认证 → 设置 → **托管登录页**”下，带复制按钮。你的应用从不链接到某个固定页面：每次登录由 SDK 发起（或用 anon 密钥调用 `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…`，返回本次尝试的 `{ url }`），浏览器返回 `redirect_to`，该地址必须列在“登录提供商 → 重定向 URL”下。
+
+通行密钥默认关闭。在“认证 → 设置 → **通行密钥**”下开启；密码和社交登录继续可用。通行密钥属于托管登录页的主机名，因此只能在那里使用，绝不会用在你自己域名的表单中。
+
+```ts
+// sign in with a passkey (navigates to the hosted login page)
+await bf.auth.signInWithPasskey({ redirectTo: 'https://app.example.com/auth/callback' })
+
+// on the callback page, exactly as after a social sign-in
+const tokens = bf.auth.handleProviderCallback()
+
+// a signed-in user adds a passkey (signs in once more on the hosted page)
+await bf.auth.registerPasskey({ redirectTo: 'https://app.example.com/settings' })
+
+// list and remove the signed-in user's passkeys
+const { data: keys } = await bf.auth.listPasskeys()
+await bf.auth.removePasskey(keys[0].id)
+```
+
+REST：`GET /api/rest/v1/auth/signin/passkey`（通行密钥关闭时返回 400）、`POST /api/rest/v1/auth/passkey/register`、`GET /api/rest/v1/auth/passkeys` 和 `DELETE /api/rest/v1/auth/passkeys/:id`，后三个使用用户的访问令牌。在托管页面上设置的身份验证器应用在“认证 → MFA”中显示为“托管登录”。
+
+## 机器人防护（CAPTCHA） \{#captcha\}
+
+每个项目都可以要求自己的终端用户完成 CAPTCHA，使用 **Cloudflare Turnstile** 或 **hCaptcha**。它**默认关闭**，使用你自己的提供商账户。
+
+1. 在提供商处创建一个组件，记下它的**站点密钥**和**密钥（secret）**。
+2. 打开项目 → **认证 → 设置 → 机器人防护**，开启 **要求 CAPTCHA**，选择提供商并保存两个密钥。密钥（secret）加密存储，之后不会再次显示；移除它即关闭防护。
+3. 用站点密钥在应用中渲染提供商的组件，并随每个请求发送它返回的令牌。
+
+```ts
+// token comes from the Turnstile / hCaptcha widget; it is single-use
+await bf.auth.signUp({ email, password, captchaToken: token })
+await bf.auth.signIn({ email, password, captchaToken: token })
+await bf.auth.forgotPassword(email, { captchaToken: token })
+await bf.auth.sendMagicLink(email, { captchaToken: token })
+await bf.auth.resendVerification(email, { captchaToken: token })
+```
+
+在 REST API 上，`signup`、`signin`、`signin/anonymous`、`magic-link`、`forgot-password` 和 `verify-email/resend` 的令牌以 `captchaToken` 放在 JSON 请求体中。令牌缺失、被拒绝或过期时返回 `400` 和 `code: "captcha_failed"`。如果五秒内无法连接提供商，请求同样会被拒绝，因此无法靠等待服务中断来绕过该检查。
+
+## 在其他服务中校验令牌 \{#jwks\}
+
+访问令牌是由项目自己的认证域用 **RS256** 签名的 JWT。任何服务都可以用项目的公开签名密钥校验它们，无需调用 basefyio。以下地址适用于所有项目：
+
+```text
+# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration
+
+# Its signing keys (public parts only)
+https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs
+```
+
+如果你为项目开启了 Supabase 兼容 API，同样的密钥也会在 `/api/auth/v1/.well-known/jwks.json` 提供（以 `apikey` 发送 anon 密钥）。未开启该设置时此地址返回 404，因此请优先使用上面的认证域地址。
+
+认证域名称就是 **认证 → 登录提供商** 下所示重定向 URI 中的名称。用 `kid` 与令牌头匹配的密钥校验签名，要求 `RS256`，检查 `iss` 等于认证域 URL 且令牌未过期。密钥轮换时密钥集会变化，因此遇到未知的 `kid` 时请重新获取，而不要永久固定它。
+
+```ts
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(
+  new URL('https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs'),
+)
+const { payload } = await jwtVerify(token, jwks, {
+  issuer: 'https://auth.basefyio.com/realms/<your-realm>',
+  algorithms: ['RS256'],
+})
+// payload.sub is the user id; payload.role is 'authenticated'
+```
+
+## 密码策略和登录锁定 \{#password-policy\}
+
+打开控制台中的 **认证 → 策略**，设置终端用户密码的规则，以及多次输错密码后的处理方式。
+
+| 设置 | 含义 |
+| --- | --- |
+| 最小长度 | 6 到 128 个字符。自 5.4.6 版本起创建的项目默认为 **8**；更早的项目保留自己的值（未改过则为 6）。同一最小长度也显示在“认证 → 设置 → 密码策略”下。 |
+| 要求大写字母、小写字母、数字、特殊字符 | 各项在你开启前均为关闭。 |
+| 密码历史 | 用户不得重复使用的历史密码个数，0 到 24。 |
+| 有效期（天） | 0 表示密码永不过期。 |
+| 暴力破解防护 | 多次失败后锁定账户一段时间。新项目默认开启：10 次失败（最大登录失败次数，`Max login failures`）、60 秒的等待递增和 900 秒的最长等待，均可修改，另可选永久锁定。 |
+| 一次性刷新令牌 | 见[会话与令牌](#sessions-and-tokens)。 |
+
+注册时被策略拒绝的密码返回 `400`、`code: "weak_password"` 以及未通过的规则，例如 `Password must be at least 8 characters`。密码重置或匿名账户升级时使用低于最小长度的密码同样返回 `400`，带消息但没有该代码。在 `/api/auth/v1` 下的 Supabase 兼容 API 上，拒绝结果是 `422 weak_password`。
+
+**登录锁定。** 当暴力破解防护锁定账户后，`signin` 返回 `429`，带 `code: "too_many_attempts"`、消息 `Too many failed sign-in attempts. Try again in N seconds.` 以及一个 `Retry-After` 请求头，其值为项目的等待递增（默认 60 秒）。锁定期间即使密码正确响应也相同，没有账户的地址在失败同样次数后也会得到它，因此无法看出哪些地址有账户。请向用户显示等待时间，到时再重试：
+
+```ts
+const { error } = await bf.auth.signIn({ email, password })
+if (error?.status === 429 && error.code === 'too_many_attempts') {
+  // wait, then let the user try again
+}
+```
+
+同一代码 `too_many_attempts` 也用于一次性验证码的限额（每个地址每小时三封验证、密码重置或魔法链接邮件，每个客户端 IP 每小时各二十封，每个地址五次错误验证码）。邮件限额无论地址是否有账户都计数，因此 429 不会暴露谁注册过。参见[错误](/docs/errors#too-many-attempts)。
+
+## 控制台中的会话 \{#sessions-dashboard\}
+
+**认证 → 会话** 列出项目终端用户的所有活动会话：用户、IP 地址、位置、使用它的客户端、开始时间和最后使用时间。**撤销** 会结束一个会话：其刷新令牌立即失效（下一次刷新返回 `401`），其访问令牌立即被 REST API 和实时服务拒绝。**认证 → 用户** 下某个用户的详情面板列出该用户的相同会话，并带同样的 **撤销** 按钮。被撤销的用户重新登录即可获得新会话。
+
+## 在控制台中管理用户 \{#managing-users-from-the-dashboard\}
+
+项目 → **认证 → 用户** 列出所有注册过的人。你可以手动添加用户（**添加用户**）、重置密码、编辑资料或移除他们。使用已存在的邮箱添加用户会被拒绝。
+
+## 从 Supabase 导入的用户 \{#imported-users\}
+
+从 Supabase 导入项目时，其用户会以原有的用户 id 一并带过来。引用 `auth.users` 的行和与 `auth.uid()` 比较的策略仍匹配同样的人，因此已登录用户看到的数据与之前完全一致。
+
+向导入流程提供 Supabase 的**数据库密码**（Supabase → Settings → Database），密码也会一并带过来：用户用原来的邮箱和密码登录，无需重置，也无需你发邮件。首次成功的 `bf.auth.signIn` 会将密码与 Supabase 中存储的密码核对，并从此保留。没有数据库密码时，账户和 id 仍会导入，但每个用户需要先重置密码才能登录。
+
+- 邮箱确认状态、封禁和注册日期会一并保留。没有邮箱地址的用户（仅手机号或匿名）不会导入。
+- 在 Supabase 上用 Google 或其他提供商登录的用户，在此处为项目启用该提供商后，登录方式相同。
+- 如果项目的密码规则比 Supabase 更严格，旧密码不达标的用户会得到错误码 `password_reset_required`，可通过[密码重置](#password-reset)流程设置新密码。
+- 之后的同步运行会添加导入后在 Supabase 新建的用户，并带过来在那里修改过的密码（仅针对尚未在本平台登录的用户）。
+
+## auth.users 表 \{#auth-users-table\}
+
+你的用户保存在项目的认证服务中，因此新项目没有 `auth.users` 表。如果你的 schema 需要它（用于外键或注册触发器），打开项目的 **认证 → 设置 → auth.users 表**，开启并保存。basefyio 会创建该表、将用户复制进去并保持同步。它默认关闭。
+
+- 请将它视为只读：在控制台或通过 SDK 创建、编辑和删除用户。
+- `anon` 和 `authenticated` 角色无法读取它；`service_role` 可以。
+- 关闭后停止更新，但保留该表及其行。
+- 你的注册触发器或约束对某个用户失败时，只会漏掉该用户；其他用户仍会复制，该用户每小时重试一次。如果数据库拒绝所有用户，开启时会返回原因。
+
+用服务密钥通过 REST API 操作同一开关：
+
+```http
+PUT /api/projects/<project-id>/auth/users-table
+{ "enabled": true }
+```
+
+## REST API \{#rest-api\}
+
+不使用 JavaScript？每个方法都对应 `/api/rest/v1/auth/` 下的一个 REST 端点。以 `apikey` 请求头发送 anon 密钥。不要把密钥放进 URL：查询字符串会进入日志和来源页信息。
+
+| 方法与路径 | 请求体 | 用途 |
+| --- | --- | --- |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | 创建用户并开始会话；返回 `verificationRequired: true` 时地址尚未确认 |
+| `POST /api/rest/v1/auth/signin` | `{ email, password }` | 登录，返回令牌 |
+| `POST /api/rest/v1/auth/verify-email` | `{ otp }` | 确认邮件验证码 |
+| `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | 发送新的验证码 |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | 邮件发送重置验证码；每个地址一小时内三次（或每个 IP 二十次）后返回 429 |
+| `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | 设置新密码 |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | 邮件发送魔法链接验证码；每个地址一小时内三次（或每个 IP 二十次）后返回 429 |
+| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp, email }` | 用验证码换取令牌 |
+| `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | 刷新访问令牌 |
+| `GET /api/rest/v1/auth/me` | — | 当前用户（Bearer 令牌），含 `provider` 和 `providers` |
+| `GET /api/rest/v1/auth/signin/:provider` | `?redirect_to=&prompt=&state=` | 开始社交登录跳转 |
+| `POST /api/rest/v1/auth/signout` | `{ refreshToken }` 或 `{ scope: "others" \| "global" }` | 在服务器端结束会话（204） |
+| `POST /api/rest/v1/auth/signin/anonymous` | `{ captchaToken? }` | 无账户会话（项目允许时才可用） |
+| `POST /api/rest/v1/auth/anonymous/upgrade` | `{ email, password, firstName?, lastName? }` | 将匿名用户转为邮箱/密码账户（Bearer 令牌） |
+| `POST /api/rest/v1/auth/mfa/enroll` | `{ challengeId? }` | 开始绑定身份验证器应用 |
+| `POST /api/rest/v1/auth/mfa/verify-enrollment` | `{ code, challengeId? }` | 确认首个验证码；返回恢复码 |
+| `POST /api/rest/v1/auth/mfa/challenge` | `{ challengeId, code }` | 完成要求第二因素的登录 |
+| `GET /api/rest/v1/auth/mfa` | — | 已登录用户的第二因素状态（Bearer 令牌） |
+| `POST /api/rest/v1/auth/mfa/disable` | `{ code }` 或 `{ recoveryCode }` | 关闭身份验证器（Bearer 令牌） |
+| `POST /api/rest/v1/auth/mfa/recovery-codes` | `{ code }` | 替换恢复码（Bearer 令牌） |
+| `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | 结束浏览器会话的 URL |
+
+```bash
+curl -X POST "{{API_URL}}/api/rest/v1/auth/signin" \
+  -H "apikey: <anon-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jane@example.com","password":"a-strong-password"}'
+```
+
+## 用令牌保护数据 \{#using-the-token-to-protect-data\}
+
+随数据请求发送用户的访问令牌，basefyio 会以该用户身份评估你的[行级安全](/docs/security)策略——因此人们只能读写被允许的行。用户登录后，SDK 会自动附加令牌。

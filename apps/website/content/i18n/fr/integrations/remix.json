@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Remix : un backend de base de données avec loaders et actions",
+  "description": "Utilisez basefyio avec Remix pour la base de données, l’authentification et le stockage. Le SDK basefyio-js s’intègre aux loaders et actions côté serveur.",
+  "intro": "Les loaders et les actions de Remix sont le lieu naturel des appels au backend. Utilisez basefyio-js côté serveur pour lire et modifier les données basefyio à chaque requête.",
+  "setupTitle": "Créer un client serveur",
+  "setupNote": "Gardez le client dans un fichier .server pour que les clés n’atteignent jamais le navigateur. N’utilisez une clé de service que pour les opérations de confiance.",
+  "usageTitle": "Charger des données dans une route",
+  "benefits.0.title": "Conçu côté serveur",
+  "benefits.0.body": "Les loaders et les actions s’exécutent sur le serveur : clés et requêtes restent hors du client.",
+  "benefits.1.title": "Modifications via les actions",
+  "benefits.1.body": "Utilisez les actions pour insérer et mettre à jour les données basefyio lors de l’envoi de formulaires.",
+  "benefits.2.title": "Backend complet inclus",
+  "benefits.2.body": "Base de données, authentification et stockage avec un seul SDK.",
+  "faqs.0.question": "Où placer le client basefyio dans Remix ?",
+  "faqs.0.answer": "Dans un fichier .server, pour qu’il ne soit jamais intégré au bundle du navigateur. Les loaders et les actions l’importent pour accéder aux données.",
+  "faqs.1.question": "Comment gérer l’authentification dans Remix ?",
+  "faqs.1.answer": "Authentifiez avec bf.auth et conservez la session dans une session cookie Remix, en la validant dans les loaders et les actions."
+}

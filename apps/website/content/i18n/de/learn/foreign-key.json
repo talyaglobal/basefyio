@@ -1,0 +1,9 @@
+{
+  "term": "Fremdschlüssel",
+  "definition": "Ein Fremdschlüssel ist eine Spalte (oder eine Gruppe von Spalten), die auf den Primärschlüssel einer anderen Tabelle verweist und so die referenzielle Integrität zwischen zusammengehörigen Zeilen erzwingt.",
+  "body.0": "Fremdschlüssel drücken Beziehungen aus — eine Bestellung gehört zu einem Kunden, eine Nachricht zu einer Unterhaltung — und lassen die Datenbank garantieren, dass diese Verweise gültig bleiben. Eine Bestellung für einen nicht existierenden Kunden lässt sich nicht einfügen.",
+  "body.1": "Sie ermöglichen auch kaskadierendes Verhalten, etwa das Löschen untergeordneter Zeilen beim Entfernen des übergeordneten Datensatzes, und dokumentieren das Datenmodell direkt im Schema.",
+  "body.2": "Relationale Integrität durch Fremdschlüssel ist ein großer Vorteil von SQL-Datenbanken gegenüber schemalosen Speichern, in denen Beziehungen im Anwendungscode gepflegt werden müssen.",
+  "seeAlso.0.label": "Backend für E-Commerce",
+  "seeAlso.1.label": "Datenbankmuster für Mandantenfähigkeit"
+}

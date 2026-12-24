@@ -1,0 +1,210 @@
+---
+title: "Início rápido das Funções"
+heading: "Início rápido das Funções"
+description: "Faça o deploy de uma função e chame-a de um app web, React Native ou Expo, Flutter, iOS e Android: instale o cliente, chame-a com um corpo, trate os três tipos de erro e leia uma resposta em streaming."
+nav: "Início rápido das Funções"
+icon: "terminal"
+keywords: ["funções","início rápido","invoke","stream","react native","expo","flutter","dart","swift","ios","kotlin","android","javascript","basefyio-js"]
+appliesTo: "Hosted"
+---
+
+Faça o deploy de uma função pequena e depois chame-a do seu app. A parte do servidor é a mesma para todas as plataformas; escolha o seu cliente abaixo.
+
+## 1. Faça o deploy da função \{#1-deploy-the-function\}
+
+O modelo `hello` responde com uma saudação. Crie-o, faça o deploy e chame-o primeiro pelo terminal, para saber que ele funciona antes de envolver um app.
+
+<FunctionTemplate id="hello" />
+
+```bash
+basefyio functions invoke hello --data '{"name":"Ada"}'
+```
+
+A resposta é `{"message":"Hello, Ada!","function":"hello"}`. A função `hello` usa o modo de autenticação `key`: cada chamada leva a chave anon do projeto, que as bibliotecas cliente enviam por você.
+
+## 2. Chame-a do seu app \{#2-call-it-from-your-app\}
+
+Todos os clientes abaixo fazem a mesma coisa: chamam `/functions/v1/hello` com a chave do projeto e, quando há um usuário conectado, com o token desse usuário. Cada um separa três falhas, para que o seu código possa distingui-las:
+
+| Tipo | Significado |
+| --- | --- |
+| relay | quem respondeu foi a plataforma, não a sua função (por exemplo `function_not_found` ou `rate_limited`); há um `code` |
+| http | a sua função respondeu com um status fora de 2xx; status, cabeçalhos e corpo estão intactos |
+| transport | sem resposta: uma falha de rede, um estouro de tempo ou um cancelamento |
+
+A [página de solução de problemas](/docs/functions-troubleshooting) lista os códigos do relay. Os clientes nunca repetem uma chamada, porque não se presume que seja seguro repetir uma chamada de função.
+
+## Web \{#web\}
+
+Instale o cliente JavaScript:
+
+```bash
+npm install basefyio-js
+```
+
+```ts title="app.ts"
+import { createClient, FunctionsRelayError, FunctionsHttpError, FunctionsTransportError } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+
+const { data, error } = await bf.functions.invoke('hello', { body: { name: 'Ada' } })
+
+if (error instanceof FunctionsRelayError) {
+  console.error('platform:', error.code, error.message)
+} else if (error instanceof FunctionsHttpError) {
+  console.error('function said', error.status, error.text)
+} else if (error instanceof FunctionsTransportError) {
+  console.error('no answer:', error.message)
+} else {
+  console.log(data) // { message: 'Hello, Ada!', function: 'hello' }
+}
+```
+
+`invoke` nunca lança exceção por uma chamada que falhou: ele retorna `{ data, error, response }`. Um corpo que seja objeto, array, número ou booleano JSON é enviado como JSON, uma string como `text/plain`, e `Uint8Array`, `ArrayBuffer` ou `Blob` como `application/octet-stream`. As outras opções são `method` (padrão `POST`), `headers`, `query`, `signal` e `timeout` (padrão 150 s). Um nome de função malformado lança um `TypeError` antes de qualquer requisição.
+
+Para ler uma resposta conforme ela chega, use `stream`. A função `hello` responde de uma só vez, então você vê um único trecho; uma função que envia a resposta em partes, como a [resposta de IA em streaming](/docs/functions-ai-stream), entrega vários.
+
+```ts
+const { data, error } = await bf.functions.stream('hello', { body: { name: 'Ada' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  console.log(decoder.decode(chunk, { stream: true }))
+}
+```
+
+`data` é um iterável assíncrono de `Uint8Array`. Em `stream`, `timeout` abrange apenas a espera pelos cabeçalhos da resposta. Um stream interrompido lança um `FunctionsTransportError` a partir do laço.
+
+## React Native e Expo \{#react-native-and-expo\}
+
+Use o mesmo cliente JavaScript e o mesmo código da web:
+
+```bash
+npm install basefyio-js
+```
+
+Passe `apiUrl`, `projectId` e `apiKey` explicitamente para `createClient` (o atalho por variáveis de ambiente é para servidores). Depois chame `bf.functions.invoke` exatamente como no exemplo web acima.
+
+`invoke` funciona em qualquer lugar. `stream` depende do `fetch` que a sua versão do React Native ou do Expo fornece: ele precisa de um `fetch` cujo corpo de resposta seja um `ReadableStream`. Onde isso não existe, `stream` continua funcionando, mas entrega o corpo inteiro como um único trecho depois que ele chega por completo, então nada aparece antes. Se você precisa da resposta inteira, use `invoke`; se precisa das partes conforme chegam, teste `stream` em um dispositivo real com as suas versões.
+
+## Flutter \{#flutter\}
+
+Adicione o cliente Dart do pub.dev (funciona em todas as plataformas Flutter, inclusive web):
+
+```bash
+flutter pub add basefyio
+```
+
+```dart title="main.dart"
+import 'package:basefyio/basefyio.dart';
+
+final bf = BasefyioClient(
+  url: '{{API_URL}}',
+  key: '<anon-key>',
+);
+
+try {
+  final res = await bf.functions.invoke('hello', body: {'name': 'Ada'});
+  print(res.data); // decoded JSON for application/json, a String for text/*, bytes otherwise
+} on FunctionsException catch (e) {
+  switch (e.kind) {
+    case FunctionsErrorKind.relay:
+      print('platform error ${e.code}: ${e.message}');
+    case FunctionsErrorKind.http:
+      print('function said ${e.status}: ${e.response!.text}');
+    case FunctionsErrorKind.transport:
+      print('no answer: ${e.message}');
+  }
+}
+```
+
+Diferentemente do cliente JavaScript, `invoke` lança uma `FunctionsException` em qualquer falha. `body` é enviado como JSON para um mapa ou lista, como `text/plain` para uma `String` e como `application/octet-stream` para dados de bytes tipados. Você pode passar `method`, `query`, `headers` e `timeout` (padrão 150 s).
+
+Para ler uma resposta conforme ela chega, use `invokeStream`:
+
+```dart
+final stream = await bf.functions.invokeStream('hello', body: {'name': 'Ada'});
+await for (final chunk in stream.stream) {
+  print(utf8.decode(chunk)); // needs: import 'dart:convert';
+}
+```
+
+## iOS \{#ios\}
+
+Adicione o pacote Swift (iOS 15 ou posterior) no Xcode em File, Add Package Dependencies, com o endereço `https://github.com/talyaglobal/basefyio-swift`, e depois adicione a biblioteca `Basefyio` ao seu target.
+
+```swift title="Greeting.swift"
+import Basefyio
+
+struct HelloRequest: Encodable, Sendable { let name: String }
+struct Greeting: Decodable { let message: String }
+
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>")
+
+do {
+    let greeting: Greeting = try await bf.functions.invoke("hello", as: Greeting.self, body: .json(HelloRequest(name: "Ada")))
+    print(greeting.message)
+} catch let e as FunctionsError {
+    switch e.kind {
+    case .relay:     print("platform said", e.code ?? "?", e.message)
+    case .http:      print("function answered", e.response!.status)
+    case .transport: print("no answer:", e.message)
+    }
+}
+```
+
+`invoke` lança um `FunctionsError` em qualquer falha. Sem o argumento de tipo, ele retorna uma `FunctionResponse` com `status`, `headers`, `data`, `text` e `value`. Os corpos são `.json(Encodable)`, `.text(String)` ou `.data(Data, contentType:)`. O tempo limite padrão é 150 s (`timeout:` para alterá-lo), e cancelar a task cancela a requisição.
+
+Para ler uma resposta conforme ela chega, use `stream`:
+
+```swift
+for try await chunk in try await bf.functions.stream("hello", body: .json(HelloRequest(name: "Ada"))) {
+    print(String(decoding: chunk, as: UTF8.self), terminator: "")
+}
+```
+
+## Android e Kotlin \{#android-and-kotlin\}
+
+Adicione o cliente Kotlin do Maven Central: `implementation("com.basefyio:basefyio-kotlin:0.1.0")` nas dependências do módulo. Ele funciona no Android e em qualquer JVM; a página do [cliente Kotlin](/docs/kotlin) tem os detalhes.
+
+```kotlin title="Hello.kt"
+import com.basefyio.*
+import kotlinx.serialization.Serializable
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>")
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> println("platform said ${e.code}: ${e.message}")
+        is FunctionsHttpException -> println("function answered ${e.status}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+Chame-o a partir de uma coroutine (`viewModelScope`, `lifecycleScope`). `invoke` lança uma subclasse de `FunctionsException` em qualquer falha; sem o argumento de tipo, ele retorna uma `FunctionResponse` com `status`, `headers`, `data`, `text` e `value`. Os corpos são `FunctionBody.json(...)`, `FunctionBody.text(...)` ou `FunctionBody.bytes(bytes, contentType)`. O tempo limite padrão é 150 s (`timeout = 30.seconds` para alterá-lo), e cancelar a coroutine cancela a requisição.
+
+Para ler uma resposta conforme ela chega, use `stream` e colete o fluxo `chunks`:
+
+```kotlin
+bf.functions.stream("hello", body = FunctionBody.json(HelloRequest("Ada"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+## Próximos passos \{#next-steps\}
+
+- Faça um usuário entrar e publique com `--auth user`, para que a função saiba quem está chamando; os clientes enviam o token do usuário conectado sozinhos.
+- Comece por uma função pronta: veja os guias listados na [visão geral](/docs/functions#where-to-go-next).
+- Leia os logs de uma chamada com `basefyio functions logs hello --follow`; veja [Observabilidade](/docs/functions-observability).
+- Deixe um agente de IA escrever, publicar, chamar e depurar funções pelo [servidor MCP](/docs/mcp#functions): dê ao token dele `functions:read`, e `functions:write` com `secrets:write` para fazer deploy.

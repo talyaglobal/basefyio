@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "Páginas de {tab}",
-    "allPages": "Páginas da documentação"
+    "allPages": "Páginas da documentação",
+    "tabs": {
+      "guides": "Guias",
+      "reference": "Referência",
+      "selfHosting": "Self-hosting"
+    },
+    "groups": {
+      "firstSteps": "Primeiros passos",
+      "database": "Banco de dados",
+      "documents": "Documentos",
+      "auth": "Autenticação",
+      "storage": "Armazenamento",
+      "realtime": "Tempo real",
+      "aiAndVectors": "IA e vetores",
+      "flows": "Fluxos",
+      "functions": "Funções",
+      "functionsGuides": "Guias de funções",
+      "platform": "Plataforma",
+      "security": "Segurança",
+      "troubleshooting": "Solução de problemas",
+      "httpApi": "API HTTP",
+      "clientsAndTools": "Clientes e ferramentas",
+      "selfHosting": "Self-hosting"
+    }
   },
   "drawer": {
     "open": "Páginas",
@@ -64,5 +87,35 @@
     "no": "Não",
     "noSecrets": "Este template não precisa de secrets.",
     "authMode": "Modo de autenticação: <code>{mode}</code>. Crie a partir do template, defina os secrets obrigatórios e faça o deploy:"
+  },
+  "plans": {
+    "perMonth": "{price} por mês",
+    "enterprise": "Enterprise (limites iniciais)",
+    "rows": {
+      "price": "Preço por mês",
+      "projects": "Projetos",
+      "databaseSize": "Tamanho do banco de dados",
+      "fileStorage": "Espaço para arquivos",
+      "members": "Membros da equipe",
+      "bandwidth": "Banda (tráfego de saída) por mês",
+      "apiRequests": "Requisições de API por mês",
+      "activeUsers": "Usuários ativos por mês",
+      "backups": "Backups diários do banco de dados",
+      "support": "Suporte",
+      "compute": "Computação",
+      "embeddings": "Embeddings com a chave da plataforma"
+    },
+    "values": {
+      "proPrice": "{price} (preço de lançamento; normal {regular})",
+      "enterprisePrice": "A partir de {price} (preço de lançamento; preço inicial normal {regular})",
+      "noLimit": "Sem limite",
+      "included": "Incluído",
+      "priority": "Prioritário",
+      "shared": "Compartilhada",
+      "embeddings": "{tokens} tokens / projeto / dia"
+    }
+  },
+  "shots": {
+    "branches": "A página de branches do projeto de exemplo todo-app, antes da primeira branch de prévia."
   }
 }

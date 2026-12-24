@@ -1,0 +1,5 @@
+{
+  "OAUTH_TOKEN_URL": "प्रोवाइडर का token एंडपॉइंट।",
+  "OAUTH_CLIENT_ID": "प्रोवाइडर की ऐप सेटिंग से मिला client id।",
+  "OAUTH_CLIENT_SECRET": "प्रोवाइडर की ऐप सेटिंग से मिला client secret।"
+}

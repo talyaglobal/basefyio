@@ -9,9 +9,9 @@
       "file": "overview-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 78420,
-      "capturedAt": "2026-12-24T11:48:26.758Z",
-      "platformVersion": "5.24.1"
+      "bytes": 78850,
+      "capturedAt": "2026-12-24T15:52:27.664Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "tables",
@@ -19,9 +19,9 @@
       "file": "tables-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 95068,
-      "capturedAt": "2026-12-24T11:48:39.655Z",
-      "platformVersion": "5.24.1"
+      "bytes": 92168,
+      "capturedAt": "2026-12-24T15:53:12.166Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "rest",
@@ -29,9 +29,9 @@
       "file": "rest-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 80090,
-      "capturedAt": "2026-12-24T11:48:51.929Z",
-      "platformVersion": "5.24.1"
+      "bytes": 79924,
+      "capturedAt": "2026-12-24T15:53:40.415Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "sql",
@@ -39,9 +39,9 @@
       "file": "sql-light.webp",
       "width": 2208,
       "height": 1319,
-      "bytes": 98630,
-      "capturedAt": "2026-12-24T11:49:06.706Z",
-      "platformVersion": "5.24.1"
+      "bytes": 93090,
+      "capturedAt": "2026-12-24T15:53:55.305Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "auth",
@@ -49,9 +49,9 @@
       "file": "auth-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 48174,
-      "capturedAt": "2026-12-24T11:49:19.806Z",
-      "platformVersion": "5.24.1"
+      "bytes": 48068,
+      "capturedAt": "2026-12-24T15:54:08.671Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "storage",
@@ -59,9 +59,9 @@
       "file": "storage-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 62626,
-      "capturedAt": "2026-12-24T11:49:32.807Z",
-      "platformVersion": "5.24.1"
+      "bytes": 60734,
+      "capturedAt": "2026-12-24T15:54:35.197Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "realtime",
@@ -69,9 +69,9 @@
       "file": "realtime-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 111354,
-      "capturedAt": "2026-12-24T11:49:45.175Z",
-      "platformVersion": "5.24.1"
+      "bytes": 110986,
+      "capturedAt": "2026-12-24T15:55:03.210Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "backup",
@@ -79,9 +79,9 @@
       "file": "backup-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 105824,
-      "capturedAt": "2026-12-24T11:49:58.073Z",
-      "platformVersion": "5.24.1"
+      "bytes": 105382,
+      "capturedAt": "2026-12-24T15:55:16.565Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "branches",
@@ -89,9 +89,9 @@
       "file": "branches-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 63460,
-      "capturedAt": "2026-12-24T11:50:10.348Z",
-      "platformVersion": "5.24.1"
+      "bytes": 61022,
+      "capturedAt": "2026-12-24T15:55:42.200Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "advisors",
@@ -99,9 +99,9 @@
       "file": "advisors-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 84456,
-      "capturedAt": "2026-12-24T11:50:22.626Z",
-      "platformVersion": "5.24.1"
+      "bytes": 84466,
+      "capturedAt": "2026-12-24T15:56:42.498Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "overview",
@@ -109,9 +109,9 @@
       "file": "overview-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 70056,
-      "capturedAt": "2026-12-24T11:50:33.164Z",
-      "platformVersion": "5.24.1"
+      "bytes": 69676,
+      "capturedAt": "2026-12-24T15:56:53.257Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "tables",
@@ -119,9 +119,9 @@
       "file": "tables-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 87150,
-      "capturedAt": "2026-12-24T11:50:45.746Z",
-      "platformVersion": "5.24.1"
+      "bytes": 82566,
+      "capturedAt": "2026-12-24T15:57:05.939Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "rest",
@@ -129,9 +129,9 @@
       "file": "rest-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 74670,
-      "capturedAt": "2026-12-24T11:50:58.213Z",
-      "platformVersion": "5.24.1"
+      "bytes": 72906,
+      "capturedAt": "2026-12-24T15:57:19.335Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "sql",
@@ -139,9 +139,9 @@
       "file": "sql-dark.webp",
       "width": 2208,
       "height": 1319,
-      "bytes": 92710,
-      "capturedAt": "2026-12-24T11:51:13.008Z",
-      "platformVersion": "5.24.1"
+      "bytes": 83234,
+      "capturedAt": "2026-12-24T15:57:34.503Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "auth",
@@ -149,9 +149,9 @@
       "file": "auth-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 43602,
-      "capturedAt": "2026-12-24T11:51:26.056Z",
-      "platformVersion": "5.24.1"
+      "bytes": 43116,
+      "capturedAt": "2026-12-24T15:58:07.057Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "storage",
@@ -159,9 +159,9 @@
       "file": "storage-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 57826,
-      "capturedAt": "2026-12-24T11:51:39.046Z",
-      "platformVersion": "5.24.1"
+      "bytes": 53438,
+      "capturedAt": "2026-12-24T15:59:03.481Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "realtime",
@@ -169,9 +169,9 @@
       "file": "realtime-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 97112,
-      "capturedAt": "2026-12-24T11:51:51.525Z",
-      "platformVersion": "5.24.1"
+      "bytes": 96576,
+      "capturedAt": "2026-12-24T15:59:57.203Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "backup",
@@ -179,9 +179,9 @@
       "file": "backup-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 94416,
-      "capturedAt": "2026-12-24T11:52:04.636Z",
-      "platformVersion": "5.24.1"
+      "bytes": 94030,
+      "capturedAt": "2026-12-24T16:00:42.207Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "branches",
@@ -189,9 +189,9 @@
       "file": "branches-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 60346,
-      "capturedAt": "2026-12-24T11:52:17.032Z",
-      "platformVersion": "5.24.1"
+      "bytes": 55122,
+      "capturedAt": "2026-12-24T16:00:54.918Z",
+      "platformVersion": "5.27.0"
     },
     {
       "name": "advisors",
@@ -199,9 +199,9 @@
       "file": "advisors-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 76232,
-      "capturedAt": "2026-12-24T11:52:29.470Z",
-      "platformVersion": "5.24.1"
+      "bytes": 75706,
+      "capturedAt": "2026-12-24T16:01:07.814Z",
+      "platformVersion": "5.27.0"
     }
   ],
   "localized": {
@@ -212,9 +212,9 @@
         "file": "tr/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 79196,
-        "capturedAt": "2026-12-24T08:11:02.001Z",
-        "platformVersion": "5.23.0"
+        "bytes": 85072,
+        "capturedAt": "2026-12-24T15:51:46.705Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -222,9 +222,9 @@
         "file": "tr/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 92748,
-        "capturedAt": "2026-12-24T08:12:05.863Z",
-        "platformVersion": "5.23.0"
+        "bytes": 96734,
+        "capturedAt": "2026-12-24T15:52:32.400Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -232,9 +232,9 @@
         "file": "tr/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 80060,
-        "capturedAt": "2026-12-24T08:12:55.940Z",
-        "platformVersion": "5.23.0"
+        "bytes": 85138,
+        "capturedAt": "2026-12-24T15:52:45.574Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -242,9 +242,9 @@
         "file": "tr/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 97926,
-        "capturedAt": "2026-12-24T08:13:43.543Z",
-        "platformVersion": "5.23.0"
+        "bytes": 100278,
+        "capturedAt": "2026-12-24T15:53:00.695Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -252,9 +252,9 @@
         "file": "tr/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 51162,
-        "capturedAt": "2026-12-24T08:14:28.682Z",
-        "platformVersion": "5.23.0"
+        "bytes": 56282,
+        "capturedAt": "2026-12-24T15:53:12.295Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -262,9 +262,9 @@
         "file": "tr/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 57494,
-        "capturedAt": "2026-12-24T08:14:42.709Z",
-        "platformVersion": "5.23.0"
+        "bytes": 63232,
+        "capturedAt": "2026-12-24T15:53:25.389Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -272,9 +272,9 @@
         "file": "tr/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 120380,
-        "capturedAt": "2026-12-24T08:14:53.466Z",
-        "platformVersion": "5.23.0"
+        "bytes": 125490,
+        "capturedAt": "2026-12-24T15:53:38.243Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -282,9 +282,9 @@
         "file": "tr/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 109694,
-        "capturedAt": "2026-12-24T08:15:07.070Z",
-        "platformVersion": "5.23.0"
+        "bytes": 115242,
+        "capturedAt": "2026-12-24T15:53:51.595Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -292,9 +292,9 @@
         "file": "tr/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 61494,
-        "capturedAt": "2026-12-24T08:15:20.002Z",
-        "platformVersion": "5.23.0"
+        "bytes": 66676,
+        "capturedAt": "2026-12-24T15:54:23.280Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -302,9 +302,9 @@
         "file": "tr/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85496,
-        "capturedAt": "2026-12-24T08:15:32.825Z",
-        "platformVersion": "5.23.0"
+        "bytes": 94834,
+        "capturedAt": "2026-12-24T15:54:38.374Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -312,9 +312,9 @@
         "file": "tr/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 70260,
-        "capturedAt": "2026-12-24T08:15:44.291Z",
-        "platformVersion": "5.23.0"
+        "bytes": 75110,
+        "capturedAt": "2026-12-24T15:54:49.216Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -322,9 +322,9 @@
         "file": "tr/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83322,
-        "capturedAt": "2026-12-24T08:15:57.263Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87036,
+        "capturedAt": "2026-12-24T15:55:02.032Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -332,9 +332,9 @@
         "file": "tr/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 73182,
-        "capturedAt": "2026-12-24T08:16:09.696Z",
-        "platformVersion": "5.23.0"
+        "bytes": 78682,
+        "capturedAt": "2026-12-24T15:55:12.486Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -342,9 +342,9 @@
         "file": "tr/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 87172,
-        "capturedAt": "2026-12-24T08:16:22.355Z",
-        "platformVersion": "5.23.0"
+        "bytes": 90084,
+        "capturedAt": "2026-12-24T15:55:45.402Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -352,9 +352,9 @@
         "file": "tr/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 45802,
-        "capturedAt": "2026-12-24T08:16:33.509Z",
-        "platformVersion": "5.23.0"
+        "bytes": 50404,
+        "capturedAt": "2026-12-24T15:56:18.857Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -362,9 +362,9 @@
         "file": "tr/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 51248,
-        "capturedAt": "2026-12-24T08:16:46.714Z",
-        "platformVersion": "5.23.0"
+        "bytes": 56692,
+        "capturedAt": "2026-12-24T15:56:32.214Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -372,9 +372,9 @@
         "file": "tr/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 105100,
-        "capturedAt": "2026-12-24T08:16:59.706Z",
-        "platformVersion": "5.23.0"
+        "bytes": 109854,
+        "capturedAt": "2026-12-24T15:56:44.691Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -382,9 +382,9 @@
         "file": "tr/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 97352,
-        "capturedAt": "2026-12-24T08:17:10.950Z",
-        "platformVersion": "5.23.0"
+        "bytes": 102830,
+        "capturedAt": "2026-12-24T15:56:57.537Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -392,9 +392,9 @@
         "file": "tr/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 55400,
-        "capturedAt": "2026-12-24T08:17:24.185Z",
-        "platformVersion": "5.23.0"
+        "bytes": 60178,
+        "capturedAt": "2026-12-24T15:57:07.883Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -402,9 +402,9 @@
         "file": "tr/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 77126,
-        "capturedAt": "2026-12-24T08:17:37.744Z",
-        "platformVersion": "5.23.0"
+        "bytes": 85190,
+        "capturedAt": "2026-12-24T15:57:21.312Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "es": [
@@ -414,9 +414,9 @@
         "file": "es/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 84824,
-        "capturedAt": "2026-12-24T08:30:38.507Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88780,
+        "capturedAt": "2026-12-24T15:52:43.262Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -424,9 +424,9 @@
         "file": "es/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 93810,
-        "capturedAt": "2026-12-24T08:31:23.427Z",
-        "platformVersion": "5.23.0"
+        "bytes": 96220,
+        "capturedAt": "2026-12-24T15:53:28.621Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -434,9 +434,9 @@
         "file": "es/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 82628,
-        "capturedAt": "2026-12-24T08:31:36.459Z",
-        "platformVersion": "5.23.0"
+        "bytes": 85972,
+        "capturedAt": "2026-12-24T15:53:41.551Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -444,9 +444,9 @@
         "file": "es/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 98000,
-        "capturedAt": "2026-12-24T08:31:52.420Z",
-        "platformVersion": "5.23.0"
+        "bytes": 101302,
+        "capturedAt": "2026-12-24T15:53:54.679Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -454,9 +454,9 @@
         "file": "es/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 52162,
-        "capturedAt": "2026-12-24T08:32:05.893Z",
-        "platformVersion": "5.23.0"
+        "bytes": 55558,
+        "capturedAt": "2026-12-24T15:54:08.104Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -464,9 +464,9 @@
         "file": "es/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 60082,
-        "capturedAt": "2026-12-24T08:32:19.025Z",
-        "platformVersion": "5.23.0"
+        "bytes": 63966,
+        "capturedAt": "2026-12-24T15:54:38.214Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -474,9 +474,9 @@
         "file": "es/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 120082,
-        "capturedAt": "2026-12-24T08:32:45.082Z",
-        "platformVersion": "5.23.0"
+        "bytes": 124020,
+        "capturedAt": "2026-12-24T15:54:50.777Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -484,9 +484,9 @@
         "file": "es/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 108442,
-        "capturedAt": "2026-12-24T08:32:58.737Z",
-        "platformVersion": "5.23.0"
+        "bytes": 120396,
+        "capturedAt": "2026-12-24T15:55:03.871Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -494,9 +494,9 @@
         "file": "es/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 64346,
-        "capturedAt": "2026-12-24T08:33:08.914Z",
-        "platformVersion": "5.23.0"
+        "bytes": 68282,
+        "capturedAt": "2026-12-24T15:55:13.958Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -504,9 +504,9 @@
         "file": "es/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 88970,
-        "capturedAt": "2026-12-24T08:33:21.648Z",
-        "platformVersion": "5.23.0"
+        "bytes": 98260,
+        "capturedAt": "2026-12-24T15:55:43.122Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -514,9 +514,9 @@
         "file": "es/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 75044,
-        "capturedAt": "2026-12-24T08:33:33.120Z",
-        "platformVersion": "5.23.0"
+        "bytes": 78272,
+        "capturedAt": "2026-12-24T15:56:53.155Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -524,9 +524,9 @@
         "file": "es/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83902,
-        "capturedAt": "2026-12-24T08:33:47.030Z",
-        "platformVersion": "5.23.0"
+        "bytes": 86378,
+        "capturedAt": "2026-12-24T15:57:05.909Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -534,9 +534,9 @@
         "file": "es/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 76908,
-        "capturedAt": "2026-12-24T08:34:00.016Z",
-        "platformVersion": "5.23.0"
+        "bytes": 79662,
+        "capturedAt": "2026-12-24T15:57:19.151Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -544,9 +544,9 @@
         "file": "es/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 87672,
-        "capturedAt": "2026-12-24T08:34:16.104Z",
-        "platformVersion": "5.23.0"
+        "bytes": 91006,
+        "capturedAt": "2026-12-24T15:58:08.782Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -554,9 +554,9 @@
         "file": "es/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 46884,
-        "capturedAt": "2026-12-24T08:34:30.179Z",
-        "platformVersion": "5.23.0"
+        "bytes": 50158,
+        "capturedAt": "2026-12-24T15:59:00.852Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -564,9 +564,9 @@
         "file": "es/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 53628,
-        "capturedAt": "2026-12-24T08:34:44.075Z",
-        "platformVersion": "5.23.0"
+        "bytes": 56942,
+        "capturedAt": "2026-12-24T15:59:57.838Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -574,9 +574,9 @@
         "file": "es/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 104582,
-        "capturedAt": "2026-12-24T08:34:58.975Z",
-        "platformVersion": "5.23.0"
+        "bytes": 108242,
+        "capturedAt": "2026-12-24T16:00:42.633Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -584,9 +584,9 @@
         "file": "es/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 96152,
-        "capturedAt": "2026-12-24T08:35:12.716Z",
-        "platformVersion": "5.23.0"
+        "bytes": 106922,
+        "capturedAt": "2026-12-24T16:00:53.794Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -594,9 +594,9 @@
         "file": "es/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 57780,
-        "capturedAt": "2026-12-24T08:35:23.074Z",
-        "platformVersion": "5.23.0"
+        "bytes": 60926,
+        "capturedAt": "2026-12-24T16:01:06.476Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -604,9 +604,9 @@
         "file": "es/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 79568,
-        "capturedAt": "2026-12-24T08:35:36.418Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87680,
+        "capturedAt": "2026-12-24T16:01:19.207Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "pt-BR": [
@@ -616,9 +616,9 @@
         "file": "pt-BR/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 84370,
-        "capturedAt": "2026-12-24T08:29:26.100Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87206,
+        "capturedAt": "2026-12-24T15:28:12.637Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -626,9 +626,9 @@
         "file": "pt-BR/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 94076,
-        "capturedAt": "2026-12-24T08:29:38.963Z",
-        "platformVersion": "5.23.0"
+        "bytes": 95834,
+        "capturedAt": "2026-12-24T15:28:36.749Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -636,9 +636,9 @@
         "file": "pt-BR/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83280,
-        "capturedAt": "2026-12-24T08:29:50.796Z",
-        "platformVersion": "5.23.0"
+        "bytes": 86042,
+        "capturedAt": "2026-12-24T15:29:21.829Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -646,9 +646,9 @@
         "file": "pt-BR/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 96828,
-        "capturedAt": "2026-12-24T08:30:05.130Z",
-        "platformVersion": "5.23.0"
+        "bytes": 99676,
+        "capturedAt": "2026-12-24T15:30:08.412Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -656,9 +656,9 @@
         "file": "pt-BR/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 50888,
-        "capturedAt": "2026-12-24T08:30:32.643Z",
-        "platformVersion": "5.23.0"
+        "bytes": 53738,
+        "capturedAt": "2026-12-24T15:30:21.711Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -666,9 +666,9 @@
         "file": "pt-BR/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 61270,
-        "capturedAt": "2026-12-24T08:31:17.673Z",
-        "platformVersion": "5.23.0"
+        "bytes": 64776,
+        "capturedAt": "2026-12-24T15:30:34.866Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -676,9 +676,9 @@
         "file": "pt-BR/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 121946,
-        "capturedAt": "2026-12-24T08:32:02.557Z",
-        "platformVersion": "5.23.0"
+        "bytes": 124966,
+        "capturedAt": "2026-12-24T15:30:47.993Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -686,9 +686,9 @@
         "file": "pt-BR/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 107754,
-        "capturedAt": "2026-12-24T08:32:14.143Z",
-        "platformVersion": "5.23.0"
+        "bytes": 119406,
+        "capturedAt": "2026-12-24T15:31:01.199Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -696,9 +696,9 @@
         "file": "pt-BR/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 65442,
-        "capturedAt": "2026-12-24T08:32:24.497Z",
-        "platformVersion": "5.23.0"
+        "bytes": 68838,
+        "capturedAt": "2026-12-24T15:31:26.660Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -706,9 +706,9 @@
         "file": "pt-BR/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 90564,
-        "capturedAt": "2026-12-24T08:32:37.627Z",
-        "platformVersion": "5.23.0"
+        "bytes": 99330,
+        "capturedAt": "2026-12-24T15:31:40.201Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -716,9 +716,9 @@
         "file": "pt-BR/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 74216,
-        "capturedAt": "2026-12-24T08:32:49.248Z",
-        "platformVersion": "5.23.0"
+        "bytes": 76766,
+        "capturedAt": "2026-12-24T15:32:11.125Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -726,9 +726,9 @@
         "file": "pt-BR/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83986,
-        "capturedAt": "2026-12-24T08:33:02.524Z",
-        "platformVersion": "5.23.0"
+        "bytes": 86054,
+        "capturedAt": "2026-12-24T15:32:23.791Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -736,9 +736,9 @@
         "file": "pt-BR/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 77012,
-        "capturedAt": "2026-12-24T08:33:32.539Z",
-        "platformVersion": "5.23.0"
+        "bytes": 79502,
+        "capturedAt": "2026-12-24T15:32:34.337Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -746,9 +746,9 @@
         "file": "pt-BR/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 86550,
-        "capturedAt": "2026-12-24T08:34:01.325Z",
-        "platformVersion": "5.23.0"
+        "bytes": 89074,
+        "capturedAt": "2026-12-24T15:32:49.963Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -756,9 +756,9 @@
         "file": "pt-BR/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 45732,
-        "capturedAt": "2026-12-24T08:34:16.155Z",
-        "platformVersion": "5.23.0"
+        "bytes": 48296,
+        "capturedAt": "2026-12-24T15:33:31.849Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -766,9 +766,9 @@
         "file": "pt-BR/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 54684,
-        "capturedAt": "2026-12-24T08:34:30.076Z",
-        "platformVersion": "5.23.0"
+        "bytes": 57636,
+        "capturedAt": "2026-12-24T15:33:45.729Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -776,9 +776,9 @@
         "file": "pt-BR/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 106148,
-        "capturedAt": "2026-12-24T08:34:43.590Z",
-        "platformVersion": "5.23.0"
+        "bytes": 108438,
+        "capturedAt": "2026-12-24T15:34:31.370Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -786,9 +786,9 @@
         "file": "pt-BR/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 95802,
-        "capturedAt": "2026-12-24T08:34:59.618Z",
-        "platformVersion": "5.23.0"
+        "bytes": 106022,
+        "capturedAt": "2026-12-24T15:35:18.632Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -796,9 +796,9 @@
         "file": "pt-BR/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 58642,
-        "capturedAt": "2026-12-24T08:35:13.368Z",
-        "platformVersion": "5.23.0"
+        "bytes": 61562,
+        "capturedAt": "2026-12-24T15:35:32.155Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -806,9 +806,9 @@
         "file": "pt-BR/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 80898,
-        "capturedAt": "2026-12-24T08:35:26.194Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88370,
+        "capturedAt": "2026-12-24T15:35:42.229Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "fr": [
@@ -818,9 +818,9 @@
         "file": "fr/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85238,
-        "capturedAt": "2026-12-24T08:24:06.071Z",
-        "platformVersion": "5.23.0"
+        "bytes": 89494,
+        "capturedAt": "2026-12-24T15:35:54.769Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -828,9 +828,9 @@
         "file": "fr/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 95142,
-        "capturedAt": "2026-12-24T08:24:17.197Z",
-        "platformVersion": "5.23.0"
+        "bytes": 99056,
+        "capturedAt": "2026-12-24T15:36:07.573Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -838,9 +838,9 @@
         "file": "fr/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 84456,
-        "capturedAt": "2026-12-24T08:24:29.912Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88772,
+        "capturedAt": "2026-12-24T15:36:20.090Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -848,9 +848,9 @@
         "file": "fr/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 98618,
-        "capturedAt": "2026-12-24T08:24:45.232Z",
-        "platformVersion": "5.23.0"
+        "bytes": 103156,
+        "capturedAt": "2026-12-24T15:36:33.060Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -858,9 +858,9 @@
         "file": "fr/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 54142,
-        "capturedAt": "2026-12-24T08:24:58.599Z",
-        "platformVersion": "5.23.0"
+        "bytes": 58326,
+        "capturedAt": "2026-12-24T15:36:46.493Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -868,9 +868,9 @@
         "file": "fr/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 60732,
-        "capturedAt": "2026-12-24T08:25:09.641Z",
-        "platformVersion": "5.23.0"
+        "bytes": 66058,
+        "capturedAt": "2026-12-24T15:36:59.561Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -878,9 +878,9 @@
         "file": "fr/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 122174,
-        "capturedAt": "2026-12-24T08:25:27.254Z",
-        "platformVersion": "5.23.0"
+        "bytes": 127080,
+        "capturedAt": "2026-12-24T15:37:09.751Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -888,9 +888,9 @@
         "file": "fr/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 105826,
-        "capturedAt": "2026-12-24T08:25:40.197Z",
-        "platformVersion": "5.23.0"
+        "bytes": 118580,
+        "capturedAt": "2026-12-24T15:37:23.405Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -898,9 +898,9 @@
         "file": "fr/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 70170,
-        "capturedAt": "2026-12-24T08:25:53.513Z",
-        "platformVersion": "5.23.0"
+        "bytes": 73784,
+        "capturedAt": "2026-12-24T15:37:36.586Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -908,9 +908,9 @@
         "file": "fr/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 90680,
-        "capturedAt": "2026-12-24T08:26:11.834Z",
-        "platformVersion": "5.23.0"
+        "bytes": 101130,
+        "capturedAt": "2026-12-24T15:37:49.746Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -918,9 +918,9 @@
         "file": "fr/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 74974,
-        "capturedAt": "2026-12-24T08:26:23.971Z",
-        "platformVersion": "5.23.0"
+        "bytes": 78904,
+        "capturedAt": "2026-12-24T15:38:24.638Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -928,9 +928,9 @@
         "file": "fr/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85064,
-        "capturedAt": "2026-12-24T08:26:36.840Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88588,
+        "capturedAt": "2026-12-24T15:40:20.492Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -938,9 +938,9 @@
         "file": "fr/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 77596,
-        "capturedAt": "2026-12-24T08:26:47.263Z",
-        "platformVersion": "5.23.0"
+        "bytes": 81428,
+        "capturedAt": "2026-12-24T15:41:05.351Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -948,9 +948,9 @@
         "file": "fr/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 88154,
-        "capturedAt": "2026-12-24T08:27:00.852Z",
-        "platformVersion": "5.23.0"
+        "bytes": 92230,
+        "capturedAt": "2026-12-24T15:41:20.192Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -958,9 +958,9 @@
         "file": "fr/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 48148,
-        "capturedAt": "2026-12-24T08:27:15.204Z",
-        "platformVersion": "5.23.0"
+        "bytes": 52084,
+        "capturedAt": "2026-12-24T15:41:34.139Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -968,9 +968,9 @@
         "file": "fr/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 54768,
-        "capturedAt": "2026-12-24T08:27:26.785Z",
-        "platformVersion": "5.23.0"
+        "bytes": 59028,
+        "capturedAt": "2026-12-24T15:41:47.320Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -978,9 +978,9 @@
         "file": "fr/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 106166,
-        "capturedAt": "2026-12-24T08:27:40.505Z",
-        "platformVersion": "5.23.0"
+        "bytes": 110914,
+        "capturedAt": "2026-12-24T15:41:59.823Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -988,9 +988,9 @@
         "file": "fr/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 94128,
-        "capturedAt": "2026-12-24T08:27:54.213Z",
-        "platformVersion": "5.23.0"
+        "bytes": 105164,
+        "capturedAt": "2026-12-24T15:42:13.127Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -998,9 +998,9 @@
         "file": "fr/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 62242,
-        "capturedAt": "2026-12-24T08:28:06.843Z",
-        "platformVersion": "5.23.0"
+        "bytes": 66320,
+        "capturedAt": "2026-12-24T15:42:39.274Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1008,9 +1008,9 @@
         "file": "fr/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 80676,
-        "capturedAt": "2026-12-24T08:28:19.861Z",
-        "platformVersion": "5.23.0"
+        "bytes": 90316,
+        "capturedAt": "2026-12-24T15:42:53.902Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "de": [
@@ -1020,9 +1020,9 @@
         "file": "de/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85980,
-        "capturedAt": "2026-12-24T08:19:29.906Z",
-        "platformVersion": "5.23.0"
+        "bytes": 89308,
+        "capturedAt": "2026-12-24T15:43:05.643Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1030,9 +1030,9 @@
         "file": "de/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 93008,
-        "capturedAt": "2026-12-24T08:19:41.158Z",
-        "platformVersion": "5.23.0"
+        "bytes": 95272,
+        "capturedAt": "2026-12-24T15:43:19.057Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1040,9 +1040,9 @@
         "file": "de/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 84386,
-        "capturedAt": "2026-12-24T08:19:55.624Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87780,
+        "capturedAt": "2026-12-24T15:43:31.771Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1050,9 +1050,9 @@
         "file": "de/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 97702,
-        "capturedAt": "2026-12-24T08:20:12.706Z",
-        "platformVersion": "5.23.0"
+        "bytes": 100788,
+        "capturedAt": "2026-12-24T15:43:46.918Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1060,9 +1060,9 @@
         "file": "de/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 49644,
-        "capturedAt": "2026-12-24T08:20:26.942Z",
-        "platformVersion": "5.23.0"
+        "bytes": 53036,
+        "capturedAt": "2026-12-24T15:44:00.576Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1070,9 +1070,9 @@
         "file": "de/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 60054,
-        "capturedAt": "2026-12-24T08:20:54.676Z",
-        "platformVersion": "5.23.0"
+        "bytes": 63786,
+        "capturedAt": "2026-12-24T15:44:20.531Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1080,9 +1080,9 @@
         "file": "de/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 122426,
-        "capturedAt": "2026-12-24T08:21:08.114Z",
-        "platformVersion": "5.23.0"
+        "bytes": 125792,
+        "capturedAt": "2026-12-24T15:45:02.474Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1090,9 +1090,9 @@
         "file": "de/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 103734,
-        "capturedAt": "2026-12-24T08:21:36.345Z",
-        "platformVersion": "5.23.0"
+        "bytes": 115374,
+        "capturedAt": "2026-12-24T15:45:13.676Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1100,9 +1100,9 @@
         "file": "de/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 67054,
-        "capturedAt": "2026-12-24T08:21:49.732Z",
-        "platformVersion": "5.23.0"
+        "bytes": 70970,
+        "capturedAt": "2026-12-24T15:45:26.325Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1110,9 +1110,9 @@
         "file": "de/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 87408,
-        "capturedAt": "2026-12-24T08:22:02.605Z",
-        "platformVersion": "5.23.0"
+        "bytes": 95128,
+        "capturedAt": "2026-12-24T15:45:39.293Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -1120,9 +1120,9 @@
         "file": "de/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 75678,
-        "capturedAt": "2026-12-24T08:22:14.236Z",
-        "platformVersion": "5.23.0"
+        "bytes": 78686,
+        "capturedAt": "2026-12-24T15:46:44.146Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1130,9 +1130,9 @@
         "file": "de/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83302,
-        "capturedAt": "2026-12-24T08:22:28.092Z",
-        "platformVersion": "5.23.0"
+        "bytes": 85504,
+        "capturedAt": "2026-12-24T15:46:57.245Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1140,9 +1140,9 @@
         "file": "de/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 77908,
-        "capturedAt": "2026-12-24T08:22:41.525Z",
-        "platformVersion": "5.23.0"
+        "bytes": 80586,
+        "capturedAt": "2026-12-24T15:47:09.827Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1150,9 +1150,9 @@
         "file": "de/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 87448,
-        "capturedAt": "2026-12-24T08:22:57.698Z",
-        "platformVersion": "5.23.0"
+        "bytes": 90512,
+        "capturedAt": "2026-12-24T15:47:25.288Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1160,9 +1160,9 @@
         "file": "de/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 44342,
-        "capturedAt": "2026-12-24T08:23:11.636Z",
-        "platformVersion": "5.23.0"
+        "bytes": 47250,
+        "capturedAt": "2026-12-24T15:47:52.667Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1170,9 +1170,9 @@
         "file": "de/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 53810,
-        "capturedAt": "2026-12-24T08:23:24.904Z",
-        "platformVersion": "5.23.0"
+        "bytes": 57170,
+        "capturedAt": "2026-12-24T15:48:05.842Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1180,9 +1180,9 @@
         "file": "de/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 106138,
-        "capturedAt": "2026-12-24T08:23:37.748Z",
-        "platformVersion": "5.23.0"
+        "bytes": 109366,
+        "capturedAt": "2026-12-24T15:48:20.835Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1190,9 +1190,9 @@
         "file": "de/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 92354,
-        "capturedAt": "2026-12-24T08:23:51.116Z",
-        "platformVersion": "5.23.0"
+        "bytes": 103220,
+        "capturedAt": "2026-12-24T15:48:34.017Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1200,9 +1200,9 @@
         "file": "de/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 60204,
-        "capturedAt": "2026-12-24T08:24:04.779Z",
-        "platformVersion": "5.23.0"
+        "bytes": 63116,
+        "capturedAt": "2026-12-24T15:48:44.001Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1210,9 +1210,9 @@
         "file": "de/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 78332,
-        "capturedAt": "2026-12-24T08:24:17.756Z",
-        "platformVersion": "5.23.0"
+        "bytes": 84738,
+        "capturedAt": "2026-12-24T15:48:56.811Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "ru": [
@@ -1222,9 +1222,9 @@
         "file": "ru/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85426,
-        "capturedAt": "2026-12-24T08:19:31.128Z",
-        "platformVersion": "5.23.0"
+        "bytes": 89140,
+        "capturedAt": "2026-12-24T15:28:18.691Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1232,9 +1232,9 @@
         "file": "ru/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 94262,
-        "capturedAt": "2026-12-24T08:19:44.172Z",
-        "platformVersion": "5.23.0"
+        "bytes": 97090,
+        "capturedAt": "2026-12-24T15:28:38.819Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1242,9 +1242,9 @@
         "file": "ru/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85272,
-        "capturedAt": "2026-12-24T08:19:58.229Z",
-        "platformVersion": "5.23.0"
+        "bytes": 89274,
+        "capturedAt": "2026-12-24T15:29:26.048Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1252,9 +1252,9 @@
         "file": "ru/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 101976,
-        "capturedAt": "2026-12-24T08:20:13.682Z",
-        "platformVersion": "5.23.0"
+        "bytes": 105888,
+        "capturedAt": "2026-12-24T15:29:42.018Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1262,9 +1262,9 @@
         "file": "ru/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 47336,
-        "capturedAt": "2026-12-24T08:20:28.014Z",
-        "platformVersion": "5.23.0"
+        "bytes": 51072,
+        "capturedAt": "2026-12-24T15:29:55.558Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1272,9 +1272,9 @@
         "file": "ru/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 60602,
-        "capturedAt": "2026-12-24T08:20:39.497Z",
-        "platformVersion": "5.23.0"
+        "bytes": 64294,
+        "capturedAt": "2026-12-24T15:30:08.798Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1282,9 +1282,9 @@
         "file": "ru/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 127764,
-        "capturedAt": "2026-12-24T08:20:53.375Z",
-        "platformVersion": "5.23.0"
+        "bytes": 131242,
+        "capturedAt": "2026-12-24T15:30:21.474Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1292,9 +1292,9 @@
         "file": "ru/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 106744,
-        "capturedAt": "2026-12-24T08:21:07.102Z",
-        "platformVersion": "5.23.0"
+        "bytes": 119256,
+        "capturedAt": "2026-12-24T15:30:34.989Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1302,9 +1302,9 @@
         "file": "ru/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 63816,
-        "capturedAt": "2026-12-24T08:21:20.721Z",
-        "platformVersion": "5.23.0"
+        "bytes": 68076,
+        "capturedAt": "2026-12-24T15:30:47.752Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1312,9 +1312,9 @@
         "file": "ru/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 94030,
-        "capturedAt": "2026-12-24T08:21:35.248Z",
-        "platformVersion": "5.23.0"
+        "bytes": 100628,
+        "capturedAt": "2026-12-24T15:31:00.731Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -1322,9 +1322,9 @@
         "file": "ru/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 75246,
-        "capturedAt": "2026-12-24T08:21:46.602Z",
-        "platformVersion": "5.23.0"
+        "bytes": 78670,
+        "capturedAt": "2026-12-24T15:31:11.957Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1332,9 +1332,9 @@
         "file": "ru/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 84094,
-        "capturedAt": "2026-12-24T08:22:00.343Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87084,
+        "capturedAt": "2026-12-24T15:31:22.475Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1342,9 +1342,9 @@
         "file": "ru/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 78364,
-        "capturedAt": "2026-12-24T08:22:14.042Z",
-        "platformVersion": "5.23.0"
+        "bytes": 81912,
+        "capturedAt": "2026-12-24T15:31:35.274Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1352,9 +1352,9 @@
         "file": "ru/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 91218,
-        "capturedAt": "2026-12-24T08:22:27.803Z",
-        "platformVersion": "5.23.0"
+        "bytes": 94492,
+        "capturedAt": "2026-12-24T15:31:50.069Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1362,9 +1362,9 @@
         "file": "ru/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 42584,
-        "capturedAt": "2026-12-24T08:22:41.879Z",
-        "platformVersion": "5.23.0"
+        "bytes": 46450,
+        "capturedAt": "2026-12-24T15:32:03.761Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1372,9 +1372,9 @@
         "file": "ru/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 53902,
-        "capturedAt": "2026-12-24T08:22:55.885Z",
-        "platformVersion": "5.23.0"
+        "bytes": 57728,
+        "capturedAt": "2026-12-24T15:32:17.365Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1382,9 +1382,9 @@
         "file": "ru/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 110864,
-        "capturedAt": "2026-12-24T08:23:08.626Z",
-        "platformVersion": "5.23.0"
+        "bytes": 114232,
+        "capturedAt": "2026-12-24T15:32:29.769Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1392,9 +1392,9 @@
         "file": "ru/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 95310,
-        "capturedAt": "2026-12-24T08:23:22.208Z",
-        "platformVersion": "5.23.0"
+        "bytes": 106230,
+        "capturedAt": "2026-12-24T15:32:43.523Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1402,9 +1402,9 @@
         "file": "ru/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 57272,
-        "capturedAt": "2026-12-24T08:23:35.001Z",
-        "platformVersion": "5.23.0"
+        "bytes": 60828,
+        "capturedAt": "2026-12-24T15:32:56.743Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1412,9 +1412,9 @@
         "file": "ru/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83758,
-        "capturedAt": "2026-12-24T08:23:47.783Z",
-        "platformVersion": "5.23.0"
+        "bytes": 89406,
+        "capturedAt": "2026-12-24T15:33:10.051Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "zh-Hans": [
@@ -1424,9 +1424,9 @@
         "file": "zh-Hans/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 65812,
-        "capturedAt": "2026-12-24T08:24:34.460Z",
-        "platformVersion": "5.23.0"
+        "bytes": 68462,
+        "capturedAt": "2026-12-24T15:33:36.146Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1434,9 +1434,9 @@
         "file": "zh-Hans/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 86886,
-        "capturedAt": "2026-12-24T08:24:47.425Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88470,
+        "capturedAt": "2026-12-24T15:33:48.932Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1444,9 +1444,9 @@
         "file": "zh-Hans/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 70566,
-        "capturedAt": "2026-12-24T08:24:59.947Z",
-        "platformVersion": "5.23.0"
+        "bytes": 72330,
+        "capturedAt": "2026-12-24T15:34:02.581Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1454,9 +1454,9 @@
         "file": "zh-Hans/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 86966,
-        "capturedAt": "2026-12-24T08:25:17.299Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88920,
+        "capturedAt": "2026-12-24T15:34:15.043Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1464,9 +1464,9 @@
         "file": "zh-Hans/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 41880,
-        "capturedAt": "2026-12-24T08:25:37.679Z",
-        "platformVersion": "5.23.0"
+        "bytes": 44202,
+        "capturedAt": "2026-12-24T15:34:28.141Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1474,9 +1474,9 @@
         "file": "zh-Hans/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 55278,
-        "capturedAt": "2026-12-24T08:25:51.577Z",
-        "platformVersion": "5.23.0"
+        "bytes": 57300,
+        "capturedAt": "2026-12-24T15:34:41.896Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1484,9 +1484,9 @@
         "file": "zh-Hans/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 95016,
-        "capturedAt": "2026-12-24T08:26:09.580Z",
-        "platformVersion": "5.23.0"
+        "bytes": 97482,
+        "capturedAt": "2026-12-24T15:34:54.533Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1494,9 +1494,9 @@
         "file": "zh-Hans/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 86450,
-        "capturedAt": "2026-12-24T08:26:22.362Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88054,
+        "capturedAt": "2026-12-24T15:35:10.085Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1504,9 +1504,9 @@
         "file": "zh-Hans/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 51040,
-        "capturedAt": "2026-12-24T08:26:35.107Z",
-        "platformVersion": "5.23.0"
+        "bytes": 53432,
+        "capturedAt": "2026-12-24T15:35:22.785Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1514,9 +1514,9 @@
         "file": "zh-Hans/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 84310,
-        "capturedAt": "2026-12-24T08:26:47.852Z",
-        "platformVersion": "5.23.0"
+        "bytes": 84388,
+        "capturedAt": "2026-12-24T15:35:35.726Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -1524,9 +1524,9 @@
         "file": "zh-Hans/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 58292,
-        "capturedAt": "2026-12-24T08:27:00.078Z",
-        "platformVersion": "5.23.0"
+        "bytes": 60540,
+        "capturedAt": "2026-12-24T15:35:46.167Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1534,9 +1534,9 @@
         "file": "zh-Hans/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 78278,
-        "capturedAt": "2026-12-24T08:27:25.966Z",
-        "platformVersion": "5.23.0"
+        "bytes": 79888,
+        "capturedAt": "2026-12-24T15:35:58.753Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1544,9 +1544,9 @@
         "file": "zh-Hans/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 65182,
-        "capturedAt": "2026-12-24T08:28:10.828Z",
-        "platformVersion": "5.23.0"
+        "bytes": 67140,
+        "capturedAt": "2026-12-24T15:36:09.029Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1554,9 +1554,9 @@
         "file": "zh-Hans/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 77900,
-        "capturedAt": "2026-12-24T08:28:26.372Z",
-        "platformVersion": "5.23.0"
+        "bytes": 80082,
+        "capturedAt": "2026-12-24T15:36:22.420Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1564,9 +1564,9 @@
         "file": "zh-Hans/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 38410,
-        "capturedAt": "2026-12-24T08:28:39.709Z",
-        "platformVersion": "5.23.0"
+        "bytes": 40842,
+        "capturedAt": "2026-12-24T15:36:35.470Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1574,9 +1574,9 @@
         "file": "zh-Hans/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 49336,
-        "capturedAt": "2026-12-24T08:28:53.784Z",
-        "platformVersion": "5.23.0"
+        "bytes": 51670,
+        "capturedAt": "2026-12-24T15:36:49.176Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1584,9 +1584,9 @@
         "file": "zh-Hans/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83452,
-        "capturedAt": "2026-12-24T08:29:04.274Z",
-        "platformVersion": "5.23.0"
+        "bytes": 86084,
+        "capturedAt": "2026-12-24T15:37:01.861Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1594,9 +1594,9 @@
         "file": "zh-Hans/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 77796,
-        "capturedAt": "2026-12-24T08:29:17.802Z",
-        "platformVersion": "5.23.0"
+        "bytes": 79722,
+        "capturedAt": "2026-12-24T15:37:15.134Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1604,9 +1604,9 @@
         "file": "zh-Hans/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 46498,
-        "capturedAt": "2026-12-24T08:29:28.142Z",
-        "platformVersion": "5.23.0"
+        "bytes": 49098,
+        "capturedAt": "2026-12-24T15:37:25.788Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1614,9 +1614,9 @@
         "file": "zh-Hans/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 75508,
-        "capturedAt": "2026-12-24T08:29:40.758Z",
-        "platformVersion": "5.23.0"
+        "bytes": 76402,
+        "capturedAt": "2026-12-24T15:37:38.593Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "ja": [
@@ -1626,9 +1626,9 @@
         "file": "ja/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 73552,
-        "capturedAt": "2026-12-24T08:19:29.441Z",
-        "platformVersion": "5.23.0"
+        "bytes": 77600,
+        "capturedAt": "2026-12-24T15:37:51.230Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1636,9 +1636,9 @@
         "file": "ja/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 88368,
-        "capturedAt": "2026-12-24T08:19:42.658Z",
-        "platformVersion": "5.23.0"
+        "bytes": 91350,
+        "capturedAt": "2026-12-24T15:38:04.207Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1646,9 +1646,9 @@
         "file": "ja/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 76534,
-        "capturedAt": "2026-12-24T08:19:56.099Z",
-        "platformVersion": "5.23.0"
+        "bytes": 80194,
+        "capturedAt": "2026-12-24T15:38:37.607Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1656,9 +1656,9 @@
         "file": "ja/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 89782,
-        "capturedAt": "2026-12-24T08:20:12.706Z",
-        "platformVersion": "5.23.0"
+        "bytes": 92606,
+        "capturedAt": "2026-12-24T15:41:19.871Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1666,9 +1666,9 @@
         "file": "ja/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 45920,
-        "capturedAt": "2026-12-24T08:20:26.957Z",
-        "platformVersion": "5.23.0"
+        "bytes": 49326,
+        "capturedAt": "2026-12-24T15:41:33.381Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1676,9 +1676,9 @@
         "file": "ja/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 55974,
-        "capturedAt": "2026-12-24T08:20:38.888Z",
-        "platformVersion": "5.23.0"
+        "bytes": 59602,
+        "capturedAt": "2026-12-24T15:41:44.279Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1686,9 +1686,9 @@
         "file": "ja/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 110250,
-        "capturedAt": "2026-12-24T08:20:53.374Z",
-        "platformVersion": "5.23.0"
+        "bytes": 114040,
+        "capturedAt": "2026-12-24T15:41:54.774Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1696,9 +1696,9 @@
         "file": "ja/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 97384,
-        "capturedAt": "2026-12-24T08:21:07.109Z",
-        "platformVersion": "5.23.0"
+        "bytes": 104818,
+        "capturedAt": "2026-12-24T15:42:08.509Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1706,9 +1706,9 @@
         "file": "ja/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 57776,
-        "capturedAt": "2026-12-24T08:21:39.859Z",
-        "platformVersion": "5.23.0"
+        "bytes": 61226,
+        "capturedAt": "2026-12-24T15:42:21.330Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1716,9 +1716,9 @@
         "file": "ja/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 82558,
-        "capturedAt": "2026-12-24T08:21:51.809Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87438,
+        "capturedAt": "2026-12-24T15:42:33.753Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -1726,9 +1726,9 @@
         "file": "ja/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 65588,
-        "capturedAt": "2026-12-24T08:22:03.630Z",
-        "platformVersion": "5.23.0"
+        "bytes": 69010,
+        "capturedAt": "2026-12-24T15:42:44.489Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1736,9 +1736,9 @@
         "file": "ja/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 79408,
-        "capturedAt": "2026-12-24T08:22:15.957Z",
-        "platformVersion": "5.23.0"
+        "bytes": 83068,
+        "capturedAt": "2026-12-24T15:42:58.510Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1746,9 +1746,9 @@
         "file": "ja/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 70486,
-        "capturedAt": "2026-12-24T08:22:29.323Z",
-        "platformVersion": "5.23.0"
+        "bytes": 73840,
+        "capturedAt": "2026-12-24T15:43:11.204Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1756,9 +1756,9 @@
         "file": "ja/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 80514,
-        "capturedAt": "2026-12-24T08:22:43.279Z",
-        "platformVersion": "5.23.0"
+        "bytes": 82790,
+        "capturedAt": "2026-12-24T15:43:26.588Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1766,9 +1766,9 @@
         "file": "ja/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 41748,
-        "capturedAt": "2026-12-24T08:22:57.347Z",
-        "platformVersion": "5.23.0"
+        "bytes": 45140,
+        "capturedAt": "2026-12-24T15:43:39.850Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1776,9 +1776,9 @@
         "file": "ja/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 50302,
-        "capturedAt": "2026-12-24T08:23:10.928Z",
-        "platformVersion": "5.23.0"
+        "bytes": 53666,
+        "capturedAt": "2026-12-24T15:44:22.172Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1786,9 +1786,9 @@
         "file": "ja/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 96150,
-        "capturedAt": "2026-12-24T08:23:23.627Z",
-        "platformVersion": "5.23.0"
+        "bytes": 99692,
+        "capturedAt": "2026-12-24T15:45:07.185Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1796,9 +1796,9 @@
         "file": "ja/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85778,
-        "capturedAt": "2026-12-24T08:23:34.816Z",
-        "platformVersion": "5.23.0"
+        "bytes": 93190,
+        "capturedAt": "2026-12-24T15:45:21.137Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1806,9 +1806,9 @@
         "file": "ja/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 52276,
-        "capturedAt": "2026-12-24T08:23:47.682Z",
-        "platformVersion": "5.23.0"
+        "bytes": 55946,
+        "capturedAt": "2026-12-24T15:45:33.744Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1816,9 +1816,9 @@
         "file": "ja/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 74326,
-        "capturedAt": "2026-12-24T08:24:01.504Z",
-        "platformVersion": "5.23.0"
+        "bytes": 78750,
+        "capturedAt": "2026-12-24T15:45:46.372Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "ko": [
@@ -1828,9 +1828,9 @@
         "file": "ko/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 66820,
-        "capturedAt": "2026-12-24T08:24:19.603Z",
-        "platformVersion": "5.23.0"
+        "bytes": 69274,
+        "capturedAt": "2026-12-24T15:28:24.224Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1838,9 +1838,9 @@
         "file": "ko/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85840,
-        "capturedAt": "2026-12-24T08:24:30.093Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87218,
+        "capturedAt": "2026-12-24T15:28:37.270Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1848,9 +1848,9 @@
         "file": "ko/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 67600,
-        "capturedAt": "2026-12-24T08:24:43.006Z",
-        "platformVersion": "5.23.0"
+        "bytes": 69550,
+        "capturedAt": "2026-12-24T15:29:25.543Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1858,9 +1858,9 @@
         "file": "ko/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 85364,
-        "capturedAt": "2026-12-24T08:24:57.938Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87782,
+        "capturedAt": "2026-12-24T15:29:41.381Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1868,9 +1868,9 @@
         "file": "ko/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 44170,
-        "capturedAt": "2026-12-24T08:25:11.315Z",
-        "platformVersion": "5.23.0"
+        "bytes": 46364,
+        "capturedAt": "2026-12-24T15:30:27.759Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1878,9 +1878,9 @@
         "file": "ko/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 52734,
-        "capturedAt": "2026-12-24T08:25:29.272Z",
-        "platformVersion": "5.23.0"
+        "bytes": 55078,
+        "capturedAt": "2026-12-24T15:30:41.333Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1888,9 +1888,9 @@
         "file": "ko/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 90396,
-        "capturedAt": "2026-12-24T08:25:43.796Z",
-        "platformVersion": "5.23.0"
+        "bytes": 92916,
+        "capturedAt": "2026-12-24T15:30:53.787Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1898,9 +1898,9 @@
         "file": "ko/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 84036,
-        "capturedAt": "2026-12-24T08:26:03.211Z",
-        "platformVersion": "5.23.0"
+        "bytes": 86098,
+        "capturedAt": "2026-12-24T15:31:07.070Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -1908,9 +1908,9 @@
         "file": "ko/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 51026,
-        "capturedAt": "2026-12-24T08:26:19.127Z",
-        "platformVersion": "5.23.0"
+        "bytes": 53114,
+        "capturedAt": "2026-12-24T15:31:17.104Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -1918,9 +1918,9 @@
         "file": "ko/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 80492,
-        "capturedAt": "2026-12-24T08:26:32.035Z",
-        "platformVersion": "5.23.0"
+        "bytes": 81856,
+        "capturedAt": "2026-12-24T15:31:29.603Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -1928,9 +1928,9 @@
         "file": "ko/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 58796,
-        "capturedAt": "2026-12-24T08:26:44.366Z",
-        "platformVersion": "5.23.0"
+        "bytes": 61104,
+        "capturedAt": "2026-12-24T15:31:40.181Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -1938,9 +1938,9 @@
         "file": "ko/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 77180,
-        "capturedAt": "2026-12-24T08:26:57.553Z",
-        "platformVersion": "5.23.0"
+        "bytes": 78732,
+        "capturedAt": "2026-12-24T15:31:52.855Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -1948,9 +1948,9 @@
         "file": "ko/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 61756,
-        "capturedAt": "2026-12-24T08:27:11.202Z",
-        "platformVersion": "5.23.0"
+        "bytes": 64084,
+        "capturedAt": "2026-12-24T15:32:39.164Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -1958,9 +1958,9 @@
         "file": "ko/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 76030,
-        "capturedAt": "2026-12-24T08:27:39.161Z",
-        "platformVersion": "5.23.0"
+        "bytes": 78094,
+        "capturedAt": "2026-12-24T15:32:54.961Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -1968,9 +1968,9 @@
         "file": "ko/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 40022,
-        "capturedAt": "2026-12-24T08:28:05.563Z",
-        "platformVersion": "5.23.0"
+        "bytes": 42702,
+        "capturedAt": "2026-12-24T15:33:40.779Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -1978,9 +1978,9 @@
         "file": "ko/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 46956,
-        "capturedAt": "2026-12-24T08:28:18.901Z",
-        "platformVersion": "5.23.0"
+        "bytes": 49098,
+        "capturedAt": "2026-12-24T15:33:54.561Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -1988,9 +1988,9 @@
         "file": "ko/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 79730,
-        "capturedAt": "2026-12-24T08:28:31.783Z",
-        "platformVersion": "5.23.0"
+        "bytes": 82176,
+        "capturedAt": "2026-12-24T15:34:07.225Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -1998,9 +1998,9 @@
         "file": "ko/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 75520,
-        "capturedAt": "2026-12-24T08:28:46.167Z",
-        "platformVersion": "5.23.0"
+        "bytes": 76742,
+        "capturedAt": "2026-12-24T15:34:20.367Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -2008,9 +2008,9 @@
         "file": "ko/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 46718,
-        "capturedAt": "2026-12-24T08:28:56.973Z",
-        "platformVersion": "5.23.0"
+        "bytes": 49090,
+        "capturedAt": "2026-12-24T15:34:33.301Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -2018,9 +2018,9 @@
         "file": "ko/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 72766,
-        "capturedAt": "2026-12-24T08:29:09.585Z",
-        "platformVersion": "5.23.0"
+        "bytes": 74148,
+        "capturedAt": "2026-12-24T15:34:47.092Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "hi": [
@@ -2030,9 +2030,9 @@
         "file": "hi/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 69630,
-        "capturedAt": "2026-12-24T08:36:18.913Z",
-        "platformVersion": "5.23.0"
+        "bytes": 72218,
+        "capturedAt": "2026-12-24T15:34:58.765Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -2040,9 +2040,9 @@
         "file": "hi/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 87252,
-        "capturedAt": "2026-12-24T08:36:30.680Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88936,
+        "capturedAt": "2026-12-24T15:35:17.713Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -2050,9 +2050,9 @@
         "file": "hi/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 72116,
-        "capturedAt": "2026-12-24T08:36:43.696Z",
-        "platformVersion": "5.23.0"
+        "bytes": 74836,
+        "capturedAt": "2026-12-24T15:35:30.977Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -2060,9 +2060,9 @@
         "file": "hi/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 88374,
-        "capturedAt": "2026-12-24T08:36:57.024Z",
-        "platformVersion": "5.23.0"
+        "bytes": 91648,
+        "capturedAt": "2026-12-24T15:35:44.151Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -2070,9 +2070,9 @@
         "file": "hi/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 42336,
-        "capturedAt": "2026-12-24T08:37:11.365Z",
-        "platformVersion": "5.23.0"
+        "bytes": 44996,
+        "capturedAt": "2026-12-24T15:35:57.270Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -2080,9 +2080,9 @@
         "file": "hi/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 55090,
-        "capturedAt": "2026-12-24T08:37:27.613Z",
-        "platformVersion": "5.23.0"
+        "bytes": 57570,
+        "capturedAt": "2026-12-24T15:36:10.283Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -2090,9 +2090,9 @@
         "file": "hi/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 96978,
-        "capturedAt": "2026-12-24T08:37:40.535Z",
-        "platformVersion": "5.23.0"
+        "bytes": 100318,
+        "capturedAt": "2026-12-24T15:36:22.932Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -2100,9 +2100,9 @@
         "file": "hi/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 93700,
-        "capturedAt": "2026-12-24T08:37:54.048Z",
-        "platformVersion": "5.23.0"
+        "bytes": 95520,
+        "capturedAt": "2026-12-24T15:36:36.088Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -2110,9 +2110,9 @@
         "file": "hi/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 49782,
-        "capturedAt": "2026-12-24T08:38:07.266Z",
-        "platformVersion": "5.23.0"
+        "bytes": 52292,
+        "capturedAt": "2026-12-24T15:36:48.791Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -2120,9 +2120,9 @@
         "file": "hi/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83064,
-        "capturedAt": "2026-12-24T08:38:20.311Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88788,
+        "capturedAt": "2026-12-24T15:37:01.510Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -2130,9 +2130,9 @@
         "file": "hi/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 61990,
-        "capturedAt": "2026-12-24T08:38:31.444Z",
-        "platformVersion": "5.23.0"
+        "bytes": 64842,
+        "capturedAt": "2026-12-24T15:37:25.586Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -2140,9 +2140,9 @@
         "file": "hi/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 78572,
-        "capturedAt": "2026-12-24T08:38:44.369Z",
-        "platformVersion": "5.23.0"
+        "bytes": 80222,
+        "capturedAt": "2026-12-24T15:37:38.629Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -2150,9 +2150,9 @@
         "file": "hi/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 66156,
-        "capturedAt": "2026-12-24T08:38:57.332Z",
-        "platformVersion": "5.23.0"
+        "bytes": 68662,
+        "capturedAt": "2026-12-24T15:38:06.229Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -2160,9 +2160,9 @@
         "file": "hi/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 79322,
-        "capturedAt": "2026-12-24T08:39:13.687Z",
-        "platformVersion": "5.23.0"
+        "bytes": 81906,
+        "capturedAt": "2026-12-24T15:39:44.690Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -2170,9 +2170,9 @@
         "file": "hi/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 38310,
-        "capturedAt": "2026-12-24T08:39:28.061Z",
-        "platformVersion": "5.23.0"
+        "bytes": 40820,
+        "capturedAt": "2026-12-24T15:41:34.174Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -2180,9 +2180,9 @@
         "file": "hi/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 48882,
-        "capturedAt": "2026-12-24T08:39:55.400Z",
-        "platformVersion": "5.23.0"
+        "bytes": 51456,
+        "capturedAt": "2026-12-24T15:41:47.885Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -2190,9 +2190,9 @@
         "file": "hi/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85142,
-        "capturedAt": "2026-12-24T08:40:08.991Z",
-        "platformVersion": "5.23.0"
+        "bytes": 87968,
+        "capturedAt": "2026-12-24T15:42:00.459Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -2200,9 +2200,9 @@
         "file": "hi/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 83328,
-        "capturedAt": "2026-12-24T08:40:35.967Z",
-        "platformVersion": "5.23.0"
+        "bytes": 85816,
+        "capturedAt": "2026-12-24T15:42:11.501Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -2210,9 +2210,9 @@
         "file": "hi/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 45764,
-        "capturedAt": "2026-12-24T08:40:47.085Z",
-        "platformVersion": "5.23.0"
+        "bytes": 48298,
+        "capturedAt": "2026-12-24T15:42:25.071Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -2220,9 +2220,9 @@
         "file": "hi/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 74676,
-        "capturedAt": "2026-12-24T08:40:59.676Z",
-        "platformVersion": "5.23.0"
+        "bytes": 79556,
+        "capturedAt": "2026-12-24T15:42:37.457Z",
+        "platformVersion": "5.27.0"
       }
     ],
     "id": [
@@ -2232,9 +2232,9 @@
         "file": "id/overview-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 76888,
-        "capturedAt": "2026-12-24T08:35:45.309Z",
-        "platformVersion": "5.23.0"
+        "bytes": 80178,
+        "capturedAt": "2026-12-24T15:43:25.432Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -2242,9 +2242,9 @@
         "file": "id/tables-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 90750,
-        "capturedAt": "2026-12-24T08:35:59.324Z",
-        "platformVersion": "5.23.0"
+        "bytes": 93064,
+        "capturedAt": "2026-12-24T15:44:13.990Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -2252,9 +2252,9 @@
         "file": "id/rest-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 78042,
-        "capturedAt": "2026-12-24T08:36:25.574Z",
-        "platformVersion": "5.23.0"
+        "bytes": 81320,
+        "capturedAt": "2026-12-24T15:44:27.061Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -2262,9 +2262,9 @@
         "file": "id/sql-light.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 95108,
-        "capturedAt": "2026-12-24T08:36:42.121Z",
-        "platformVersion": "5.23.0"
+        "bytes": 98330,
+        "capturedAt": "2026-12-24T15:44:42.019Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -2272,9 +2272,9 @@
         "file": "id/auth-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 48026,
-        "capturedAt": "2026-12-24T08:36:55.870Z",
-        "platformVersion": "5.23.0"
+        "bytes": 51290,
+        "capturedAt": "2026-12-24T15:44:55.079Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -2282,9 +2282,9 @@
         "file": "id/storage-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 56834,
-        "capturedAt": "2026-12-24T08:37:08.240Z",
-        "platformVersion": "5.23.0"
+        "bytes": 60838,
+        "capturedAt": "2026-12-24T15:45:08.084Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -2292,9 +2292,9 @@
         "file": "id/realtime-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 118598,
-        "capturedAt": "2026-12-24T08:37:21.552Z",
-        "platformVersion": "5.23.0"
+        "bytes": 122442,
+        "capturedAt": "2026-12-24T15:45:20.856Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -2302,9 +2302,9 @@
         "file": "id/backup-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 97396,
-        "capturedAt": "2026-12-24T08:37:35.130Z",
-        "platformVersion": "5.23.0"
+        "bytes": 110026,
+        "capturedAt": "2026-12-24T15:45:34.495Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -2312,9 +2312,9 @@
         "file": "id/branches-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 59902,
-        "capturedAt": "2026-12-24T08:37:48.070Z",
-        "platformVersion": "5.23.0"
+        "bytes": 63522,
+        "capturedAt": "2026-12-24T15:45:47.267Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -2322,9 +2322,9 @@
         "file": "id/advisors-light.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 85064,
-        "capturedAt": "2026-12-24T08:37:58.792Z",
-        "platformVersion": "5.23.0"
+        "bytes": 93106,
+        "capturedAt": "2026-12-24T15:46:00.951Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "overview",
@@ -2332,9 +2332,9 @@
         "file": "id/overview-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 68230,
-        "capturedAt": "2026-12-24T08:38:09.407Z",
-        "platformVersion": "5.23.0"
+        "bytes": 71476,
+        "capturedAt": "2026-12-24T15:46:45.690Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "tables",
@@ -2342,9 +2342,9 @@
         "file": "id/tables-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 81628,
-        "capturedAt": "2026-12-24T08:38:22.239Z",
-        "platformVersion": "5.23.0"
+        "bytes": 83794,
+        "capturedAt": "2026-12-24T15:46:58.391Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "rest",
@@ -2352,9 +2352,9 @@
         "file": "id/rest-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 71380,
-        "capturedAt": "2026-12-24T08:38:34.649Z",
-        "platformVersion": "5.23.0"
+        "bytes": 74390,
+        "capturedAt": "2026-12-24T15:47:11.519Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "sql",
@@ -2362,9 +2362,9 @@
         "file": "id/sql-dark.webp",
         "width": 2208,
         "height": 1319,
-        "bytes": 85164,
-        "capturedAt": "2026-12-24T08:38:47.337Z",
-        "platformVersion": "5.23.0"
+        "bytes": 88096,
+        "capturedAt": "2026-12-24T15:47:59.385Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "auth",
@@ -2372,9 +2372,9 @@
         "file": "id/auth-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 43348,
-        "capturedAt": "2026-12-24T08:39:01.928Z",
-        "platformVersion": "5.23.0"
+        "bytes": 45786,
+        "capturedAt": "2026-12-24T15:48:14.062Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "storage",
@@ -2382,9 +2382,9 @@
         "file": "id/storage-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 51198,
-        "capturedAt": "2026-12-24T08:39:15.255Z",
-        "platformVersion": "5.23.0"
+        "bytes": 54210,
+        "capturedAt": "2026-12-24T15:48:27.293Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "realtime",
@@ -2392,9 +2392,9 @@
         "file": "id/realtime-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 103378,
-        "capturedAt": "2026-12-24T08:39:28.250Z",
-        "platformVersion": "5.23.0"
+        "bytes": 106562,
+        "capturedAt": "2026-12-24T15:48:52.760Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "backup",
@@ -2402,9 +2402,9 @@
         "file": "id/backup-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 87382,
-        "capturedAt": "2026-12-24T08:39:55.711Z",
-        "platformVersion": "5.23.0"
+        "bytes": 97976,
+        "capturedAt": "2026-12-24T15:49:06.555Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "branches",
@@ -2412,9 +2412,9 @@
         "file": "id/branches-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 54308,
-        "capturedAt": "2026-12-24T08:40:08.967Z",
-        "platformVersion": "5.23.0"
+        "bytes": 57330,
+        "capturedAt": "2026-12-24T15:49:20.569Z",
+        "platformVersion": "5.27.0"
       },
       {
         "name": "advisors",
@@ -2422,9 +2422,9 @@
         "file": "id/advisors-dark.webp",
         "width": 2208,
         "height": 1012,
-        "bytes": 76354,
-        "capturedAt": "2026-12-24T08:40:35.436Z",
-        "platformVersion": "5.23.0"
+        "bytes": 83578,
+        "capturedAt": "2026-12-24T15:50:06.242Z",
+        "platformVersion": "5.27.0"
       }
     ]
   }

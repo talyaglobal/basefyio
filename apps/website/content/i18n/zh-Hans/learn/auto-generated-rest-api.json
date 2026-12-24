@@ -1,0 +1,9 @@
+{
+  "term": "自动生成的 REST API",
+  "definition": "自动生成的 REST API 直接把数据库变为 RESTful API，根据 schema 生成端点，并用数据库权限执行访问控制。",
+  "body.0": "自动生成的 API 会自动把数据库的表和视图开放为 REST 端点。查询、过滤、排序和分页由 URL 驱动，因此无需编写 CRUD 控制器。",
+  "body.1": "安全留在数据库中：由数据库角色和行级安全策略决定每个请求能读写什么，而不是把权限检查分散在应用代码各处。",
+  "body.2": "这种模式大幅减少后端样板代码，同时让标准 SQL 成为数据和访问控制的唯一事实来源。",
+  "seeAlso.0.label": "无需样板代码，在数据库上构建 REST API",
+  "seeAlso.1.label": "basefyio 与 Hasura 对比"
+}

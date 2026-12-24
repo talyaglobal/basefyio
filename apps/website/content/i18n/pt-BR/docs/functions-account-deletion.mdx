@@ -1,0 +1,39 @@
+---
+title: "Funções: exclusão de conta"
+heading: "Exclusão de conta"
+description: "Permita que usuários conectados excluam a própria conta de dentro do seu app com uma função do basefyio: linhas, arquivos e a conta de login. As lojas de apps exigem isso de apps que oferecem cadastro."
+nav: "Exclusão de conta"
+icon: "shield"
+keywords: ["funções","exclusão de conta","excluir conta","app store","google play","gdpr","privacidade","cadastro"]
+appliesTo: "Hosted"
+---
+
+A App Store e o Google Play exigem que um app que permite criar uma conta também permita excluí-la de dentro do app. Além das regras das lojas, muitas leis de privacidade dão às pessoas o direito de ter os dados apagados. Uma função pode fazer o trabalho inteiro em uma única chamada.
+
+## A função \{#the-function\}
+
+O modelo exclui as linhas de quem chama nas tabelas que você listar, os arquivos dessa pessoa nos buckets que você listar e, por fim, a conta de login. O usuário é obtido do próprio token de acesso de quem chama e nunca do corpo da requisição, então um usuário só pode excluir a si mesmo.
+
+<FunctionTemplate id="account-deletion" />
+
+Defina `ACCOUNT_TABLES` com pares `table:column`, em que a coluna guarda o id do usuário, por exemplo `todos:user_id,profiles:id`. Liste as tabelas filhas antes das tabelas pai quando as chaves estrangeiras exigirem essa ordem. `ACCOUNT_BUCKETS` nomeia os buckets cuja pasta `<user id>/` pertence ao usuário. A função usa a chave de serviço para as exclusões, porque as regras em nível de linha esconderiam linhas que o usuário não pode ver, mas que ainda são dele.
+
+A função é publicada com `--auth user`: ela só responde a um usuário conectado. A conta de login é excluída **por último**, então, se uma etapa anterior falhar, o mesmo usuário pode entrar e tentar de novo.
+
+## Chame-a do seu app \{#call-it-from-your-app\}
+
+Chame-a com o corpo vazio quando o usuário confirmar:
+
+```ts
+const { error } = await bf.functions.invoke('account-deletion')
+if (!error) await bf.auth.signOut()
+```
+
+No Flutter a chamada é `bf.functions.invoke('account-deletion')` e no Swift `bf.functions.invoke("account-deletion")`; depois, encerre a sessão do usuário localmente. Peça primeiro a confirmação do usuário: a exclusão não pode ser desfeita.
+
+## Antes de publicar \{#before-you-ship\}
+
+- Liste todas as tabelas que guardam dados de um usuário. Uma tabela esquecida mantém as linhas dela.
+- Dados que você precisa manter por lei, como faturas, não são cobertos por este modelo: exclua ou anonimize apenas o que for permitido.
+- Dados fora do basefyio, por exemplo no seu provedor de pagamentos, exigem uma etapa que você deve adicionar à função.
+- Teste primeiro com uma conta descartável em uma cópia do seu projeto.

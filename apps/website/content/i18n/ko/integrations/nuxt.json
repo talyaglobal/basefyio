@@ -1,0 +1,19 @@
+{
+  "category": "프레임워크",
+  "title": "basefyio + Nuxt: Nuxt 앱을 위한 데이터베이스 백엔드",
+  "description": "Nuxt 3에서 basefyio를 데이터베이스 백엔드, 인증, 스토리지로 사용하세요. basefyio-js SDK는 컴포저블, 서버 라우트, 플러그인에서 동작합니다.",
+  "intro": "Nuxt는 Vue 위에서 렌더링과 라우팅을 맡고, basefyio는 basefyio-js SDK를 통해 서버와 클라이언트 양쪽에 백엔드(데이터베이스, 인증, 스토리지)를 제공합니다.",
+  "setupTitle": "클라이언트 만들기",
+  "setupNote": "클라이언트용 anon 키는 runtimeConfig.public으로 노출하세요. 상승된 권한이 필요한 서버 라우트에서는 대신 비공개 runtimeConfig에서 service 키를 읽으세요.",
+  "usageTitle": "컴포넌트에서 데이터 가져오기",
+  "benefits.0.title": "서버와 클라이언트",
+  "benefits.0.body": "설정 한 번으로 컴포저블, 서버 라우트(/server/api), 플러그인에서 SDK를 사용하세요.",
+  "benefits.1.title": "백엔드 반복 코드 없음",
+  "benefits.1.body": "기본 CRUD를 위해 서버 라우트를 작성하는 대신 데이터베이스를 직접 조회하세요.",
+  "benefits.2.title": "인증과 스토리지 포함",
+  "benefits.2.body": "bf.auth와 bf.storage가 로그인과 업로드를 바로 처리합니다.",
+  "faqs.0.question": "basefyio는 Nuxt 3 서버 라우트와 함께 동작하나요?",
+  "faqs.0.answer": "예. 신뢰된 작업에는 /server/api 라우트에서 service 키를 사용하는 서버 측 클라이언트를, 브라우저에는 공개 클라이언트를 만드세요.",
+  "faqs.1.question": "Nuxt에서 basefyio 키는 어디에 두나요?",
+  "faqs.1.answer": "공개 anon 키는 runtimeConfig.public에, service 키는 서버 라우트에서만 접근하는 비공개 runtimeConfig에 둡니다."
+}

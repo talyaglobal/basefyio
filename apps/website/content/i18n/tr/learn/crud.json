@@ -1,0 +1,7 @@
+{
+  "term": "CRUD",
+  "definition": "CRUD, Create, Read, Update ve Delete (oluştur, oku, güncelle, sil) sözcüklerinin kısaltmasıdır: kalıcı veri için, çoğu uygulama API’sinin ve veritabanı etkileşiminin etrafında kurulduğu dört temel işlem.",
+  "body.0": "Veriye dayalı neredeyse her özellik CRUD'a karşılık gelir: kayıt oluşturma, kayıtları geri okuma (çoğu zaman filtreleme ve sayfalamayla), alanları güncelleme ve silme. Bunlar bir REST API’de HTTP yöntemlerine doğal olarak eşlenir.",
+  "body.1": "Her tablo için CRUD endpoint’lerini elle yazmak tekrara dayalı ve hataya açıktır; CRUD'u veritabanı şemasından türeten otomatik oluşturulan API’ler bu yüzden yaygınlaşmıştır.",
+  "body.2": "İyi bir CRUD tasarımı doğrulamayı, erişim denetimini ve tutarlılığı da göz önünde bulundurur; bu konular en iyi veriye yakın yerde, veritabanında uygulanır."
+}

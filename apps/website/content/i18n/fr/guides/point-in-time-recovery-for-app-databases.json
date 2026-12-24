@@ -1,0 +1,23 @@
+{
+  "title": "Restauration à un instant donné pour la base de votre application",
+  "description": "Ce qu’est la restauration à un instant donné, pourquoi une sauvegarde nocturne ne suffit pas, et comment basefyio sauvegarde les bases de données des projets et ramène à un instant antérieur celles qui sont auto-hébergées.",
+  "answer": "La restauration à un instant donné (PITR) ramène une base de données à un moment choisi : une mauvaise migration ou un DELETE accidentel à 14:32 peut ainsi être annulé en restaurant à 14:31. Une sauvegarde nocturne seule ne peut vous ramener qu’à la nuit précédente. basefyio sauvegarde chaque base de projet toutes les nuits et conserve chaque sauvegarde 14 jours ; sur le service hébergé, une restauration aboutit à l’instantané nocturne le plus proche. La restauration à la seconde près est disponible sur les installations Docker Compose auto-hébergées.",
+  "sections.0.heading": "Sauvegardes et PITR",
+  "sections.0.paragraphs.0": "Une sauvegarde nocturne est un instantané : la restaurer fait perdre tout ce qui a été fait depuis. La PITR conserve une archive continue des modifications entre les instantanés : vous pouvez donc choisir le moment exact auquel revenir, dans la fenêtre de restauration.",
+  "sections.1.heading": "Comment cela fonctionne dans basefyio",
+  "sections.1.bullets.0": "Les sauvegardes de base nocturnes s’exécutent automatiquement ; rien à configurer. La page des sauvegardes du projet les liste et indique si la plus récente a été prouvée restaurable.",
+  "sections.1.bullets.1": "Les modifications sont archivées en continu entre les sauvegardes de base.",
+  "sections.1.bullets.2": "Restaurer une sauvegarde crée par défaut un nouveau projet, l’original reste donc intact. Écraser le projet existant vous demande d’abord de saisir son nom.",
+  "sections.1.bullets.3": "Sur une installation auto-hébergée, pour la PITR, vous choisissez une date et une heure, secondes comprises, et saisissez RESTORE pour confirmer. Un moment situé hors de la fenêtre de restauration est signalé avant toute exécution.",
+  "sections.1.bullets.4": "L’écriture finale dans votre base est en tout ou rien : si une restauration échoue ou dépasse sa limite de temps, elle est annulée (rollback).",
+  "sections.2.heading": "Limites à connaître",
+  "sections.2.paragraphs.0": "Les restaurations s’exécutent en arrière-plan, une à la fois sur toute la plateforme. Une seule restauration par projet peut être active à la fois, et un projet peut en lancer jusqu’à trois par heure. Une restauration prend généralement plusieurs minutes.",
+  "faqs.0.question": "Qu’est-ce que la restauration à un instant donné ?",
+  "faqs.0.answer": "C’est restaurer une base de données dans son état exact à un moment choisi, à partir d’une sauvegarde de base et des modifications archivées depuis.",
+  "faqs.1.question": "Une restauration écrase-t-elle mes données en production ?",
+  "faqs.1.answer": "Pas par défaut. Une restauration crée par défaut un nouveau projet. Écraser le projet existant est possible, mais vous demande d’abord de saisir son nom.",
+  "faqs.2.question": "Puis-je déclencher une restauration depuis du code ?",
+  "faqs.2.answer": "Oui, là où la restauration exacte est disponible (installations Docker Compose auto-hébergées). L’API de la plateforme expose un endpoint de restauration qui démarre une tâche, et un second endpoint pour en suivre l’avancement. Voir la documentation des sauvegardes pour le format de la requête.",
+  "related.0.0": "Documentation des sauvegardes et de la PITR",
+  "related.1.0": "Pourquoi une base de données par projet"
+}

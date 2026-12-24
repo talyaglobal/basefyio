@@ -1,0 +1,19 @@
+{
+  "label": "Kurum içi araçlar",
+  "title": "Kurum içi araçlar için backend: verinizin üzerinde bir API",
+  "description": "Panelleri, yönetim ekranlarını ve kurum içi araçları basefyio ile çalıştırın: kendi veritabanı, tablolarınızdan oluşturulan bir REST API, kimlik doğrulama ve role dayalı erişim; backend yazmadan.",
+  "intro": "Kurum içi araçların ihtiyacı genellikle aynıdır: bir veritabanı, üzerinde bir API ve erişim denetimi. basefyio veritabanı şemanızı güvenli bir REST API’ye dönüştürür; böylece altyapı yerine aracın arayüzüne odaklanırsınız.",
+  "benefits.0.title": "Tablolarınızdan bir CRUD API’si",
+  "benefits.0.body": "Tabloları tanımlayın ve filtrelenmiş, sayfalanmış endpoint’ler alın; yönetim ekranları ve paneller için uygundur.",
+  "benefits.1.title": "Role dayalı erişim",
+  "benefits.1.body": "Ekiplere kurum içi veriye doğru düzeyde erişim vermek için veritabanı rollerini ve satır düzeyinde güvenliği kullanın.",
+  "benefits.2.title": "Raporlama için gerçek SQL",
+  "benefits.2.body": "Ekibinizin ihtiyaç duyduğu metrikler için anlık sorguları, görünümleri ve toplulaştırmaları doğrudan veritabanında çalıştırın.",
+  "benefits.3.title": "Uyumluluk için kendi sunucunuzda",
+  "benefits.3.body": "Docker Compose kurulumuyla kurum içi veriyi kendi altyapınızda tutun.",
+  "codeTitle": "Bir yönetim paneli için veri sorgulayın",
+  "faqs.0.question": "basefyio yönetim ekranları ve paneller için iyi mi?",
+  "faqs.0.answer": "Evet. Veritabanınızdan oluşturulan REST API kurum içi CRUD araçları için idealdir ve tam SQL erişimi raporlama ile toplulaştırmayı kolaylaştırır.",
+  "faqs.1.question": "Hangi ekip üyelerinin hangi veriyi göreceğini kısıtlayabilir miyim?",
+  "faqs.1.answer": "Evet. Ekip ve satır bazında erişimi denetlemek için kimlik doğrulamayı veritabanı rolleri ve satır düzeyinde güvenlikle birleştirin."
+}

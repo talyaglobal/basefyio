@@ -1,0 +1,69 @@
+---
+title: "फ़ंक्शन: शेड्यूल किए गए जॉब"
+heading: "शेड्यूल किए गए जॉब"
+description: "टाइम ज़ोन, दोबारा कोशिशों और अभी चलाएँ बटन के साथ cron समय-सारणी पर basefyio फ़ंक्शन चलाएँ: run कैसे बनते, छोड़े और दोहराए जाते हैं, और उदाहरण के तौर पर एक सफ़ाई जॉब।"
+nav: "शेड्यूल किए गए जॉब"
+icon: "terminal"
+keywords: ["फ़ंक्शन","cron","शेड्यूल","शेड्यूल किए गए जॉब","टाइम ज़ोन","timezone","दोबारा कोशिश","अभी चलाएँ","सफ़ाई","x-bf-trigger"]
+appliesTo: "Hosted"
+---
+
+शेड्यूल किसी फ़ंक्शन को cron समय-सारणी पर कॉल करता है: हर रात पुरानी रो साफ़ करें, रोज़ का सारांश भेजें, कोई cache रीफ़्रेश करें। शेड्यूल किया run फ़ंक्शन की एक सामान्य कॉल है, इसलिए फ़ंक्शन में जो कर सकते हैं वह सब जॉब में कर सकते हैं।
+
+## एक उदाहरण: रात की सफ़ाई \{#an-example-nightly-clean-up\}
+
+यह टेम्प्लेट एक टेबल से तय दिनों से पुरानी रो डिलीट करता है। यह शेड्यूल (या service key वाली कॉल) के अलावा हर कॉलर को अस्वीकार करता है, इसलिए सिर्फ़ प्रोजेक्ट key से सफ़ाई शुरू नहीं की जा सकती।
+
+<FunctionTemplate id="scheduled-cleanup" />
+
+फिर शेड्यूल जोड़ें। यह हर दिन इस्तांबुल टाइम ज़ोन में 03:15 पर चलता है, विफल run को दो बार तक दोहराता है, और साफ़ करने वाली टेबल भेजता है:
+
+```bash
+basefyio functions schedule add scheduled-cleanup "15 3 * * *" --timezone Europe/Istanbul --retries 2 \
+  --payload '{"table":"sessions","column":"created_at","olderThanDays":30}'
+```
+
+फ़ंक्शन रो डिलीट करता है, इसलिए पहले इसे टेबल की किसी कॉपी पर आज़माएँ।
+
+## Run कैसे होता है \{#how-a-run-is-made\}
+
+- हर run फ़ंक्शन को `POST` से कॉल करता है। JSON बॉडी शेड्यूल का `payload` (64 KiB तक) होती है और `x-bf-trigger: cron` हेडर सेट होता है।
+- कॉल service role के रूप में चलती है: रिक्वेस्ट `apikey` और `Authorization` में प्रोजेक्ट की service key ले जाती है। इसलिए `key` या `user` mode वाला फ़ंक्शन इसे स्वीकार करता है। जिस फ़ंक्शन को शेड्यूल और कॉलर में फ़र्क करना हो, वह टेम्प्लेट की तरह `x-bf-trigger` जाँचता है।
+- run फ़ंक्शन के इनवोकेशन में `cron` trigger के साथ दिखते हैं, और किसी भी कॉल की तरह महीने की कॉल और लिमिट में गिने जाते हैं।
+- जब तक उसी शेड्यूल का पिछला run चल रहा हो, नया run **छोड़ दिया जाता** है।
+- रुके या सोए हुए प्रोजेक्ट को शेड्यूल नहीं जगाता।
+
+## Cron और टाइम ज़ोन \{#cron-and-time-zone\}
+
+expression में पाँच field होते हैं: मिनट, घंटा, महीने का दिन, महीना, हफ़्ते का दिन। इसे शेड्यूल के **टाइम ज़ोन** में पढ़ा जाता है, जो `Europe/Istanbul` या `America/New_York` जैसा IANA नाम है; डिफ़ॉल्ट `UTC` है।
+
+daylight-saving के बदलाव ज़ोन के अनुसार होते हैं: जो लोकल समय मौजूद नहीं होता (वसंत में छूटा घंटा), वह नहीं चलता, और जो लोकल समय दो बार आता है (पतझड़ में दोहराया घंटा), वह एक बार चलता है।
+
+दो run के बीच का सबसे छोटा अंतराल Free पर 5 मिनट और पेड प्लान पर 1 मिनट है। एक फ़ंक्शन के अधिकतम 10 शेड्यूल और एक प्रोजेक्ट के अधिकतम 100 हो सकते हैं।
+
+## दोबारा कोशिशें \{#retries\}
+
+शेड्यूल में `maxRetries` 0 से 3 तक होता है (डिफ़ॉल्ट 0)। सिर्फ़ अस्थायी दिखने वाली विफलताएँ दोहराई जाती हैं: 5xx जवाब, timeout, crash, और runtime अनुपलब्ध होने से हुई अस्वीकृति। आपके अपने कोड का 4xx जवाब **नहीं** दोहराया जाता, क्योंकि दोबारा चलाने पर वही जवाब मिलेगा।
+
+विफल run को 1, 2 और 4 मिनट बाद, `maxRetries` तक, दोबारा आज़माया जाता है। शेड्यूल का अगला नियमित run शुरू होने पर लंबित दोबारा कोशिश हटा दी जाती है। शेड्यूल के view में मौजूदा `attempt`, अगली कोशिश का समय (`retryAt`) और `lastError` दिखता है। जो run आखिरी कोशिश के बाद भी विफल रहा, वह [अलर्ट](/docs/functions-observability#alerts) भेज सकता है।
+
+## अभी चलाएँ \{#run-now\}
+
+अभी चलाएँ तुरंत एक run शुरू करता है, शेड्यूल के payload और `cron` trigger के साथ, ताकि आप बिना इंतज़ार के जॉब जाँच सकें। यह डैशबोर्ड (शेड्यूल टैब) और API पर है:
+
+```bash
+basefyio functions schedule run scheduled-cleanup <schedule-id>
+```
+
+अभी चलाएँ एक बार ही कोशिश करता है: विफलता `lastError` में दिखती है पर दोहराई नहीं जाती और कोई अलर्ट नहीं भेजती, और नियमित समय-सारणी जैसी थी वैसी रहती है। अगर उस शेड्यूल का पिछला run चल रहा हो, तो जवाब 409 `SCHEDULE_RUNNING` होता है। अभी चलाएँ को डिप्लॉय जैसी ही अनुमतियाँ चाहिए, क्योंकि यह आपका कोड service key के साथ चलाता है।
+
+## शेड्यूल प्रबंधित करें \{#manage-schedules\}
+
+```bash
+basefyio functions schedule list scheduled-cleanup
+basefyio functions schedule update scheduled-cleanup <schedule-id> --cron "30 3 * * *" --timezone UTC --retries 3
+basefyio functions schedule update scheduled-cleanup <schedule-id> --disable
+basefyio functions schedule remove scheduled-cleanup <schedule-id>
+```
+
+फ़ंक्शन डिलीट करने से उसके शेड्यूल भी डिलीट हो जाते हैं। route और एरर कोड (`INVALID_CRON`, `INVALID_TIMEZONE`, `INVALID_RETRIES`, `SCHEDULE_INTERVAL_TOO_SHORT`, `TOO_MANY_SCHEDULES`, `PAYLOAD_TOO_LARGE`) [फ़ंक्शन API रेफ़रेंस](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#schedules) में हैं।

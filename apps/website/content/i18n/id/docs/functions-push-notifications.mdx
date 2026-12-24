@@ -1,0 +1,47 @@
+---
+title: "Fungsi: notifikasi push"
+heading: "Notifikasi push"
+description: "Kirim notifikasi push dari Fungsi basefyio ke Android, iOS, dan web dengan Firebase Cloud Messaging, serta ke iPhone dengan Apple Push Notification service, memakai templat berbasis fetch."
+nav: "Notifikasi push"
+icon: "code"
+keywords: ["fungsi","push","notifikasi","fcm","firebase","apns","apple","ios","android","device token"]
+appliesTo: "Hosted"
+---
+
+Notifikasi push dikirim oleh backend Anda, dengan kredensial yang tidak boleh pernah disertakan di dalam aplikasi. Sebuah fungsi menyimpan kredensial itu sebagai secret dan mengirim pesan saat aplikasi Anda, atau fungsi lain, memintanya.
+
+Pustaka push yang memakai klien `node:http2` dari Node tidak berfungsi di Fungsi (lihat [kompatibilitas](/docs/functions-compatibility)). Dua templat di bawah justru memakai `fetch` biasa dan Web Crypto, lewat port 443, dan berjalan apa adanya.
+
+## Firebase Cloud Messaging (FCM) \{#firebase-cloud-messaging-fcm\}
+
+Templat ini mengirim lewat FCM HTTP v1 API ke perangkat Android, iOS, dan web. Ia menandatangani token service account di dalam fungsi dan menyimpannya selama fungsi tetap termuat.
+
+<FunctionTemplate id="push-fcm" />
+
+Atur `FCM_SERVICE_ACCOUNT` dengan seluruh file key service account proyek Firebase Anda, sebagai satu nilai. Misalnya, dari sebuah file: `basefyio functions secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"`.
+
+Body panggilan adalah `{ "token": "<device registration token>", "title": "...", "body": "...", "data": { "k": "v" } }`. Penolakan oleh FCM kembali sebagai 502 `fcm_rejected` dengan status FCM di `detail` (misalnya `UNREGISTERED` saat token tidak lagi valid): hapus token seperti itu dari tabel Anda.
+
+## Apple Push Notification service (APNs) \{#apple-push-notification-service-apns\}
+
+Templat ini mengirim ke iPhone atau iPad dengan autentikasi berbasis token: provider token ES256 yang ditandatangani di dalam fungsi dan dikirim lewat HTTPS pada port 443.
+
+<FunctionTemplate id="push-apns" />
+
+Atur secret dari akun developer Apple Anda: key `.p8` (`APNS_KEY_P8`), key id-nya, team id Anda, dan bundle id aplikasi Anda. `APNS_ENV` bernilai `sandbox` kecuali Anda menetapkannya ke `production`: gunakan `production` untuk build yang didistribusikan lewat TestFlight dan App Store.
+
+Body panggilan adalah `{ "token": "<device token, hex>", "title": "...", "body": "...", "data": { "k": "v" } }`. Penolakan kembali sebagai 502 `apns_rejected` dengan `reason` dari Apple.
+
+## Siapa yang boleh memanggilnya \{#who-may-call-it\}
+
+Kedua templat di-deploy dalam mode `key`: siapa pun yang memegang anon key proyek boleh memanggilnya, dan anon key disertakan di dalam aplikasi Anda. Agar orang asing tidak mengirim notifikasi lewat fungsi Anda, deploy dengan `--auth user` sehingga hanya pengguna yang login yang dapat memanggilnya, dan biarkan fungsi memutuskan token mana yang boleh dikirimi notifikasi oleh seorang pengguna. Pola paling aman adalah aplikasi Anda tidak pernah memanggil fungsi push sama sekali: trigger database, jadwal, atau fungsi lain yang memanggilnya dengan service key setelah sesuatu terjadi.
+
+## Panggil dari aplikasi Anda \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('push-fcm', {
+  body: { token: deviceToken, title: 'New message', body: 'Ada sent you a photo' },
+})
+```
+
+Klien Flutter dan iOS menerima body yang sama: `bf.functions.invoke('push-fcm', body: {...})` di Dart dan `bf.functions.invoke("push-apns", body: .json(...))` di Swift; lihat [quickstart](/docs/functions-quickstart).

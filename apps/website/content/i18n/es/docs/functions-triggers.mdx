@@ -1,0 +1,113 @@
+---
+title: "Funciones: disparadores de eventos"
+heading: "Disparadores de funciones"
+description: "Ejecuta una función de basefyio cuando cambia una fila de una tabla, se guarda o elimina un archivo, o un usuario se registra, inicia sesión o se elimina: lista de eventos, carga útil, firma, reintentos y límites."
+nav: "Disparadores"
+icon: "radio"
+keywords: ["funciones","disparadores","eventos","disparador de base de datos","eventos de almacenamiento","eventos de autenticación","user.created","object.created","reintentos","dead letter","x-bf-event-id","webhook"]
+appliesTo: "Hosted"
+---
+
+Un disparador ejecuta una función cuando ocurre algo en tu proyecto, sin que tu aplicación tenga que llamarla. Cada evento se pone en una cola y se entrega a la función como un `POST`, así que una función lenta o que falle nunca ralentiza la escritura, la subida o el inicio de sesión que lo causó. La entrega es al menos una vez.
+
+Hay tres orígenes:
+
+| Origen | Tú eliges | Eventos | Tipo de evento que ve tu función |
+| --- | --- | --- | --- |
+| `database` | una tabla (`public` salvo que indiques un schema) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | un bucket, o todos los buckets | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | nada | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+Un disparador sin `events` escucha todos los eventos de su origen. Una función tiene como máximo un disparador por tabla, por bucket (o para todos los buckets) y para autenticación: cambia sus eventos en lugar de añadir un segundo (`409 TRIGGER_EXISTS`).
+
+## Añade un disparador \{#add-a-trigger\}
+
+En el panel, abre la función y usa su pestaña «Disparadores». Desde el terminal:
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+O con la API (permisos `functions:write` y `secrets:write`, porque la función se ejecuta con la clave de servicio):
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+El cuerpo es `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`. `table` es obligatorio para `database`, `bucket` es opcional para `storage`, `maxAttempts` va de 1 a 10 (de forma predeterminada 5) y `enabled: false` crea el disparador desactivado. Al leer un disparador se obtienen su `id`, su `state` (`active`, `paused`, `pending` o `error`, con un `stateReason`), `keyColumns` y `circuit`. `PATCH .../triggers/:id` cambia `events`, `enabled` y `maxAttempts`; `DELETE .../triggers/:id` lo elimina.
+
+## Eventos de base de datos \{#database-events\}
+
+Crear un disparador de base de datos instala un pequeño trigger de fila en esa tabla, en un schema llamado `bf_hooks` de la base de datos de tu proyecto. Registra el tipo de cambio y la clave primaria de la fila en la misma transacción que la escritura, así que una escritura revertida no envía nada y la entrega nunca bloquea una escritura. Reglas:
+
+- La tabla necesita una **clave primaria** (`400 PRIMARY_KEY_REQUIRED`). El evento lleva la clave, no la fila: lee la fila con la clave de servicio si la función la necesita.
+- Las vistas, y las tablas de schemas de la plataforma como `auth`, `storage` y `bf_hooks`, no pueden tener disparadores.
+- Mientras un disparador está desactivado, los cambios no se capturan.
+- Un evento cuyos datos superen los 16 KB se descarta.
+
+## Eventos de almacenamiento y de autenticación \{#storage-and-auth-events\}
+
+Los eventos de almacenamiento se producen con las subidas y eliminaciones hechas a través de las rutas de almacenamiento (panel, SDK y API de almacenamiento). Los movimientos, y las subidas o eliminaciones hechas directamente por el protocolo S3 con una clave de acceso S3, no envían nada. Los eventos de autenticación se producen con los usuarios creados por registro, por la API de administración o por inicio de sesión anónimo, con cada inicio de sesión con contraseña o con un proveedor social, y con un usuario eliminado.
+
+## Qué recibe tu función \{#what-your-function-receives\}
+
+Un `POST` con un cuerpo JSON, llamado con el rol de servicio como una [ejecución programada](/docs/functions-scheduled-jobs):
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` depende del origen:
+
+| Origen | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`, donde `key` contiene las columnas de la clave primaria |
+| `storage` | `{ bucket, name, size?, contentType? }` (`size` y `contentType` para un objeto creado) |
+| `auth` | `{ userId }` |
+
+Cabeceras: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (eventos de base de datos, como `schema.table`) y `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1` es el HMAC-SHA256 de `"<t>.<raw body>"` con la clave de servicio del proyecto como clave. Se eliminan todas las cabeceras `x-bf-*` que un cliente envíe a una función, pero comprueba la firma cuando la función también reciba llamadas de otros sitios. Una función en modo `key` o `user` acepta la llamada, porque lleva la clave de servicio. Hay un ejemplo completo de verificación en la [referencia de la API de funciones](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery).
+
+## Reintentos y eventos muertos \{#retries-and-dead-events\}
+
+- Un estado inferior a 400 da el evento por entregado.
+- Una respuesta `5xx`, `408` o `429`, un tiempo de espera agotado, una caída o un runtime inaccesible se reintentan tras 10 segundos, luego 20, 40 y así sucesivamente (como máximo 1 hora, con un 20 % de variación aleatoria aproximadamente), hasta haber hecho `maxAttempts` entregas. Entonces el evento queda `dead`.
+- Cualquier otra respuesta `4xx`, o una función que no puede ejecutarse (desactivada, sin versión activa, sin plan o cuota), deja el evento `dead` de inmediato.
+- Una función que falle 10 veces seguidas se pausa 60 segundos y después más tiempo (se duplica, hasta 30 minutos); mientras tanto sus eventos esperan y el disparador muestra `circuit.open`.
+- Los eventos no tienen un orden garantizado y pueden llegar dos veces: usa `x-bf-event-id` para descartar una repetición.
+- Los eventos entregados se conservan 3 días y los muertos, 14 días. Vuelve a ejecutarlos una vez arreglada la función:
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+La API tiene `GET .../functions/:slug/events` (`status`, `trigger`, `limit` de 1 a 200, `before`), `GET .../events/:id`, `POST .../events/:id/retry` y `POST .../events/retry-dead`. Para leer se necesita `functions:read`; para volver a ejecutar eventos, `functions:write` y `secrets:write`. Cada entrega es una llamada a la función con el disparador `event` en sus [invocaciones](/docs/functions-observability) y cuenta para las llamadas mensuales.
+
+## Límites \{#limits\}
+
+| Límite | Free | Planes de pago |
+| --- | --- | --- |
+| Disparadores por proyecto | 5 | 50 |
+| Disparadores por función | 10 | 10 |
+| Eventos aceptados por minuto | 300 | 3000 |
+| Eventos pendientes de entrega | 10.000 | 100.000 |
+
+Los eventos de almacenamiento y de autenticación que superen estos límites se descartan. Los cambios de la base de datos esperan, en cambio, en la bandeja de salida del proyecto; si allí esperan más de 100.000 filas, los disparadores de base de datos del proyecto se pausan hasta que lo acumulado baje de 50.000.
+
+## Llamadas asíncronas \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async` (o una llamada con la cabecera `Prefer: respond-async`) pone en cola una llamada de la misma forma: la respuesta es `202` con un id de invocación, y la llamada se reintenta como un evento. `basefyio functions invocation <id>` muestra cómo terminó. Consulta la [CLI](/docs/cli#functions).

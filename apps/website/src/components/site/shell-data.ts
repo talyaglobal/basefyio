@@ -1,8 +1,9 @@
 import { cookies } from "next/headers";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { hasSignedInMarker } from "@/lib/signed-in";
 import { padVersion } from "@/lib/version-format";
-import { getChangelog, getStatusSummary, latestRelease } from "@/lib/platform-data";
+import { getChangelog, getStatusSummary, latestRelease, releaseLanguage } from "@/lib/platform-data";
+import type { TextLanguage } from "@/lib/i18n/text-language";
 import type { ComponentState, PublicStatus } from "@/lib/status-types";
 import type { ServiceState } from "@/ui/status-pill";
 
@@ -15,17 +16,21 @@ export async function isSignedIn(): Promise<boolean> {
 export interface ShellRelease {
   version: string;
   title: string;
+  /** Marks a title that has no translation. */
+  titleLanguage: TextLanguage;
   /** ISO date of the release. */
   date: string;
   href: string;
 }
 
 export async function getShellRelease(changelogUrl: string): Promise<ShellRelease | null> {
-  const entry = latestRelease(await getChangelog());
+  const locale = await getLocale();
+  const entry = latestRelease(await getChangelog(locale));
   if (!entry?.version) return null;
   return {
     version: padVersion(entry.version),
     title: entry.title,
+    titleLanguage: releaseLanguage(entry, locale),
     date: entry.date,
     href: `${changelogUrl}/${entry.slug}`,
   };

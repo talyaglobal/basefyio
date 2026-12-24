@@ -1,0 +1,35 @@
+---
+title: "函数：图像处理"
+heading: "图像处理"
+description: "在 basefyio 函数中为上传的照片生成缩略图并存入存储桶。各套餐的内存和 CPU 限额，以及何时应改在设备上缩放。"
+nav: "图像处理"
+icon: "code"
+keywords: ["函数","图像","缩略图","jpeg","缩放","存储","内存","cpu"]
+appliesTo: "Hosted"
+---
+
+函数可以把上传的照片做成缩略图并保存到[存储](/docs/storage)桶中。下面的模板处理 JPEG 图片，只用 JavaScript，因此不需要任何原生库。
+
+## 函数 \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+调用时以 JPEG 字节作为请求体，在查询参数中给出 32 到 1024 之间的宽度：`?width=512`。不加其他参数时，函数以 `image/jpeg` 响应体返回缩略图。加上 `&store=<bucket>/<path>.jpg`，则改为用服务密钥把缩略图保存到存储桶；此时返回 `{ stored, width, height, bytes }`。
+
+## 内存与 CPU \{#memory-and-cpu\}
+
+解码照片要消耗内存和 CPU，两者都按单次调用设限：Free 上每个函数每次调用有 128 MB 内存和 1 秒 CPU 时间，付费套餐为 256 MB 和 2 秒（其余见[限额表](/docs/functions-acceptable-use#limits-per-plan)）。
+
+一张 400 万像素的照片大约需要 100 MB 内存，CPU 时间超过 Free 套餐单次调用的 1 秒。超过任一限额的调用会被终止，返回 502 `function_crashed`。处理大照片请使用付费套餐，或**先在设备上缩放**：每部手机和每个浏览器都能在上传前缩放图片，比发送完整照片更省钱、更快。请求体和响应体限制为 10 MB。
+
+## 从应用中调用 \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+其他客户端以同样方式发送字节：Dart 中用类型化字节数据，Swift 中用 `.data(bytes, contentType: "image/jpeg")`。参见[快速入门](/docs/functions-quickstart)。

@@ -1,0 +1,68 @@
+---
+title: "分支"
+heading: "分支"
+description: "basefyio 分支：基于项目的 schema（可选包含数据）创建的一次性预览项目，用于试验迁移或功能而不触碰原项目。"
+nav: "分支"
+icon: "database"
+keywords: ["预览分支","预发布","副本","schema","迁移","pull request","环境"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**预览分支**是一个独立的项目，拥有自己的数据库、认证域和 API 密钥，基于另一个项目的 schema（可选包含数据）创建。在其中试验迁移或功能；原项目永远不会被触碰。分支本就是用完即弃的——一个 pull request、一个预发布副本、一次实验。
+
+## 分支复制什么 \{#what-a-branch-copies\}
+
+| 模式 | 复制内容 |
+| --- | --- |
+| **仅 schema**（默认） | 表、视图、函数和策略，不含任何行。任何规模都很快。 |
+| **Schema 和数据** | 以上全部，外加创建分支那一刻的所有行。当数据库大于完整复制上限（默认 2 GB）时会被拒绝——请改为仅 schema 分支。 |
+
+**不复制**：认证用户、存储文件、流程和实时设置。分支从空的认证域和空的存储桶开始，并获得自己的 API 密钥。
+
+## 在控制台中 \{#in-the-dashboard\}
+
+打开项目并选择 **分支**。
+
+- **新建分支**——输入名称（例如 `pr-42` 或 `staging`），选择 *仅 Schema* 或 *Schema 和数据*。分支在填充期间就出现在列表中，并显示 `pending`、`ready`、`partial` 或 `failed`。父项目的扩展（例如 `vector`）会在复制之前安装到分支中。`partial` 表示分支已存在，但部分对象未复制；消息中会列出它们。失败时显示原因。
+- 像打开其他项目一样打开分支，它有自己的表、密钥和连接信息。
+- **差异**——以只读方式比较分支与父项目的 schema。它按类别（表、列、约束、索引、视图、函数、触发器、策略、枚举、扩展）列出仅存在于分支的、仅存在于父项目的以及定义不同的内容，并附上各自的定义，便于你手动移植变更。不会应用任何内容。每个列表最多显示 200 条，并在有条目被省略时说明。需要分支处于启用状态且复制已完成。
+- **从此项目重置**（即父项目）——丢弃分支的更改，以相同名称和复制模式重新复制父项目。输入分支名称确认。旧分支进入回收站，可在 24 小时内恢复；新分支有自己的 id、地址和 API 密钥。父项目仅被读取。仍在创建中的分支无法重置。
+- **重试**——出现在设置失败的分支上；以相同名称重新设置。
+- **删除**——像任何项目一样将分支移入回收站。24 小时后清除，其名称立即可再次使用。
+
+## 规则与限额 \{#rules-and-limits\}
+
+- 名称为 2–40 个字符：小写字母、数字和连字符，以字母或数字开头和结尾。在每个父项目内名称唯一。
+- 只有**启用中的 SQL 项目**可以创建分支。NoSQL 项目、使用专用数据库的项目和未启用的项目会被拒绝。
+- 分支只有一层：不能从分支再创建分支——请从父项目创建更多分支。
+- 默认每个项目最多 **3 个存活分支**；删除一个后才能再建。
+- 分支功能属于套餐权益；如果套餐不包含它，创建分支会被拒绝。
+- **没有合并**。分支是用于试验的副本；要把变更带回来，请在父项目上运行同样的迁移。
+
+## REST API \{#rest-api\}
+
+路由位于 `{{API_URL}}/api/projects/:projectId/branches` 下，其中 `:projectId` 是**父**项目。它们需要控制台会话，或带 `projects:read`（列出）或 `projects:write`（创建、删除）权限范围的平台 API 令牌。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/` | 列出分支（名称、状态、数据模式、同步状态和错误、创建时间） |
+| POST | `/` | 创建 `{ name, dataMode? }`——`dataMode` 为 `"schema"`（默认）或 `"full"` |
+| GET | `/:branchId/schema-diff` | 比较分支与父项目的 schema：`{ identical, summary: { added, removed, changed }, categories, comparedAt }`（`projects:read`） |
+| POST | `/:branchId/reset` | 从父项目重置：`{ confirm }` 必须重复分支名称（`projects:write`）；返回新分支及 `previousBranchId` |
+| POST | `/:branchId/retry` | 重新设置此前设置失败的分支（`projects:write`） |
+| DELETE | `/:branchId` | 将分支移入回收站 |
+
+### 示例 \{#example\}
+
+```bash
+# Create a schema-only branch
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/branches \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"pr-42","dataMode":"schema"}'
+
+# List branches, then delete one
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE {{API_URL}}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"
+```
+
+分支自身的数据库和认证设置完成后创建请求才返回（通常需要 20 到 60 秒），返回新项目及其 `previewBranch` 详情；schema（和数据）的复制在后台继续，因此请轮询列表直到同步状态为 `ready`。如果请求超时，分支仍可能已创建：重试前请先列出分支。

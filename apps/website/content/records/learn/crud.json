@@ -1,0 +1,7 @@
+{
+  "term": "CRUD",
+  "definition": "CRUD stands for Create, Read, Update, and Delete — the four basic operations for persistent data that most application APIs and database interactions are built around.",
+  "body.0": "Nearly every data-driven feature maps to CRUD: creating records, reading them back (often with filtering and pagination), updating fields, and deleting. These map naturally to HTTP methods in a REST API.",
+  "body.1": "Hand-writing CRUD endpoints for every table is repetitive and error-prone, which is why auto-generated APIs that derive CRUD from the database schema have become popular.",
+  "body.2": "Good CRUD design also considers validation, access control, and consistency — concerns best enforced close to the data, in the database."
+}

@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Remix: Datenbank mit Loadern und Actions",
+  "description": "Nutzen Sie basefyio mit Remix für Datenbankzugriff, Anmeldung und Speicher. Das SDK basefyio-js passt zu Remix-Loadern und -Actions für den Datenzugriff auf dem Server.",
+  "intro": "Loader und Actions von Remix sind der natürliche Ort für Backend-Aufrufe. Nutzen Sie basefyio-js serverseitig, um bei jeder Anfrage basefyio-Daten zu lesen und zu ändern.",
+  "setupTitle": "Einen Server-Client erstellen",
+  "setupNote": "Halten Sie den Client in einer .server-Datei, damit Schlüssel nie den Browser erreichen. Verwenden Sie einen Service-Schlüssel nur für vertrauenswürdige Operationen.",
+  "usageTitle": "Daten in einer Route laden",
+  "benefits.0.title": "Von Haus aus serverseitig",
+  "benefits.0.body": "Loader und Actions laufen auf dem Server und halten Schlüssel und Abfragen vom Client fern.",
+  "benefits.1.title": "Änderungen über Actions",
+  "benefits.1.body": "Nutzen Sie Actions, um bei Formularübermittlungen basefyio-Daten einzufügen und zu aktualisieren.",
+  "benefits.2.title": "Vollständiges Backend inklusive",
+  "benefits.2.body": "Datenbank, Anmeldung und Speicher aus einem SDK.",
+  "faqs.0.question": "Wo sollte der basefyio-Client in Remix liegen?",
+  "faqs.0.answer": "In einer .server-Datei, damit er nie in das Browser-Bundle gelangt. Loader und Actions importieren ihn für den Datenzugriff.",
+  "faqs.1.question": "Wie handhabe ich die Anmeldung in Remix?",
+  "faqs.1.answer": "Authentifizieren Sie mit bf.auth, speichern Sie die Sitzung in einer Remix-Cookie-Sitzung und prüfen Sie sie in Loadern und Actions."
+}

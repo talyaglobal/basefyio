@@ -21,20 +21,23 @@
       "summary": "Un résumé de vos projets et de l’activité de l’équipe, avec des raccourcis vers ce qui demande votre attention.",
       "items": {
         "1": "Totaux des projets, des projets actifs, des membres de l’équipe et des projets créés ce mois-ci",
-        "2": "Graphique Création de projets sur les 6 derniers mois et graphique Par statut",
-        "3": "Projets récents, classés par dernière modification",
-        "4": "Une zone de recherche qui trouve les projets dans toutes vos équipes",
-        "5": "Les boutons Nouveau projet et Sheet to App"
+        "2": "À traiter : sauvegardes, imports et mises en place en échec, erreurs de la page Conseils, limites de l’offre à 80 % ou plus et projets sur le point d’être supprimés",
+        "3": "Utilisation sur 7, 30 ou 90 jours ou 12 mois : requêtes, trafic, base de données, stockage et appels de fonctions, avec vos projets les plus actifs",
+        "4": "L’utilisation de chaque limite de l’offre ce mois-ci et les dernières modifications dans vos projets",
+        "5": "Projets récents, le graphique Création de projets des 6 derniers mois et le graphique Par statut",
+        "6": "Une zone de recherche pour les projets de toutes vos équipes, et les boutons Nouveau projet et Sheet to App"
       },
       "tips": {
         "1": "Chaque carte de statistiques est un lien : ouvrez-la pour voir les projets concernés.",
         "2": "Cliquez sur une barre du graphique Par statut pour ouvrir la liste des projets filtrée sur ce statut.",
-        "3": "Utilisez le menu des équipes pour passer d’une équipe à toutes les équipes."
+        "3": "Utilisez le menu des équipes pour passer d’une équipe à toutes les équipes.",
+        "4": "Choisissez une donnée au-dessus du graphique d’utilisation pour la tracer ; pointez une barre pour voir de quels projets elle vient."
       },
       "details": {
-        "1": "La vue d’ensemble est la première page après la connexion. Elle répond vite à deux questions : combien de projets vous avez et dans quel état, et ce qui a changé récemment.",
+        "1": "La vue d’ensemble est la première page après la connexion. Elle répond vite à trois questions : quelque chose demande-t-il votre attention, combien vos projets consomment-ils et qu’est-ce qui a changé récemment.",
         "2": "Les chiffres suivent l’équipe choisie dans le menu en haut de la page. Avec « Toutes les équipes », ils additionnent toutes les équipes dont vous êtes membre.",
-        "3": "Rien sur cette page ne modifie de données. Nouveau projet ouvre la boîte de création de projet ; tout le reste mène à la page qui contient les détails."
+        "3": "Rien sur cette page ne modifie de données. Nouveau projet ouvre la boîte de création de projet ; tout le reste mène à la page qui contient les détails.",
+        "4": "L’utilisation est comptée en jours UTC. Les jours antérieurs aux chiffres quotidiens ne figurent pas dans le graphique ; les mois clos se trouvent sous « 12 mois ». Un rôle sans accès à la facturation voit la page sans les sections d’utilisation et d’offre."
       }
     },
     "projects": {
@@ -50,13 +53,13 @@
       },
       "tips": {
         "1": "Un projet supprimé peut être restauré depuis la corbeille pendant 24 heures.",
-        "2": "La désactivation est réversible et ne supprime rien ; les requêtes répondent 423 jusqu’à la réactivation du projet.",
+        "2": "La désactivation est réversible et ne supprime rien ; la prochaine requête vers le projet le réactive.",
         "3": "Triez par taille de base pour trouver les projets qui occupent le plus d’espace."
       },
       "details": {
         "1": "C’est ici que vous organisez et gérez les projets dans leur ensemble. Le travail à l’intérieur d’un projet (tables, stockage, auth) se fait sur les pages du projet qui s’ouvrent quand vous en sélectionnez un.",
         "2": "Supprimer un projet le place dans la corbeille. Il cesse aussitôt de répondre et est définitivement supprimé après 24 heures, avec sa base de données et ses réglages de connexion. Seuls le propriétaire de l’équipe, un admin ou le créateur du projet peuvent le restaurer ou le supprimer définitivement.",
-        "3": "Désactiver un projet fait qu’il ne répond plus aux requêtes et ferme la connexion des utilisateurs, tandis que chaque octet de données reste. Réactivez-le ici ou depuis son badge de statut."
+        "3": "Désactiver un projet fait qu’il ne répond plus aux requêtes et ferme la connexion des utilisateurs, tandis que chaque octet de données reste. La prochaine requête qu’il reçoit le réactive ; vous pouvez aussi le faire ici ou depuis son badge de statut."
       }
     },
     "blueprints": {
@@ -138,7 +141,8 @@
         "2": "Dernière sauvegarde, dernier import, intégrations liées et aperçu des données",
         "3": "Ressources : offre, région, calcul, taille de la base et stockage de fichiers",
         "4": "Hôte de la base, realm Auth et clé anon, chacun avec un bouton de copie",
-        "5": "Des suggestions de la page Conseils pour la prochaine étape utile"
+        "5": "Des suggestions de la page Conseils pour la prochaine étape utile",
+        "6": "Utilisation de ce projet sur 7, 30 ou 90 jours ou 12 mois"
       },
       "tips": {
         "1": "Cliquez sur le nom du projet pour le renommer.",
@@ -147,7 +151,7 @@
       },
       "details": {
         "1": "La vue d’ensemble est la page d’accueil d’un projet. Utilisez-la pour vérifier qu’il est actif, voir quelle part de son offre il utilise et copier les valeurs dont une application a besoin pour se connecter.",
-        "2": "Le changement de statut prend effet immédiatement. Les projets désactivés répondent 423 pour l’API, la connexion, le stockage et le temps réel jusqu’à ce que quelqu’un les active ; rien n’est supprimé. Supprimer place le projet dans la corbeille après saisie de son nom.",
+        "2": "Le changement de statut prend effet immédiatement. Un projet désactivé reste fermé jusqu’à ce que la prochaine requête ou un membre de l’équipe le réactive ; rien n’est supprimé. Supprimer place le projet dans la corbeille après saisie de son nom.",
         "3": "La barre latérale de gauche mène à tous les outils du projet : données, SQL, stockage, auth, fonctions et paramètres."
       }
     },

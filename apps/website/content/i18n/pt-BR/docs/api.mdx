@@ -1,0 +1,425 @@
+---
+title: "Referência da API"
+heading: "Referência da API"
+description: "API REST do basefyio: headers de autenticação, consultas geradas automaticamente, armazenamento e endpoints por projeto."
+nav: "Referência da API"
+icon: "server"
+keywords: ["rest","endpoints","http","rpc","consulta"]
+appliesTo: "Hosted and self-hosted"
+---
+
+A API REST do basefyio está disponível em `{{API_URL}}/api`. Todos os endpoints de projeto exigem um token JWT ou uma chave de API enviada no header `apikey`.
+
+## Headers de autenticação \{#authentication-headers\}
+
+| Header | Descrição |
+| --- | --- |
+| `Authorization: Bearer <jwt>` | JWT da plataforma obtido no login/cadastro |
+| `apikey: <anon-key \| service-key \| secret-key>` | Chave de API do projeto para SDK e endpoints públicos |
+
+A chave anon é pública. As chaves de servidor têm acesso total e devem ficar somente no seu servidor: a chave de serviço (`bf_service_…`) e quantas chaves secretas (`bf_secret_…`) você quiser, que você cria, nomeia e revoga em **Conexão → Chaves de API**. Uma chave secreta é mostrada uma única vez, quando é criada; a chave de serviço pode ser revelada ali até que uma aplicação a use pela primeira vez, e pode ser trocada a qualquer momento. A chave anon também pode ser trocada ali; os apps que a distribuem passam então a precisar da nova. Chaves de servidor são aceitas somente no header `apikey`, nunca em uma query string.
+
+## API REST pública (gerada automaticamente) \{#public-rest-api-auto-generated\}
+
+Estes endpoints usam a chave de API e seguem uma interface de consulta gerada automaticamente. Caminho base: `/api/rest/v1`.
+
+### Selecionar linhas \{#select-rows\}
+
+```http
+GET /api/rest/v1/:table?select=*&id=eq.1
+
+Headers:
+  apikey: <anon-key>
+
+Query params:
+  select    — columns to return (default: *)
+  <column>  — filter value: eq.<v>, neq.<v>, gt.<v>, gte.<v>, lt.<v>, lte.<v>, like.<pattern>, ilike.<pattern>, is.null|true|false, in.(a,b,c)
+  order     — column.asc or column.desc, optionally .nullsfirst / .nullslast (comma-separated)
+  limit     — max rows
+  offset    — skip rows
+```
+
+**Onde os NULLs ficam na ordenação.** Sem `.nullsfirst` ou `.nullslast`, uma requisição do basefyio-js ou do basefyio-python coloca os NULLs primeiro na ordem crescente e por último na decrescente. Uma requisição no estilo PostgREST (supabase-js, postgrest-js) segue o PostgreSQL: NULLs por último na ordem crescente, primeiro na decrescente. Acrescente `.nullsfirst` ou `.nullslast` para obter a mesma ordem nos dois casos, por exemplo `order=price.desc.nullslast`. No basefyio-js, passe `{ nullsFirst: true }` ou `{ nullsFirst: false }` para `order()`.
+
+### Formato da resposta \{#response-format\}
+
+A mesma URL responde em um de dois formatos. O padrão (basefyio-js, basefyio-python, `fetch` puro) é `{ "data": [...], "count": N }` para leituras e `{ "count": N }` para escritas. Clientes PostgREST recebem arrays puros, `Content-Range`, dicas de `Prefer` e erros do PostgREST; o supabase-js e o postgrest-js são reconhecidos pelos headers `X-Client-Info` e `Accept-Profile`. Quando um wrapper de fetch descarta esses headers, informe o formato você mesmo:
+
+```text
+# header (wins over the query parameter)
+X-Basefyio-Compat: postgrest      # or: platform
+
+# query parameter, for a client that cannot set headers
+GET /api/rest/v1/todos?select=*&compat=postgrest
+```
+
+Toda resposta traz `X-Basefyio-Dialect: postgrest` ou `platform`, para você ver qual formato respondeu. Uma coluna chamada `compat` continua filtrando normalmente (`?compat=eq.1`).
+
+**CSV.** Uma leitura de tabela ou uma chamada rpc com `Accept: text/csv` (`.csv()` do postgrest-js) responde em CSV: uma linha de cabeçalho com os nomes das colunas e depois uma linha por registro (uma função que retorna um único valor gera uma coluna com o nome da função). Uma inserção pode enviar as linhas em CSV com `Content-Type: text/csv`: a primeira linha dá nome às colunas, um campo vazio é uma string vazia e `NULL` é o null do SQL, como no PostgREST. Um corpo CSV leva no máximo 10 MB, 100.000 linhas, 1.600 colunas e 500.000 valores (linhas x colunas), e um valor ou nome de coluna no máximo 1 MiB (1.048.576 caracteres); um corpo que passe do limite de linhas, colunas, número de valores ou tamanho de valor responde 400 (acima de 10 MB, 413), então divida importações grandes em várias inserções e envie valores muito grandes em um corpo JSON. Por padrão, os valores são escritos exatamente como armazenados, como o PostgREST faz: um valor que começa com `=`, `+`, `-` ou `@` não é escapado, portanto uma planilha (Excel, LibreOffice, Google Sheets) pode executá-lo como fórmula quando o arquivo é aberto. Quando a tabela guarda texto que usuários finais podem escrever, sanitize esses valores antes de abrir a exportação em uma planilha (por exemplo, prefixando-os com uma aspa simples `'`) ou importe o arquivo como texto em vez de abri-lo direto. Para que a API REST faça isso, ative **Configurações → Proteção contra fórmulas em CSV** (ou `PATCH /api/projects/:id/rest-csv` com `{ "formulaGuard": true }`): as respostas CSV do projeto passam então a colocar um `'` na frente de valores de texto que começam com `=`, `+`, `-`, `@`, uma tabulação ou um retorno de carro, de modo que um programa que leia esse CSV recebe `'=x` onde a tabela guarda `=x`. Vem desativada por padrão. As exportações CSV do painel (editor de tabelas, resultados de SQL e de consultas, logs do projeto) fazem isso por você: um valor de texto que começa com `=`, `+`, `-`, `@`, uma tabulação ou um retorno de carro recebe um `'` na frente, enquanto números comuns como `-5` são escritos como estão.
+
+### Inserir linhas \{#insert-rows\}
+
+```http
+POST /api/rest/v1/:table
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "value", "column2": 123 }
+  — or array for bulk insert —
+Body: [{ "column1": "a" }, { "column1": "b" }]
+```
+
+### Fazer upsert de linhas \{#upsert-rows\}
+
+```http
+POST /api/rest/v1/:table?on_conflict=column   # default: the primary key
+Headers:
+  apikey: <service-key>
+  Prefer: resolution=merge-duplicates          # or resolution=ignore-duplicates
+
+Body: { "id": 7, "done": true }
+```
+
+`Prefer: return=minimal` responde sem corpo (201 para uma inserção, 204 para uma atualização ou exclusão). `limit` tem teto de 1000, e um valor que não seja um número inteiro resulta em 400.
+
+### Atualizar linhas \{#update-rows\}
+
+```http
+PATCH /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Content-Type: application/json
+  Prefer: return=representation   # optional
+
+Body: { "column1": "new-value" }
+```
+
+### Excluir linhas \{#delete-rows\}
+
+```http
+DELETE /api/rest/v1/:table?column=eq.value
+Headers:
+  apikey: <service-key>
+  Prefer: return=representation   # optional
+```
+
+### Requisições condicionais (ETag) \{#conditional-requests-etag\}
+
+Toda leitura responde com um `ETag` que o navegador consegue ler. Envie-o de volta como `If-None-Match` na próxima leitura da mesma URL e, enquanto as linhas não mudarem, você recebe `304 Not Modified` sem corpo (`If-None-Match` e `If-Modified-Since` são permitidos em requisições entre origens; não há `Last-Modified`, então `If-Modified-Since` não tem efeito por si só).
+
+Para não sobrescrever a mudança de outra pessoa, envie o ETag da sua leitura como `If-Match` em um `PATCH` ou `DELETE` com o mesmo filtro. Se as linhas mudaram desde então, a resposta é `412 Precondition Failed` e nada é escrito. A verificação relê as linhas logo antes da escrita e compara as tags de forma fraca. Sem `If-Match` (ou com `If-Match: *`), as escritas são executadas como antes.
+
+### Chamar uma função do banco de dados (rpc) \{#call-a-database-function-rpc\}
+
+```http
+POST /api/rest/v1/rpc/:function
+Headers:
+  apikey: <anon-or-service-key>
+  Authorization: Bearer <user-access-token>   # for a signed-in user
+  Content-Type: application/json
+
+Body: { "product_id": 42, "qty": 2 }   # the function's argument names
+
+200 → the function's rows, as an array
+```
+
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` chama uma função somente leitura com os argumentos na query string; ela é executada em uma transação somente leitura, e uma função que escreve responde 405. Uma função desconhecida responde 404 com o código `PGRST202`; um argumento obrigatório ausente responde 400; uma função `SECURITY DEFINER` chamada apenas com a chave anon responde 403. Com a chave secreta, `GET /api/rest/v1/` retorna a descrição OpenAPI (Swagger 2.0) das tabelas, views e funções que aquela chave pode chamar (`/rpc/<name>`); a chave anon recebe 403.
+
+### Modo nativo e modo compatível com PostgREST \{#native-mode-and-postgrest-compatible-mode\}
+
+A API REST responde em um de dois formatos. Requisições do supabase-js e do postgrest-js (eles enviam `X-Client-Info`, `Accept-Profile` ou um media type `vnd.pgrst`) recebem o formato compatível com PostgREST; todos os outros chamadores, incluindo o basefyio-js, recebem o formato nativo. Acrescente `X-Basefyio-Compat: postgrest` a uma requisição HTTP crua para optar pelo formato compatível. Filtros, ordenação, paginação e embeds funcionam da mesma forma nos dois. Um embed pode nomear a tabela (`author:users(name)`), a coluna da chave estrangeira (`author:author_id(name)`) ou a restrição, e `comments(count)` retorna `[{ "count": n }]` em vez das linhas.
+
+- Corpo de listas: nativo `{ "data": [...], "count": n }`; compatível: um array puro.
+- Número de linhas: o nativo o retorna no corpo e não envia `Content-Range`; o compatível envia `Content-Range: 0-9/n` com `Prefer: count=exact` e responde 206 para uma página parcial.
+- `rpc` que retorna um escalar: nativo, um array de linhas (`[{ "add": 5 }]`); compatível, o valor puro (`5`).
+- Tabela desconhecida: nativo, 400 com o código `PGRST205`; compatível, 404 `PGRST205`.
+- Função desconhecida em `rpc`: 404 com o código `PGRST202` nos dois.
+- Erros: nativo `{ statusCode, message, code?, timestamp }`; compatível `{ code, message, details, hint }`.
+
+### Schemas além do public \{#schemas-other-than-public\}
+
+A API REST serve o schema `public` por padrão. Um proprietário ou admin do projeto pode expor mais schemas com `PATCH /api/projects/:id/rest-schemas` e `{ "exposedSchemas": ["r6s"] }` (somente com sessão do painel). Um cliente PostgREST ou supabase-js então escolhe um por requisição: `Accept-Profile` para leituras, `Content-Profile` para escritas e rpc.
+
+```http
+GET /api/rest/v1/items?select=*
+Headers:
+  apikey: <anon-key>
+  Accept-Profile: r6s
+
+// supabase-js
+const { data } = await supabase.schema('r6s').from('items').select('*')
+```
+
+Sem header significa `public`. Um schema que não está exposto responde 406 `PGRST106`, listando os que estão. Expor um schema não concede nada: dê você mesmo às roles da API `USAGE` nele e privilégios nas tabelas, e a segurança em nível de linha se aplica como em `public`. Schemas de sistema (`pg_*`, `information_schema`, `auth`, `storage`, `extensions`, …) não podem ser expostos. Eventos em tempo real são enviados apenas para tabelas de `public`.
+
+**Formatos de valor.** Por padrão, `numeric` volta como string e `date` / `timestamp` / `timestamptz` como strings ISO em UTC. Ative **Configurações → Formatos de valor REST** (ou `PATCH /api/projects/:id/rest-value-formats` com `{ "postgrestTypes": true }`) para obter os formatos do PostgREST: `numeric` como número JSON, `"2026-12-13"` para uma data e `"2026-12-13T10:00:00+00:00"` para um timestamptz. Vem desativado por padrão, então apps existentes não percebem mudança.
+
+## Endpoints de autenticação do SDK \{#sdk-auth-endpoints\}
+
+Autenticação de usuários do projeto. Caminho base: `/api/rest/v1/auth`. Exige o header `apikey`.
+
+### Criar conta \{#sign-up\}
+
+```http
+POST /api/rest/v1/auth/signup
+Body: {
+  "email": "user@example.com",
+  "password": "secret123",
+  "firstName": "John",   // optional
+  "lastName": "Doe"      // optional
+}
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Entrar \{#sign-in\}
+
+```http
+POST /api/rest/v1/auth/signin
+Body: { "email": "user@example.com", "password": "secret123" }
+
+Response: { accessToken, refreshToken, expiresIn, user }
+```
+
+### Verificar e-mail \{#verify-email\}
+
+```http
+POST /api/rest/v1/auth/verify-email
+Body: { "otp": "123456" }
+```
+
+### Esqueci a senha \{#forgot-password\}
+
+```http
+POST /api/rest/v1/auth/forgot-password
+Body: { "email": "user@example.com" }
+```
+
+### Redefinir senha \{#reset-password\}
+
+```http
+POST /api/rest/v1/auth/reset-password
+Body: { "otp": "123456", "newPassword": "newsecret123", "email": "user@example.com" }
+// "email" is optional but binds the code to that account.
+// A missing "email" (forgot-password) or "otp" / "newPassword" (reset-password) answers 400 naming the field.
+```
+
+### Link mágico \{#magic-link\}
+
+```http
+POST /api/rest/v1/auth/magic-link
+Body: { "email": "user@example.com" }
+
+POST /api/rest/v1/auth/magic-link/verify
+Body: { "otp": "123456" }
+```
+
+### OAuth \{#oauth\}
+
+```http
+GET /api/rest/v1/auth/signin/:provider?redirect_to=https://myapp.com/callback
+  — provider: google, github
+  — Returns: { url } — redirect user to this URL
+
+GET /api/rest/v1/auth/callback/:projectId/:provider
+  — auth service redirects here after OAuth
+  — Redirects to your app with tokens in URL hash
+```
+
+### Renovar token \{#refresh-token\}
+
+```http
+POST /api/rest/v1/auth/refresh
+Body: { "refreshToken": "..." }
+
+Response: { accessToken, refreshToken, expiresIn }
+```
+
+### Obter o usuário atual \{#get-current-user\}
+
+```http
+GET /api/rest/v1/auth/me
+Headers:
+  Authorization: Bearer <access-token>
+
+Response: { id, email, username, emailVerified, ... }
+```
+
+### Sair \{#sign-out\}
+
+```http
+POST /api/rest/v1/auth/signout
+Body: { "refreshToken": "..." }          — end this session
+  or: { "scope": "others" | "global" }   — with Authorization: Bearer <access-token>
+
+Response: 204
+```
+
+### Usuários anônimos \{#anonymous-users\}
+
+```http
+POST /api/rest/v1/auth/signin/anonymous
+Body: { "captchaToken"?: "..." }
+  — 403 unless the project allows anonymous sign-in (Auth > Settings)
+  — rate-limited per client IP and per project per day (429)
+
+Response: { accessToken, refreshToken, expiresIn, userId, emailVerified: false, isAnonymous: true }
+
+POST /api/rest/v1/auth/anonymous/upgrade
+Headers: Authorization: Bearer <anonymous access-token>
+Body: { "email": "...", "password": "...", "firstName"?: "...", "lastName"?: "..." }
+
+Response: tokens for the same user id, isAnonymous: false
+```
+
+Os tokens de um usuário anônimo carregam a claim `is_anonymous`; leia-a em uma política com `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false)`.
+
+### Segundo fator (MFA) \{#second-factor-mfa\}
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/mfa/challenge` | Conclui um login que retornou `mfaRequired`: `{ challengeId, code }` ou `{ challengeId, recoveryCode }` |
+| GET | `/api/rest/v1/auth/mfa` | Situação do segundo fator do usuário |
+| POST | `/api/rest/v1/auth/mfa/enroll` | Inicia o cadastro de um app autenticador (retorna `otpauthUrl`) |
+| POST | `/api/rest/v1/auth/mfa/verify-enrollment` | Confirma o primeiro código; retorna códigos de recuperação |
+| POST | `/api/rest/v1/auth/mfa/disable` | Desativa o fator (exige um código) |
+| POST | `/api/rest/v1/auth/mfa/recovery-codes` | Substitui os códigos de recuperação |
+
+### Outros endpoints de autenticação \{#other-auth-endpoints\}
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| POST | `/api/rest/v1/auth/change-email` | Solicita a troca de e-mail |
+| POST | `/api/rest/v1/auth/change-email/verify` | Confirma a troca de e-mail |
+| POST | `/api/rest/v1/auth/reauth` | Solicita reautenticação |
+| POST | `/api/rest/v1/auth/reauth/verify` | Verifica o OTP de reautenticação |
+| POST | `/api/rest/v1/auth/invite` | Convida um usuário (somente com a chave de serviço) |
+
+## Gerenciamento de projetos \{#project-management\}
+
+Exige o JWT da plataforma. Caminho base: `/api/projects`.
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| POST | `/projects` | Cria um projeto (201 quando pronto; com `?async=1` ou `"async": true`, 202 enquanto é configurado) |
+| GET | `/projects?teamId=...` | Lista os projetos |
+| GET | `/projects/:id` | Obtém os detalhes do projeto (nunca a senha do banco de dados nem a chave de serviço) |
+| GET | `/projects/:id/provisioning` | Status e etapas de configuração de uma criação assíncrona |
+| POST | `/projects/:id/provisioning/retry` | Configura novamente um projeto `FAILED` |
+| POST | `/projects/:id/secrets/reveal` | Revela as credenciais de conexão (sessão do painel; proprietários, admins, permissão de senha do banco de dados; registrado em log) |
+| DELETE | `/projects/:id` | Exclui o projeto |
+
+### Criação assíncrona \{#async-create\}
+
+Sem a flag, `POST /api/projects` responde quando o projeto está pronto, como sempre fez. Com `?async=1` (ou `"async": true` no corpo), o nome, a permissão, o limite do plano e o serviço de identidade são verificados primeiro, o projeto é salvo com `status: "PROVISIONING"` e a chamada responde `202` com o id do projeto e um objeto `provisioning` (`steps`: banco de dados, autenticação, API; cada um `pending`, `running`, `done` ou `failed`). Consulte `GET /api/projects/:id/provisioning` a cada poucos segundos até que `status` seja `ACTIVE`, ou `FAILED` com um `error`. Uma configuração que falha remove tudo o que foi criado para ela; tente de novo ou exclua o projeto. Uma configuração que ainda esteja em execução após 10 minutos é marcada como `FAILED`. Um projeto `PROVISIONING` conta para o limite de projetos do plano, um `FAILED` não conta. Enquanto um projeto está sendo configurado, as outras rotas dele respondem `409` (`PROJECT_PROVISIONING` ou `PROJECT_PROVISIONING_FAILED`). Tamanhos de computação dedicada são sempre criados de forma síncrona, portanto aceite tanto `201` quanto `202`.
+
+## Gerenciamento de tabelas \{#table-management\}
+
+Exige JWT ou chave de API.
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| GET | `/projects/:id/tables` | Lista as tabelas |
+| POST | `/projects/:id/tables` | Cria uma tabela |
+| PATCH | `/projects/:id/tables/:name` | Renomeia uma tabela |
+| DELETE | `/projects/:id/tables/:name` | Remove uma tabela |
+| GET | `/projects/:id/tables/:name/columns` | Lista as colunas |
+| POST | `/projects/:id/tables/:name/columns` | Adiciona uma coluna |
+| PUT | `/projects/:id/tables/:name/columns/:col` | Edita uma coluna |
+| DELETE | `/projects/:id/tables/:name/columns/:col` | Exclui uma coluna |
+| GET | `/projects/:id/tables/:name/rows` | Obtém as linhas |
+| POST | `/projects/:id/tables/:name/rows` | Insere uma linha |
+| PUT | `/projects/:id/tables/:name/rows` | Atualiza uma linha (o corpo inclui `pkWhere` + `data`) |
+| DELETE | `/projects/:id/tables/:name/rows` | Exclui uma linha |
+| GET | `/projects/:id/tables/:name/foreign-keys` | Lista as FKs |
+| POST | `/projects/:id/tables/:name/foreign-keys` | Adiciona uma FK |
+| DELETE | `/projects/:id/tables/:name/foreign-keys/:fk` | Exclui uma FK |
+
+### Importar um arquivo CSV, Excel ou JSON \{#importing-a-csv-excel-or-json-file\}
+
+No painel, **Editor de tabelas → Importar dados** cria uma tabela a partir de um arquivo ou adiciona linhas a uma existente. Os endpoints de upload são `POST /api/projects/:id/data-imports/inspect` (prévia e colunas inferidas; responde `400 Missing file` sem um arquivo) e `POST /api/projects/:id/data-imports/jobs` (inicia a importação); eles exigem um token de usuário ou um token de acesso pessoal com o escopo `data:write`.
+
+Os nomes de colunas são ASCII. Todo cabeçalho é transformado em um identificador simples: letras com diacríticos são reduzidas à base ASCII (`şehir` vira `sehir`, `açıklama` vira `aciklama`), o nome é convertido para minúsculas, qualquer outro caractere vira `_`, um dígito inicial recebe o prefixo `_` e o nome é cortado em 63 bytes. Nomes de colunas em Unicode não são aceitos de propósito, para que o mesmo nome funcione sem aspas em SQL, filtros REST e todos os SDKs. Um nome de coluna de destino fora de `a-z`, `0-9` e `_` em um plano de importação recebe `400` (“not a valid column name”). Se o arquivo tiver uma coluna `id`, ela se torna a chave primária; caso contrário, um `id` numerado automaticamente é adicionado. Uma coluna é marcada como anulável quando as linhas amostradas têm uma célula vazia; a caixa *Aceita nulo* de cada coluna na prévia substitui esse valor.
+
+## Armazenamento \{#storage\}
+
+Armazenamento de arquivos compatível com S3. Exige JWT ou chave de API.
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| GET | `/projects/:id/storage/buckets` | Lista os buckets |
+| POST | `/projects/:id/storage/buckets` | Cria um bucket |
+| DELETE | `/projects/:id/storage/buckets/:name` | Exclui um bucket |
+| PATCH | `/projects/:id/storage/buckets/:name` | Alterna se é público |
+| GET | `/projects/:id/storage/buckets/:name/objects?prefix=` | Lista os objetos |
+| POST | `/projects/:id/storage/buckets/:name/objects?path=` | Upload (multipart) |
+| GET | `/projects/:id/storage/buckets/:name/objects/download?path=` | Baixa um objeto |
+| GET | `/projects/:id/storage/buckets/:name/objects/url?path=` | URL assinada |
+| DELETE | `/projects/:id/storage/buckets/:name/objects` | Exclui objetos |
+
+## Execução de SQL \{#sql-execution\}
+
+Um único `INSERT`, `UPDATE` ou `DELETE` que termina em `RETURNING` publica um evento em tempo real por linha retornada, vindo de qualquer cliente, inclusive o editor SQL do painel. Sem `RETURNING` (e em scripts com várias instruções) nada é publicado, portanto deixe-o de fora para escrever em silêncio.
+
+```http
+POST /api/sql/execute
+Headers:
+  Authorization: Bearer <jwt>
+Body: {
+  "projectId": "...",
+  "query": "SELECT * FROM users LIMIT 10"
+}
+
+Response: { columns: [...], rows: [...], rowCount, duration }
+```
+
+### Quando um comando é recusado \{#when-a-statement-is-refused\}
+
+A proteção de SQL verifica o script inteiro antes de executar qualquer coisa e responde `400` com uma mensagem que nomeia o padrão recusado. Nada do script é executado. Casos comuns e como prosseguir:
+
+| Recusado | Faça assim |
+| --- | --- |
+| `CREATE EXTENSION` | Ative a extensão em **Banco de dados → Extensões** e remova a linha. |
+| `GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES` | **Configurações → Acesso a dados** concede as novas tabelas a `anon` e `authenticated`. Para os seus próprios grants, execute a migration pela conexão direta com o banco de dados, onde ela roda como o proprietário do projeto. |
+| `SET ROLE service_role` | Use `SET LOCAL ROLE service_role;` como primeira instrução da mesma execução. Ele termina junto com a execução e ignora a segurança em nível de linha, então pode popular tabelas que a forçam. |
+| `COPY` | Use a importação de CSV do editor de tabelas, ou `\copy` no psql pela conexão direta. |
+| `CREATE TABLE`, `CREATE POLICY`, `CREATE VIEW` e outros comandos de schema | Permitidos para o proprietário no painel e para a chave de serviço, recusados para uma requisição que use apenas a chave anon. |
+
+Apenas com a chave anon, um comando que nomeia uma função `SECURITY DEFINER` responde `403`, assim como a mesma chamada por `/rest/v1/rpc`: essa função é executada como o proprietário dela, fora da segurança em nível de linha. Chame-a com o token de um usuário conectado ou com a chave de serviço, ou libere essa única função para `anon` (`REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;` pela conexão direta com o banco de dados).
+
+Um script é executado como uma única transação: se alguma instrução falhar, nada dele é mantido. Envie `"separateStatements": true` (a opção *Executar instruções separadamente* do editor SQL) para executar cada instrução por conta própria; uma instrução que falha é relatada e a seguinte continua sendo executada, e uma instrução que a proteção de SQL recusa (`GRANT`, `REVOKE`, …) é pulada e listada, em vez de recusar o script inteiro. Uma instrução é interrompida após 30 segundos. Lista completa: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## Saúde da plataforma \{#platform-health\}
+
+`GET /api/health` é público, não exige chave e não tem limite de taxa. Ele responde `200` esteja a plataforma saudável ou não, então leia `status`:
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "ga", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status` é `ok` ou `degraded` (uma verificação falhando, ou e-mail que não pode ser entregue). `release` informa o estágio da versão e a versão da plataforma. Cada verificação é uma palavra: `ok`, `failing` ou `skipped` (não configurado), e `email` também pode ser `unchecked` ou `not-configured`. Uma resposta durante o desligamento acrescenta `draining: true`. Textos de erro, latências e qual réplica respondeu não constam na resposta pública. `GET /api/health/ready` responde `200 {"ready":true}`, ou `503` enquanto o banco de dados da plataforma não responde ou o processo está sendo drenado. Veja [self-hosting](/docs/self-hosting#monitoring) e o [guia de saúde](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md).
+
+## Erros a tratar \{#errors-to-handle\}
+
+| Status | Significado | O que fazer |
+| --- | --- | --- |
+| `400` | Validação, um comando SQL recusado ou um erro do Postgres no seu SQL (a mensagem é a do banco de dados). | Corrija a requisição. |
+| `401` / `403` | Chave ou token ausente ou errado, ou uma chave sem permissão para isso. | Verifique a chave e o token do usuário. |
+| `413` / `415` | Um upload no armazenamento passa do limite de tamanho do bucket, ou o tipo não é permitido. | Veja [Armazenamento](/docs/storage). |
+| `423` | O projeto está **desativado** e esta requisição não conseguiu ativá-lo (`code: "project_deactivated"`), geralmente porque o plano não tem uma vaga de projeto livre; `details.reason` diz o motivo. | Veja [Erros](/docs/errors#project-deactivated). O painel continua funcionando enquanto isso. |
+| `429` | O projeto atingiu a taxa de requisições do plano (`rate_limited`). | Tente de novo após `Retry-After` segundos, com jitter. |
+| `503` | A API está no limite de concorrência ou reiniciando (`overloaded`), ou um projeto desativado está sendo ativado neste momento (`project_activating`). | Repita requisições idempotentes após `Retry-After`. |

@@ -4,7 +4,7 @@
   "chargedPrices": "EnterpriseとProプランの実際の請求額は「料金プラン」タブで設定します。ローンチ終了時に、そちらで通常価格に更新してください。",
   "loadFailedTitle": "読み込めませんでした。",
   "loadFailed": "ローンチ料金を読み込めませんでした。",
-  "nowWithEnd": "現在：{state, select, launch {ローンチ特別価格を表示中} other {通常価格を表示中}}（終了：{end} UTC）。",
+  "nowWithEnd": "現在：{state, select, launch {ローンチ特別価格を表示中} other {通常価格を表示中}}（終了：{end}）。",
   "nowWithoutEnd": "現在：{state, select, launch {ローンチ特別価格を表示中} other {通常価格を表示中}}（終了日なし）。",
   "endDate": "終了日（UTC）",
   "noEndDate": "終了日なし",

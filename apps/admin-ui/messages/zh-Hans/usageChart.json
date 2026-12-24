@@ -1,0 +1,39 @@
+{
+  "title": "用量",
+  "perDay": "按天（UTC）",
+  "perMonth": "按月（UTC）",
+  "loading": "正在加载用量",
+  "rangeLabel": "时间范围",
+  "range": {
+    "7d": "7 天",
+    "30d": "30 天",
+    "90d": "90 天",
+    "12m": "12 个月"
+  },
+  "metricLabel": "要显示的数据",
+  "metric": {
+    "requests": "请求",
+    "traffic": "流量",
+    "database": "数据库",
+    "storage": "存储",
+    "functions": "函数"
+  },
+  "month": "本月 {value}",
+  "latest": "最新大小",
+  "unknown": "尚未测量",
+  "compared": "与 {period} 相比 {change}。今天不计入。",
+  "comparedMonths": "与 {period} 相比 {change}。当前月份不计入。",
+  "comparedSize": "自 {date} 以来 {change}。",
+  "since": "每日数据自 {date} 起保留。",
+  "few": "{unit, select, month {累计 {count} 个月的数据后将显示图表。} other {累计 {count} 天的数据后将显示图表。}}",
+  "none": "此时间段内没有用量。",
+  "hidden": "{org, select, organization {{count, plural, other {有 # 个组织未计入，因为你在其中的角色无法查看用量。}}} other {{count, plural, other {有 # 个团队未计入，因为你在其中的角色无法查看用量。}}}}",
+  "soFar": "{date}，截至目前",
+  "others": "其他项目",
+  "asTable": "以表格显示",
+  "asChart": "以图表显示",
+  "day": "日期（UTC）",
+  "monthColumn": "月份（UTC）",
+  "failed": "未能加载用量。",
+  "retry": "重试"
+}

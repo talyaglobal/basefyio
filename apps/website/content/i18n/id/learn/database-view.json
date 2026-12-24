@@ -1,0 +1,7 @@
+{
+  "term": "View Database",
+  "definition": "View database adalah query tersimpan yang berperilaku seperti tabel virtual, memungkinkan Anda membungkus logika kompleks dan membuka antarmuka data yang disederhanakan dan bisa dipakai ulang.",
+  "body.0": "View menyimpan pernyataan SELECT dengan sebuah nama. Melakukan query pada view menjalankan query di baliknya, sehingga Anda bisa menyembunyikan join dan perhitungan di balik permukaan yang rapi seperti tabel.",
+  "body.1": "View sangat berguna untuk pelaporan dan untuk membentuk data bagi API: definisikan sebuah metrik atau bentuk denormalisasi sekali, lalu baca di mana saja. Materialized view melangkah lebih jauh dengan meng-cache hasil demi kecepatan.",
+  "body.2": "Dengan REST API yang dibuat otomatis, view dibuka sebagai endpoint sama seperti tabel, sehingga query kompleks tersedia bagi klien tanpa kode kustom."
+}

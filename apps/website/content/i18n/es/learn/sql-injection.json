@@ -1,0 +1,7 @@
+{
+  "term": "Inyección SQL",
+  "definition": "La inyección SQL es una vulnerabilidad de seguridad por la que una entrada no fiable se inserta en una consulta SQL y permite a un atacante leer o modificar datos que no debería.",
+  "body.0": "Ocurre cuando la entrada del usuario se concatena directamente en el SQL. Un atacante puede preparar una entrada que cambie el significado de la consulta: saltarse la autenticación, volcar tablas o eliminar datos.",
+  "body.1": "La solución son las consultas parametrizadas (variables enlazadas), que mantienen los datos separados del código SQL, además de roles de base de datos con privilegios mínimos y validación de la entrada en la frontera.",
+  "body.2": "Cuando tengas que ejecutar SQL dinámico, no interpoles nunca la entrada del usuario sin tratar; pasa los valores como parámetros y apóyate en los permisos de la base de datos y en la seguridad a nivel de fila como defensa en profundidad."
+}

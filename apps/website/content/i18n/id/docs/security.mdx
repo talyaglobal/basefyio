@@ -1,0 +1,255 @@
+---
+title: "Keamanan & Row-Level Security"
+heading: "Keamanan & Row-Level Security"
+description: "Model keamanan basefyio: API key, autentikasi JWT, policy Row-Level Security (RLS), dan praktik terbaik."
+nav: "Keamanan & RLS"
+icon: "shield"
+keywords: ["row level security","policy","autentikasi","izin","rls","api key"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio memakai model keamanan berlapis: API key mengautentikasi request, token JWT mengidentifikasi pengguna, dan policy Row-Level Security (RLS) pada database mengendalikan akses data di tingkat database.
+
+## Alur autentikasi \{#authentication-flow\}
+
+```text
+Client → API Key (apikey header) → Platform API
+  │
+  ├── Anonymous access (anon key, no JWT)
+  │   └── database role: anon
+  │
+  └── Authenticated access (anon key + JWT Bearer)
+      └── database role: authenticated
+          └── RLS policies filter rows based on auth.uid()
+
+Server → Service Key (apikey header)
+  └── database role: service_role (bypasses RLS)
+```
+
+## API key \{#api-keys\}
+
+| Key | Dipakai di | RLS | Tingkat akses |
+| --- | --- | --- | --- |
+| **Anon Key** | Sisi client (browser, seluler) | Diterapkan | Hanya baris yang diizinkan policy RLS |
+| **Service Key** | Hanya sisi server | Dilewati | Akses penuh ke semua data |
+
+**Jangan pernah mengekspos service key Anda di kode sisi client, repositori publik, atau DevTools browser.**
+
+## SQL apa yang bisa dijalankan anon key publik \{#anon-sql\}
+
+Anon key ikut terkirim bersama halaman web atau aplikasi Anda, jadi anggap key itu diketahui semua orang. Selain REST API, key ini bisa mengirim teks SQL ke `POST /api/sql/execute`; `bf.sql()` dan query builder SDK memakai route tersebut. **Yang melindungi data Anda di sana adalah row-level security dan grant Anda, bukan key-nya dan bukan daftar pernyataan yang diizinkan.** Pada tabel yang boleh dibaca `anon` dan row-level security-nya nonaktif, siapa pun bisa membaca setiap baris.
+
+Pernyataan dijalankan di database proyek Anda sendiri sebagai role `anon`, atau sebagai `authenticated` bila request juga membawa token pengguna yang valid.
+
+| | Dengan anon key, masuk maupun tidak |
+| --- | --- |
+| **Pernyataan yang diizinkan** | `SELECT`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `VALUES`, `TABLE`, dan `EXPLAIN`, sebatas yang diizinkan grant dan policy milik role. Dengan grant otomatis, `anon` hanya boleh membaca tabel baru dan `authenticated` boleh membaca dan menulisnya. Koleksi dokumen memberi keduanya grant baca dan tulis serta dimulai dengan row-level security aktif, sehingga policy Anda saja yang menentukan |
+| **Ditolak: skema dan akses** | Semua yang diawali kata lain: `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `REVOKE`, `COPY`, `DO`, `CALL`, `SET`, `RESET`, `BEGIN`, `COMMIT`, dan seterusnya |
+| **Ditolak: menjadi orang lain** | Mengubah role atau pengguna yang masuk (`SET ROLE`, `SET LOCAL ROLE`, `set_config()`, `request.jwt.*`). `auth.uid()` berasal dari token yang diverifikasi server |
+| **Ditolak: pintu samping** | Fungsi yang menjalankan SQL yang diberikan sebagai teks (`query_to_xml()`, `ts_stat()`, `crosstab()`, `dblink()`), file server, large object, `pg_sleep()`, dan `pg_settings` |
+| **Ditolak: fungsi `SECURITY DEFINER`** | Untuk `anon`, pernyataan yang menyebut fungsi seperti itu mendapat `403` kecuali Anda sengaja membuka fungsi tersebut bagi `anon` |
+| **Proyek lain** | Sebuah key hanya berlaku untuk proyeknya sendiri; id proyek lain mendapat `403` |
+
+### Apa yang bisa dilihat key selain baris Anda \{#what-the-key-can-see-besides-your-rows\}
+
+PostgreSQL mengizinkan setiap role membaca system catalog-nya, dan basefyio tidak menyembunyikannya, karena driver dan alat yang umum bergantung padanya. Karena itu, siapa pun yang memiliki anon key Anda bisa melihat daftar:
+
+- **Struktur database Anda sendiri**: nama tabel, kolom, dan fungsi, teks policy Anda, serta source fungsi dan view. Row-level security tidak berlaku untuk ini. Jangan pernah menulis kata sandi, API key, atau rahasia lain ke dalam fungsi, view, policy, atau komentar.
+- **Nama database dan role di cluster bersama**: `pg_database` dan `pg_roles` milik seluruh server PostgreSQL, sehingga keduanya juga mencantumkan database dan role proyek lain serta platform, dan milik Anda terlihat oleh mereka. Database proyek memiliki nama yang dibuat otomatis (`kb_` dan karakter acak), tanpa nama proyek atau pelanggan; role tambahan yang Anda beri nama sendiri menampilkan nama yang Anda pilih.
+
+**Nama-nama itu tidak memberi akses ke data.** Sebuah koneksi hanya menjangkau satu database. Role sebuah proyek hanya boleh tersambung ke database proyek itu, tidak ke database proyek lain maupun database milik platform; `dblink` dan foreign server ditolak; dan hash kata sandi (`pg_authid`, `pg_shadow`) tidak bisa dibaca.
+
+### Daftar periksa \{#checklist\}
+
+1. Aktifkan row-level security pada setiap tabel yang bisa dijangkau `anon` atau `authenticated`, dan tulis policy untuk setiap jenis akses. [Saran](/docs/advisors) menampilkan tabel yang belum memilikinya.
+2. Matikan **Beri akses API ke tabel baru secara otomatis** di [Pengaturan akses data](#data-access) bila tabel baru harus tetap tertutup sampai Anda memberinya grant.
+3. Buat view dengan `security_invoker = true`; tanpanya, view membaca melewati policy tabelnya (lihat catatan di [Pengaturan akses data](#data-access)).
+4. Uji sebagai orang luar: kirim `SELECT * FROM your_table` hanya dengan anon key dan periksa apa yang kembali.
+5. Jalankan apa pun yang memerlukan lebih dari itu di server Anda, dengan service key atau koneksi database langsung.
+
+Setiap pernyataan yang sampai ke database lewat route ini dicatat di log audit SQL proyek. Daftar persisnya ada di [referensi SQL API](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## Token JWT \{#jwt-tokens\}
+
+Saat pengguna masuk, basefyio menerbitkan JWT yang berisi ID pengguna, email, dan role-nya. JWT ditandatangani dengan RS256 dan diverifikasi terhadap endpoint JWKS auth realm proyek; untuk memeriksa token ini di layanan lain, lihat [memverifikasi token di layanan lain](/docs/auth#jwks). Claim diekspos ke policy RLS lewat fungsi pembantu.
+
+| Fungsi | Mengembalikan | Contoh pemakaian |
+| --- | --- | --- |
+| `auth.uid()` | ID pengguna saat ini (dari `sub` pada JWT) | `WHERE user_id = auth.uid()` |
+| `auth.jwt()` | Seluruh claim JWT sebagai JSON | `WHERE auth.jwt()->>'email' = email` |
+| `auth.role()` | Nama role saat ini | `WHERE auth.role() = 'authenticated'` |
+| `auth.email()` | Email pengguna saat ini | `WHERE owner_email = auth.email()` |
+
+## Row-Level Security (RLS) \{#row-level-security-rls\}
+
+Setiap database proyek dilengkapi tiga role yang sudah terpasang, dan untuk role inilah Anda menulis policy RLS. RLS sendiri diaktifkan per tabel: untuk tabel baru dengan sakelar **Aktifkan row-level security pada tabel baru** di **Pengaturan → Akses data**, untuk tabel lain dengan pernyataan pada [Mengaktifkan RLS pada tabel](#enable-rls-on-a-table). Role tersebut adalah:
+
+- `anon` — Pengguna yang tidak terautentikasi (akses publik)
+- `authenticated` — Pengguna yang masuk (JWT terverifikasi)
+- `service_role` — Akses data sisi server (membaca dan menulis setiap baris, melewati semua RLS)
+
+API otomatis beralih ke role yang tepat berdasarkan konteks autentikasi request dengan `SET LOCAL ROLE` di dalam transaksi.
+
+Ketiganya adalah role **data**: mereka memegang hak atas tabel dan fungsi, bukan hak atas skema. Tidak satu pun — termasuk `service_role` — bisa menjalankan DDL seperti `CREATE TABLE` atau `CREATE VIEW`, sehingga key proyek tidak bisa mengubah skema Anda sekalipun bocor. Perubahan skema adalah wewenang pemilik database; lihat [migrasi skema](/docs#schema-migrations).
+
+### Menulis policy RLS \{#writing-rls-policies\}
+
+Gunakan Editor SQL di dashboard untuk membuat policy:
+
+```sql
+-- Users can only read their own data
+CREATE POLICY "Users read own data" ON profiles
+  FOR SELECT
+  TO authenticated
+  USING (user_id = auth.uid());
+
+-- Users can insert their own profile
+CREATE POLICY "Users insert own profile" ON profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (user_id = auth.uid());
+
+-- Users can update their own profile
+CREATE POLICY "Users update own data" ON profiles
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+-- Public data readable by everyone
+CREATE POLICY "Public posts readable" ON posts
+  FOR SELECT
+  TO anon, authenticated
+  USING (published = true);
+
+-- Only authors can edit their posts
+CREATE POLICY "Authors edit own posts" ON posts
+  FOR UPDATE
+  TO authenticated
+  USING (author_id = auth.uid());
+```
+
+### Mengaktifkan RLS pada tabel \{#enable-rls-on-a-table\}
+
+```sql
+-- Enable RLS (required before policies take effect)
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+
+-- Force RLS for table owner too (recommended)
+ALTER TABLE profiles FORCE ROW LEVEL SECURITY;
+```
+
+### Mengisi data awal pada tabel dengan FORCE ROW LEVEL SECURITY \{#seeding-forced-rls\}
+
+Tabel yang di-force menerapkan policy-nya juga kepada pemilik, sehingga `INSERT` dari Editor SQL ditolak. Awali eksekusi yang sama dengan `SET LOCAL ROLE service_role;`: perintah itu melewati RLS dan berakhir bersama eksekusinya. (`SET ROLE` tanpa `LOCAL` ditolak.)
+
+```sql
+SET LOCAL ROLE service_role;
+INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
+```
+
+## Pengaturan akses data \{#data-access\}
+
+**Pengaturan → Akses data** memiliki tiga sakelar yang menentukan bagaimana key proyek menjangkau tabel Anda. Masing-masing disimpan sendiri dan berlaku untuk tabel yang dibuat **sejak saat itu**; tabel yang sudah ada mempertahankan grant dan pengaturan row-level security yang dimilikinya.
+
+| Sakelar | Fungsinya |
+| --- | --- |
+| **Aktifkan Data API** | Tabel di skema `public` disajikan lewat REST dengan key proyek. Nonaktif: endpoint REST menjawab `403`; dashboard, editor SQL, autentikasi, dan penyimpanan tetap berfungsi. |
+| **Beri akses API ke tabel baru secara otomatis** | Tabel baru di `public` diberi grant kepada `anon` (hanya baca) dan `authenticated` (baca dan tulis), dan sequence-nya kepada `authenticated`, sehingga key bisa menjangkaunya. Row-level security tetap menentukan baris mana. |
+| **Aktifkan row-level security pada tabel baru** | Setiap tabel baru di `public` dimulai dengan row-level security aktif, sehingga tidak ada baris yang bisa dibaca lewat key sampai Anda menambahkan policy. |
+
+Proyek yang sudah ada sebelum sakelar ini memiliki Data API dan grant otomatis aktif, serta row-level security pada tabel baru nonaktif. Dialog **Proyek Baru** menampilkan nilai awal yang dipakai proyek baru di server Anda; basefyio menyarankan mematikan grant otomatis dan mengelola grant sendiri. **Ketatkan grant tabel**, di bawah sakelar, mencabut hak yang tidak diatur row-level security (mengosongkan tabel, references, triggers) dari `anon` dan `authenticated` pada tabel lama dan baru; membaca dan menulis baris tetap berfungsi.
+
+<Callout tone="warning" label="View dan grant otomatis">
+
+Grant otomatis adalah default privilege pada *tabel dan view* baru di `public`, tetapi sakelar row-level security hanya berlaku untuk tabel. View berjalan dengan hak pemiliknya, sehingga tanpa `security_invoker = true`, view membaca tabel di bawahnya tanpa policy tabel tersebut. Karena itu, dengan grant otomatis aktif, view baru tanpa opsi tersebut bisa dibaca `anon` dengan anon key dan mengembalikan baris yang seharusnya disembunyikan policy Anda. Buat view dengan opsi itu, atau cabut aksesnya dari role API:
+
+```sql
+CREATE VIEW public.open_orders WITH (security_invoker = true) AS
+  SELECT * FROM public.orders WHERE status = 'open';
+
+-- an existing view
+ALTER VIEW public.open_orders SET (security_invoker = true);
+-- or
+REVOKE ALL ON public.open_orders FROM anon, authenticated;
+```
+
+`security_invoker` memerlukan PostgreSQL 15 atau lebih baru. Halaman [Saran](/docs/advisors) mencantumkan pemeriksaan ini (`security_definer_view`) dan perbaikan untuk server yang lebih lama.
+
+</Callout>
+
+Lewat API, `PATCH /api/projects/:id/data-access` menerima `{ dataApi?, autoGrantNewTables?, rlsOnNewTables? }` dan `POST /api/projects/:id/data-access/tighten` mengetatkan grant (sesi dashboard atau token dengan `settings:write`).
+
+## Daftar periksa: mengimpor skema dari Supabase \{#importing-schemas\}
+
+- **`auth.uid()` mengembalikan uuid** pada proyek yang dibuat sejak Desember 2026, sehingga `DEFAULT auth.uid()` dan `user_id = auth.uid()` pada kolom uuid bekerja tanpa perubahan. Proyek yang lebih lama mengembalikan teks: `user_id = auth.uid()` pada kolom uuid lalu gagal dengan `operator does not exist: uuid = text`. Selama belum ada yang memakainya, buka Database → Kebijakan dan pilih *Ganti ke uuid*; jika sudah, bandingkan dengan `user_id::text = auth.uid()`. Periksa dengan `select pg_typeof(auth.uid())`. Proyek yang diimpor dari Supabase sudah memakai versi uuid. Kolom teks dibandingkan dengan `owner_id = auth.uid()::text` pada kedua kasus.
+- **`auth.email()`**, `auth.jwt()`, dan `auth.role()` tersedia dan membaca token pengguna yang masuk.
+- **Tidak ada tabel `auth.users`.** Pengguna berada di layanan autentikasi proyek, jadi hapus `REFERENCES auth.users(id)` dan pertahankan `user_id uuid NOT NULL DEFAULT auth.uid()`. Simpan nama atau email yang Anda perlukan di tabel `profiles` Anda sendiri.
+- **`CREATE EXTENSION`**: aktifkan extension dari Database → Extension. Setelah itu, baris `CREATE EXTENSION IF NOT EXISTS` untuk extension yang sama dilewati dengan pemberitahuan, sehingga skrip berjalan tanpa perubahan; bentuk lain tetap ditolak.
+- **`GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES`** ditolak di Editor SQL. Pengaturan → Akses data memberi grant tabel baru kepada `anon` dan `authenticated`; untuk grant Anda sendiri, jalankan migrasi dengan psql lewat koneksi database langsung, sebagai pemilik proyek.
+- **`SET ROLE service_role`**: gunakan `SET LOCAL ROLE service_role;` (lihat di atas).
+- **File migrasi**: *Buka file .sql* di Editor SQL memuat file hingga 2 MB ke tab baru. File tidak dijalankan sampai Anda menekan Jalankan, sehingga Anda bisa menerapkan perbaikan di atas terlebih dahulu. Dump yang lebih besar dikirim lewat koneksi database langsung dengan psql.
+
+## Akses jaringan untuk koneksi database langsung \{#network-access\}
+
+Sebuah proyek bisa membatasi alamat mana yang boleh membuka koneksi database langsung (host di halaman Koneksi, dipakai oleh `psql`, pgAdmin, dan alat serupa). Enkripsi adalah urusan terpisah: pada layanan hosted, TLS selalu diwajibkan untuk setiap proyek. Dashboard, REST API, dan akses milik platform sendiri tidak pernah diblokir oleh aturan ini.
+
+Buka **Pengaturan → Akses jaringan** proyek, nyalakan **Hanya izinkan alamat terdaftar**, masukkan hingga 50 alamat atau rentang IPv4 atau IPv6 (CIDR, satu per baris), lalu simpan. Daftar kosong mengizinkan semua alamat. Menyimpan daftar yang tidak memuat alamat Anda sendiri akan meminta konfirmasi terlebih dahulu. Pengaturan yang sama tersedia lewat route API `network-restrictions` milik proyek.
+
+- **TLS selalu diwajibkan pada layanan hosted.** Pooler database menolak koneksi tanpa enkripsi untuk setiap proyek (error-nya menyatakan bahwa koneksi terenkripsi wajib), sehingga kartunya menampilkan **TLS: Diwajibkan** dan tidak ada sakelar. Tambahkan `sslmode=require` ke connection string Anda. Pada instalasi self-hosted, sakelar **Wajibkan TLS** tetap tersedia per proyek, karena operator mungkin menjalankan pooler dalam mode yang menerima plaintext.
+- **Daftar alamat nonaktif secara default.** Proyek tanpa daftar menerima koneksi dari mana saja dengan kata sandi yang benar (lewat TLS).
+- **Tersimpan tidak selalu berarti diterapkan.** Daftar alamat baru berlaku pada instalasi yang operator platformnya sudah menyalakan gerbang database, yang membaca alamat asli klien di depan connection pooler. Sebelum itu daftar alamat **tidak diterapkan**: Anda bisa menyimpannya, tetapi tidak memblokir siapa pun. Kartu Pengaturan menandai sakelar dengan **Belum diterapkan** dan menyatakan bahwa daftar alamat tersimpan tetapi belum diterapkan, atau bahwa sistem belum bisa membedakan klien. Jangan mengandalkannya sebagai kontrol keamanan; TLS adalah perlindungan yang selalu aktif.
+- **Self-hosting:** pengaturan untuk operator adalah `PGBOUNCER_NETWORK_RESTRICTIONS` (aturan milik pooler sendiri, untuk klien yang menjangkaunya secara langsung) dan `PGBOUNCER_GATE_RULES` (gerbang). Detailnya: [docs/ops/network-restrictions.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md).
+
+Klien yang ditolak mendapat error koneksi SQL standar (`28000`) yang menyebutkan alamat yang ditolak.
+
+## Memverifikasi server database \{#database-tls\}
+
+Enkripsi saja tidak memberi tahu klien siapa yang ada di ujung sana. Setiap proyek memiliki certificate authority (CA) sendiri, dibuat hanya untuk proyek itu dan hanya valid untuk alamat database proyek itu sendiri (`<project-id>.db.basefyio.com`). Dengannya, klien yang tersambung dengan `sslmode=verify-full` menolak server yang bukan database proyek Anda, sehingga pihak di tengah tidak bisa mengumpulkan kata sandi, yang diminta pooler di dalam koneksi terenkripsi.
+
+- **Unduh:** sertifikat CA bersifat publik. **Unduh sertifikat CA** ada di halaman Koneksi dan di **Pengaturan → TLS database**, dan `GET /api/public/projects/<project-id>/database-ca.crt` mengembalikannya tanpa login, untuk CI dan server. Private key milik CA tidak pernah keluar dari platform.
+- **Fingerprint dan masa berlaku:** kartu TLS database menampilkan fingerprint SHA-256 CA, kapan CA berakhir, dan kapan sertifikat server berakhir. Sertifikat server diperbarui otomatis di bawah CA yang sama, sehingga klien yang memegang CA tetap berfungsi.
+- **Koneksi mana:** pada layanan hosted, pooler (port `6432`) maupun sesi langsung tanpa pool ke database (port `5432`) bisa diverifikasi dengan CA proyek, pada alamat milik proyek itu. Alamat bersama yang lama `db.basefyio.com:6432` tetap terenkripsi tetapi menyajikan sertifikat yang dipakai bersama semua proyek, sehingga tidak bisa diverifikasi. Koneksi langsung dibatasi per proyek (halaman Koneksi menampilkan jumlahnya; dihitung per replika API, dan batas tingkat platform juga berlaku) dan ditujukan untuk migrasi, `LISTEN`/`NOTIFY`, dan advisory lock.
+- **Tidak ditampilkan sebelum siap:** kartu, string, dan unduhan baru muncul setelah proyek Anda memiliki sertifikatnya dan alamat terverifikasi sudah aktif. Connection string yang lama tetap berfungsi dalam kedua keadaan.
+- **Pengaturan klien:** string persis untuk psql, node-postgres, postgres.js, Prisma, psycopg, pgx, dan JDBC ada di [Akses database eksternal](/docs/connect#verify-full). Prisma memerlukan bentuk yang berbeda dari yang lain, dan postgres.js memerlukan CA yang diberikan sebagai opsi.
+
+## Domain kustom \{#custom-domains\}
+
+Bila sebuah deployment mengaktifkan fiturnya, proyek bisa menyajikan API-nya di hostname milik sendiri, misalnya `api.example.com`, dengan sertifikat TLS sendiri. Fitur ini **nonaktif sampai operator platform mengaktifkannya**: saat nonaktif, kartu **Domain kustom** tidak muncul di Pengaturan proyek, sehingga mungkin tidak tersedia pada layanan hosted atau instalasi Anda. Fitur ini add-on yang harus diaktifkan untuk tim Anda; sebelum itu kartunya menjelaskan cara memintanya.
+
+1. Tambahkan hostname di **Pengaturan → Domain kustom**. Dashboard menampilkan dua record DNS: `CNAME` ke target yang disebutkannya dan record `TXT` yang membuktikan Anda menguasai hostname itu.
+2. Atur record tersebut dan pilih **Verifikasi**. Sertifikat tidak diminta sebelum kedua record ditemukan.
+3. Setelah sertifikat diterbitkan, domain menjadi **Aktif**. Status bergerak dari verifikasi ke penerbitan ke aktif, atau ke gagal bila record tidak ditemukan dalam tujuh hari (Verifikasi lagi memulai ulang masa tunggu).
+
+API key proyek hanya berfungsi pada domain kustom milik proyeknya sendiri: key proyek lain ditolak dengan `403`. Nama di bawah domain milik platform sendiri tidak bisa diklaim. Pengaturan operator dan langkah cluster: [docs/ops/custom-domains.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/custom-domains.md).
+
+## Praktik terbaik \{#best-practices\}
+
+- **Selalu aktifkan RLS** pada tabel yang menyimpan data pengguna. Tanpa RLS, role `anon` bisa membaca semuanya.
+- **Gunakan anon key untuk client**. Service key hanya boleh dipakai di kode sisi server (API backend, cron job, skrip admin).
+- **Uji policy secara menyeluruh**. Gunakan Editor SQL dengan role yang berbeda untuk memverifikasi akses.
+- **Hindari menyimpan rahasia** di database. Gunakan variabel lingkungan untuk API key, token, dan kata sandi.
+- **Rotasi key yang bocor** dari pengaturan proyek. Buat ulang anon key atau service key bila Anda mencurigai kebocoran.
+- **Gunakan HTTPS**. basefyio mewajibkan HTTPS di production lewat Traefik dengan sertifikat Let's Encrypt otomatis.
+
+## Autentikasi dua faktor dashboard \{#dashboard-two-factor-authentication\}
+
+Autentikasi dua faktor bersifat opsional, dan setiap pengguna memutuskannya untuk akun sendiri. Aktifkan aplikasi autentikator di Akun; setelah itu login ke dashboard meminta kode 6 digit setelah kata sandi. Anda bisa mematikannya lagi di sana dengan kata sandi dan sebuah kode. Organisasi tidak bisa mewajibkannya bagi anggotanya.
+
+## Keamanan Data Engine \{#data-engine-security\}
+
+Data Engine menerapkan isolasi tenant secara berbeda dari RLS:
+
+- Setiap query mendapat `_projectId` yang disisipkan di sisi server sebagai filter wajib
+- Filter ini tidak bisa dihilangkan atau ditimpa oleh pemanggil
+- Dokumen dari Proyek A tidak terlihat oleh Proyek B, bahkan di penyimpanan bersama
+- Data Engine memakai autentikasi JWT/API key yang sama dengan REST API
+
+## Log audit \{#audit-logging\}
+
+basefyio mencatat event yang relevan dengan keamanan:
+
+- **Log audit SQL** — Setiap query SQL yang dijalankan, beserta pengguna, durasi, dan jumlah hasil
+- **Log aktivitas proyek** — Perubahan tabel/kolom/baris, perubahan konfigurasi autentikasi, impor, ekspor
+- **Outbox Data Engine** — Setiap event pembuatan/pembaruan/penghapusan dokumen
+- **Log audit root** — Tindakan tingkat platform (pengelolaan pengguna, perubahan tim, penagihan)

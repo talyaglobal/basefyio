@@ -1,0 +1,179 @@
+---
+title: "MCP सर्वर"
+heading: "MCP सर्वर"
+description: "Model Context Protocol पर किसी AI एजेंट को basefyio से जोड़ें, ऐसे API टोकन के साथ जिसकी अनुमतियाँ ठीक तय करती हैं कि वह क्या पढ़ और बदल सकता है।"
+nav: "MCP सर्वर"
+icon: "bot"
+keywords: ["model context protocol","ai एजेंट","llm","claude","cursor","tools","api टोकन","bf_pat"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio एक Model Context Protocol (MCP) सर्वर चलाता है, ताकि Claude Code या Cursor जैसा AI एजेंट आपके प्रोजेक्ट के साथ काम कर सके: टेबल की सूची, रो पढ़ना, SQL चलाना, माइग्रेशन लागू करना, प्रोजेक्ट का लॉग पढ़ना, इन डॉक्स में खोजना, स्टोरेज ब्राउज़ करना, फ़ंक्शन डिप्लॉय और debug करना। एजेंट API टोकन से साइन इन करता है, और टोकन की अनुमतियाँ तय करती हैं कि वह कौन से टूल देखता है और हर कॉल क्या कर सकती है — पढ़ना और लिखना दोनों।
+
+## 1. टोकन बनाएँ \{#1-create-a-token\}
+
+डैशबोर्ड में **अकाउंट → MCP** खोलें, **सिर्फ़ पढ़ना** या **पढ़ना और लिखना** चुनें और **टोकन बनाएँ** चुनें। आप खाली फ़ॉर्म के लिए **अकाउंट → API टोकन** खोलकर **टोकन बनाएँ** भी चुन सकते हैं, जहाँ MCP (सिर्फ़ पढ़ना) कार्ड का **प्रीसेट इस्तेमाल करें** बटन पढ़ने की अनुमतियाँ भर देता है। सिर्फ़ वही अनुमतियाँ चालू करें जिनकी एजेंट को ज़रूरत है। **MCP (सिर्फ़ पढ़ना)** प्रीसेट टीम, प्रोजेक्ट, schema, डेटा, SQL, स्टोरेज, auth यूज़र, फ़ंक्शन और लॉग पढ़ने की अनुमतियाँ चुनता है, और डेटा बदल सकने वाली कोई नहीं। यह `secrets:read` छोड़ देता है, इसलिए जब तक आप वह अनुमति खुद चालू न करें, `list_s3_keys` और `list_db_roles` छिपे रहते हैं। फ़ंक्शन डिप्लॉय करने के लिए `functions:write` और `secrets:write` जोड़ें। टोकन एक ही बार दिखाया जाता है; तभी कॉपी करें।
+
+## 2. उसे अपने environment में रखें \{#2-put-it-in-your-environment\}
+
+टोकन को commit होने वाली फ़ाइलों से बाहर रखें। उसे अपने प्रोजेक्ट के environment में सेव करें और क्लाइंट को वहाँ से पढ़ने दें:
+
+```text
+# .env (keep it out of version control)
+BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Windows पर इसे मौजूदा सेशन के लिए सेट करें (cmd में `export` और `${VAR}` काम नहीं करते):
+
+```bash
+# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+अगर क्लाइंट अपने config में `${BASEFYIO_MCP_TOKEN}` टेक्स्ट जस का तस रखता है (cmd ऐसा करता है), तो हेडर में असली टोकन खुद दें और वह फ़ाइल version control से बाहर रखें।
+
+## 3. सर्वर को अपने क्लाइंट में जोड़ें \{#3-add-the-server-to-your-client\}
+
+### Claude Code \{#claude-code\}
+
+```bash
+claude mcp add --transport http basefyio {{API_URL}}/api/mcp \
+  --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"
+```
+
+### mcpServers से कॉन्फ़िगर होने वाले क्लाइंट \{#clients-configured-with-mcpservers\}
+
+जैसे आपके प्रोजेक्ट की root में `.mcp.json`। `${BASEFYIO_MCP_TOKEN}` placeholder वे क्लाइंट environment से भरते हैं जो इसे समर्थन देते हैं; syntax के लिए अपने क्लाइंट का डॉक्यूमेंटेशन देखें।
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "type": "http",
+      "url": "{{API_URL}}/api/mcp",
+      "headers": { "Authorization": "Bearer ${BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### लोकल कमांड शुरू करने वाले क्लाइंट \{#clients-that-start-a-local-command\}
+
+कुछ क्लाइंट, जैसे Claude Desktop, MCP सर्वर को कमांड के रूप में शुरू करते हैं और हेडर नहीं भेज सकते। उनके लिए npm पैकेज `basefyio-mcp` क्लाइंट और होस्टेड सर्वर के बीच संदेश पहुँचाता है (Node.js 18.17 या नया):
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+इस फ़ाइल में टोकन खुद होता है, इसलिए इसे version control से बाहर रखें। सेल्फ़-होस्टेड इंस्टॉलेशन पर `BASEFYIO_MCP_URL` को `https://<your API host>/api/mcp` पर भी सेट करें।
+
+## टूल और हर एक के लिए ज़रूरी अनुमति \{#tools-and-the-permission-each-needs\}
+
+कोई टूल एजेंट की टूल सूची में तभी दिखता है जब टोकन के पास उसकी अनुमति हो, और हर कॉल पर अनुमति दोबारा जाँची जाती है।
+
+| टूल | अनुमति | क्या करता है |
+| --- | --- | --- |
+| `list_teams` | `team:read` | आपकी टीमें, हर एक में आपका रोल और उनमें कितने प्रोजेक्ट हैं |
+| `list_projects` | `projects:read` | एक टीम के, या टोकन की पहुँच वाली हर टीम के ऐक्टिव प्रोजेक्ट |
+| `get_project` | `projects:read` | एक प्रोजेक्ट का विवरण। key और पासवर्ड कभी नहीं लौटाए जाते |
+| `list_tables` | `schema:read` | टेबल, उनके schema और रो की गिनती के साथ |
+| `describe_table` | `schema:read` | टेबल के कॉलम, type, primary key और foreign key |
+| `select_rows` | `data:read` | रो का एक पेज (200 तक), free-text सर्च और sorting के साथ |
+| `insert_row` | `data:write` | एक रो डालें और सेव हुई रूप में लौटाएँ |
+| `update_rows` | `data:write` | मेल खाती रो अपडेट करें, पहली लौटाएँ |
+| `delete_row` | `data:write` | मेल खाती पहली रो डिलीट करें |
+| `search_docs` | `projects:read` | इस डॉक्यूमेंटेशन के सबसे मेल खाते सेक्शन, लिंक के साथ |
+| `query_sql` | `sql:read` | एक read-only statement, read-only transaction में जो हमेशा rollback होता है |
+| `run_sql` | `sql:run` | डेटाबेस ओनर के रूप में कोई भी SQL, write, DDL और DROP समेत |
+| `list_migrations` | `sql:read` | लागू के रूप में दर्ज माइग्रेशन, सबसे नए पहले |
+| `apply_migration` | `sql:run` | माइग्रेशन चलाएँ और दर्ज करें, एक ही transaction में। डेटा हट सकता हो तो `confirm` माँगता है |
+| `rollback_migration` | `sql:run` | माइग्रेशन को पलटने वाला SQL चलाएँ और उसका रिकॉर्ड हटाएँ। हमेशा `confirm` माँगता है |
+| `list_buckets` | `storage:read` | प्रोजेक्ट के स्टोरेज बकेट |
+| `list_objects` | `storage:read` | बकेट का एक फ़ोल्डर स्तर (1,000 एंट्री तक) |
+| `create_bucket` | `storage:write` | बकेट बनाएँ, public true न हो तो प्राइवेट |
+| `delete_bucket` | `storage:write` | बकेट और उसकी हर फ़ाइल डिलीट करें |
+| `list_s3_keys` | `secrets:read` | S3 एंडपॉइंट, region, बकेट नाम और key, कोई secret कभी नहीं |
+| `create_s3_key` | `secrets:write` | S3 access key बनाएँ; secret सिर्फ़ इसी जवाब में होता है |
+| `revoke_s3_key` | `secrets:write` | S3 access key रद्द करें, उसकी अगली रिक्वेस्ट से |
+| `list_db_roles` | `secrets:read` | प्रोजेक्ट के अतिरिक्त डेटाबेस रोल, पासवर्ड कभी नहीं |
+| `create_db_role` | `secrets:write` | अतिरिक्त डेटाबेस रोल बनाएँ; पासवर्ड सिर्फ़ इसी जवाब में होता है |
+| `reset_db_role_password` | `secrets:write` | login रोल के लिए नया बना पासवर्ड, सिर्फ़ इसी जवाब में |
+| `drop_db_role` | `secrets:write` | अतिरिक्त डेटाबेस रोल हटाएँ; उसकी चीज़ें प्रोजेक्ट ओनर को मिल जाती हैं |
+| `list_auth_users` | `auth:read` | प्रोजेक्ट के प्रमाणीकरण के एंड-यूज़र, हर पेज पर 100 |
+| `get_project_logs` | `logs:read` | प्रोजेक्ट का गतिविधि इतिहास, सबसे नया पहले; टेक्स्ट, प्रकार और तारीख से फ़िल्टर, हर पेज पर 200 एंट्री तक |
+
+### माइग्रेशन \{#migrations\}
+
+माइग्रेशन टूल और [CLI](/docs/cli) (`basefyio migration up`) एक ही रिकॉर्ड साझा करते हैं, आपके प्रोजेक्ट के डेटाबेस की `_bf_migrations` टेबल। जब कोई एजेंट `20261222093000_add_orders.sql` लागू करता है, तो CLI उस फ़ाइल को लागू मानता है, बशर्ते एजेंट SQL को इसी नाम से आपके `migrations` फ़ोल्डर में भी सेव करे।
+
+- **पूरा या कुछ नहीं।** SQL और उसका रिकॉर्ड एक transaction में चलते हैं। कोई statement विफल हो तो कुछ नहीं रखा जाता। इसलिए `BEGIN` और `COMMIT` अस्वीकार होते हैं, और वे statement भी जिन्हें PostgreSQL transaction में नहीं चलने देता, जैसे `CREATE INDEX CONCURRENTLY`।
+- **एक बार।** पहले से दर्ज नाम अस्वीकार होता है।
+- **CLI फ़ाइलें जैसी हैं वैसी चलती हैं।** `-- up` और `-- down` सेक्शन वाली फ़ाइल में `apply_migration` सिर्फ़ पहला और `rollback_migration` सिर्फ़ दूसरा चलाता है। सर्वर उलटा SQL नहीं रखता, इसलिए rollback को उसे साथ लाना होता है।
+- **पुष्टि।** जो माइग्रेशन कुछ drop या truncate करे, हर रो डिलीट या अपडेट करे, या जिसमें `DO` block हो, वह तब तक अस्वीकार होता है जब तक एजेंट `confirm: true` न भेजे; rollback हमेशा। अस्वीकृति एजेंट को पहले आपसे पूछने को कहती है। यह गलती से होने वाले नुकसान से बचाता है: `sql:run` वाला टोकन वही SQL `run_sql` से चला सकता है, इसलिए यह अनुमति सिर्फ़ भरोसेमंद एजेंट को दें।
+
+read-only टोकन (`sql:run` के बिना `sql:read`) को सिर्फ़ `list_migrations` दिखता है।
+
+### लॉग \{#logs\}
+
+`get_project_logs` प्रोजेक्ट का गतिविधि इतिहास पढ़ता है, वही एंट्री जो **लॉग** पेज पर हैं। अपने फ़ंक्शन के आउटपुट के लिए `get_function_logs` इस्तेमाल करें। PostgreSQL सर्वर लॉग MCP से उपलब्ध नहीं हैं।
+
+### फ़ंक्शन \{#functions\}
+
+इन टूल से एजेंट प्रोजेक्ट के [फ़ंक्शन](/docs/functions) लिख, डिप्लॉय, कॉल और debug कर सकता है। ये फ़ंक्शन API वाले नियम मानते हैं: प्रोजेक्ट में फ़ंक्शन चालू होने चाहिए, बदलावों के लिए टीम की क्रेडेंशियल अनुमति चाहिए, और कोड लगाने या उसे service key के साथ चलाने वाले टूल को `secrets:write` भी चाहिए। दो अनुमतियाँ चाहने वाला टूल तभी दिखता है जब टोकन के पास दोनों हों।
+
+| टूल | अनुमतियाँ | क्या करता है |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | प्रोजेक्ट के फ़ंक्शन: नाम, auth mode, चालू, ऐक्टिव वर्शन |
+| `get_function` | `functions:read` | एक फ़ंक्शन और उसके सेव वर्शन, सबसे नए build लॉग के साथ |
+| `deploy_function` | `functions:write` + `secrets:write` | source फ़ाइलें नए वर्शन के रूप में डिप्लॉय करें (200 फ़ाइलें, 2 MB तक); पहले डिप्लॉय पर फ़ंक्शन बनाता है |
+| `activate_function_version` | `functions:write` + `secrets:write` | किसी सेव वर्शन को चलने वाला बनाएँ; rollback इसी से होता है |
+| `delete_function` | `functions:write` | फ़ंक्शन, उसके शेड्यूल और हर वर्शन डिलीट करें |
+| `invoke_function` | `functions:write` | प्रोजेक्ट की anon key से (या service key से, जिसके लिए `secrets:read` भी चाहिए) फ़ंक्शन कॉल करें; जवाब के पहले 32 KB |
+| `get_function_logs` | `functions:read` | level, टेक्स्ट, समय या कॉल के हिसाब से लॉग लाइनें, अधिकतम 200 |
+| `get_function_metrics` | `functions:read` | 1h, 24h, 7d या 14d में कॉल, एरर, cold start और अवधि |
+| `list_function_invocations` | `functions:read` | कॉल हिस्ट्री, या एक कॉल उसकी लॉग लाइनों के साथ |
+| `list_function_secrets` | `functions:read` + `secrets:read` | सीक्रेट के नाम और digest, वैल्यू कभी नहीं |
+| `set_function_secrets` | `functions:write` + `secrets:write` | सीक्रेट बनाएँ या बदलें; जवाब में सिर्फ़ नाम और digest |
+| `unset_function_secret` | `functions:write` + `secrets:write` | सीक्रेट हटाएँ |
+| `list_function_schedules` | `functions:read` | cron शेड्यूल, अगले और पिछले run के साथ |
+| `create_function_schedule` | `functions:write` + `secrets:write` | फ़ंक्शन को cron शेड्यूल पर चलाएँ |
+| `update_function_schedule` | `functions:write` + `secrets:write` | शेड्यूल का cron, टाइम ज़ोन, payload, दोबारा कोशिशें या स्विच बदलें |
+| `run_function_schedule` | `functions:write` + `secrets:write` | शेड्यूल को अभी एक बार चलाएँ |
+| `delete_function_schedule` | `functions:write` | शेड्यूल डिलीट करें |
+| `list_function_triggers` | `functions:read` | फ़ंक्शन के डेटाबेस, स्टोरेज और auth trigger |
+| `add_function_trigger` | `functions:write` + `secrets:write` | डेटाबेस, स्टोरेज या auth इवेंट पर फ़ंक्शन कॉल करें |
+| `remove_function_trigger` | `functions:write` | trigger और उसके queue वाले इवेंट हटाएँ |
+| `list_function_events` | `functions:read` | trigger और asynchronous कॉल की डिलीवरी, dead letter समेत |
+| `retry_function_events` | `functions:write` + `secrets:write` | एक इवेंट, या हर dead इवेंट, दोबारा चलाएँ |
+
+डिप्लॉय फ़ाइलें path और content की सूची के रूप में लेता है (binary फ़ाइलों के लिए `base64`)। path relative होने चाहिए: absolute path, `..` segment या backslash कुछ भी सेव होने से पहले अस्वीकार होता है, और फिर अपलोड किसी भी दूसरे की तरह जाँचा जाता है। बड़े फ़ंक्शन [CLI](/docs/functions-quickstart) से डिप्लॉय करें।
+
+`invoke_function` फ़ंक्शन के पब्लिक path से ठीक वैसे जाता है जैसे कोई ऐप: auth mode, महीने का कोटा और रेट लिमिट लागू होते हैं, और कॉल हिस्ट्री में दिखती है। यह क्रेडेंशियल या routing हेडर (`authorization`, `apikey`, `cookie`, `host`, `x-bf-*`, `x-forwarded-*`) नहीं भेज सकता, अधिकतम 256 KB की बॉडी भेजता है, और जवाब में आने वाली कोई भी प्रोजेक्ट key `[redacted project key]` से बदल दी जाती है।
+
+## ऐक्सेस कैसे लागू होता है \{#how-access-is-enforced\}
+
+- **हर रिक्वेस्ट नए सिरे से जाँची जाती है।** सर्वर कोई सेशन नहीं रखता: रद्द या एक्सपायर टोकन अगली रिक्वेस्ट पर अस्वीकार होता है।
+- **हर कॉल पर प्रोजेक्ट जाँचे जाते हैं।** प्रोजेक्ट का नाम लेने वाला टूल तभी चलता है जब टोकन का ओनर उस प्रोजेक्ट की टीम का सदस्य हो। एक टीम तक सीमित टोकन किसी दूसरी टीम के प्रोजेक्ट तक नहीं पहुँच सकता।
+- **read-only SQL डेटाबेस लागू करता है।** `query_sql` एक SELECT, WITH, VALUES, TABLE या EXPLAIN statement लेता है, उसे read-only transaction में चलाता है और rollback करता है, इसलिए किसी फ़ंक्शन के अंदर छिपी write भी विफल होती है।
+- **कोई सीक्रेट नहीं।** कोई टूल डेटाबेस पासवर्ड, प्रोजेक्ट key या connection string नहीं लौटाता, और कोई टूल प्रोजेक्ट key बदलता या दिखाता नहीं, न प्रोजेक्ट डिलीट करता है। अपवाद, `secrets:write` के तहत: `create_s3_key` नई key का secret एक बार लौटाता है, और `create_db_role` व `reset_db_role_password` रोल का पासवर्ड एक बार लौटाते हैं, जैसे डैशबोर्ड करता है; audit लॉग उन्हें नहीं रखता। फ़ंक्शन सीक्रेट की वैल्यू लिखी जाती है, कभी वापस नहीं पढ़ी जाती: फ़ंक्शन टूल सिर्फ़ नाम और digest लौटाते हैं।
+- **ओनर के अधिकार।** डेटा और SQL टूल प्रोजेक्ट ओनर के अधिकार से काम करते हैं, जैसे डैशबोर्ड: रो-लेवल सिक्योरिटी उन्हें फ़िल्टर नहीं करती। `run_sql` टेबल drop कर सकता है; इसे सिर्फ़ उन एजेंट को दें जिन पर आप SQL एडिटर में भरोसा करें।
+- **लिमिट।** हर टोकन पर हर मिनट 120 रिक्वेस्ट, हर पेज पर अधिकतम 200 रो, और 1,00,000 कैरेक्टर से लंबा जवाब काट दिया जाता है और यह बताया जाता है।
+- **Audit।** हर टूल कॉल टोकन, टूल, प्रोजेक्ट और नतीजे के साथ दर्ज होती है — arguments कभी नहीं।
+
+## प्रोटोकॉल विवरण \{#protocol-details\}
+
+- एंडपॉइंट: `POST {{API_URL}}/api/mcp` (Streamable HTTP, stateless, JSON जवाब)
+- `Accept: application/json, text/event-stream` भेजें। जवाब `Content-Length` वाला सादा JSON होता है, event stream कभी नहीं
+- ऑथेंटिकेशन: `Authorization: Bearer bf_pat_...`; डैशबोर्ड सेशन स्वीकार नहीं होते
+- गायब, रद्द या एक्सपायर टोकन को `401` मिलता है; MCP की कोई अनुमति न रखने वाले टोकन को `403`; अस्वीकृत टूल कॉल कारण बताने वाला एरर नतीजा लौटाती है

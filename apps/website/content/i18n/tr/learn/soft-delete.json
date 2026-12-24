@@ -1,0 +1,7 @@
+{
+  "term": "Geçici silme (soft delete)",
+  "definition": "Geçici silme, bir satırı kaldırmak yerine silinmiş olarak işaretler (ör. deleted_at zaman damgasıyla); böylece veri kurtarılabilir, denetlenebilir veya filtrelenebilir.",
+  "body.0": "Yıkıcı bir DELETE yerine geçici silme bir bayrak veya zaman damgası koyar. Uygulama sorguları 'silinmiş' satırları dışarıda bırakır, veri ise kurtarma ve geçmiş için durur.",
+  "body.1": "Geri alma, denetim izi ve uyumluluk için yararlıdır ama karmaşıklık ekler: her sorgu silinmiş satırları filtrelemeli, benzersizlik kısıtlamaları ve depolama da bunları hesaba katmalıdır.",
+  "body.2": "Satır düzeyinde güvenlik ve görünümler, 'silinmiş' satırların normal erişimden gizli kalıp yöneticilere açık olmasını sağlamaya yardımcı olabilir."
+}

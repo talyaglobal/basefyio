@@ -127,7 +127,7 @@
   },
   "projectStatus": {
     "ACTIVE": "Sehat",
-    "PAUSED": "Dijeda",
+    "PAUSED": "Nonaktif",
     "PROVISIONING": "Disiapkan",
     "ERROR": "Error"
   },

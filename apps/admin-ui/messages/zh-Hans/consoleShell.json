@@ -25,6 +25,11 @@
     "gamification": "游戏化",
     "careers": "招聘"
   },
+  "menu": {
+    "open": "打开控制台菜单",
+    "button": "菜单",
+    "close": "关闭菜单"
+  },
   "newApplications": "{count, plural, other {{count} 份新申请}}",
   "openApp": "打开应用",
   "signOut": "退出登录",

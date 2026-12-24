@@ -143,7 +143,7 @@
         "3": "Consulta el uso de recursos y los límites del plan."
       },
       "tips": {
-        "1": "Los proyectos desactivados conservan todos sus datos, pero dejan de atender solicitudes a la API hasta que se vuelvan a activar."
+        "1": "Los proyectos desactivados conservan todos sus datos. La siguiente solicitud a uno de ellos lo vuelve a activar si tu plan tiene una plaza de proyecto libre."
       }
     }
   }

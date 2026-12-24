@@ -1,0 +1,23 @@
+{
+  "title": "Point-in-Time-Recovery für die Datenbank Ihrer App",
+  "description": "Was Point-in-Time-Recovery ist, warum ein nächtliches Backup nicht reicht und wie basefyio Projektdatenbanken sichert und selbst gehostete zurücksetzt.",
+  "answer": "Point-in-Time-Recovery (PITR) setzt eine Datenbank auf einen gewählten Zeitpunkt zurück, sodass sich eine fehlerhafte Migration oder ein versehentliches DELETE um 14:32 Uhr durch eine Wiederherstellung auf 14:31 Uhr rückgängig machen lässt. Ein nächtliches Backup allein bringt Sie nur zur letzten Nacht zurück. basefyio sichert jede Projektdatenbank jede Nacht und bewahrt jedes Backup 14 Tage auf; im gehosteten Dienst landet eine Wiederherstellung auf dem nächstgelegenen nächtlichen Snapshot. Die Wiederherstellung auf die exakte Sekunde gibt es auf selbst gehosteten Docker-Compose-Installationen.",
+  "sections.0.heading": "Backups im Vergleich zu PITR",
+  "sections.0.paragraphs.0": "Ein nächtliches Backup ist ein Snapshot: Wird er wiederhergestellt, geht alles seit seiner Erstellung verloren. PITR führt ein fortlaufendes Archiv der Änderungen zwischen den Snapshots, sodass Sie den exakten Zeitpunkt der Wiederherstellung innerhalb des Wiederherstellungsfensters wählen können.",
+  "sections.1.heading": "So funktioniert es in basefyio",
+  "sections.1.bullets.0": "Nächtliche Basis-Backups laufen automatisch; nichts zu konfigurieren. Die Backup-Seite des Projekts listet sie auf und zeigt, ob das neueste nachweislich wiederherstellbar ist.",
+  "sections.1.bullets.1": "Zwischen den Basis-Backups werden Änderungen fortlaufend archiviert.",
+  "sections.1.bullets.2": "Eine Wiederherstellung geht standardmäßig in ein neues Projekt, sodass das Original unberührt bleibt. Um das vorhandene Projekt zu überschreiben, müssen Sie zuerst dessen Namen eintippen.",
+  "sections.1.bullets.3": "Auf einer selbst gehosteten Installation wählen Sie für PITR Datum und Uhrzeit einschließlich Sekunden und tippen RESTORE zur Bestätigung. Ein Zeitpunkt außerhalb des Wiederherstellungsfensters wird gemeldet, bevor etwas läuft.",
+  "sections.1.bullets.4": "Der abschließende Schreibvorgang in Ihre Datenbank ist alles oder nichts: Schlägt eine Wiederherstellung fehl oder überschreitet sie ihr Zeitlimit, wird er zurückgerollt.",
+  "sections.2.heading": "Limits, die Sie kennen sollten",
+  "sections.2.paragraphs.0": "Wiederherstellungen laufen im Hintergrund, plattformweit eine nach der anderen. Pro Projekt kann nur eine Wiederherstellung gleichzeitig aktiv sein, und ein Projekt kann bis zu drei pro Stunde starten. Eine Wiederherstellung dauert meist einige Minuten.",
+  "faqs.0.question": "Was ist Point-in-Time-Recovery?",
+  "faqs.0.answer": "Das Wiederherstellen einer Datenbank in ihren exakten Zustand zu einem gewählten Zeitpunkt, mithilfe eines Basis-Backups plus der danach archivierten Änderungen.",
+  "faqs.1.question": "Überschreibt eine Wiederherstellung meine Live-Daten?",
+  "faqs.1.answer": "Standardmäßig nicht. Die Wiederherstellung geht standardmäßig in ein neues Projekt. Das vorhandene Projekt zu überschreiben ist möglich, verlangt aber zuerst die Eingabe seines Namens.",
+  "faqs.2.question": "Kann ich eine Wiederherstellung aus dem Code auslösen?",
+  "faqs.2.answer": "Ja, wo die exakte Wiederherstellung verfügbar ist (selbst gehostete Docker-Compose-Installationen). Die Plattform-API bietet einen Restore-Endpunkt, der einen Job startet, und einen zweiten Endpunkt, um den Fortschritt abzufragen. Das Anfrageformat finden Sie in der Dokumentation zu Backups.",
+  "related.0.0": "Doku zu Backups und PITR",
+  "related.1.0": "Warum eine Datenbank pro Projekt"
+}

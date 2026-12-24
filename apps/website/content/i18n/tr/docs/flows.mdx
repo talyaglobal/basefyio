@@ -1,0 +1,101 @@
+---
+title: "Akışlar"
+heading: "Akışlar"
+description: "basefyio Akışlar: adlandırılmış bir tetikleyici ve sıralı bir eylem listesi (log, HTTP isteği); arka planda çalışır ve her adımın sonucu kaydedilir; panelden veya REST API'den kullanılır."
+nav: "Akışlar"
+icon: "code"
+keywords: ["otomasyon","iş akışı","tetikleyici","eylemler","http isteği","webhook","çalıştırmalar","arka plan işleri"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**Akış**, adlandırılmış bir **tetikleyici** ile sıralı bir **eylem** listesidir. Akış tetiklendiğinde eylemleri platformun arka plan iş kuyruğunda sırayla çalışır ve her çalıştırma, her adımın sonucuyla kaydedilir. Uygulamanızda bir şey olduktan sonra bir webhook çağırmak veya kendi worker'ınızı çalıştırmadan rutin bir çağrıyı otomatikleştirmek için akışları kullanın.
+
+## Kavramlar \{#concepts\}
+
+| Terim | Anlamı |
+| --- | --- |
+| **Tetikleyici** | `manual`, `webhook` veya `schedule`. `manual` bir akış panelin Çalıştır düğmesinden veya `trigger` rotasından çalışır. `webhook` bir akış kendi URL'sini (`POST /api/webhooks/flows/:flowId`) ve kaydedildiğinde yalnızca bir kez gösterilen bir secret alır; her çağrı `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>` taşımalıdır ve JSON gövdesi çalıştırmanın girdisi olur. Sunucu saatinden 300 saniyeden fazla sapan bir zaman damgası veya kabul edilmiş bir isteğin tekrarı 401 ile reddedilir; böylece ele geçirilen bir istek yeniden oynatılamaz. Eski `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` başlığı hâlâ kabul edilir ancak kullanımdan kaldırılacaktır (yanıtları bir `Deprecation` başlığı taşır). `schedule` bir akış UTC'de 5 alanlı bir cron ifadesi gerektirir (`trigger.cron`) ve her dakika kontrol edilir. |
+| **Eylem** | Bir adım. `log` bir mesaj yazar; `http.request` bir URL çağırır (`method`, `url`, isteğe bağlı `headers` ve `body`); `sql.read` projenin veritabanında salt okunur tek bir `SELECT` çalıştırır (`query`) ve satır sayısını ve ilk satırları bildirir. |
+| **Çalıştırma** | Tek bir yürütme. Durumunu, kendisine verilen girdiyi ve eylem başına bir `{ type, ok, status?, detail? }` sonucunu saklar. |
+
+## Panelde \{#in-the-dashboard\}
+
+Projenizi açın ve **Akışlar**'ı seçin.
+
+- **Yeni akış** — bir ad verin, bir tetikleyici seçin ve bir veya daha fazla eylem ekleyin (günlüğe yazılacak bir mesaj ya da çağrılacak bir yöntem ve URL).
+- **Çalıştır** — bir akışı hemen tetikleyin. Devre dışı bir akış çalıştırılamaz.
+- Bir akışı etkinleştirin veya devre dışı bırakın, son çalıştırmalarını inceleyin ya da silin.
+
+## Tanım \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` zorunludur ve en az bir eylem olmalıdır.
+- Bir eylem başarısız olursa çalıştırma durur — o eylem `continueOnError` ayarlamadıysa.
+- Bir `http.request` URL'si iki kez kontrol edilir: akışı kaydettiğinizde ve çalışırken yeniden. Loopback, özel ve link-local adresler (`127.0.0.1` veya `169.254.169.254` gibi) ile platformun kendi iç sunucuları reddedilir; böylece bir akış iç hizmetlere ulaşmak için kullanılamaz. Kaydetme anında yanıt `400` ve `url host is not allowed` olur; ana bilgisayar adının adresi yoksa `could not be resolved` olur.
+- Bir akışı koddan çalıştırmak için aşağıdaki `trigger` rotasını çağırın. `/run` rotası yoktur.
+
+## Neler çalışır, neler (henüz) çalışmaz \{#what-flows-do-not-do\}
+
+- **Şablon değerleri.** Bir log `message`, bir `http.request` URL'si (yalnızca yol ve sorgu, asla ana bilgisayar değil), başlık değerleri ve gövdesi `{{input.who}}` (çalıştırmanın girdisi: webhook gövdesi veya trigger rotasının `input` değeri), `{{steps.0.status}}` (0'dan sayılan önceki bir adımın `ok`, `status`, `detail` veya `type` değeri), `{{run.id}}`, `{{flow.id}}` ve `{{flow.name}}` kullanabilir. Eksik bir değer boştur, bir nesne kendi JSON'una dönüşür ve değerler URL içinde URL olarak kodlanır. Tam olarak tek bir yer tutucu olan bir gövde dizgesi (`"{{input.order}}"`) değerin türünü korur. Diğer `{{…}}` metinleri yazıldığı gibi gönderilir ve SQL sorguları şablon değeri almaz.
+- **Çalıştırma ayrıntıları.** Bir akışı, ardından *Son çalıştırmalar* altından bir satırı açın: her adım başarılı olup olmadığını, HTTP durumunu, ayrıntısını (günlüğe yazılan mesaj veya bir SQL adımının okuduğu satırlar) ve ne kadar sürdüğünü gösterir. Her çalıştırmanın sonu proje günlüğüne de yazılır (`flow.run_finished`).
+- **Girdiyle hemen çalıştırma.** Panelin Çalıştır düğmesi girdi göndermez. Yanındaki **Girdiyle çalıştır** düğmesi (`{ }`) isteğe bağlı bir JSON değeri alır. Koddan, trigger rotasını servis anahtarıyla çağırın: `{ "input": { … } }` gövdesiyle `POST /api/projects/:projectId/flows/:id/trigger`.
+- **Yeniden denemeler ve zaman aşımları.** Başarısız olan bir çalıştırma (bir eylem `continueOnError` olmadan başarısız olur) yaklaşık 3 saniye sonra ilk eylemden başlayarak bir kez yeniden denenir; çalıştırma deneme numarasını gösterir. Her `http.request` en fazla 10 saniye veya ayarladığınız `timeoutMs` kadar (1000 ile 30000 arası) bekler. Yönlendirmeler izlenmez ve 3xx yanıtı adımı başarısız kılar. 1 MB'tan büyük bir yanıt adımı başarısız kılar. Çalıştırma ayrıntısı, her yanıtın ilk 2000 karakterini ekibin her üyesine gösterir; içindeki token'lar, parolalar, anahtarlar, çerezler ve gizli başlık değerleri maskelenir, ancak yanıtının gizli kalması gereken bir hizmeti çağırmak için akış kullanmayın. Kimlik bilgisi gibi adlandırılan başlıklar (`Authorization`, `apikey`, `Cookie`, içinde `token`, `secret` veya `key` geçen her şey) kaydedildikten sonra `***` olarak gösterilir.
+- **Tetikleyiciler ve eylemler.** Tetikleyiciler `manual`, `webhook` ve `schedule`'dır; veritabanı değişikliği veya auth olayı tetikleyicisi yoktur. Eylemler `log`, `http.request` ve `sql.read`'dir (salt okunur); yazma veya e-posta eylemi yoktur. Satır değişikliklerine tepki vermek için bir sunucudan [Gerçek zamanlı](/docs/realtime) ile abone olun ve akışın webhook'unu çağırın.
+
+## REST API \{#rest-api\}
+
+Tüm rotalar `{{API_URL}}/api/projects/:projectId/flows` altındadır. Projenizin **servis anahtarını** (`apikey` başlığı) veya bir panel oturumunu gerektirirler; anon anahtarı 403 ile reddedilir.
+
+| Yöntem | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/` | Akışları listeler |
+| POST | `/` | Akış oluşturur |
+| GET | `/:id` | Tek bir akış |
+| PATCH | `/:id` | Tanımı değiştirir |
+| DELETE | `/:id` | Siler — `{ deleted: true }` döndürür |
+| POST | `/:id/enable` | Etkinleştirir |
+| POST | `/:id/disable` | Devre dışı bırakır |
+| POST | `/:id/trigger` | Hemen çalıştırır. İsteğe bağlı gövde `{ "input": … }`; `{ runId, status }` döndürür |
+| GET | `/:id/runs` | Son 50 çalıştırma, en yenisi önce |
+
+### Örnek \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## Hatalar \{#errors\}
+
+- **400** — eksik `name`, bilinmeyen bir tetikleyici veya eylem türü, eylem bulunmaması, `url` içermeyen bir `http.request` ya da devre dışı bir akışın tetiklenmesi (`Flow is disabled`).
+- **403** — anon anahtarı veya projenin ekibinin üyesi olmayan bir çağıran.
+- **404** — `Flow not found`.

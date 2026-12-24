@@ -1,0 +1,7 @@
+{
+  "term": "Hız sınırlama (rate limiting)",
+  "definition": "Hız sınırlama, bir istemcinin belirli bir zaman penceresinde bir API’ye yapabileceği istek sayısını kısıtlar; backend’i kötüye kullanımdan, aşırı yükten ve kontrolden çıkan maliyetlerden korur.",
+  "body.0": "Hız sınırlayıcı, istemci başına (API anahtarı, IP veya kullanıcıya göre) istekleri sayar ve eşiği aşanları reddeder ya da geciktirir; çoğu zaman 429 Too Many Requests yanıtı döndürür.",
+  "body.1": "Yaygın algoritmalar arasında sabit pencereler, kayan pencereler ve token kovası (token bucket) bulunur. Limitler paylaşılan kaynakları korur, istemciler arasında adaleti sağlar ve hatalı davranan veya kötü niyetli çağıranların etkisini sınırlar.",
+  "body.2": "Hız sınırlama kimlik doğrulama ve erişim denetimini tamamlar: anahtarlar çağıranı tanımlar, politikalar neye dokunabileceğine karar verir, limitler de ne sıklıkta isteyebileceğini sınırlar."
+}

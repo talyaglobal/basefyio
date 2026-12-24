@@ -1,0 +1,113 @@
+---
+title: "Fungsi: trigger peristiwa"
+heading: "Trigger fungsi"
+description: "Jalankan Fungsi basefyio saat baris tabel berubah, file disimpan atau dihapus, atau pengguna mendaftar, login, atau dihapus: daftar peristiwa, payload, tanda tangan, percobaan ulang, dan batas."
+nav: "Trigger"
+icon: "radio"
+keywords: ["fungsi","trigger","peristiwa","trigger database","peristiwa penyimpanan","peristiwa autentikasi","user.created","object.created","percobaan ulang","dead letter","x-bf-event-id","webhook"]
+appliesTo: "Hosted"
+---
+
+Trigger menjalankan fungsi saat sesuatu terjadi di proyek Anda, tanpa aplikasi Anda harus memanggilnya. Setiap peristiwa dimasukkan ke antrean dan dikirim ke fungsi sebagai `POST`, sehingga fungsi yang lambat atau gagal tidak pernah memperlambat penulisan, unggahan, atau login yang menyebabkannya. Pengiriman dilakukan setidaknya satu kali.
+
+Ada tiga sumber:
+
+| Sumber | Yang Anda pilih | Peristiwa | Jenis peristiwa yang dilihat fungsi Anda |
+| --- | --- | --- | --- |
+| `database` | satu tabel (`public` kecuali Anda menyebut skema) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | satu bucket, atau semua bucket | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | tidak ada | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+Trigger tanpa `events` mendengarkan setiap peristiwa dari sumbernya. Sebuah fungsi memiliki paling banyak satu trigger per tabel, bucket (atau semua bucket), dan untuk auth: ubah peristiwanya alih-alih menambah trigger kedua (`409 TRIGGER_EXISTS`).
+
+## Menambahkan trigger \{#add-a-trigger\}
+
+Di dashboard, buka fungsi dan gunakan tab Trigger-nya. Dari terminal:
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+Atau dengan API (scope `functions:write` dan `secrets:write`, karena fungsi berjalan dengan service key):
+
+```bash
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+Body-nya `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`. `table` wajib untuk `database`, `bucket` opsional untuk `storage`, `maxAttempts` bernilai 1 hingga 10 (bawaan 5), dan `enabled: false` membuat trigger dalam keadaan mati. Saat dibaca, trigger menampilkan `id`, `state` (`active`, `paused`, `pending`, atau `error`, dengan `stateReason`), `keyColumns`, dan `circuit`. `PATCH .../triggers/:id` mengubah `events`, `enabled`, dan `maxAttempts`; `DELETE .../triggers/:id` menghapusnya.
+
+## Peristiwa database \{#database-events\}
+
+Membuat trigger database memasang row trigger kecil pada tabel tersebut, di skema bernama `bf_hooks` dalam database proyek Anda. Ia mencatat jenis perubahan dan primary key baris dalam transaksi yang sama dengan penulisan, sehingga penulisan yang di-rollback tidak mengirim apa pun dan penulisan tidak pernah terblokir oleh pengiriman. Aturannya:
+
+- Tabel memerlukan **primary key** (`400 PRIMARY_KEY_REQUIRED`). Peristiwa membawa key, bukan barisnya: baca baris dengan service key bila fungsi membutuhkannya.
+- View, serta tabel di skema platform seperti `auth`, `storage`, dan `bf_hooks`, tidak dapat memiliki trigger.
+- Selama trigger dimatikan, perubahan tidak ditangkap.
+- Peristiwa yang datanya lebih dari 16 KB dibuang.
+
+## Peristiwa penyimpanan dan autentikasi \{#storage-and-auth-events\}
+
+Peristiwa penyimpanan dipicu untuk unggahan dan penghapusan yang dilakukan lewat route storage (dashboard, SDK, dan storage API). Pemindahan, serta unggahan atau penghapusan yang dilakukan langsung lewat protokol S3 dengan S3 access key, tidak mengirim apa pun. Peristiwa autentikasi dipicu untuk pengguna yang dibuat lewat pendaftaran, admin API, atau login anonim, untuk setiap login dengan kata sandi atau penyedia sosial, dan untuk pengguna yang dihapus.
+
+## Apa yang diterima fungsi Anda \{#what-your-function-receives\}
+
+Sebuah `POST` dengan body JSON, dipanggil sebagai service role seperti [eksekusi terjadwal](/docs/functions-scheduled-jobs):
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project-id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` bergantung pada sumbernya:
+
+| Sumber | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`, dengan `key` berisi kolom-kolom primary key |
+| `storage` | `{ bucket, name, size?, contentType? }` (`size` dan `contentType` untuk objek yang dibuat) |
+| `auth` | `{ userId }` |
+
+Header: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (peristiwa database, sebagai `schema.table`), dan `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1` adalah HMAC-SHA256 dari `"<t>.<raw body>"` dengan service key proyek sebagai kuncinya. Setiap header `x-bf-*` yang dikirim pemanggil ke fungsi dihapus, tetapi periksa tanda tangan bila fungsi juga menerima panggilan dari tempat lain. Fungsi dalam mode `key` atau `user` menerima panggilan ini, karena membawa service key. Contoh verifikasi lengkap ada di [Referensi API Fungsi](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery).
+
+## Percobaan ulang dan peristiwa dead \{#retries-and-dead-events\}
+
+- Status di bawah 400 berarti peristiwa terkirim.
+- Jawaban `5xx`, `408`, atau `429`, timeout, crash, atau runtime yang tidak dapat dijangkau dicoba ulang setelah 10 detik, lalu 20, 40, dan seterusnya (paling lama 1 jam, dengan jitter sekitar 20%), sampai `maxAttempts` pengiriman dilakukan. Setelah itu peristiwa menjadi `dead`.
+- Jawaban `4xx` lainnya, atau fungsi yang tidak dapat berjalan (dimatikan, tidak ada versi aktif, tidak ada paket atau kuota), membuat peristiwa langsung `dead`.
+- Fungsi yang gagal 10 kali berturut-turut dijeda selama 60 detik, lalu lebih lama (berlipat dua, hingga 30 menit); sementara itu peristiwanya menunggu dan trigger menampilkan `circuit.open`.
+- Peristiwa tidak dijamin berurutan dan bisa tiba dua kali: gunakan `x-bf-event-id` untuk membuang pengulangan.
+- Peristiwa yang terkirim disimpan 3 hari, yang dead 14 hari. Jalankan lagi setelah fungsi diperbaiki:
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+API menyediakan `GET .../functions/:slug/events` (`status`, `trigger`, `limit` 1 hingga 200, `before`), `GET .../events/:id`, `POST .../events/:id/retry`, dan `POST .../events/retry-dead`. Membaca memerlukan `functions:read`; menjalankan ulang peristiwa memerlukan `functions:write` dan `secrets:write`. Setiap pengiriman adalah panggilan terhadap fungsi dengan pemicu `event` di [pemanggilannya](/docs/functions-observability) dan dihitung dalam panggilan bulanan.
+
+## Batas \{#limits\}
+
+| Batas | Free | Paket berbayar |
+| --- | --- | --- |
+| Trigger per proyek | 5 | 50 |
+| Trigger per fungsi | 10 | 10 |
+| Peristiwa yang diterima per menit | 300 | 3.000 |
+| Peristiwa yang menunggu pengiriman | 10.000 | 100.000 |
+
+Peristiwa penyimpanan dan autentikasi yang melewati batas ini dibuang. Perubahan database justru menunggu di outbox proyek; jika lebih dari 100.000 baris menunggu di sana, trigger database proyek dijeda sampai tumpukannya di bawah 50.000.
+
+## Panggilan asinkron \{#asynchronous-calls\}
+
+`basefyio functions invoke hello --async` (atau panggilan dengan header `Prefer: respond-async`) mengantrekan panggilan dengan cara yang sama: jawabannya `202` dengan id pemanggilan, dan panggilan dicoba ulang seperti peristiwa. `basefyio functions invocation <id>` menampilkan bagaimana hasil akhirnya. Lihat [CLI](/docs/cli#functions).

@@ -10,6 +10,9 @@ function makeUsage(overrides: { prisma?: any; counters?: any; mau?: any } = {}) 
     incrby: jest.fn().mockResolvedValue(1),
     expire: jest.fn(),
     mget: jest.fn().mockResolvedValue([]),
+    hincrby: jest.fn().mockResolvedValue(1),
+    takeHash: jest.fn().mockResolvedValue({}),
+    hashes: jest.fn(async (keys: string[]) => keys.map(() => ({}))),
     ...overrides.counters,
   };
   const prisma = {
@@ -25,9 +28,11 @@ function makeUsage(overrides: { prisma?: any; counters?: any; mau?: any } = {}) 
     projectUsage: {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       upsert: jest.fn(),
     },
+    projectUsageDay: { upsert: jest.fn() },
     usageRecord: { create: jest.fn(), createMany: jest.fn() },
     ...overrides.prisma,
   };
@@ -181,6 +186,11 @@ describe('UsageService monthly reset', () => {
     await expect(service.catchUpMonthlyReset(now)).resolves.toBe(false);
     expect(reset).not.toHaveBeenCalled();
     prisma.teamUsage.count.mockResolvedValueOnce(4);
+    await expect(service.catchUpMonthlyReset(now)).resolves.toBe(true);
+    expect(reset).toHaveBeenCalledWith(now);
+    // A project whose close failed is caught up too, when every organization is current.
+    reset.mockClear();
+    prisma.projectUsage.count.mockResolvedValueOnce(1);
     await expect(service.catchUpMonthlyReset(now)).resolves.toBe(true);
     expect(reset).toHaveBeenCalledWith(now);
   });

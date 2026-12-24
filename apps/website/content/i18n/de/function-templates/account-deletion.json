@@ -1,0 +1,4 @@
+{
+  "ACCOUNT_TABLES": "Paare aus Tabelle:Spalte, die die Nutzer-ID enthalten, z. B. todos:user_id,profiles:id.",
+  "ACCOUNT_BUCKETS": "Optional: Buckets, deren Ordner <user id>/ dem Nutzer gehört."
+}

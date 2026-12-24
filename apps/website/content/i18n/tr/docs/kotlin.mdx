@@ -1,0 +1,131 @@
+---
+title: "Kotlin istemcisi"
+heading: "Android ve JVM için Kotlin istemcisi"
+description: "Android ve JVM uygulamaları için basefyio Kotlin istemcisi: Gradle ile kurun, tabloları sorgulayın, kullanıcıların giriş yapmasını sağlayın, depolamayı kullanın ve Fonksiyonlar'ı türlü hatalar ve Flow olarak akışlı yanıtlarla çağırın."
+nav: "Kotlin"
+icon: "code"
+keywords: ["kotlin","android","jvm","gradle","coroutines","flow","ktor","fonksiyonlar","invoke","stream"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Kotlin istemcisi tek bir projeyle konuşur: kullanıcıların giriş yapmasını sağlar ve oturumlarını tutar, tabloları okur ve yazar, bağlı değerlerle SQL çalıştırır, depolamayı yönetir ve Fonksiyonlar'ınızı çağırır. Her çağrı bir `suspend` fonksiyonudur, akışlı yanıt bir `Flow`'dur ve JSON kotlinx.serialization üzerinden geçer. Android'de ve her JVM'de (Java 8 ve sonrası) çalışır; kaynağı basefyio deposundaki `packages/sdk-kotlin` dizinindedir.
+
+## Kurulum \{#install\}
+
+Paket Maven Central'da `com.basefyio:basefyio-kotlin` adıyla yayımlanır (sürüm 0.1.0). Depolarınızda `mavenCentral()` olduğundan emin olun, ardından modüle ekleyin:
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    kotlin("plugin.serialization") version "<your Kotlin version>" // to decode into your own classes
+}
+
+dependencies {
+    implementation("com.basefyio:basefyio-kotlin:0.1.0")
+}
+```
+
+Android'de manifest dosyasına `<uses-permission android:name="android.permission.INTERNET" />` ekleyin ve istemciyi `viewModelScope` veya `lifecycleScope` gibi bir coroutine içinden çağırın. İstemciyi kaynaktan derlemek isterseniz `https://github.com/talyaglobal/basefyio` deposunu klonlayın ve `settings.gradle.kts` dosyasına `includeBuild("../basefyio/packages/sdk-kotlin")` ekleyin (ya da `packages/sdk-kotlin` içinde `./gradlew publishToMavenLocal` çalıştırıp `mavenLocal()` kullanın).
+
+## İstemci oluşturun \{#create-a-client\}
+
+```kotlin
+import com.basefyio.BasefyioClient
+
+val bf = BasefyioClient(
+    url = "{{API_URL}}",
+    key = "<anon-key>",
+    projectId = "<project-id>", // needed for storage() and sql() only
+)
+```
+
+Uygulama için tek bir istemci oluşturun ve saklayın. Proje anahtarı her istekte `apikey` başlığında gider; giriş yaptıktan sonra kullanıcının token'ı `Authorization: Bearer …` olarak eklenir. `bf.close()` açık akışları durdurur ve oluşturduğu HTTP istemcisini kapatır.
+
+## Tablolar \{#tables\}
+
+```kotlin
+@Serializable data class Todo(val id: Int, val title: String, val done: Boolean)
+
+val res = bf.from("todos").select("id,title,done").eq("done", false).order("id", descending = true).limit(20).execute()
+val todos: List<Todo> = res.decode()
+println("${todos.size} of ${res.count}")
+
+bf.from("todos").insert(mapOf("title" to "write docs", "done" to false)).execute()
+bf.from("todos").update(mapOf("done" to true)).eq("id", 7).execute()
+bf.from("todos").delete().eq("id", 7).execute()
+
+val rows = bf.sql("select count(*) as n from todos where done = $1", listOf(true))
+```
+
+Satırlar kotlinx.serialization `JsonObject` nesneleri olarak döner; `decode<T>()` onları sınıflarınıza dönüştürür. Bir okuma istek başına en fazla 1000 satır döndürür; bu yüzden `range` veya `offset` ile sayfalayın. Sorgudaki hatalar (bilinmeyen bir filtre operatörü, negatif bir limit) herhangi bir istek gönderilmeden `execute()` tarafından fırlatılır.
+
+## Kullanıcıların giriş yapmasını sağlayın \{#sign-users-in\}
+
+```kotlin
+bf.auth.signIn("ada@example.com", "a long password")
+val user = bf.auth.getUser()
+bf.auth.sessionFlow.collect { session -> updateUi(session) } // sign-in, refresh, sign-out
+bf.auth.signOut()
+```
+
+Süresi dolmak üzere olan bir token, birden fazla çağrı aynı anda ihtiyaç duysa bile kullanılmadan hemen önce bir kez yenilenir. Sunucunun reddettiği bir yenileme oturumu sonlandırır; bir ağ hatası yeniden deneyebilmeniz için oturumu korur. `signUp` isteğe bağlı `firstName`, `lastName` ve `captchaToken` alır.
+
+## Depolama \{#storage\}
+
+```kotlin
+val bucket = bf.storage().from("avatars")
+bucket.upload("me/photo.png", pngBytes, contentType = "image/png")
+val bytes = bucket.download("me/photo.png")
+val url = bucket.createSignedUrl("me/photo.png", expiresIn = 600)
+```
+
+## Fonksiyonlar \{#functions\}
+
+```kotlin
+import com.basefyio.*
+
+@Serializable data class HelloRequest(val name: String)
+@Serializable data class Greeting(val message: String)
+
+try {
+    val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))
+    println(greeting.message)
+} catch (e: FunctionsException) {
+    when (e) {
+        is FunctionsRelayException -> when (e.code) {
+            RelayErrorCode.RATE_LIMITED, RelayErrorCode.TEAM_CAPACITY -> println("busy, try again shortly")
+            RelayErrorCode.FUNCTION_TIMEOUT -> println("the function ran too long")
+            else -> println("platform said ${e.code}: ${e.message}")
+        }
+        is FunctionsHttpException -> println("function answered ${e.status}: ${e.response?.text}")
+        is FunctionsTransportException -> println("no answer: ${e.message}")
+    }
+}
+```
+
+Başarısız bir çağrı üç `FunctionsException` alt sınıfından birini fırlatır; böylece platformun yanıtı asla fonksiyonunuzun yanıtıyla karıştırılmaz:
+
+| İstisna | Anlamı |
+| --- | --- |
+| `FunctionsRelayException` | yanıtı fonksiyonunuz değil platform verdi; `code` relay kodudur (`function_not_found`, `rate_limited`, `team_capacity`, `function_timeout` ve [sorun giderme sayfasındaki](/docs/functions-troubleshooting) diğerleri), `RelayErrorCode` bunları adlandırır |
+| `FunctionsHttpException` | fonksiyonunuz 2xx olmayan bir durumla yanıt verdi; `response` durumu, başlıkları ve gövdeyi tutar |
+| `FunctionsTransportException` | yanıt yok: ağ hatası veya zaman aşımı |
+
+Üçü de bir `BasefyioException`'dır ve `kind` (`RELAY`, `HTTP`, `TRANSPORT`) da onları ayırır. Tür argümanı olmadan `invoke`; `status`, `headers`, `data`, `text`, `json()`, `decode<T>()` ve `value` içeren bir `FunctionResponse` döndürür. Gövdeler `FunctionBody.json(...)` (bir `@Serializable` değer, bir `JsonElement` veya düz map ve listeler), `FunctionBody.text(...)` veya `FunctionBody.bytes(bytes, contentType)` biçimindedir. `method` (varsayılan `POST`), `query`, `headers` ve `timeout` (varsayılan 150 sn) verebilirsiniz. Otomatik yeniden deneme yoktur.
+
+### Akışlı yanıtlar \{#streamed-answers\}
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Say hello"))).use { stream ->
+    stream.chunks.collect { chunk -> print(chunk.decodeToString()) }
+}
+```
+
+`stream`, başlıklar gelince döner; `timeout` yalnızca bu beklemeyi kapsar. `chunks`, her parçayı geldikçe ileten bir `Flow<ByteArray>`'dir ve bir kez toplanabilir. Toplamayı erken durdurmak veya akışı kapatmak isteği durdurur. Yarıda kesilen bir gövde akışı `FunctionsTransportException` ile sonlandırır, asla tamamlanmış gibi değil. Bir çağrı yapan coroutine'i iptal etmek isteği iptal eder ve her coroutine'de olduğu gibi `CancellationException` fırlatır.
+
+## HTTP motoru \{#http-engine\}
+
+İstemci OkHttp ile Ktor kullanır ve motorda kendi istek veya soket zaman aşımını ayarlamaz; böylece uzun bir çağrı veya sessiz bir akış yarıda kesilmez; Fonksiyon çağrıları kendi zaman aşımlarını uygular. Başka bir motor, bir proxy veya kendi eklentilerinizi kullanmak için `httpClient = HttpClient(...)` geçirin. Verdiğiniz istemci olduğu gibi kullanılır: ona en uzun fonksiyon çağrınızdan kısa olmayan zaman aşımları verin.
+
+## Henüz dahil olmayanlar \{#not-included-yet\}
+
+Gerçek zamanlı ve geçiş anahtarları (passkey). Bunlar için [Gerçek zamanlı](/docs/realtime) ve [Kimlik doğrulama](/docs/auth) dokümanlarındaki HTTP rotalarını kullanın.

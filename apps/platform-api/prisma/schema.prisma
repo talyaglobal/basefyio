@@ -503,6 +503,7 @@ model Project {
 
   realtimeBindings       RealtimeBinding[]
   usage                  ProjectUsage?
+  usageDays              ProjectUsageDay[]
   userMfa                ProjectUserMfa[]
   importedPasswordHashes ImportedPasswordHash[]
   extraRoles             ProjectExtraRole[]
@@ -1285,6 +1286,30 @@ model ProjectUsage {
 
   @@index([teamId])
   @@map("project_usage")
+}
+
+/// One project's usage of one UTC day, behind the charts of the dashboard overview.
+/// Requests and traffic are written in the same transaction, and from the same counters,
+/// as the monthly figures of ProjectUsage, so the days of a month add up to the month.
+/// The two sizes are the last measurement of the day; null when none was taken.
+/// Kept 13 months (UsageDaysService); no day before the table existed is ever filled in.
+model ProjectUsageDay {
+  projectId           String   @map("project_id")
+  date                DateTime @db.Date
+  /// The organization that had the project when the day was last written.
+  teamId              String   @map("team_id")
+  apiRequests         BigInt   @default(0) @map("api_requests")
+  bandwidthBytes      BigInt   @default(0) @map("bandwidth_bytes")
+  functionInvocations BigInt   @default(0) @map("function_invocations")
+  dbSizeBytes         BigInt?  @map("db_size_bytes")
+  storageBytes        BigInt?  @map("storage_bytes")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, date])
+  @@index([teamId, date])
+  @@index([date])
+  @@map("project_usage_days")
 }
 
 // ── Dedicated Infrastructure ─────────────────────────────

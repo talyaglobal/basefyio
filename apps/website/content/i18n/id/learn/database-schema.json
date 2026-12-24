@@ -1,0 +1,7 @@
+{
+  "term": "Skema Database",
+  "definition": "Skema database adalah struktur sebuah database — tabel, kolom, tipe, relasi, dan constraint-nya — yang menentukan bagaimana data diorganisasi dan divalidasi.",
+  "body.0": "Skema adalah cetak biru data Anda. Skema mencakup tabel dan kolom, tipe data, primary key dan foreign key, indeks, serta constraint yang menjaga integritas.",
+  "body.1": "Skema relasional yang dirancang baik memodelkan relasi nyata dengan foreign key, mencegah data tidak konsisten dari sumbernya alih-alih mengandalkan kode aplikasi.",
+  "body.2": "Dengan perkakas REST API yang dibuat otomatis, skema juga menjadi permukaan API — menambahkan tabel membuka endpoint yang sesuai."
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Realtime data in a SQL-first backend",
+  "description": "How to push live INSERT, UPDATE and DELETE events from a SQL backend to your app, and what to decide before you turn realtime on for a table.",
+  "answer": "In a SQL-first backend, realtime means your app receives an event whenever a row is inserted, updated or deleted, instead of polling. In basefyio you switch realtime on per table or collection, then subscribe with the SDK or a plain EventSource connection.",
+  "sections.0.heading": "Decide what to broadcast",
+  "sections.0.paragraphs.0": "Nothing is broadcast by default in basefyio. You enable realtime for each table or collection from the project's Realtime page. This is an explicit opt-in on purpose: change events carry the full row data and are delivered to clients that hold a project API key, so enable only tables where that is acceptable.",
+  "sections.1.heading": "Subscribe from the client",
+  "sections.1.bullets.0": "With the SDK: subscribe to a table or collection and filter by event type (INSERT, UPDATE, DELETE, or all). The SDK reconnects automatically with exponential backoff.",
+  "sections.1.bullets.1": "Without the SDK: open an EventSource connection to the realtime stream. Use the anon key; a service key is rejected in the query string.",
+  "sections.1.bullets.2": "Each event carries a type, the entity, the new row and, for updates and deletes, the old values, plus a commit timestamp.",
+  "sections.2.heading": "Beyond change events",
+  "sections.2.paragraphs.0": "The same stream also carries presence, who is on a channel, and client-to-client broadcast, so one connection can serve live data, who-is-online and simple messaging.",
+  "faqs.0.question": "Does realtime work on every table?",
+  "faqs.0.answer": "Only on tables and collections you enable. Nothing broadcasts by default.",
+  "faqs.1.question": "Do I need the SDK?",
+  "faqs.1.answer": "No. The stream can be consumed with a plain EventSource, using the anon key as a query parameter.",
+  "faqs.2.question": "Is it polling?",
+  "faqs.2.answer": "No. Events are pushed to connected clients as the change happens.",
+  "related.0.0": "Realtime docs",
+  "related.1.0": "JavaScript SDK"
+}

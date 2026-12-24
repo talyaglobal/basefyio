@@ -1,0 +1,73 @@
+---
+title: "Anggota tim dan peran"
+heading: "Anggota tim dan peran"
+description: "Undang orang ke organisasi basefyio Anda, batalkan atau kirim ulang undangan, dan tentukan apa yang boleh dilakukan Pemilik, Admin, dan Anggota lewat tabel izin peran."
+nav: "Tim dan peran"
+icon: "key"
+keywords: ["tim","anggota","undang","undangan","peran","pemilik","admin","izin","organisasi","keluarkan anggota","alihkan kepemilikan"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Proyek dimiliki oleh sebuah **organisasi** (di beberapa tempat di dashboard ditampilkan sebagai tim). Orang bergabung lewat undangan dan memegang salah satu dari tiga peran. Halaman ini membahas orang-orang yang membangun dengan basefyio; pengguna akhir aplikasi Anda sendiri dibahas di [Autentikasi](/docs/auth).
+
+## Peran \{#roles\}
+
+| Peran | Siapa | Apa yang bisa dilakukan |
+| --- | --- | --- |
+| **Pemilik** | Orang yang membuat organisasi | Semuanya. Hanya Pemilik yang mengubah peran dan tabel izin, dan Pemilik tidak bisa dikeluarkan (kepemilikan dialihkan sebagai gantinya). |
+| **Admin** | Siapa pun yang dinaikkan oleh Pemilik | Apa yang diizinkan tabel izin di bawah; juga bisa mengeluarkan Anggota dan menampilkan kredensial database proyek. |
+| **Anggota** | Default untuk orang yang diundang | Apa yang diizinkan tabel izin di bawah. |
+
+## Mengundang seseorang \{#invite-someone\}
+
+Buka **Anggota & peran** di dashboard dan tekan **Undang**. Masukkan alamat email.
+
+- Jika alamat itu memiliki akun basefyio, undangan muncul di dashboard orang tersebut di bawah **Undangan Tertunda**, dan email dikirim. Mereka memilih **Terima** atau **Tolak**.
+- Jika tidak, mereka mendapat email dan melihat undangannya setelah mendaftar dengan alamat tersebut.
+
+Undangan berlaku 7 hari. Selama itu undangan tampil di daftar anggota sebagai tertunda, dengan **Undang ulang** (mengirimnya lagi dan memulai masa 7 hari baru) dan **Batalkan undangan**. Undangan yang kedaluwarsa dinyatakan demikian dan bisa dikirim lagi. Sebuah alamat tidak bisa diundang dua kali selama ada undangan tertunda, dan orang yang sudah menjadi anggota tidak bisa diundang. Undangan ditolak bila organisasi sudah mencapai batas anggota pada paketnya (lihat [Harga & batas](/docs/pricing-and-limits#what-happens-at-a-limit)); halaman lalu menampilkan jumlah anggota terhadap batas itu. Batasnya {{FREE_MAX_MEMBERS}} anggota pada paket Free, {{PRO_MAX_MEMBERS}} pada Pro, dan {{ENTERPRISE_MAX_MEMBERS}} pada Enterprise (batas awalnya), dan penolakannya berbunyi “You have reached the maximum of {{FREE_MAX_MEMBERS}} team members on the Free plan. Please upgrade to invite more members.” (batas maksimal anggota tim tercapai; upgrade untuk mengundang lebih banyak). Pemilik dihitung sebagai anggota.
+
+Anggota baru mendapat izin seperti pada tabel di bawah. Pemilik mengubah peran seseorang dari menu anggota (**Admin** atau **Anggota**); tidak ada yang bisa mengubah perannya sendiri.
+
+Untuk mengeluarkan seseorang, gunakan **Keluarkan** di sampingnya. Admin tidak bisa mengeluarkan Pemilik atau Admin lain.
+
+**Mengeluarkan anggota tidak mengubah key proyek Anda.** Anon key milik proyek, bukan milik orang: mantan anggota yang sudah pernah melihatnya masih bisa memakainya, dan key itu tetap berfungsi sampai Anda merotasinya. Bila itu penting, rotasi anon key di **Koneksi → API Key** setelah mengeluarkan seseorang (aplikasi yang menyertakan key itu lalu memerlukan yang baru). Service key dan secret key bekerja dengan cara yang sama, begitu pula kata sandi database: rotasi atau reset juga bila orang tersebut pernah memiliki akses ke sana. Anggota bisa **Keluar** dari organisasi sendiri; ia kehilangan akses ke proyek-proyeknya sampai seseorang mengundangnya lagi. Pemilik bisa menyerahkan organisasi ke anggota lain dengan **Alihkan kepemilikan**, yang menjadikan Pemilik lama sebagai Anggota.
+
+## Izin peran \{#role-permissions\}
+
+Pemilik melihat tabel **Izin Peran** di bawah daftar anggota dan menyalakan atau mematikan setiap izin per peran. Pemilik selalu memiliki semuanya. Nilai di bawah adalah nilai awal organisasi baru.
+
+| Izin | Admin | Anggota |
+| --- | --- | --- |
+| Ganti nama organisasi | ya | tidak |
+| Mengundang & mengundang ulang anggota, membatalkan undangan | ya | tidak |
+| Mengeluarkan anggota | ya | tidak |
+| Mengelola integrasi | ya | tidak |
+| Membuat proyek | ya | ya |
+| Menghapus proyek | ya | tidak |
+| Memulihkan proyek yang dihapus | ya | tidak |
+| Memindahkan proyek antarorganisasi | ya | tidak |
+| Mereset kata sandi database proyek | tidak | tidak |
+| Melihat penagihan & tagihan | ya | tidak |
+| Mengelola paket & pembayaran | ya | tidak |
+
+Catatan:
+
+- Ganti nama, undang, keluarkan, dan integrasi selalu diperiksa terhadap tabel ini.
+- Baris proyek dan penagihan diterapkan sesuai pengaturan `ORG_PERMISSIONS_ENFORCED` di server: `enforce` memberi dan menolak berdasarkan tabel; `log` (default bila pengaturan tidak diisi) memberikan apa yang dijanjikan tabel dan hanya menulis baris log di tempat ia seharusnya menolak; `off` mempertahankan aturan lama bahwa hanya Pemilik dan pembuat proyek yang bisa melakukan hal-hal ini. Orang yang membuat proyek tetap bisa menonaktifkan atau menghapusnya.
+- Menampilkan kata sandi database, service key, dan connection string proyek terbuka bagi Pemilik dan Admin; Anggota memerlukan izin *Mereset kata sandi database*.
+
+## API \{#api\}
+
+Tindakan yang sama tersedia dengan token API platform yang memiliki izin `team:read` dan `team:write` (lihat [Token API](/docs/api-tokens)), di bawah `/api/teams`:
+
+| Method | Path | Deskripsi |
+| --- | --- | --- |
+| GET | `/:id/members` | Anggota dan perannya |
+| GET | `/:id/invites` | Undangan yang menunggu jawaban |
+| POST | `/:id/invites` | Mengundang `{ usernameOrEmail }` (atau `{ email }`); yang diundang bergabung sebagai `MEMBER`, sehingga `role` hanya boleh `MEMBER`; `locale` opsional (kode bahasa seperti `en` atau `tr`) dan meminta email undangan dalam bahasa tersebut bila bahasa email diaktifkan; field lain ditolak dengan `400` |
+| POST | `/:id/invites/:inviteId/reinvite` | Mengirim undangan lagi |
+| DELETE | `/:id/invites/:inviteId` | Membatalkan undangan |
+| PATCH | `/:id/members/:userId/role` | Mengatur peran anggota (`ADMIN` atau `MEMBER`; hanya Pemilik) |
+| DELETE | `/:id/members/:userId` | Mengeluarkan anggota |
+| GET | `/:id/role-permissions` | Tabel izin |

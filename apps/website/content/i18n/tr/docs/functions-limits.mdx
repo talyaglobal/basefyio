@@ -1,0 +1,81 @@
+---
+title: "Fonksiyonlar: limitler"
+heading: "Fonksiyonlar: limitler"
+description: "Plan tablosunun ötesindeki basefyio Fonksiyonlar limitleri: istek ve yanıt gövdesi, secret'lar, deploy'lar, arşiv boyutu, günlük ve geçmiş saklama süresi, zamanlamalar ve çıkış listesi."
+nav: "Fonksiyon limitleri"
+icon: "shield"
+keywords: ["fonksiyonlar","limitler","kota","gövde boyutu","arşiv","deploy","günlük saklama","zamanlamalar","secret","egress"]
+appliesTo: "Hosted"
+---
+
+Planınıza bağlı limitler (aylık çağrı, süre, CPU, bellek, aynı anda süren çağrı, proje başına fonksiyon ve en kısa zamanlama aralığı), limite ulaşıldığında ne olduğuyla birlikte [Fonksiyonlar: limitler ve kabul edilebilir kullanım](/docs/functions-acceptable-use#limits-per-plan) sayfasındaki tek bir tablodadır. Bu sayfa her planda aynı olan limitleri listeler. Hepsi kesin limittir: Fonksiyonlar için hiçbir şey faturalandırılmaz ve aşım ücreti yoktur.
+
+## Çağrılar \{#calls\}
+
+| Limit | Değer |
+| --- | --- |
+| İstek gövdesi | 10 MB; daha büyük bir gövde 413 `payload_too_large` ile reddedilir |
+| Yanıt gövdesi | 10 MB; bildirilen boyut daha büyükse 502 `response_too_large` yanıtı verilir, limiti aşan bir akış ise kesilir |
+| Çağrı başına süre | plana göre, yanıt gövdesi dahil; limitte hâlâ açık olan akış kesilir |
+
+## Deploy'lar ve kod \{#deploys-and-code\}
+
+| Limit | Değer |
+| --- | --- |
+| Proje başına deploy | saatte 60 (429 `DEPLOY_RATE_LIMITED`), aynı anda bir tane (409 `DEPLOY_IN_PROGRESS`) |
+| Fonksiyon başına saklanan sürüm | en yeni 10 ve etkin olan |
+| Arşiv, sıkıştırılmış boyut | 10 MB |
+| Arşiv, açılmış boyut | 50 MB |
+| Arşivdeki dosya | 1.000 |
+| Açılmış / sıkıştırılmış oranı | 200 (1 MB'tan küçük arşivler muaftır) |
+| Yol uzunluğu | 255 karakter |
+| Derlenmiş paket, statik dosyalar dahil | 20 MB |
+| Proje başına saklanan kod | 256 MB (kaynaklar ve paketler) |
+
+Bir arşiv yalnızca normal dosya ve dizinler içerebilir: sembolik bağlantı, sabit bağlantı veya aygıt olamaz. CLI, fonksiyon dizinini sizin için paketler ve `node_modules`, `.git` ile `.env` dosyalarını dışarıda bırakır.
+
+## Secret'lar ve ortam \{#secrets-and-environment\}
+
+| Limit | Değer |
+| --- | --- |
+| Proje başına secret | 100 |
+| Secret adı | `A-Z`, `0-9` ve `_` karakterlerinden 1 ila 64 karakter, rakamla başlayamaz |
+| Secret değeri | 32 KB |
+
+## Çıkış (egress) \{#egress\}
+
+| Limit | Değer |
+| --- | --- |
+| Portlar | yalnızca 80 ve 443 |
+| İzin listesi girdisi | en fazla 50 ana bilgisayar adı veya `*.domain` kalıbı; varsayılan `*` herkese açık her sunucuya izin verir |
+| Özel, loopback ve link-local adresler | asla erişilemez |
+
+## Günlükler ve geçmiş \{#logs-and-history\}
+
+| Limit | Değer |
+| --- | --- |
+| Saklanan çağrı geçmişi | 14 gün |
+| Saklanan günlük satırları | 7 gün |
+| Proje başına günlük saklanan günlük satırı | 100.000; bunu aşan satırlar atılır ve sayılır |
+| Bir günlük satırının uzunluğu | 10.000 karakter; daha uzunları kesilir |
+
+Ölçümler sekmesi ve ölçüm rotası 14 günlük çağrı geçmişinden hesaplanır.
+
+## Zamanlamalar \{#schedules\}
+
+| Limit | Değer |
+| --- | --- |
+| Fonksiyon başına zamanlama | 10 |
+| Proje başına zamanlama | 100 |
+| Zamanlamanın veri yükü | 64 KiB JSON |
+| En kısa aralık | Free planda 5 dakika, ücretli planlarda 1 dakika |
+| Çalıştırma başına yeniden deneme | 0 ila 3; 1, 2 ve 4 dakika sonra |
+
+## Uyarılar \{#alerts\}
+
+| Limit | Değer |
+| --- | --- |
+| Proje başına ek e-posta adresi | 5 |
+| Webhook | proje başına bir tane, herkese açık bir adrese HTTPS; 10 sn zaman aşımı, yönlendirme izlenmez, yeniden deneme yok |
+
+Bir limite ulaşıldığında yanıt bir kod taşır; hepsi [Sorun giderme](/docs/functions-troubleshooting) sayfasında listelenir.

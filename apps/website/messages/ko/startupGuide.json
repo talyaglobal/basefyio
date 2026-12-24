@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "title": "스타트업에 가장 적합한 백엔드와 데이터베이스",
+    "description": "스타트업을 위한 데이터베이스와 백엔드 플랫폼 선택법: Supabase, Firebase, Appwrite, PocketBase, Neon, basefyio를 비교하고 각각 누구에게 맞는지 설명합니다."
+  },
+  "title": "스타트업에 가장 적합한 데이터베이스와 백엔드",
+  "summary": "스타트업을 위한 데이터베이스와 백엔드 플랫폼을 고르는 방법과, 각 선택지가 누구에게 맞는지 정리했습니다.",
+  "lead": "대부분의 스타트업에는 인증, 파일 스토리지, API를 이미 제공하는 백엔드 플랫폼으로 감싼 관리형 SQL 데이터베이스가 가장 좋은 선택입니다. Supabase는 가장 자리 잡은 선택지이고, Firebase는 문서형 데이터를 다루는 모바일 우선 앱에 맞으며, basefyio, Appwrite, PocketBase는 셀프 호스팅을 원하는 팀에 맞습니다.",
+  "written": "마지막 업데이트: <time>{date}</time>. basefyio 팀이 작성했으므로 저희 자체 항목은 이 점을 감안해 읽어 주세요.",
+  "options": {
+    "title": "선택지 한눈에 보기",
+    "caption": "스타트업을 위한 백엔드 선택지 6가지",
+    "source": "첫 번째 열에 링크된 각 프로젝트의 공개 문서",
+    "columns": {
+      "option": "선택지",
+      "bestFor": "적합한 대상",
+      "data": "데이터 모델",
+      "selfHost": "셀프 호스팅",
+      "included": "포함 항목"
+    },
+    "rows": {
+      "basefyio": {
+        "bestFor": "프로젝트별 SQL과 셀프 호스팅 선택지를 원하는 팀",
+        "data": "프로젝트마다 전용 SQL 데이터베이스, 선택적으로 문서 컬렉션",
+        "selfHost": "가능, Docker Compose",
+        "included": "인증, 스토리지, REST API, 실시간, SDK, CLI"
+      },
+      "supabase": {
+        "bestFor": "가장 자리 잡은 SQL 기반 플랫폼을 원하는 팀",
+        "data": "프로젝트별 SQL 데이터베이스",
+        "selfHost": "가능, Docker 사용",
+        "included": "인증, 스토리지, 실시간, 엣지 함수"
+      },
+      "firebase": {
+        "bestFor": "문서형 데이터를 다루는 모바일 우선 앱",
+        "data": "NoSQL 데이터베이스(Firestore, RTDB)",
+        "selfHost": "불가, Google이 관리. 에뮬레이터는 로컬 개발용",
+        "included": "인증, 스토리지, 함수, 호스팅, 모바일 SDK"
+      },
+      "appwrite": {
+        "bestFor": "다양한 클라이언트 SDK가 필요한 멀티 플랫폼 앱",
+        "data": "자체 API와 SDK 뒤의 관리형 데이터베이스. 전용 인프라에서는 네이티브 SQL 엔진",
+        "selfHost": "가능, Docker 사용",
+        "included": "인증, 스토리지, 함수, 실시간, 메시징"
+      },
+      "pocketbase": {
+        "bestFor": "서버 한 대에서 운영하는 소규모 프로젝트와 프로토타입",
+        "data": "내장 SQLite",
+        "selfHost": "가능, 그것이 기본 방식",
+        "included": "인증, 파일, 실시간, 관리자 UI"
+      },
+      "neon": {
+        "bestFor": "브랜치 기능이 있는 관리형 서버리스 데이터베이스를 원하는 팀",
+        "data": "브랜치 기능이 있는 관리형 SQL 데이터베이스",
+        "selfHost": "관리형 서비스",
+        "included": "데이터베이스와 관리형 인증, Data API, 실시간, 함수, 객체 스토리지(해당 문서 기준)"
+      }
+    },
+    "note": "경쟁 제품 정보는 각 프로젝트의 공개 문서(위 링크)에서 가져온 것이며 시간이 지나면 달라질 수 있습니다. 요금과 한도는 해당 페이지에서 확인하세요."
+  },
+  "choose": {
+    "title": "선택하는 방법",
+    "item1": "<strong>하지 않을 이유가 없다면 SQL을 선택하세요.</strong> 관계형 데이터, 리포팅, 마이그레이션이 더 쉽고 SQL 데이터는 이식할 수 있습니다.",
+    "item2": "<strong>어떻게 떠날 수 있는지 확인하세요.</strong> 표준 SQL 데이터와 셀프 호스팅 선택지가 있으면 전환 비용이 낮게 유지됩니다.",
+    "item3": "<strong>SDK를 클라이언트에 맞추세요.</strong> 네이티브 모바일 팀은 Firebase나 Appwrite SDK를 선호하는 경우가 많고, 웹 팀은 어느 쪽이든 충분합니다.",
+    "item4": "<strong>첫해가 아니라 둘째 해의 비용을 따져 보세요.</strong> 사용자가 생긴 뒤 데이터베이스 크기, 송신 트래픽, 요청에 드는 비용을 각 요금 페이지에서 비교하세요.",
+    "item5": "<strong>성숙도를 솔직하게 평가하세요.</strong> 더 신생인 플랫폼이 더 잘 맞을 수 있지만, 자리 잡은 플랫폼보다 위험이 큽니다."
+  },
+  "fit": {
+    "title": "basefyio가 맞는 곳과 맞지 않는 곳",
+    "text": "basefyio는 모든 프로젝트에 전용 SQL 데이터베이스, 격리된 인증 영역, S3 호환 객체 스토리지, 자동 생성 REST API를 제공하며, JavaScript/TypeScript SDK와 CLI를 함께 제공합니다. 서버는 AGPL-3.0-or-later 오픈 소스이며 Docker Compose로 자체 인프라에서 실행하거나 호스팅 서비스를 이용할 수 있습니다. 자동화 플로우, AI 검색, Sheet to App도 추가되며 기존 Supabase 프로젝트를 가져올 수 있습니다.",
+    "text2": "지금 가장 큰 커뮤니티와 생태계, 또는 네이티브 모바일 SDK가 필요하다면 적합하지 않습니다. 1대1 비교 페이지 <supabase>basefyio vs. Supabase</supabase>, <firebase>basefyio vs. Firebase</firebase>, <appwrite>basefyio vs. Appwrite</appwrite>를 보거나 <compare>모든 비교</compare>를 둘러보세요."
+  },
+  "faqTitle": "자주 묻는 질문",
+  "faqs": {
+    "best": {
+      "question": "스타트업에 가장 좋은 데이터베이스는 무엇인가요?",
+      "answer": "구조화된 데이터를 다루는 대부분의 스타트업에는 관리형 SQL 데이터베이스가 가장 안전한 기본 선택입니다. 제품이 바뀌어도 데이터 모델이 유지되고 모든 도구가 SQL을 지원하기 때문입니다. 인증, 스토리지, API를 직접 만들지 않고 원한다면 그 위에 백엔드 플랫폼을 더하세요."
+    },
+    "sqlOrNosql": {
+      "question": "스타트업은 SQL과 NoSQL 중 무엇을 써야 하나요?",
+      "answer": "데이터가 본질적으로 문서형이거나 오프라인 모바일 동기화에 의존하는 경우가 아니라면 SQL로 시작하세요. 관계형 데이터, 리포팅, 마이그레이션은 SQL에서 더 쉽고, 유연성이 필요한 곳에는 JSON을 저장할 수도 있습니다."
+    },
+    "worthIt": {
+      "question": "초기 스타트업에 BaaS(backend-as-a-service)는 가치가 있나요?",
+      "answer": "대개는 그렇습니다. 인증, 파일 스토리지, API는 어느 제품에서나 같은 작업이며, BaaS를 쓰면 작은 팀도 며칠 만에 출시할 수 있습니다. 결정하기 전에 떠나기가 얼마나 어려운지 확인하세요. 표준 SQL 데이터와 셀프 호스팅 선택지가 있으면 그 비용이 낮습니다."
+    },
+    "basefyio": {
+      "question": "basefyio는 어디에 적합한가요?",
+      "answer": "basefyio는 프로젝트별 전용 SQL 데이터베이스, 셀프 호스팅 가능한 스택, 내장 AI 검색과 자동화를 원하는 팀에 맞습니다. 유명 제품들보다 신생이므로 작은 커뮤니티를 감수할 수 있는지 위험 허용 수준에 비추어 따져 보세요."
+    }
+  },
+  "next": {
+    "title": "Free 플랜으로 basefyio를 사용해 보세요",
+    "text": "프로젝트를 만들면 데이터베이스, 인증, 스토리지, REST API를 얻습니다.",
+    "action": "프로젝트 시작"
+  }
+}

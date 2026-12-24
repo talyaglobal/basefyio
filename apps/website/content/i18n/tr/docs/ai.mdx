@@ -1,0 +1,126 @@
+---
+title: "Yapay zekâ / Embedding’ler"
+heading: "Yapay zekâ / Embedding’ler"
+description: "basefyio AI: metni projenizin kendi veritabanında vektör olarak saklayın (pgvector), anlamsal arama yapın ve bucket'larınızdaki belgelerde arama yapın; panelden veya REST API ile."
+nav: "Yapay zekâ"
+icon: "bot"
+keywords: ["embedding","vektör","pgvector","anlamsal arama","rag","belge araması","openai","ollama","cohere","openrouter","gemini","voyage","mistral","namespace"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Metni projenizin kendi veritabanında (pgvector) **vektör** olarak saklayın ve anahtar kelime yerine anlama göre arayın. Vektörleri bir **embedding sağlayıcısı** üretir: varsayılan olarak OpenAI ya da OpenRouter, Google Gemini, Voyage AI, Mistral AI, Cohere veya Ollama (kendi sunucunuzda). Sağlayıcı platform için seçilir ve her projede değiştirilebilir. Buna ek olarak **belge araması**, depolama bucket'larınızda zaten bulunan dosyaları indeksler; böylece uygulama bunlarda arama yapıp kaynak gösterebilir.
+
+Belge verilerinizi tablolar yerine Data Engine'de (MongoDB) mi tutuyorsunuz? Vektör embedding'lerini orada her kaydın yanında saklayın (kendi hesapladığınız vektörleri veya platformun kaydın metninden hesapladığı vektörleri) ve bir varlıkta benzerliğe veya metin sorgusuna göre arayın: [Data Engine vektörleri](/docs/data-engine#vectors) bölümüne bakın. Bu sayfadaki rotalar, platformun metninizi embed edip pgvector ile sakladığı ilişkisel projeler içindir.
+
+## Panelde \{#in-the-dashboard\}
+
+Projenizi açın ve **Yapay zekâ / Embedding’ler** sayfasını seçin.
+
+- **Vektör araması (pgvector)** — proje veritabanınızda pgvector eklentisini ve embedding tablolarını oluşturmak için etkinleştirin. Devre dışı bırakmak, silinmelerini istemediğiniz sürece tabloları korur ([vektör aramasını kapatma](#disable-vector-search) bölümüne bakın).
+- **Embedding sağlayıcısı** — bu proje için sağlayıcıyı ve modeli seçin. Model değiştirmek mevcut vektörlerinizi yeniden embed edebilir.
+- **API anahtarı** — platformunki yerine seçilen sağlayıcı için projeye özel bir anahtar kullanın.
+- **Verileriniz nereye gider** — sağlayıcı, model, metnin gönderildiği ülke ve sağlayıcının saklama beyanı. Uygulamanız aynı bilgiyi kendi kullanıcılarına gösterebilir.
+- **API başvurusu** — endpoint’ler, anahtarlarınız ve kopyalamaya hazır bir hızlı başlangıç.
+
+### Vektör aramasını kapatma \{#disable-vector-search\}
+
+pgvector'ü kapatmak varsayılan olarak hiçbir şeyi silmez. `kb_embeddings` ve `kb_embeddings_store` tabloları ile `vector` eklentisi veritabanınızda kalır; yeniden açtığınızda embedding'ler geri gelir. API üzerinden çağrı `DELETE /api/projects/:projectId/embeddings/enable` şeklindedir (bir ekip üyesinin oturumu veya `embeddings:write` iznine sahip bir API token'ı):
+
+```json
+{
+  "message": "pgvector disabled",
+  "projectId": "…",
+  "dataPreserved": true,
+  "tables": ["kb_embeddings", "kb_embeddings_store"],
+  "extensionKept": true,
+  "note": "…"
+}
+```
+
+İki tabloyu da kaldırmak için `?dropData=true` ekleyin (veya `{ "dropData": true }` gönderin). Bu durumda yanıt `dataPreserved: false` ve `tables: []` içerir; pgvector'ü yeniden açmak boş tablolar oluşturur. Bu işlem geri alınamaz. `vector` eklentisi her zaman korunur; böylece kendi vektör sütunlarınız çalışmaya devam eder.
+
+### basefyio yapay zekâ asistanı \{#the-basefyio-ai-assistant\}
+
+Paneldeki asistan (sor, planla ve ajan modları) **Pro planı ve üzerine** ve eskiden kalan Legacy planına dahildir. Ajan modunda salt okunur sorgular salt okunur bir transaction içinde kendiliğinden çalışır; veriyi veya şemayı değiştiren her ifade önce size gösterilir ve yalnızca onayladığınızda, sırayla ve ilk hatada durarak çalıştırılır. Yanıt gerçek sonuçlardan yazılır; başarısız ifadeler başarısız olarak bildirilir. Free planda istekler `403`, `code: "AI_PLAN_REQUIRED"` ve bir yükseltme mesajıyla yanıtlanır ve panel bunu açılır açılmaz söyler: mesaj kutusu kapatılır ve bir yükseltme bağlantısı gösterilir; böylece yanıtlanamayacak hiçbir şey gönderilmez. Her ret veya hata konuşmada gösterilir. Panel İngilizce dışında bir dildeyse asistan, başka bir dil istemediğiniz veya başka bir dilde yazmadığınız sürece o dilde yanıt verir; İngilizce panelde mesajınızın dilini izler. SQL, kod, adlar ve alıntılanan veriler olduğu gibi kalır. Panel bunu `GET /api/ai/availability?projectId=<id>` üzerinden okur; yanıt `{ available, code?, message? }` şeklindedir. Sayılan plan, açık olan projenin ekibininkidir, yoksa etkin ekibinizinkidir. Embedding'ler ve kendi belgeleriniz üzerindeki arama bu sınırın parçası değildir.
+
+**Kendi anahtarınız.** *Proje ayarları → Yapay zekâ asistanı sağlayıcısı* bölümünde bir OpenAI, Google Gemini veya Anthropic Claude anahtarı (ve isterseniz bir model) kaydedebilirsiniz. Anahtar kaydedilmeden önce tek token'lık bir istekle kontrol edilir, şifreli olarak saklanır ve bir daha hiç gösterilmez (yalnızca son dört karakteri). Kayıtlı bir anahtar varsa o projenin asistanı her planda sizin sağlayıcınızı ve sizin faturanızı kullanır ve Pro şartı uygulanmaz. Anahtarı kaldırırsanız asistan platformun modeline döner. Anahtar `PUT /api/projects/:projectId/ai-config` (`{ provider, apiKey, model? }`) ile değiştirilir, `GET` ile okunur ve `DELETE` ile kaldırılır; projenin ekibinde kimlik bilgileri (credentials) izni gerekir. `POST /api/projects/:projectId/ai-config/test`, bir anahtarı (istekteki veya kayıtlı olanı) kaydetmeden kontrol eder ve başarısız olursa sağlayıcının gerekçesiyle yanıt verir. Kayıtlı bir anahtar artık okunamıyorsa asistan bunu söyler ve yeniden kaydetmenizi ister; kendi kendine platformun anahtarına hiçbir zaman geçmez ve sağlayıcı hata mesajları anahtar metni çıkarılmış olarak gösterilir. Anahtar yalnızca asistan için geçerlidir, embedding'ler için değil.
+
+### Planlar ve günlük limit \{#plans-and-the-daily-limit\}
+
+- **Kendi sağlayıcı anahtarınız: her planda limitsiz.** Kendi anahtarına (veya kendi endpoint’ine) sahip bir proje hiçbir zaman kısıtlanmaz veya limitlenmez; sağlayıcısı ona doğrudan fatura keser.
+- **Platformun anahtarı: Pro planı ve üzeri** (Enterprise ekipleri dahil). Bunun altında istekler `EMBEDDING_PLAN_REQUIRED` ile `403` yanıtı alır ve sağlayıcıya hiçbir şey gönderilmez.
+- Platformun anahtarıyla **proje başına günde 1.000.000 token** (UTC günü). Bunun üzerinde istekler `EMBEDDING_DAILY_LIMIT` ile `429` yanıtı alır; gövde ne kadar kaldığını (`remaining`) ve ne zaman sıfırlandığını (`resetsAt`) söyler.
+- Bu, buradaki saklama, toplu işlem, arama ve yeniden embedding'i ve Data Engine'in sizin için hesapladığı vektörleri kapsar. `GET /embeddings/status` (servis anahtarı) `platformKeyAllowed` ve `dailyTokens` (`limit`, `used`, `resetsAt`) alanlarını bildirir.
+
+## Metin saklama ve arama \{#store-and-search-text\}
+
+Herkese açık rotalar `{{API_URL}}/api/rest/v1/embeddings` altındadır ve anahtarınızı `apikey` başlığında alır. Yazmalar **servis anahtarı** gerektirir; arama, giriş yapmış bir kullanıcının token'ıyla birlikte anon anahtarını (veya servis anahtarını) gerektirir.
+
+```bash
+API={{API_URL}}/api/rest/v1
+
+# Store one text (embedded once per content + namespace)
+curl -s -X POST $API/embeddings \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"content":"To reset your password, open Settings > Security.","namespace":"docs","metadata":{"source":"faq"}}'
+
+# Search by meaning
+curl -s -X POST $API/embeddings/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"query":"how do I reset my password","namespace":"docs","limit":10,"threshold":0.5}'
+# [{ id, namespace, content, metadata, distance, score }]
+```
+
+| Metot | Yol | Anahtar | Açıklama |
+| --- | --- | --- | --- |
+| POST | `/embeddings` | servis | Tek bir metni embed edip saklar `{ content, namespace?, metadata? }` |
+| POST | `/embeddings/batch` | servis | Birçoğunu embed edip saklar `{ items: [...] }` |
+| POST | `/embeddings/search` | anon + kullanıcı | Anlamsal arama `{ query, namespace?, threshold?, limit?, filter? }` |
+| DELETE | `/embeddings` | servis | `{ ids }` ile siler |
+| DELETE | `/embeddings/namespace` | servis | Bir `{ namespace }` alanının tamamını siler |
+| GET | `/embeddings/status` | anon | pgvector'ün etkin olup olmadığı ve vektör genişliği; servis anahtarıyla ayrıca vektör sayısı, sağlayıcı, model ve token kullanımı |
+| GET | `/embeddings/disclosure` | anon | Sağlayıcı, model, vektör genişliği, ülke, saklama süresi |
+
+`threshold`, 0 ile 2 arasındaki en büyük kosinüs uzaklığıdır (varsayılan 0,5), `limit` varsayılan olarak 10'dur ve en fazla 100 olur, `filter` ise en fazla 10 `metadata` anahtarından oluşan bir nesnedir; sonucun hepsine eşit değerlerle sahip olması gerekir. Aynı metni aynı namespace'e yeniden saklamak mevcut kaydı döndürür.
+
+## Belgelerinizde arama \{#retrieval-over-your-documents\}
+
+> **Barındırılan hizmet.** Bu belge indeksi basefyio Cloud'da henüz açık değil: rotaları `code: "FEATURE_NOT_AVAILABLE"` ile `503` yanıtı verir. Yukarıdaki embedding rotaları bugün çalışıyor: metninizi bölün, parçaları `POST /embeddings` ile saklayın ve `POST /embeddings/search` ile arayın.
+
+Bir depolama bucket'ında zaten bulunan dosyaları kaydedin; arka planda parçalara ayrılıp embed edilirler ve tüm derlemde arama yaparsınız. Vektör deposunun satır düzeyinde bir politikası olmadığından bu rotalar **servis anahtarı** veya bir panel oturumu ister ve indeksleme ile arama embedding bütçesinden düşülür.
+
+```bash
+API={{API_URL}}/api
+
+# Register a storage object (it must already exist in the bucket)
+curl -s -X POST $API/projects/$PROJECT_ID/rag/documents \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"bucketName":"handbooks","objectKey":"hr/leave-policy.pdf","title":"Leave policy"}'
+
+# Search — each hit names its source so you can cite it
+curl -s "$API/projects/$PROJECT_ID/rag/search?q=how+many+days+of+leave&limit=5" \
+  -H "apikey: $SERVICE_KEY"
+# [{ documentId, chunkIndex, title, text, score, distance, bucketName, objectKey }]
+```
+
+`{{API_URL}}/api/projects/:projectId/rag` altındaki rotalar:
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| POST | `/documents` | Bir depolama nesnesini kaydeder `{ bucketName, objectKey, title?, granularity?, chunkSize?, chunkOverlap? }` ve indekslemeyi sıraya alır |
+| GET | `/documents` | Belgeleri listeler (`status`, `limit` 1–100, `offset`) |
+| GET | `/index/status` | Duruma göre belge sayıları |
+| POST | `/index/reindex` | Bir belgeyi veya tüm projeyi yeniden indeksler |
+| POST | `/index/reindex-incomplete` | `INDEXED` olmayan her belgeyi sıraya alır |
+| GET | `/search` | `?q=&limit=&threshold=` — `limit` 1–25 (varsayılan 8), `threshold` varsayılanı 0,45 |
+| GET | `/usage` | Bu projenin derleminde harcanan embedding token'ları |
+
+Bir belge `PENDING → PROCESSING → INDEXED` veya `FAILED` durumlarından geçer; kaynak nesnesi değişirse yeniden indekslenene kadar `STALE` olur.
+
+## Notlar ve limitler \{#notes-limits\}
+
+- Vektörler 1536 boyutlu sabit genişlikte saklanır. Daha dar vektörlü bir model sıfırla doldurulur (kosinüs uzaklığı değişmez); daha geniş bir model reddedilir.
+- Bir projeyi farklı bir modele geçirmek, platformun belirlediği bir satır limitine kadar mevcut vektörlerini yeniden embed eder.
+- `No OpenAI API key available` içeren bir `400`, seçilen sağlayıcı için ne platformun ne de projenin bir anahtarı olduğu anlamına gelir.
+- Yazmada anon anahtarı `403` döndürür; bir namespace'i silmek servis anahtarı gerektirir.
+- Platformun anahtarıyla: Pro planının altında `403 EMBEDDING_PLAN_REQUIRED`, proje başına günde 1.000.000 token'ın üzerinde `429 EMBEDDING_DAILY_LIMIT`. Kendi anahtarınız hiçbir zaman limitlenmez.

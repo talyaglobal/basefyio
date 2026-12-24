@@ -47,6 +47,17 @@ describe('lib/format in other languages', () => {
     expect(de.formatBytes(9_610_000_000)).toBe('8,95 GB');
   });
 
+  it('writes shares and dollars the way the language does', async () => {
+    const shown = async (lang: string) => {
+      const f = await onPage(lang);
+      const { formatUsd } = await import('@/lib/format-usd');
+      return [f.formatPercent(45), f.formatPercent(99.9, 3), f.formatPercent(null), formatUsd(1234.5), formatUsd(0.001), formatUsd(0)];
+    };
+    expect(await shown('en')).toEqual(['45%', '99.900%', '—', '$1,234.50', '<\u00a0$0.01', '$0.00']);
+    expect(await shown('de')).toEqual(['45\u00a0%', '99,900\u00a0%', '—', '1.234,50\u00a0$', '<\u00a00,01\u00a0$', '0,00\u00a0$']);
+    expect((await shown('tr')).slice(0, 2)).toEqual(['%45', '%99,900']);
+  });
+
   it('switches with the provider, the cached date formatters included', async () => {
     const f = await onPage('en');
     const noon = '2026-12-19T12:00:00.000Z';

@@ -1,0 +1,179 @@
+---
+title: "Server MCP"
+heading: "Server MCP"
+description: "Hubungkan agen AI ke basefyio lewat Model Context Protocol, dengan token API yang izinnya menentukan persis apa yang boleh dibaca dan diubah."
+nav: "Server MCP"
+icon: "bot"
+keywords: ["model context protocol","agen ai","llm","claude","cursor","tool","token api","bf_pat"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio menjalankan server Model Context Protocol (MCP), sehingga agen AI seperti Claude Code atau Cursor dapat bekerja dengan proyek Anda: mendaftar tabel, membaca baris, menjalankan SQL, menerapkan migrasi, membaca log proyek, mencari di dokumentasi ini, menjelajahi penyimpanan, serta men-deploy dan men-debug fungsi. Agen login dengan token API, dan izin token itu menentukan tool mana yang dilihatnya dan apa yang boleh dilakukan setiap panggilan — baik membaca maupun menulis.
+
+## 1. Buat token \{#1-create-a-token\}
+
+Di dashboard buka **Akun → MCP**, pilih **Hanya baca** atau **Baca dan tulis**, lalu pilih **Buat token**. Anda juga bisa membuka **Akun → Token API** dan memilih **Buat Token** untuk formulir kosong, tempat tombol **Pakai preset** pada kartu MCP (hanya baca) mengisikan izin baca. Aktifkan hanya izin yang diperlukan agen. Preset **MCP (hanya baca)** memilih izin baca untuk tim, proyek, skema, data, SQL, penyimpanan, pengguna autentikasi, fungsi, dan log, serta tidak ada yang dapat mengubah data. Preset ini tidak menyertakan `secrets:read`, sehingga `list_s3_keys` dan `list_db_roles` tetap tersembunyi sampai Anda mengaktifkan izin itu sendiri. Untuk men-deploy fungsi, tambahkan `functions:write` dan `secrets:write`. Token ditampilkan satu kali; salin saat itu juga.
+
+## 2. Masukkan ke environment Anda \{#2-put-it-in-your-environment\}
+
+Jangan taruh token di file yang Anda commit. Simpan di environment proyek Anda dan biarkan klien membacanya dari sana:
+
+```text
+# .env (keep it out of version control)
+BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Di Windows, atur untuk sesi saat ini saja (`export` dan `${VAR}` tidak berfungsi di cmd):
+
+```bash
+# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Jika klien menyimpan teks literal `${BASEFYIO_MCP_TOKEN}` di konfigurasinya (cmd begitu), masukkan token asli di header sendiri dan jangan masukkan file itu ke version control.
+
+## 3. Tambahkan server ke klien Anda \{#3-add-the-server-to-your-client\}
+
+### Claude Code \{#claude-code\}
+
+```bash
+claude mcp add --transport http basefyio {{API_URL}}/api/mcp \
+  --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"
+```
+
+### Klien yang dikonfigurasi dengan mcpServers \{#clients-configured-with-mcpservers\}
+
+Misalnya `.mcp.json` di akar proyek Anda. Placeholder `${BASEFYIO_MCP_TOKEN}` diisi dari environment oleh klien yang mendukungnya; periksa dokumentasi klien Anda untuk sintaksnya.
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "type": "http",
+      "url": "{{API_URL}}/api/mcp",
+      "headers": { "Authorization": "Bearer ${BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### Klien yang memulai perintah lokal \{#clients-that-start-a-local-command\}
+
+Sebagian klien, seperti Claude Desktop, memulai server MCP sebagai perintah dan tidak dapat mengirim header. Untuk mereka, paket npm `basefyio-mcp` meneruskan pesan antara klien dan server hosted (Node.js 18.17 atau lebih baru):
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+File ini menyimpan token itu sendiri, jadi jangan masukkan ke version control. Pada instalasi self-hosted, atur juga `BASEFYIO_MCP_URL` ke `https://<your API host>/api/mcp`.
+
+## Tool dan izin yang diperlukan masing-masing \{#tools-and-the-permission-each-needs\}
+
+Sebuah tool muncul di daftar tool agen hanya bila token memegang izinnya, dan izin itu diperiksa lagi pada setiap panggilan.
+
+| Tool | Izin | Yang dilakukan |
+| --- | --- | --- |
+| `list_teams` | `team:read` | Tim Anda, peran Anda di masing-masing, dan jumlah proyek di dalamnya |
+| `list_projects` | `projects:read` | Proyek aktif dari satu tim, atau dari setiap tim yang dapat dijangkau token |
+| `get_project` | `projects:read` | Detail satu proyek. Key dan kata sandi tidak pernah dikembalikan |
+| `list_tables` | `schema:read` | Tabel beserta skema dan jumlah barisnya |
+| `describe_table` | `schema:read` | Kolom, tipe, primary key, dan foreign key sebuah tabel |
+| `select_rows` | `data:read` | Satu halaman baris (hingga 200), dengan pencarian teks bebas dan pengurutan |
+| `insert_row` | `data:write` | Menyisipkan satu baris dan mengembalikannya seperti tersimpan |
+| `update_rows` | `data:write` | Memperbarui baris yang cocok, mengembalikan yang pertama |
+| `delete_row` | `data:write` | Menghapus baris pertama yang cocok |
+| `search_docs` | `projects:read` | Bagian dokumentasi ini yang paling cocok, beserta tautannya |
+| `query_sql` | `sql:read` | Satu pernyataan hanya baca dalam transaksi hanya baca yang selalu di-rollback |
+| `run_sql` | `sql:run` | SQL apa pun sebagai pemilik database, termasuk penulisan, DDL, dan DROP |
+| `list_migrations` | `sql:read` | Migrasi yang tercatat sudah diterapkan, terbaru di atas |
+| `apply_migration` | `sql:run` | Menjalankan migrasi dan mencatatnya, dalam satu transaksi. Meminta `confirm` bila dapat menghapus data |
+| `rollback_migration` | `sql:run` | Menjalankan SQL yang membalik migrasi dan menghapus catatannya. Selalu meminta `confirm` |
+| `list_buckets` | `storage:read` | Bucket penyimpanan sebuah proyek |
+| `list_objects` | `storage:read` | Satu tingkat folder sebuah bucket (hingga 1.000 entri) |
+| `create_bucket` | `storage:write` | Membuat bucket, privat kecuali public bernilai true |
+| `delete_bucket` | `storage:write` | Menghapus bucket beserta setiap file di dalamnya |
+| `list_s3_keys` | `secrets:read` | Endpoint S3, region, nama bucket, dan key, tidak pernah secret |
+| `create_s3_key` | `secrets:write` | Membuat S3 access key; secret hanya ada di jawaban ini |
+| `revoke_s3_key` | `secrets:write` | Mencabut S3 access key mulai request berikutnya |
+| `list_db_roles` | `secrets:read` | Role database tambahan sebuah proyek, tidak pernah kata sandi |
+| `create_db_role` | `secrets:write` | Membuat role database tambahan; kata sandi hanya ada di jawaban ini |
+| `reset_db_role_password` | `secrets:write` | Kata sandi baru hasil generate untuk role login, hanya di jawaban ini |
+| `drop_db_role` | `secrets:write` | Menghapus role database tambahan; miliknya beralih ke pemilik proyek |
+| `list_auth_users` | `auth:read` | Pengguna akhir autentikasi proyek, 100 per halaman |
+| `get_project_logs` | `logs:read` | Riwayat aktivitas proyek, terbaru di atas; filter menurut teks, jenis, dan tanggal, hingga 200 entri per halaman |
+
+### Migrasi \{#migrations\}
+
+Tool migrasi dan [CLI](/docs/cli) (`basefyio migration up`) berbagi satu catatan, yaitu tabel `_bf_migrations` di database proyek Anda. Saat agen menerapkan `20261222093000_add_orders.sql`, CLI melihat file itu sebagai sudah diterapkan, asalkan agen juga menyimpan SQL dengan nama yang sama di folder `migrations` Anda.
+
+- **Semua atau tidak sama sekali.** SQL dan catatannya berjalan dalam satu transaksi. Jika sebuah pernyataan gagal, tidak ada yang disimpan. Karena itu `BEGIN` dan `COMMIT` ditolak, begitu pula pernyataan yang tidak diizinkan PostgreSQL dalam transaksi, seperti `CREATE INDEX CONCURRENTLY`.
+- **Satu kali.** Nama yang sudah tercatat ditolak.
+- **File CLI berfungsi apa adanya.** Dengan bagian `-- up` dan `-- down`, `apply_migration` hanya menjalankan yang pertama dan `rollback_migration` hanya yang kedua. Server tidak menyimpan SQL pembaliknya, sehingga rollback harus membawanya.
+- **Konfirmasi.** Migrasi yang men-drop atau men-truncate sesuatu, menghapus atau memperbarui setiap baris, atau berisi blok `DO` ditolak sampai agen mengirim `confirm: true`; rollback selalu begitu. Penolakan itu memberi tahu agen untuk bertanya kepada Anda dulu. Ini melindungi dari kecelakaan: token dengan `sql:run` dapat menjalankan SQL yang sama lewat `run_sql`, jadi berikan izin itu hanya kepada agen yang Anda percayai dengannya.
+
+Token hanya baca (`sql:read` tanpa `sql:run`) hanya melihat `list_migrations`.
+
+### Log \{#logs\}
+
+`get_project_logs` membaca riwayat aktivitas proyek, entri yang sama dengan halaman **Log**. Untuk output fungsi Anda, gunakan `get_function_logs`. Log server PostgreSQL tidak tersedia lewat MCP.
+
+### Fungsi \{#functions\}
+
+Dengan tool berikut, agen dapat menulis, men-deploy, memanggil, dan men-debug [Fungsi](/docs/functions) sebuah proyek. Tool ini mengikuti aturan yang sama dengan API Fungsi: Fungsi harus diaktifkan untuk proyek, perubahan memerlukan izin kredensial tim, dan tool yang menempatkan kode atau membuatnya berjalan dengan service key juga memerlukan `secrets:write`. Tool yang memerlukan dua izin hanya muncul bila token memegang keduanya.
+
+| Tool | Izin | Yang dilakukan |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | Fungsi sebuah proyek: nama, mode autentikasi, aktif atau tidak, versi aktif |
+| `get_function` | `functions:read` | Satu fungsi dan versi tersimpannya, dengan log build terbaru |
+| `deploy_function` | `functions:write` + `secrets:write` | Men-deploy file sumber sebagai versi baru (hingga 200 file, 2 MB); membuat fungsi pada deploy pertama |
+| `activate_function_version` | `functions:write` + `secrets:write` | Menjadikan versi tersimpan sebagai yang berjalan; begitulah cara Anda rollback |
+| `delete_function` | `functions:write` | Menghapus fungsi, jadwalnya, dan setiap versi |
+| `invoke_function` | `functions:write` | Memanggil fungsi dengan anon key proyek (atau service key, yang juga memerlukan `secrets:read`); 32 KB pertama dari jawaban |
+| `get_function_logs` | `functions:read` | Baris log menurut level, teks, waktu, atau panggilan, paling banyak 200 |
+| `get_function_metrics` | `functions:read` | Panggilan, error, cold start, dan durasi selama 1h, 24h, 7d, atau 14d |
+| `list_function_invocations` | `functions:read` | Riwayat panggilan, atau satu panggilan beserta baris lognya |
+| `list_function_secrets` | `functions:read` + `secrets:read` | Nama dan digest secret, tidak pernah nilainya |
+| `set_function_secrets` | `functions:write` + `secrets:write` | Membuat atau mengganti secret; jawabannya hanya berisi nama dan digest |
+| `unset_function_secret` | `functions:write` + `secrets:write` | Menghapus secret |
+| `list_function_schedules` | `functions:read` | Jadwal cron beserta eksekusi berikutnya dan terakhir |
+| `create_function_schedule` | `functions:write` + `secrets:write` | Menjalankan fungsi menurut jadwal cron |
+| `update_function_schedule` | `functions:write` + `secrets:write` | Mengubah cron, zona waktu, payload, percobaan ulang, atau sakelar jadwal |
+| `run_function_schedule` | `functions:write` + `secrets:write` | Menjalankan jadwal satu kali sekarang |
+| `delete_function_schedule` | `functions:write` | Menghapus jadwal |
+| `list_function_triggers` | `functions:read` | Trigger database, penyimpanan, dan autentikasi sebuah fungsi |
+| `add_function_trigger` | `functions:write` + `secrets:write` | Memanggil fungsi pada peristiwa database, penyimpanan, atau autentikasi |
+| `remove_function_trigger` | `functions:write` | Menghapus trigger beserta peristiwa yang mengantre |
+| `list_function_events` | `functions:read` | Pengiriman trigger dan panggilan asinkron, termasuk dead letter |
+| `retry_function_events` | `functions:write` + `secrets:write` | Menjalankan lagi satu peristiwa, atau semua yang dead |
+
+Sebuah deploy menerima file sebagai daftar path dan isi (`base64` untuk file biner). Path harus relatif: path absolut, segmen `..`, atau backslash ditolak sebelum apa pun disimpan, dan unggahan lalu diperiksa seperti yang lain. Deploy fungsi yang lebih besar dengan [CLI](/docs/functions-quickstart).
+
+`invoke_function` melewati jalur publik fungsi persis seperti yang dilakukan aplikasi: mode autentikasi, kuota bulanan, dan rate limit berlaku, dan panggilan muncul di riwayat panggilan. Tool ini tidak dapat mengirim header kredensial atau routing (`authorization`, `apikey`, `cookie`, `host`, `x-bf-*`, `x-forwarded-*`), mengirim body paling besar 256 KB, dan setiap key proyek yang muncul di jawaban diganti dengan `[redacted project key]`.
+
+## Bagaimana akses ditegakkan \{#how-access-is-enforced\}
+
+- **Setiap request diperiksa dari awal.** Server tidak menyimpan sesi: token yang dicabut atau kedaluwarsa ditolak pada request berikutnya.
+- **Proyek diperiksa pada setiap panggilan.** Tool yang menyebut sebuah proyek hanya berjalan bila pemilik token adalah anggota tim proyek itu. Token yang dibatasi pada satu tim tidak dapat menjangkau proyek tim lain mana pun.
+- **SQL hanya baca ditegakkan oleh database.** `query_sql` menerima satu pernyataan SELECT, WITH, VALUES, TABLE, atau EXPLAIN, menjalankannya dalam transaksi hanya baca, lalu me-rollback-nya, sehingga penulisan yang tersembunyi di dalam fungsi juga gagal.
+- **Tanpa secret.** Tidak ada tool yang mengembalikan kata sandi database, key proyek, atau string koneksi, dan tidak ada tool yang merotasi atau menampilkan key proyek atau menghapus proyek. Pengecualiannya, di bawah `secrets:write`: `create_s3_key` mengembalikan secret key baru satu kali, serta `create_db_role` dan `reset_db_role_password` mengembalikan kata sandi role satu kali, seperti yang dilakukan dashboard; log audit tidak menyimpannya. Nilai secret fungsi ditulis, tidak pernah dibaca kembali: tool Fungsi menjawab hanya dengan nama dan digest.
+- **Hak pemilik.** Tool data dan SQL bertindak dengan hak pemilik proyek, seperti dashboard: row level security tidak memfilternya. `run_sql` dapat men-drop tabel; berikan hanya kepada agen yang akan Anda percayai di editor SQL.
+- **Batas.** 120 request per menit per token, paling banyak 200 baris per halaman, dan jawaban yang lebih panjang dari 100.000 karakter dipotong serta menyatakannya.
+- **Audit.** Setiap panggilan tool dicatat beserta token, tool, proyek, dan hasilnya — tidak pernah argumennya.
+
+## Detail protokol \{#protocol-details\}
+
+- Endpoint: `POST {{API_URL}}/api/mcp` (Streamable HTTP, stateless, response JSON)
+- Kirim `Accept: application/json, text/event-stream`. Jawaban berupa JSON biasa dengan `Content-Length`, tidak pernah event stream
+- Autentikasi: `Authorization: Bearer bf_pat_...`; sesi dashboard tidak diterima
+- Token yang tidak ada, dicabut, atau kedaluwarsa mendapat `401`; token tanpa izin MCP mendapat `403`; panggilan tool yang ditolak mengembalikan hasil error yang menyebut alasannya

@@ -10,6 +10,7 @@ import { createSseParser } from './sse-parser';
 import { aiChatBody } from './ai-chat-request';
 import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
+import type { AttentionList, PlanUsage, UsageHistory, UsageRange } from './usage-history';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
 import type { RealtimeProjectStatus, RealtimeDatabaseStatus, ChannelAccessSettings, ChannelAccessInput } from './realtime-types';
 import { getAccessToken, clearTokens, hasSession, refreshSession } from './auth';
@@ -68,6 +69,7 @@ import type {
   Project,
   ProjectProvisioning,
   ProjectActivityItem,
+  OverviewActivityItem,
   ProjectArchiveImportResponse,
   CloudBackupItem,
   BackupHealth,
@@ -4236,6 +4238,16 @@ export const api = {
     },
   },
 
+  /** What the Overview lists across the projects of one organization, or of all of them (`all`). */
+  overview: {
+    attention(teamId: string) {
+      return request<AttentionList>(`/overview/attention?teamId=${encodeURIComponent(teamId)}`);
+    },
+    activity(teamId: string, limit = 8) {
+      return request<{ items: OverviewActivityItem[] }>(`/overview/activity?teamId=${encodeURIComponent(teamId)}&limit=${limit}`);
+    },
+  },
+
   billing: {
     plans(): Promise<any[]> {
       // Uses a dedicated cached route (5-min ISR) instead of the force-dynamic proxy
@@ -4253,6 +4265,16 @@ export const api = {
     },
     usage(teamId: string) {
       return request<any>(`/billing/usage?teamId=${teamId}`);
+    },
+    /** Usage per day or month of an organization, of all of them (`all`) or of one project. Without a range the API picks one that has figures. */
+    usageHistory(of: { teamId: string } | { projectId: string }, range?: UsageRange) {
+      const qs = new URLSearchParams(of);
+      if (range) qs.set('range', range);
+      return request<UsageHistory>(`/billing/usage-history?${qs}`);
+    },
+    /** What is used of each plan limit, for one organization or all of them (`all`). */
+    planUsage(teamId: string) {
+      return request<PlanUsage>(`/billing/plan-usage?teamId=${encodeURIComponent(teamId)}`);
     },
     /** Each enforced plan limit: usage, mode (off | warn | enforce), and whether it refuses now. */
     limits(teamId: string) {

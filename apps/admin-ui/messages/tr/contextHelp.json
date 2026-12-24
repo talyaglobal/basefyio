@@ -143,7 +143,7 @@
         "3": "Kaynak kullanımını ve plan limitlerini görün."
       },
       "tips": {
-        "1": "Devre dışı bırakılan projeler tüm verilerini korur ancak yeniden etkinleştirilene kadar API isteklerine yanıt vermez."
+        "1": "Devre dışı bırakılan projeler tüm verilerini korur. Planınızda boş bir proje hakkı varsa birine gelen ilk istek onu yeniden etkinleştirir."
       }
     }
   }

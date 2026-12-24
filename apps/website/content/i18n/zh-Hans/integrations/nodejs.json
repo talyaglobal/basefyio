@@ -1,0 +1,19 @@
+{
+  "category": "运行时",
+  "title": "basefyio + Node.js：从服务器访问后端数据",
+  "description": "在 Node.js 中使用 basefyio 进行数据库查询、认证和存储。适合用 basefyio-js SDK 编写服务器端逻辑、后台任务和脚本。",
+  "intro": "在 Node.js 中可以针对 basefyio 运行可信的服务器端逻辑（后台任务、webhook、脚本和 API），使用服务密钥获得完全访问。",
+  "setupTitle": "创建服务器端客户端",
+  "setupNote": "在服务器上，可以用服务密钥执行绕过行级安全的可信操作。绝不要把服务密钥暴露给浏览器。",
+  "usageTitle": "运行查询或原始 SQL",
+  "benefits.0.title": "可信的服务器访问",
+  "benefits.0.body": "需要绕过行级安全的任务和管理操作使用服务密钥。",
+  "benefits.1.title": "需要时用原始 SQL",
+  "benefits.1.body": "除查询构造器外，还可用 bf.sql 运行报表和复杂查询。",
+  "benefits.2.title": "到处是同一个 SDK",
+  "benefits.2.body": "在合适的情况下，让服务器端和客户端共享数据访问代码。",
+  "faqs.0.question": "能针对 basefyio 运行后台任务吗？",
+  "faqs.0.answer": "可以。用带服务密钥的 Node.js 进程运行定时任务、处理 webhook 或执行管理操作。",
+  "faqs.1.question": "什么时候用服务密钥，什么时候用 anon 密钥？",
+  "faqs.1.answer": "服务密钥只在可信服务器上、用于必须绕过行级安全的操作。浏览器可达的任何内容都使用 anon 密钥。"
+}

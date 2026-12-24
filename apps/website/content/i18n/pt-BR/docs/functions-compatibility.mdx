@@ -1,0 +1,62 @@
+---
+title: "Funções: compatibilidade"
+heading: "Funções: compatibilidade"
+description: "O que funciona nas Funções do basefyio e o que não funciona: o runtime Deno 2, imports npm, jsr e node, deno.json, lockfile, arquivos estáticos e código compartilhado, e o que uma função não pode fazer."
+nav: "Compatibilidade"
+icon: "code"
+keywords: ["funções","deno","runtime","npm","jsr","node","imports","deno.json","deno.lock","lockfile","http2","tcp","driver de banco de dados","websocket","compatibilidade"]
+appliesTo: "Hosted"
+---
+
+As Funções rodam em **Deno 2**: TypeScript e JavaScript, com as APIs web padrão (`fetch`, `Request`, `Response`, `crypto.subtle`, `URL`, streams) e as APIs do Deno que o sandbox permite. A maior parte do código de servidor escrito para handlers no estilo `fetch` roda como está. Esta página diz exatamente o que funciona e o que não funciona.
+
+## O que funciona \{#what-works\}
+
+- **Pontos de entrada em TypeScript e JavaScript**: `index.ts`, `index.js`, `index.mjs`, `index.tsx` ou `index.jsx` na raiz da função. JSX é compilado com as opções de compilador do seu `deno.json`.
+- **Imports** de pacotes `npm:` e `jsr:` (`import { z } from 'npm:zod@3'`) e de módulos `node:` que o runtime fornece. Os pacotes são resolvidos e empacotados **quando você faz o deploy**, não a cada chamada, então uma chamada não espera por uma instalação. Um import `https:` só funciona a partir dos registros de pacotes que o build consegue acessar (como `deno.land` e `esm.sh`), não de um host qualquer; prefira `npm:` e `jsr:`. URLs `file:` e caminhos absolutos são recusados.
+- **Um import map** em `deno.json` ou `deno.jsonc` (comentários e vírgulas finais permitidos; não os dois arquivos). Só o import map (`imports`, `scopes`), as opções do compilador JSX e `minimumDependencyAge` são lidos; as outras chaves são descartadas. Um `package.json` com dependências de registro também é lido.
+- **Um lockfile**: um `deno.lock` (versão 4 ou 5) na raiz da função é usado **congelado**. O build instala exatamente as versões que ele fixa e falha com `deno.lock does not match the function's imports` quando o lockfile e os seus imports divergem. Atualize-o na sua máquina com `deno install --entrypoint index.ts` e faça o deploy de novo, ou remova o arquivo. Um lockfile só pode citar os registros de pacotes.
+- **Idade das dependências**: o build define `minimumDependencyAge` como um dia (`P1D`), a menos que o seu `deno.json` peça mais (por exemplo `P3D`). Uma versão de pacote publicada no último dia não é usada. Nenhum script de ciclo de vida de dependências é executado.
+- **Arquivos estáticos**: todo arquivo da função que não é código (JSON, texto, HTML, imagens, `.wasm`) vai junto com o pacote, **somente leitura**. Leia-os em relação ao ponto de entrada com `new URL('./file.json', import.meta.url)`.
+- **Código compartilhado**: coloque o código usado por várias funções em `functions/_shared/` e importe-o como `../_shared/<file>`. `basefyio functions deploy` o inclui no arquivo compactado, então cada deploy leva a própria cópia. Um import pode alcançar os arquivos da própria função e `_shared`, nada mais.
+- **Handlers**: `export default { fetch(req, env, ctx) }`, uma função exportada como padrão, ou `Deno.serve(handler)`. `Deno.serve` é capturado: nenhuma porta é aberta.
+- Respostas em **streaming**, inclusive server-sent events.
+
+Execute uma função na sua máquina com o motor da plataforma antes do deploy: `basefyio functions serve` (precisa do Deno 2 instalado).
+
+## O que não funciona \{#what-does-not-work\}
+
+| Não disponível | O que fazer em vez disso |
+| --- | --- |
+| Sockets UDP, e TCP para um host e porta que o projeto não concedeu | Clientes TCP e drivers de banco de dados (clientes Postgres, MySQL, Redis) passam pelo proxy de saída, com TLS, não importa como `node:net`, `node:tls` ou `node:http2` sejam importados. Uma porta diferente de 80 e 443 exige uma concessão de `host:port` exata onde o servidor a oferece. Caso contrário, use a API REST e SQL do projeto por HTTPS, ou `basefyio-js`. |
+| Subprocessos (`Deno.Command`, `child_process`) | Faça o trabalho no código, ou chame um serviço por HTTPS. |
+| FFI e addons nativos | Use um pacote escrito em JavaScript ou WebAssembly. |
+| `Deno.resolveDns` e outras consultas de nomes | Não há resolução de nomes dentro do sandbox; `fetch` para um nome de host funciona, porque o proxy de saída da plataforma o resolve. |
+| Endereços privados, de loopback e link-local | Acesse o serviço por um endereço público. |
+| WebSockets de entrada | Uma função responde a chamadas HTTP; para tempo real, use o [Tempo real](/docs/realtime). |
+| Gravar ao lado do seu código | O código é somente leitura. O diretório de trabalho é um espaço temporário que pode ser descartado entre chamadas: não mantenha estado em disco. |
+| SMTP e outras portas de e-mail | Use a API HTTPS do seu provedor de e-mail; veja [Envio de e-mail](/docs/functions-send-mail). |
+
+## Trabalho depois da resposta \{#work-after-the-response\}
+
+`ctx.waitUntil(promise)` mantém uma promise em execução depois que a resposta foi enviada. Isso é **limitado**: o processo da função pode ser parado a qualquer momento, o trabalho fora de uma chamada tem uma cota pequena de CPU, e os limites de tempo e de CPU da chamada continuam valendo. Use-o para trabalhos curtos de melhor esforço, como gravar um log. Para tudo o que precisa acontecer, conclua antes de responder, ou registre e deixe um [job agendado](/docs/functions-scheduled-jobs) ou uma segunda chamada fazer.
+
+## Estado entre chamadas \{#state-between-calls\}
+
+Uma função fica carregada entre chamadas por um tempo e é descarregada depois de um período sem chamadas. Uma variável no nível do módulo pode sobreviver de uma chamada para a próxima, o que os modelos de push usam para reutilizar um token, mas você não pode contar com isso: uma nova chamada pode cair em um processo novo, e uma função pode rodar em mais de um processo ao mesmo tempo. Mantenha o estado durável no seu banco de dados.
+
+## Respostas no host de API compartilhado \{#responses-on-the-shared-api-host\}
+
+No host de API compartilhado, uma função não pode conseguir agir como uma página na própria origem da plataforma. Por isso:
+
+- `Set-Cookie` vindo da função é descartado, e os cabeçalhos de requisição `Cookie` não são repassados.
+- Uma resposta cujo tipo um navegador renderizaria ou executaria (`text/html`, XHTML, SVG, XML, JavaScript, XSL) é servida como `text/plain`.
+- Toda resposta leva `Content-Security-Policy: sandbox; default-src 'none'` e `X-Content-Type-Options: nosniff`.
+- Cabeçalhos que agem sobre a origem inteira (`Strict-Transport-Security`, `Alt-Svc`, `Clear-Site-Data`, `Refresh`, `Link` e semelhantes) são descartados.
+- Um cabeçalho `Location` só é mantido quando é um caminho no mesmo host, nunca outro site.
+
+No domínio próprio de um projeto, `Set-Cookie` e `Cookie` passam normalmente. Retorne JSON ou dados binários de uma função; sirva páginas a partir do seu próprio domínio.
+
+## Ambiente \{#environment\}
+
+A versão do Deno é 2.x; `basefyio functions serve` avisa quando a sua versão local difere da versão da plataforma. As variáveis de ambiente que uma função sempre recebe estão listadas na [visão geral](/docs/functions#environment-variables-and-secrets).

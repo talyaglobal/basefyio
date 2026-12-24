@@ -1,0 +1,19 @@
+{
+  "label": "Applications SaaS",
+  "title": "Le backend pour les applications SaaS : base de données, authentification et API REST",
+  "description": "Créez un SaaS multi-tenant plus vite avec basefyio : une base par projet, sécurité au niveau des lignes, authentification et API REST générée automatiquement.",
+  "intro": "Les produits SaaS dépendent entièrement de leur modèle de données et de leur contrôle d’accès. basefyio donne à chaque projet sa propre base de données, avec la sécurité au niveau des lignes et l’authentification intégrées : l’isolation multi-tenant est appliquée dans la base et non ajoutée après coup dans le code applicatif.",
+  "benefits.0.title": "Isolation des tenants avec la RLS",
+  "benefits.0.body": "Utilisez la sécurité au niveau des lignes, conçue pour que chaque tenant reste sur ses propres lignes, appliquée par la base à chaque requête.",
+  "benefits.1.title": "Une authentification prête dès le premier jour",
+  "benefits.1.body": "Connexion par e-mail et OAuth via le realm d’authentification propre à chaque projet : inutile de construire vous-même les sessions, la réinitialisation des mots de passe ou la rotation des tokens.",
+  "benefits.2.title": "Une API qui suit votre schéma",
+  "benefits.2.body": "Ajoutez une table : elle est disponible via une API REST filtrée et paginée. Aucun contrôleur CRUD à écrire ni à synchroniser.",
+  "benefits.3.title": "Prévisible et auto-hébergeable",
+  "benefits.3.body": "Exécutez-le sur votre propre infrastructure avec Docker Compose pour la conformité, la résidence des données ou la maîtrise des coûts.",
+  "codeTitle": "Sécurité au niveau des lignes multi-tenant",
+  "faqs.0.question": "Comment basefyio gère-t-il le multi-tenant ?",
+  "faqs.0.answer": "Vous modélisez les tenants dans votre schéma (par exemple avec une colonne org_id) et appliquez l’isolation avec des politiques de sécurité au niveau des lignes. L’API REST et le SDK respectent ces politiques automatiquement.",
+  "faqs.1.question": "Puis-je utiliser mon propre fournisseur d’authentification ?",
+  "faqs.1.answer": "L’authentification basefyio prend en charge l’e-mail, OAuth et les fournisseurs d’identité standard. Chaque projet reçoit son propre realm d’authentification isolé."
+}

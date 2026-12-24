@@ -1,0 +1,5 @@
+{
+  "AI_API_URL": "Model sağlayıcınızın server-sent events akışı yapan sohbet endpoint’i.",
+  "AI_API_KEY": "Sağlayıcı anahtarınız; bearer token olarak gönderilir.",
+  "AI_MODEL": "İsteğe bağlı: sağlayıcının beklediği model adı."
+}

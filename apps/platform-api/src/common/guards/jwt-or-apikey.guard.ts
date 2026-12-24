@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { ApiKeyGuard } from './api-key.guard';
+import { ProjectActivatingException, ProjectDeactivatedException } from '../project-hold';
 
 @Injectable()
 export class JwtOrApiKeyGuard implements CanActivate {
@@ -39,6 +40,8 @@ export class JwtOrApiKeyGuard implements CanActivate {
         // login. Folding it into the generic 401 below would tell the caller
         // their key is wrong when it is the target that is.
         if (err instanceof ForbiddenException) throw err;
+        // Nor is a project that stays closed: the key is right, and the answer says what opens it.
+        if (err instanceof ProjectDeactivatedException || err instanceof ProjectActivatingException) throw err;
       }
     }
 

@@ -1,0 +1,19 @@
+{
+  "label": "Chat und Messaging",
+  "title": "Ein Backend für Chat- und Messaging-Apps",
+  "description": "Bauen Sie Messaging- und Chat-Apps mit basefyio: Unterhaltungen und Nachrichten in eigener Datenbank, Nutzeranmeldung und Nachrichtenverlauf über eine REST-API.",
+  "intro": "Messaging-Apps brauchen einen dauerhaften, abfragbaren Verlauf und solide Zugriffskontrolle. basefyio speichert Unterhaltungen und Nachrichten in einer relationalen Datenbank, authentifiziert Nutzer und stellt den Nachrichtenverlauf über eine REST-API bereit, die Ihr Client direkt liest.",
+  "benefits.0.title": "Dauerhafter Nachrichtenverlauf",
+  "benefits.0.body": "Speichern Sie jede Nachricht in der Datenbank mit Indizes für schnellen Abruf und Paginierung.",
+  "benefits.1.title": "Zugriff pro Unterhaltung",
+  "benefits.1.body": "Row Level Security stellt sicher, dass Nutzer nur Unterhaltungen lesen, an denen sie teilnehmen.",
+  "benefits.2.title": "Einfache REST-Anbindung",
+  "benefits.2.body": "Laden und senden Sie Nachrichten mit schlichtem HTTP aus Web oder Mobile, mit eingebautem Filtern und Sortieren.",
+  "benefits.3.title": "Skaliert mit Ihren Daten",
+  "benefits.3.body": "Bewältigen Sie wachsendes Nachrichtenvolumen mit Datenbankindizes, Partitionierung und Nebenläufigkeit.",
+  "codeTitle": "Die Nachrichten einer Unterhaltung laden",
+  "faqs.0.question": "Kann basefyio eine Chat-App betreiben?",
+  "faqs.0.answer": "Ja. Speicher, Anmeldung und Verlauf funktionieren über REST, und Echtzeit sendet jedes INSERT, UPDATE und DELETE auf den von Ihnen aktivierten Tabellen an abonnierte Clients, über das SDK oder einfache Server-Sent Events, sodass neue Nachrichten ohne Polling ankommen. Richtlinien für Row Level Security bestimmen, welche Nachrichten jeder Abonnent erhält.",
+  "faqs.1.question": "Wie halte ich Unterhaltungen privat?",
+  "faqs.1.answer": "Verwenden Sie Richtlinien für Row Level Security, die an die Teilnahme an der Unterhaltung gebunden sind, sodass die API nur Nachrichten zurückgibt, die ein Nutzer sehen darf."
+}

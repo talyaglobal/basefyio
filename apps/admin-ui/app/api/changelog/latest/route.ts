@@ -9,10 +9,10 @@ const HEADERS = { 'Cache-Control': 'private, no-cache, must-revalidate' };
 
 /**
  * Returns just the metadata the "What's new" header dot needs: latest
- * entry's slug + date. Keeps payload tiny.
+ * entry's slug + date. Keeps payload tiny. `?lang=` as in the list.
  */
-export async function GET() {
-  const entries = listChangelogEntries();
+export async function GET(req: Request) {
+  const entries = listChangelogEntries(new URL(req.url).searchParams.get('lang') ?? 'en');
   if (entries.length === 0) {
     return NextResponse.json({ latest: null }, { headers: HEADERS });
   }
@@ -25,6 +25,7 @@ export async function GET() {
       version: top.version,
       kind: top.kind,
       summary: top.summary,
+      ...(top.lang ? { lang: top.lang } : {}),
     },
     version: getLatestVersion(),
   }, { headers: HEADERS });

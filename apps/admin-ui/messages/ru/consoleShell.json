@@ -25,6 +25,11 @@
     "gamification": "Геймификация",
     "careers": "Карьера"
   },
+  "menu": {
+    "open": "Открыть меню консоли",
+    "button": "Меню",
+    "close": "Закрыть меню"
+  },
   "newApplications": "{count, plural, one {{count} новый отклик} few {{count} новых отклика} many {{count} новых откликов} other {{count} нового отклика}}",
   "openApp": "Открыть приложение",
   "signOut": "Выйти",

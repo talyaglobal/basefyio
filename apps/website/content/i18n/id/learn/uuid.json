@@ -1,0 +1,8 @@
+{
+  "term": "UUID",
+  "aka": "Universally Unique Identifier",
+  "definition": "UUID adalah pengenal 128-bit yang dirancang unik secara global tanpa otoritas pusat, sering dipakai sebagai primary key dalam sistem terdistribusi.",
+  "body.0": "UUID memungkinkan sistem yang independen membuat ID yang tidak akan bertabrakan, berguna untuk aplikasi terdistribusi, key yang dibuat klien, dan penggabungan data dari banyak sumber.",
+  "body.1": "Dibanding key integer berurutan, UUID tidak membocorkan jumlah baris dan bisa dibuat secara offline, tetapi ukurannya lebih besar dan kurang ramah indeks; varian baru yang berurutan menurut waktu memperbaiki lokalitas.",
+  "body.2": "Database SQL mendukung UUID secara native sebagai tipe dan bisa membuatnya, sehingga menjadi pilihan primary key yang praktis untuk banyak skema."
+}

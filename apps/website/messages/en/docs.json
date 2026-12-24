@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "{tab} pages",
-    "allPages": "Documentation pages"
+    "allPages": "Documentation pages",
+    "tabs": {
+      "guides": "Guides",
+      "reference": "Reference",
+      "selfHosting": "Self-hosting"
+    },
+    "groups": {
+      "firstSteps": "First steps",
+      "database": "Database",
+      "documents": "Documents",
+      "auth": "Auth",
+      "storage": "Storage",
+      "realtime": "Realtime",
+      "aiAndVectors": "AI and vectors",
+      "flows": "Flows",
+      "functions": "Functions",
+      "functionsGuides": "Functions guides",
+      "platform": "Platform",
+      "security": "Security",
+      "troubleshooting": "Troubleshooting",
+      "httpApi": "HTTP API",
+      "clientsAndTools": "Clients and tools",
+      "selfHosting": "Self-hosting"
+    }
   },
   "drawer": {
     "open": "Pages",
@@ -64,5 +87,35 @@
     "no": "No",
     "noSecrets": "This template needs no secrets.",
     "authMode": "Auth mode: <code>{mode}</code>. Create it from the template, set the required secrets and deploy:"
+  },
+  "plans": {
+    "perMonth": "{price} per month",
+    "enterprise": "Enterprise (starting limits)",
+    "rows": {
+      "price": "Price per month",
+      "projects": "Projects",
+      "databaseSize": "Database size",
+      "fileStorage": "File storage",
+      "members": "Team members",
+      "bandwidth": "Bandwidth (egress) per month",
+      "apiRequests": "API requests per month",
+      "activeUsers": "Monthly active users",
+      "backups": "Daily database backups",
+      "support": "Support",
+      "compute": "Compute",
+      "embeddings": "Embeddings on the platform's key"
+    },
+    "values": {
+      "proPrice": "{price} (launch price; regular {regular})",
+      "enterprisePrice": "Starting at {price} (launch price; regular starting price {regular})",
+      "noLimit": "No limit",
+      "included": "Included",
+      "priority": "Priority",
+      "shared": "Shared",
+      "embeddings": "{tokens} tokens / project / day"
+    }
+  },
+  "shots": {
+    "branches": "The branches page of the sample project todo-app, before its first preview branch."
   }
 }

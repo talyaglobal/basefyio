@@ -1,0 +1,9 @@
+{
+  "term": "Multitenencia",
+  "definition": "La multitenencia es una arquitectura en la que una sola aplicación atiende a varios clientes (tenants) aislados, manteniendo separados y seguros los datos de cada uno.",
+  "body.0": "Un SaaS multitenant debe garantizar que un cliente nunca pueda ver los datos de otro. Los patrones principales son un esquema compartido con seguridad a nivel de fila, un esquema por tenant y una base de datos por tenant: cambian sencillez operativa por un aislamiento más fuerte.",
+  "body.1": "El esquema compartido con RLS es lo más barato y sencillo para muchos tenants pequeños. Una base de datos por tenant ofrece el aislamiento más fuerte y copias de seguridad o residencia de datos por tenant, con un coste operativo mayor.",
+  "body.2": "La elección correcta depende del número de tenants, los requisitos de aislamiento y las necesidades de cumplimiento, e idealmente debe ser una que puedas hacer evolucionar sin reescribir.",
+  "seeAlso.0.label": "Backend para aplicaciones SaaS",
+  "seeAlso.1.label": "Patrones de base de datos para multitenencia"
+}

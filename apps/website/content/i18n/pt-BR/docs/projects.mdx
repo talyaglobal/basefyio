@@ -1,0 +1,71 @@
+---
+title: "Projetos: pastas, tags, desativação e lixeira"
+heading: "Projetos: pastas, tags, desativação e lixeira"
+description: "Organize projetos do basefyio com pastas e tags, pause um deles sem excluir nada (desativar; a próxima requisição o reabre), restaure um projeto excluído a partir da lixeira e transforme uma planilha em tabelas com o Sheet to App."
+nav: "Projetos"
+icon: "book"
+keywords: ["projetos","pastas","tags","lixeira","restaurar","desativar","ativar","423","project_deactivated","sheet to app","blueprint","excel","csv"]
+appliesTo: "Hosted and self-hosted"
+---
+
+A página **Projetos** lista os projetos da sua organização. Esta página explica como organizá-los, como pausar ou excluir um deles e como começar um projeto a partir de uma planilha. Quem pode fazer o quê é definido pelas [permissões por função](/docs/teams#role-permissions).
+
+## Pastas e tags \{#folders-tags\}
+
+- **Pastas** agrupam projetos. Um projeto está em uma pasta ou em nenhuma. Escolha uma pasta na lista à esquerda para mostrar apenas os projetos dela.
+- **Tags** rotulam projetos. Um projeto pode ter várias tags, e você pode filtrar a lista por uma ou mais delas.
+
+Ambas têm um nome (até 100 caracteres) e uma cor, e pertencem à organização: todos nela veem as mesmas pastas e tags. O nome de uma pasta é único, assim como o nome de uma tag. Excluir uma pasta ou uma tag a remove dos projetos que a usavam; os projetos permanecem.
+
+Com um token de API da plataforma (`settings:read` e `settings:write`, veja [Tokens de API](/docs/api-tokens)):
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| GET | `/api/project-folders?teamId=` | Listar pastas |
+| POST | `/api/project-folders` | Criar `{ teamId, name, color? }` |
+| PATCH / DELETE | `/api/project-folders/:id` | Renomear ou mudar a cor, ou excluir |
+| GET, POST | `/api/project-tags` | O mesmo para tags |
+| PATCH / DELETE | `/api/project-tags/:id` | O mesmo para tags |
+| PATCH | `/api/projects/:id` | Colocar um projeto em uma pasta ou definir suas tags: `{ folderId, tags }` (`tags` é uma lista de ids de tags; `folderId: null` tira o projeto da pasta). Exige `projects:write` |
+
+## Desativar um projeto \{#deactivate\}
+
+Desativar pausa um projeto sem excluir nada: **Desativar** no menu do projeto, ou selecione vários projetos na lista. Um projeto desativado:
+
+- mantém todos os dados e **nunca é eliminado**;
+- devolve a vaga do plano, portanto não conta para o limite de projetos;
+- fecha o login e encerra as conexões em tempo real abertas. O painel continua funcionando;
+- é **ativado novamente pela próxima requisição** que leva uma das chaves de API dele (REST, RPC, autenticação, armazenamento, tempo real, funções), ou que abre um dos arquivos públicos dele ou uma URL assinada válida. Essa requisição é respondida normalmente e, a partir daí, o projeto volta a contar para o limite de projetos. A atividade do projeto e uma notificação informam que uma requisição o ativou.
+
+Assim, um projeto cujo site, app ou serviço ainda envia requisições volta a ficar ativo em segundos. Uma chave inválida, um arquivo que não existe, uma URL assinada expirada, um agendamento e o seu próprio trabalho no painel não o ativam.
+
+**O limite de projetos do plano continua valendo.** Quando a organização já usa todos os projetos incluídos no plano, o projeto continua fechado e as requisições são respondidas com `423` e `code: "project_deactivated"`; veja [Erros](/docs/errors#project-deactivated). As requisições também não o abrem enquanto houver uma mudança para um plano menor agendada, então o que você desativou para caber nesse plano continua fechado; você ainda pode ativá-lo.
+
+**Para manter um projeto fechado**, faça uma destas coisas:
+
+- pare o site, app ou serviço que envia as requisições;
+- dê novas chaves ao projeto em **Conexão → Chaves de API** (rotacione a chave anon e a chave de serviço, revogue as chaves secretas), para que as requisições com as chaves antigas recebam `401`. Mesmo assim, os arquivos públicos dele e as URLs assinadas ainda válidas podem ativá-lo;
+- mova-o para [a lixeira](#trash). Nenhuma requisição abre um projeto que está na lixeira, mas ele é excluído definitivamente após 24 horas.
+
+Para ativar um deles por conta própria, encontre-o em **Desativados** na lista de Projetos e clique em **Ativar**. Isso também verifica o limite de projetos do plano e é recusado com `402` quando a organização está cheia. As mesmas ações pela API são `POST /api/projects/:id/deactivate` e `POST /api/projects/:id/reactivate`, com a permissão `projects:write`. Somente o Proprietário da organização, o criador do projeto ou uma função que possa excluir projetos pode desativar um projeto.
+
+## A lixeira \{#trash\}
+
+**Excluir** no menu de um projeto o move para a **Lixeira**: você escolhe um motivo e digita o nome do projeto para confirmar. Um projeto fica na lixeira por **24 horas** e depois é removido definitivamente, com o banco de dados, os usuários e os dados. Até lá:
+
+- **Restaurar** o traz de volta como um projeto ativo, com o nome original. Ele volta a ocupar uma vaga do plano, por isso é recusado com um erro de cota quando o limite foi atingido. Um nome que outro projeto passou a usar nesse intervalo é recusado.
+- **Excluir para sempre** o remove imediatamente.
+- As [branches de preview](/docs/branches) do projeto vão para a lixeira junto com ele.
+
+Pela API: `GET /api/projects/deleted?teamId=` lista a lixeira, `POST /api/projects/:id/restore` restaura e `DELETE /api/projects/:id/permanent` exclui definitivamente (todos com uma sessão do painel ou um token de API com a permissão `projects:` correspondente). Excluir exige o Proprietário, o criador do projeto ou uma função que possa excluir projetos; restaurar exige uma função que possa restaurá-los.
+
+## Sheet to App (blueprints) \{#sheet-to-app\}
+
+**Sheet to App** no menu do painel transforma um arquivo Excel ou CSV (`.xlsx`, `.xls`, `.csv`) em tabelas reais em um projeto.
+
+1. Clique em **Novo a partir do Excel**, escolha o arquivo (ou comece pelo **Modelo inicial**), dê um nome ao blueprint e clique em **Analisar**. O basefyio lê a linha de cabeçalho e os dados e propõe um modelo de dados: tabelas, colunas e tipos.
+2. Abra o blueprint e clique em **Editar** para ajustar o modelo: renomeie tabelas e colunas, altere tipos, adicione ou remova colunas, escolha a **chave primária** de cada tabela (um `id` gerado, a menos que você escolha uma das colunas dela) e **vincule** uma coluna a uma coluna de outra tabela (uma chave estrangeira; as duas precisam ter o mesmo tipo). **Salvar alterações** verifica o modelo. Clique em **Aprovar** quando ele estiver correto.
+3. Escolha o **projeto de destino** e clique em **Gerar tabelas**. Marque **Importar as linhas também** (e escolha o arquivo novamente, se for pedido) para carregar também os dados. Tabelas com o mesmo nome que já existem são deixadas como estão.
+4. Quando a planilha mudar, clique em **Sincronizar do Excel** para atualizar o modelo e depois em **Planejar mudanças** em *Migrations de schema*. O plano lista o que mudaria nas tabelas geradas; mudanças destrutivas (tabelas ou colunas removidas, mudanças de tipo, uma nova chave primária) pedem confirmação antes de você aplicá-las.
+
+Excluir um blueprint não remove as tabelas que ele gerou. Os mesmos passos estão disponíveis para um token de API da plataforma com `blueprints:read` e `blueprints:write`: `POST /api/blueprints/analyze`, `PATCH /api/blueprints/:id` (o `dataModel` editado: a `primaryKey` de cada tabela e `relations` para os vínculos), `PATCH /api/blueprints/:id/approve`, `POST /api/blueprints/:id/generate`, `POST /api/blueprints/:id/resync` e, para migrations, `POST /api/blueprints/:id/migrations/plan` e `POST /api/migrations/:runId/apply`.

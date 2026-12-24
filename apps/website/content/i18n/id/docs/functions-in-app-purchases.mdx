@@ -1,0 +1,37 @@
+---
+title: "Fungsi: pemeriksaan pembelian dalam aplikasi"
+heading: "Pemeriksaan pembelian dalam aplikasi"
+description: "Periksa pembelian App Store atau Google Play dari Fungsi basefyio, sehingga aplikasi Anda tidak pernah memercayai perangkatnya sendiri untuk menyatakan sebuah langganan aktif."
+nav: "Pembelian dalam aplikasi"
+icon: "shield"
+keywords: ["fungsi","pembelian dalam aplikasi","struk","langganan","app store","google play","storekit","entitlement"]
+appliesTo: "Hosted"
+---
+
+Aplikasi di perangkat pengguna bisa dimodifikasi, sehingga bukan aplikasi yang seharusnya memutuskan apakah sebuah pembelian asli. Backend Anda bertanya langsung kepada toko. Sebuah fungsi menyimpan kredensial toko sebagai secret, bertanya kepada toko, lalu menjawab apakah pembelian itu valid dan masih berlaku.
+
+## Fungsinya \{#the-function\}
+
+Di iOS fungsi memakai App Store Server API dengan id transaksi. Di Android ia memakai Google Play Developer API dengan nama paket dan purchase token; pemeriksaan Android membaca **langganan**.
+
+<FunctionTemplate id="receipt-validation" />
+
+Atur secret untuk platform yang Anda rilis. Untuk iOS: In-App Purchase key dari App Store Connect (`APPSTORE_KEY_P8`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`) dan bundle id aplikasi Anda; `APPSTORE_ENV` bernilai `sandbox` kecuali Anda menetapkannya ke `production`. Untuk Android: `PLAY_SERVICE_ACCOUNT`, file key service account yang memiliki akses ke Play Console. Semuanya ditandai opsional di atas karena Anda hanya memerlukan set untuk satu platform.
+
+Body-nya `{ "platform": "ios", "transactionId": "..." }` atau `{ "platform": "android", "packageName": "...", "purchaseToken": "..." }`. Jawabannya `{ valid, productId, expiresAt }`. `valid` bernilai true selama pembelian aktif (di Android juga selama masa tenggang) dan tidak dicabut. Pembelian yang tidak dikenal toko dijawab `{ valid: false, reason }`; toko yang tidak dapat dijangkau atau menolak panggilan dijawab 502 `store_rejected`.
+
+Fungsi di-deploy dengan `--auth user`, sehingga hanya pengguna yang sudah login yang dapat bertanya.
+
+## Menggunakan jawabannya \{#use-the-answer\}
+
+Jangan sekadar menampilkan jawaban itu di aplikasi. Saat `valid` bernilai true, catat entitlement-nya di server (sebuah baris di tabel Anda sendiri, ditulis dengan service key dari fungsi ini atau fungsi lain) dan biarkan aturan database serta fungsi Anda membacanya. Periksa lagi saat aplikasi dimulai dan saat `expiresAt` sudah lewat. Gunakan juga notifikasi server dari toko bila Anda perlu mengetahui pengembalian dana dan pembatalan saat itu juga; templat ini memeriksa hanya saat diminta.
+
+## Panggil dari aplikasi Anda \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('receipt-validation', {
+  body: { platform: 'ios', transactionId },
+})
+```
+
+Di Flutter, `bf.functions.invoke('receipt-validation', body: {...})`; di Swift, `bf.functions.invoke("receipt-validation", body: .json(...))`. Lihat [quickstart](/docs/functions-quickstart).

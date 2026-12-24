@@ -1,0 +1,19 @@
+{
+  "label": "Chat & perpesanan",
+  "title": "Backend untuk Aplikasi Chat & Perpesanan",
+  "description": "Bangun aplikasi perpesanan dan chat dengan basefyio: simpan percakapan dan pesan di database sendiri, autentikasi pengguna, dan sajikan riwayat pesan lewat REST API.",
+  "intro": "Aplikasi perpesanan memerlukan riwayat yang awet dan bisa di-query serta kontrol akses yang kuat. basefyio menyimpan percakapan dan pesan di database relasional, mengautentikasi pengguna, dan membuka riwayat pesan lewat REST API yang dibaca langsung oleh klien Anda.",
+  "benefits.0.title": "Riwayat pesan yang awet",
+  "benefits.0.body": "Simpan setiap pesan di database dengan indeks untuk pengambilan dan paginasi yang cepat.",
+  "benefits.1.title": "Akses per percakapan",
+  "benefits.1.body": "Row-level security memastikan pengguna hanya membaca percakapan yang mereka ikuti.",
+  "benefits.2.title": "Integrasi REST sederhana",
+  "benefits.2.body": "Muat dan kirim pesan dengan HTTP biasa dari web atau seluler, dengan filter dan pengurutan bawaan.",
+  "benefits.3.title": "Berskala mengikuti data Anda",
+  "benefits.3.body": "Tangani volume pesan yang terus bertambah dengan pengindeksan, partisi, dan konkurensi database.",
+  "codeTitle": "Muat pesan sebuah percakapan",
+  "faqs.0.question": "Bisakah basefyio menjalankan aplikasi chat?",
+  "faqs.0.answer": "Bisa. Penyimpanan, autentikasi, dan riwayat berjalan lewat REST, dan realtime mengirim setiap INSERT, UPDATE, dan DELETE pada tabel yang Anda aktifkan ke klien yang berlangganan, lewat SDK atau server-sent events biasa, sehingga pesan baru tiba tanpa polling. Policy row-level security menentukan pesan mana yang diterima setiap pelanggan stream.",
+  "faqs.1.question": "Bagaimana cara menjaga percakapan tetap privat?",
+  "faqs.1.answer": "Gunakan policy row-level security yang terikat pada keanggotaan percakapan sehingga API hanya mengembalikan pesan yang boleh dilihat pengguna."
+}

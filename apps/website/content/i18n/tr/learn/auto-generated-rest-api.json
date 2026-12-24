@@ -1,0 +1,9 @@
+{
+  "term": "Otomatik oluşturulan REST API",
+  "definition": "Otomatik oluşturulan REST API, bir veritabanını doğrudan RESTful bir API’ye dönüştürür; şemanızdan endpoint’ler üretir ve erişimi veritabanı izinleriyle uygular.",
+  "body.0": "Otomatik oluşturulan API’ler veritabanı tablolarınızı ve görünümlerinizi otomatik olarak REST endpoint’leri halinde açar. Sorgulama, filtreleme, sıralama ve sayfalama URL ile yönetilir; böylece CRUD denetleyicileri yazmazsınız.",
+  "body.1": "Güvenlik veritabanında kalır: izin denetimleri uygulama kodunun her yerine dağılmak yerine, veritabanı rolleri ve satır düzeyinde güvenlik politikaları her isteğin neyi okuyup yazabileceğini belirler.",
+  "body.2": "Bu yaklaşım backend’in tekrarlayan kodunu büyük ölçüde azaltırken, standart SQL'i hem veri hem de erişim denetimi için tek doğruluk kaynağı olarak tutar.",
+  "seeAlso.0.label": "Tekrarlayan kod yazmadan veritabanınızda REST API",
+  "seeAlso.1.label": "basefyio ve Hasura"
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Semantische Suche und RAG in Ihrem Backend",
+  "description": "Wie Sie semantische Suche und Retrieval über Ihre eigenen Dokumente ohne separaten Vektordienst ergänzen, mit Projektdatenbank und Speicher in basefyio.",
+  "answer": "Semantische Suche ergänzen Sie, indem Sie Text als Vektoren in der eigenen Datenbank Ihres Projekts speichern und nach Bedeutung statt nach Stichwörtern suchen, und Retrieval, indem Sie Dateien indexieren, die bereits in Ihren Speicher-Buckets liegen. basefyio bietet beides, mit Wahl des Embedding-Anbieters pro Projekt, sodass Sie keinen separaten Vektordienst brauchen.",
+  "sections.0.heading": "Was Sie bekommen",
+  "sections.0.bullets.0": "Vektorsuche in der Projektdatenbank: Aktivieren Sie sie auf der Dashboard-Seite „KI / Embeddings“, und die nötigen Tabellen werden für Sie angelegt.",
+  "sections.0.bullets.1": "Wahl des Embedding-Anbieters: Wählen Sie Anbieter und Modell für das Projekt, oder verwenden Sie dafür Ihren eigenen Schlüssel.",
+  "sections.0.bullets.2": "Retrieval über Dokumente: Dateien in Ihren Speicher-Buckets können indexiert werden, sodass Ihre Anwendung sie durchsuchen und zitieren kann.",
+  "sections.0.bullets.3": "Eine REST-API: Text speichern und dann nach Bedeutung suchen, mit dem anon-Schlüssel und dem Token eines angemeldeten Nutzers oder mit dem Service-Schlüssel.",
+  "sections.0.bullets.4": "Klarheit über den Datenfluss: Das Dashboard zeigt, wohin Text gesendet wird, und die Aufbewahrungserklärung des Anbieters, sodass Sie Ihren Nutzern dasselbe zeigen können.",
+  "sections.1.heading": "Der Assistent im Dashboard",
+  "sections.1.paragraphs.0": "Das Dashboard hat außerdem einen KI-Assistenten mit den Modi „Fragen“, „Plan“ und „Agent“, ab dem Pro-Tarif enthalten. Im Agent-Modus laufen reine Leseabfragen selbstständig in einer schreibgeschützten Transaktion; jede Anweisung, die Daten oder Schema ändert, wird Ihnen zuerst angezeigt und läuft erst, wenn Sie sie freigeben.",
+  "faqs.0.question": "Brauche ich eine separate Vektordatenbank?",
+  "faqs.0.answer": "Mit basefyio nicht. Vektoren werden in der eigenen Datenbank Ihres Projekts gespeichert, neben Ihren übrigen Daten.",
+  "faqs.1.question": "Kann ich den Embedding-Anbieter wählen?",
+  "faqs.1.answer": "Ja. Anbieter und Modell sind für die Plattform festgelegt und können pro Projekt überschrieben werden, auch mit Ihrem eigenen Anbieterschlüssel.",
+  "faqs.2.question": "Ist der KI-Assistent im kostenlosen Tarif enthalten?",
+  "faqs.2.answer": "Nein. Der Assistent im Dashboard gehört zum Pro-Tarif und höher. Embeddings und Retrieval über Ihre eigenen Dokumente sind davon nicht eingeschränkt.",
+  "related.0.0": "Doku zu KI und Embeddings",
+  "related.1.0": "Doku zum Speicher"
+}

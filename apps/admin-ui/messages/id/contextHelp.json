@@ -143,7 +143,7 @@
         "3": "Lihat pemakaian resource dan batas paket."
       },
       "tips": {
-        "1": "Proyek nonaktif menyimpan semua datanya, tetapi tidak melayani request API sampai diaktifkan kembali."
+        "1": "Proyek nonaktif menyimpan semua datanya. Request berikutnya ke salah satunya mengaktifkannya lagi jika paket Anda punya slot proyek kosong."
       }
     }
   }

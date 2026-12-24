@@ -1,0 +1,420 @@
+---
+title: "Autentikasi"
+heading: "Autentikasi"
+description: "Tambahkan autentikasi ke aplikasi Anda dengan basefyio: email & kata sandi, verifikasi email, reset kata sandi, magic link, dan login sosial (Google, GitHub) — lewat SDK atau REST API."
+nav: "Autentikasi"
+icon: "key"
+keywords: ["daftar","masuk","login","kata sandi","oauth","google","github","magic link","verifikasi email","reset kata sandi","pengguna","sesi"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Setiap proyek basefyio dilengkapi layanan autentikasinya sendiri — direktori pengguna yang terpisah dan terisolasi untuk **pengguna akhir aplikasi Anda**. Ini *tidak* sama dengan akun dashboard basefyio Anda: pelanggan Anda mendaftar dan masuk ke aplikasi *Anda*, dan basefyio menerbitkan JSON Web Token (JWT) yang bisa Anda pakai untuk melindungi data dengan [row level security](/docs/security).
+
+Anda mendapat email & kata sandi, verifikasi email, reset kata sandi, magic link, login sosial (Google, GitHub), dan passkey sejak awal — lewat SDK atau REST API.
+
+## Penyiapan \{#setup\}
+
+Pasang SDK dan buat klien dengan ID proyek dan **anon key** Anda (ada di **Koneksi → API Key** di [dashboard]({{APP_URL}})). Anon key aman disertakan di browser; akses data tetap diatur oleh policy RLS Anda.
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+Semua metode autentikasi ada di bawah `bf.auth`.
+
+## Email & kata sandi \{#email-password\}
+
+Daftarkan pengguna baru, lalu masukkan mereka. SDK menyimpan sesi dan menyegarkannya otomatis.
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+})
+
+// The signed-in user
+const { data: user } = await bf.auth.getUser()
+
+// Sign out: ends the session on the server and clears it locally (basefyio-js 2.5.0)
+await bf.auth.signOut()
+// Sign out every other device, or every session
+await bf.auth.signOut({ scope: 'others' })
+await bf.auth.signOut({ scope: 'global' })
+```
+
+Setiap metode mengembalikan `{ data, error }` — periksa `error` sebelum memakai `data`. Satu akun per email diberlakukan per proyek, sehingga `signUp` ganda mengembalikan error.
+
+## Sesi & token \{#sessions-and-tokens\}
+
+Setelah masuk, SDK menyimpan sesi di memori dan menyegarkan access token sebelum kedaluwarsa. Baca kapan saja, lampirkan token ke panggilan backend Anda sendiri, atau bereaksi terhadap perubahan autentikasi:
+
+**Refresh token sekali pakai.** Di Autentikasi > Kebijakan Anda bisa membuat setiap refresh token hanya berlaku sekali: token yang sudah dipakai ditolak, sehingga token curian berhenti berfungsi setelah penyegaran berikutnya. Mengajukan token yang sudah dipakai lagi juga mengakhiri sesinya, termasuk token yang dikembalikan penyegaran sebelumnya, sehingga pengguna masuk lagi; hanya pengulangan yang tiba saat penyegaran itu berjalan atau dalam 2 detik setelahnya yang mendapat token baru yang sama (dua tab menyegarkan bersamaan). Proyek yang dibuat sejak rilis 5.4.6 sudah mengaktifkannya, sebagaimana juga dimulai dengan perlindungan brute-force dan minimum kata sandi 8 karakter; proyek lama tetap nonaktif sampai Anda mengaktifkannya. Jika aktif, lakukan penyegaran dari satu tempat saja pada satu waktu; basefyio-js 2.4.0 ke atas berbagi satu penyegaran antar panggilan yang dibuat pada saat yang sama, dan mempertahankan sesi saat terjadi error jaringan.
+
+```ts
+const session = bf.auth.getSession()
+const token = bf.auth.getAccessToken()   // send as: Authorization: Bearer <token>
+
+// React to sign-in / sign-out / token refresh
+const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'EMAIL_VERIFIED' | ...
+})
+```
+
+## Verifikasi email \{#email-verification\}
+
+Jika **Kirim kode verifikasi email saat mendaftar** aktif (proyek → **Autentikasi → Pengaturan**), pengguna yang mendaftar lewat SDK atau API menerima kode melalui email. Pengguna yang mendaftar di halaman login hosted (formulir Register milik server identitas) tidak mendapatkannya secara otomatis: kirim kodenya dengan `resendVerification`. Tidak ada pengaturan yang menahan proses masuk sampai alamat dikonfirmasi: pengguna bisa masuk sebelum memverifikasi, dengan `emailVerified: false`. Konfirmasikan kode yang mereka masukkan. Sampai alamat dikonfirmasi, token pengguna itu dihitung sebagai anon key untuk data Anda: route data REST, SQL, tiket stream realtime, dan Fungsi dalam mode `user` memperlakukan pemanggil sebagai `anon`, sehingga `auth.uid()` bernilai null dan policy tingkat baris yang ditulis untuk pengguna yang sudah masuk tidak cocok dengan apa pun. Token tetap berfungsi pada route `/auth/...`, sehingga orang tersebut bisa mengonfirmasi kode, meminta yang baru, atau keluar. Setelah `verifyEmail`, masuk lagi untuk mendapat token masuk yang normal:
+
+```ts
+const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
+
+const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
+
+// The code expired or never arrived: mail a new one (same answer for any address)
+await bf.auth.resendVerification('ada@example.com')
+```
+
+`resendVerification` menjawab sama baik alamat itu punya akun maupun tidak, sehingga tidak bisa dipakai untuk mencari tahu siapa yang mendaftar. Setelah tiga request untuk satu alamat dalam satu jam, jawabannya 429.
+
+## Reset kata sandi \{#password-reset\}
+
+Kirim kode reset ke email pengguna, lalu atur kata sandi baru dengan kode tersebut:
+
+```ts
+// 1. Email the user a reset code
+await bf.auth.forgotPassword('jane@example.com')
+
+// 2. User enters the code; set the new password
+await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@example.com' })
+```
+
+Sertakan alamat tujuan kode (basefyio-js 2.6.0). Kode tersebut lalu hanya berlaku untuk akun itu, dan setelah lima kode salah pengguna harus meminta yang baru.
+
+## Keluar \{#sign-out\}
+
+`signOut()` juga mengakhiri sesi di server: refresh token dicabut, sehingga tidak bisa menerbitkan token baru. `{ scope: 'others' }` mengeluarkan semua perangkat lain, `{ scope: 'global' }` semua sesi termasuk yang ini. Access token dari sesi yang berakhir langsung ditolak oleh REST API dan realtime, tidak hanya saat kedaluwarsa. Sesi lokal dibersihkan meskipun server tidak bisa dijangkau.
+
+```ts
+await bf.auth.signOut()
+await bf.auth.signOut({ scope: 'others' })
+```
+
+## Pengguna anonim \{#anonymous-users\}
+
+Biarkan pengunjung memakai aplikasi Anda sebelum membuat akun. Aktifkan di Autentikasi > Pengaturan ("Izinkan masuk anonim"); sebelum itu panggilan ditolak dengan 403. Setiap proses masuk membuat pengguna bernama `anon_<random>`; token membawa klaim `is_anonymous`, sehingga policy bisa membedakan pengguna ini. Proses masuk dibatasi laju per IP klien dan per proyek per hari (429).
+
+```ts
+const { data, error } = await bf.auth.signInAnonymously()
+bf.auth.isAnonymous()   // true
+
+// Later: keep the same user id and data, add an email and password
+await bf.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' })
+```
+
+Policy yang membuat pengguna anonim hanya bisa membaca: `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false`.
+
+## Magic link (tanpa kata sandi) \{#magic-links-passwordless\}
+
+Kirim kode masuk sekali pakai lewat email, lalu tukarkan dengan sesi:
+
+```ts
+await bf.auth.sendMagicLink('jane@example.com')
+const { data } = await bf.auth.verifyMagicLink('482917', { email: 'jane@example.com' })
+```
+
+Kirim alamat bersama kodenya: hanya dengan begitu jawaban menyertakan `userId` dan `email`. Tautan di email membawa token sekali pakai dan tidak membawa API key. Kode yang salah dibatasi per alamat IP dan per proyek, dan jika terlalu banyak, jawabannya `429` dengan `Retry-After`.
+
+## Login sosial (Google & GitHub) \{#social-login-google-github\}
+
+Setelah penyedia diaktifkan untuk proyek Anda (lihat di bawah), mulai alurnya dengan `signInWithProvider`. Browser dialihkan ke penyedia lalu kembali ke aplikasi Anda:
+
+```ts
+// Kicks off the redirect to Google / GitHub
+await bf.auth.signInWithProvider('google', {
+  redirectTo: '/dashboard',   // a path in YOUR app
+})
+
+// On the page the user lands back on, finish the flow:
+const tokens = bf.auth.handleProviderCallback()  // reads the URL, stores the session
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()  // { error: 'access_denied' | 'missing_profile' | ... }
+}
+```
+
+Opsi: `prompt` (`login` untuk masuk lagi, `select_account` untuk pemilih akun, `consent`, atau `none`: tanpa halaman, `login_required` jika tidak ada sesi) dan `state`, nilai milik Anda sendiri (hingga 512 dari `A-Z a-z 0-9 - . _ ~`), yang dikembalikan di callback. Query string dari `redirectTo` dipertahankan.
+
+```ts
+await bf.auth.signInWithProvider('github', {
+  redirectTo: 'https://app.example.com/auth/callback?next=/billing',
+  prompt: 'select_account',
+  state: csrfToken,
+})
+```
+
+Pengguna Anda tidak pernah melihat halaman server identitas: nama depan dan belakang bersifat opsional dan diisi dari penyedia jika tersedia. Jika proses masuk tidak bisa diselesaikan, browser tetap kembali ke `redirectTo`, dengan kode error alih-alih token. Alamat Google dan GitHub dihitung sebagai terverifikasi (`email_verified: true`); nonaktifkan itu per penyedia di panel Penyedia ("Percayai alamat email dari Google", atau dari GitHub).
+
+### Keluar dari sesi browser \{#signing-out-of-the-browser-session\}
+
+Setelah masuk lewat akun sosial, browser juga menyimpan sesi masuk. Kirim `redirectTo` (URL redirect yang terdaftar) untuk mengakhirinya juga; tidak ada halaman konfirmasi yang ditampilkan:
+
+```ts
+await bf.auth.signOut({ redirectTo: 'https://app.example.com/' })
+```
+
+### Mengaktifkan penyedia \{#enabling-a-provider\}
+
+Di [dashboard]({{APP_URL}}), buka proyek Anda → **Autentikasi → Penyedia**, pilih Google atau GitHub, tempel **Client ID** dan **Client Secret** dari konsol developer penyedia, lalu aktifkan.
+
+<Callout tone="warning" label="Penting — redirect URI">
+
+Di Google Cloud Console / aplikasi OAuth GitHub Anda, **Authorized redirect URI** harus persis sama dengan URL yang ditampilkan di panel Penyedia. basefyio memperantarai login melalui layanan autentikasinya, sehingga URL itu terlihat seperti:
+
+```text
+https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint
+```
+
+Salin langsung dari panel Penyedia (ada tombol salin) — ketidakcocokan di sini adalah penyebab nomor 1 login sosial gagal dengan `redirect_uri_mismatch`.
+
+</Callout>
+
+## Autentikasi multi-faktor (aplikasi autentikator) \{#mfa\}
+
+Pengguna bisa menambahkan aplikasi autentikator (TOTP) sebagai langkah kedua saat masuk. Jika sebuah akun memilikinya, `signIn` tidak mengembalikan sesi: `data` bernilai null, `error.code` adalah `mfa_required`, dan `mfa` membawa tantangannya. Selesaikan dengan kode dari aplikasi, atau dengan kode pemulihan sekali pakai.
+
+```ts
+const { data, error, mfa } = await bf.auth.signIn({ email, password })
+if (mfa) {
+  // mfa: { challengeId, methods: ['totp', 'recovery'], expiresIn, enrollmentRequired }
+  await bf.auth.verifyMfa(mfa.challengeId, '123456')
+  // or, with a recovery code:
+  await bf.auth.verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await bf.auth.enrollMfa()
+const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
+// done.recoveryCodes: shown once, each works a single time instead of an app code
+```
+
+Mengonfirmasi autentikator mengeluarkan pengguna dari semua tempat lain: sesi mereka yang lain tidak pernah melewati faktor baru, sehingga berakhir, dan sesi yang melakukan pendaftaran tetap ada. Kirim `{ signOutOtherSessions: false }` ke `verifyMfaEnrollment` untuk mempertahankannya.
+
+Login sosial dan passkey juga meminta kode. Untuk akun dengan autentikator, browser kembali ke `redirectTo` Anda tanpa sesi; `providerCallbackError()` menjawab `error: 'mfa_required'` dengan tantangan `mfa` yang sama:
+
+```ts
+const failed = bf.auth.providerCallbackError()
+if (failed?.error === 'mfa_required' && failed.mfa) {
+  await bf.auth.verifyMfa(failed.mfa.challengeId, '123456')
+}
+```
+
+Tanpa SDK, fragmen URL membawa `error=mfa_required`, `mfa_challenge_id`, `mfa_methods`, `mfa_expires_in`, dan `mfa_enrollment_required`; selesaikan dengan `POST /api/rest/v1/auth/mfa/challenge`.
+
+Kelola setelahnya dengan tiga panggilan lagi. Semuanya bertindak pada pengguna yang sudah masuk:
+
+```ts
+// Is an authenticator set up, and how many recovery codes are left?
+const { data: status } = await bf.auth.getMfaStatus()
+// { enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }
+
+// Turn it off. Needs a current app code, or a recovery code with { recovery: true }
+await bf.auth.disableMfa('123456')
+await bf.auth.disableMfa('a1b2c3d4', { recovery: true })   // answers { enabled: false }
+
+// Make new recovery codes. The old ones stop working. Needs a current app code
+const { data: fresh } = await bf.auth.regenerateRecoveryCodes('123456')
+// { recoveryCodes: [...] }   shown once
+```
+
+Route REST-nya adalah `GET /api/rest/v1/auth/mfa`, `POST …/mfa/disable`, dan `POST …/mfa/recovery-codes`, dengan anon key dan access token pengguna. Kode yang salah menghasilkan `401` dengan `code: "invalid_code"`. Kode salah pada panggilan ini dihitung per pengguna: lebih dari 10 percobaan dalam 15 menit menjawab `403` dengan `code: "too_many_attempts"`. Tantangan masuk yang menerima terlalu banyak kode salah berakhir dengan `401` dan kode yang sama, dan pengguna masuk lagi. Dengan service key, `POST …/mfa/disable` dengan `{ userId }` menonaktifkannya untuk satu pengguna tanpa kode (misalnya saat mereka kehilangan aplikasi dan kode pemulihan).
+
+Anda juga bisa meminta pengguna mendaftar (Autentikasi → MFA di dashboard) dan menjadikan pendaftaran sebagai syarat masuk (Autentikasi → Pengaturan → **Wajibkan pendaftaran MFA saat masuk**). Tanpa itu, jawaban proses masuk membawa `mfaEnrollmentRequired` untuk ditindaklanjuti aplikasi Anda.
+
+## Halaman login hosted dan passkey \{#hosted-login\}
+
+Login sosial, passkey, dan penyiapan aplikasi autentikator berjalan di **halaman login hosted** proyek Anda, yang disajikan basefyio. Alamatnya ditampilkan di Autentikasi → Pengaturan → **Halaman login ter-host** di dashboard, dengan tombol salin. Aplikasi Anda tidak pernah menautkan ke halaman tetap: setiap proses masuk dimulai oleh SDK (atau oleh `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…` dengan anon key, yang menjawab `{ url }` untuk percobaan tersebut), dan browser kembali ke `redirect_to`, yang harus tercantum di Penyedia → URL Redirect.
+
+Passkey nonaktif secara bawaan. Aktifkan di Autentikasi → Pengaturan → **Passkey**; login dengan kata sandi dan akun sosial tetap berfungsi. Passkey terikat pada nama host halaman login hosted, sehingga digunakan di sana, tidak pernah dalam formulir di domain Anda sendiri.
+
+```ts
+// sign in with a passkey (navigates to the hosted login page)
+await bf.auth.signInWithPasskey({ redirectTo: 'https://app.example.com/auth/callback' })
+
+// on the callback page, exactly as after a social sign-in
+const tokens = bf.auth.handleProviderCallback()
+
+// a signed-in user adds a passkey (signs in once more on the hosted page)
+await bf.auth.registerPasskey({ redirectTo: 'https://app.example.com/settings' })
+
+// list and remove the signed-in user's passkeys
+const { data: keys } = await bf.auth.listPasskeys()
+await bf.auth.removePasskey(keys[0].id)
+```
+
+REST: `GET /api/rest/v1/auth/signin/passkey` (400 selama passkey nonaktif), `POST /api/rest/v1/auth/passkey/register`, `GET /api/rest/v1/auth/passkeys`, dan `DELETE /api/rest/v1/auth/passkeys/:id`, tiga yang terakhir dengan access token pengguna. Aplikasi autentikator yang disiapkan di halaman hosted tampil di Autentikasi → MFA sebagai “Login ter-host”.
+
+## Perlindungan bot (CAPTCHA) \{#captcha\}
+
+Setiap proyek bisa mewajibkan CAPTCHA dari pengguna akhirnya sendiri, menggunakan **Cloudflare Turnstile** atau **hCaptcha**. Fitur ini **nonaktif secara bawaan** dan memakai akun penyedia milik Anda sendiri.
+
+1. Buat widget di penyedia dan catat **site key** serta **secret key**-nya.
+2. Buka proyek → **Autentikasi → Pengaturan → Perlindungan bot**, aktifkan **Wajibkan CAPTCHA**, pilih penyedia, dan simpan kedua key. Secret key disimpan terenkripsi dan tidak pernah ditampilkan lagi; menghapusnya menonaktifkan perlindungan.
+3. Render widget penyedia di aplikasi Anda dengan site key dan kirim token yang dikembalikannya bersama setiap request.
+
+```ts
+// token comes from the Turnstile / hCaptcha widget; it is single-use
+await bf.auth.signUp({ email, password, captchaToken: token })
+await bf.auth.signIn({ email, password, captchaToken: token })
+await bf.auth.forgotPassword(email, { captchaToken: token })
+await bf.auth.sendMagicLink(email, { captchaToken: token })
+await bf.auth.resendVerification(email, { captchaToken: token })
+```
+
+Pada REST API, token dikirim di body JSON sebagai `captchaToken` untuk `signup`, `signin`, `signin/anonymous`, `magic-link`, `forgot-password`, dan `verify-email/resend`. Token yang hilang, ditolak, atau kedaluwarsa menjawab `400` dengan `code: "captcha_failed"`. Jika penyedia tidak bisa dijangkau dalam lima detik, request juga ditolak, sehingga pemeriksaan tidak bisa dilewati dengan menunggu gangguan.
+
+## Memverifikasi token di layanan lain \{#jwks\}
+
+Access token adalah JWT yang ditandatangani oleh realm autentikasi proyek Anda sendiri dengan **RS256**. Layanan apa pun bisa memeriksanya tanpa memanggil basefyio, dengan public signing key proyek. Ini berfungsi untuk setiap proyek:
+
+```text
+# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration
+
+# Its signing keys (public parts only)
+https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs
+```
+
+Jika Anda mengaktifkan API kompatibel Supabase untuk proyek, key yang sama juga disajikan di `/api/auth/v1/.well-known/jwks.json` (kirim anon key sebagai `apikey`). Tanpa pengaturan itu, alamat ini menjawab 404, jadi utamakan alamat realm di atas.
+
+Nama realm adalah yang ada pada redirect URI di **Autentikasi → Penyedia**. Periksa tanda tangan dengan key yang `kid`-nya cocok dengan header token, wajibkan `RS256`, periksa bahwa `iss` sama dengan URL realm dan bahwa token belum kedaluwarsa. Kumpulan key berubah saat key dirotasi, jadi ambil ulang saat Anda menemukan `kid` yang tidak dikenal, jangan menguncinya selamanya.
+
+```ts
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(
+  new URL('https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs'),
+)
+const { payload } = await jwtVerify(token, jwks, {
+  issuer: 'https://auth.basefyio.com/realms/<your-realm>',
+  algorithms: ['RS256'],
+})
+// payload.sub is the user id; payload.role is 'authenticated'
+```
+
+## Kebijakan kata sandi dan penguncian masuk \{#password-policy\}
+
+Buka **Autentikasi → Kebijakan** di dashboard untuk mengatur aturan kata sandi pengguna akhir Anda dan apa yang terjadi setelah kata sandi salah berulang kali.
+
+| Pengaturan | Arti |
+| --- | --- |
+| Panjang minimum | 6 sampai 128 karakter. Proyek yang dibuat sejak rilis 5.4.6 dimulai dari **8**; proyek lama mempertahankan nilainya sendiri (6 kecuali diubah). Minimum yang sama ditampilkan di Autentikasi → Pengaturan → Kebijakan kata sandi. |
+| Wajibkan huruf besar, huruf kecil, angka, karakter khusus | Masing-masing nonaktif sampai Anda mengaktifkannya. |
+| Riwayat kata sandi | 0 sampai 24 kata sandi sebelumnya yang tidak boleh dipakai ulang. |
+| Masa berlaku (hari) | 0 berarti kata sandi tidak pernah kedaluwarsa. |
+| Perlindungan brute-force | Mengunci akun sementara setelah kegagalan berulang. Aktif untuk proyek baru: 10 kegagalan (`Max login failures`), kenaikan waktu tunggu 60 detik, dan waktu tunggu maksimum 900 detik, semuanya bisa diubah, dengan opsi penguncian permanen. |
+| Refresh token sekali pakai | Lihat [Sesi & token](#sessions-and-tokens). |
+
+Kata sandi yang ditolak kebijakan saat pendaftaran menghasilkan `400` dengan `code: "weak_password"` dan aturan yang gagal, misalnya `Password must be at least 8 characters`. Reset kata sandi atau upgrade anonim dengan kata sandi di bawah minimum juga `400`, dengan pesan tetapi tanpa kode tersebut. Pada API kompatibel Supabase di bawah `/api/auth/v1`, penolakannya `422 weak_password`.
+
+**Penguncian masuk.** Ketika perlindungan brute-force sudah mengunci akun, `signin` menjawab `429` dengan `code: "too_many_attempts"`, pesan `Too many failed sign-in attempts. Try again in N seconds.`, dan header `Retry-After` berisi kenaikan waktu tunggu proyek (60 detik secara bawaan). Jawabannya sama untuk kata sandi yang benar selama kunci berlaku, dan alamat tanpa akun mendapatkannya setelah jumlah kegagalan yang sama, sehingga tidak mengungkap alamat mana yang punya akun. Tampilkan waktu tunggu kepada pengguna dan coba lagi setelahnya:
+
+```ts
+const { error } = await bf.auth.signIn({ email, password })
+if (error?.status === 429 && error.code === 'too_many_attempts') {
+  // wait, then let the user try again
+}
+```
+
+Kode yang sama, `too_many_attempts`, juga dipakai untuk batas kode sekali pakai (tiga email verifikasi, reset kata sandi, atau magic link per alamat per jam, dua puluh masing-masing per IP klien per jam, lima kode salah per alamat). Batas email menghitung alamat baik punya akun maupun tidak, jadi 429 tidak mengungkap siapa yang mendaftar. Lihat [Error](/docs/errors#too-many-attempts).
+
+## Sesi di dashboard \{#sessions-dashboard\}
+
+**Autentikasi → Sesi** mendaftar setiap sesi aktif pengguna akhir proyek: pengguna, alamat IP, lokasi, klien yang memakainya, kapan dimulai, dan kapan terakhir dipakai. **Cabut** mengakhiri satu sesi: refresh token-nya langsung berhenti berfungsi (penyegaran berikutnya menjawab `401`), dan access token-nya langsung ditolak oleh REST API dan realtime. Panel detail pengguna di **Autentikasi → Pengguna** mendaftar sesi yang sama untuk satu pengguna itu, dengan tombol Cabut yang sama. Pengguna yang dicabut sesinya masuk lagi untuk mendapat sesi baru.
+
+## Mengelola pengguna dari dashboard \{#managing-users-from-the-dashboard\}
+
+Proyek → **Autentikasi → Pengguna** mendaftar semua orang yang sudah mendaftar. Anda bisa menambah pengguna secara manual (**Tambah Pengguna**), mereset kata sandi, mengedit profil, atau menghapus mereka. Menambah pengguna dengan email yang sudah ada akan ditolak.
+
+## Pengguna yang diimpor dari Supabase \{#imported-users\}
+
+Saat proyek diimpor dari Supabase, penggunanya ikut dengan id pengguna yang sama seperti di sana. Baris yang merujuk `auth.users` dan policy yang membandingkan dengan `auth.uid()` tetap cocok dengan orang yang sama, sehingga pengguna yang sudah masuk melihat persis data yang mereka lihat sebelumnya.
+
+Berikan **kata sandi database** Supabase Anda pada impor (Supabase → Settings → Database) dan kata sandi juga ikut: pengguna masuk dengan email dan kata sandi yang sudah mereka pakai, tanpa reset dan tanpa email dari Anda. `bf.auth.signIn` pertama yang berhasil memeriksa kata sandi terhadap yang tersimpan di Supabase dan sejak itu menyimpannya. Tanpa kata sandi database, akun dan id tetap masuk, tetapi setiap pengguna harus mereset kata sandinya sebelum masuk.
+
+- Konfirmasi email, pemblokiran, dan tanggal pendaftaran terbawa. Pengguna tanpa alamat email (hanya telepon atau anonim) tidak diimpor.
+- Pengguna yang masuk dengan Google atau penyedia lain di Supabase masuk dengan cara yang sama di sini setelah penyedia diaktifkan untuk proyek.
+- Jika aturan kata sandi proyek lebih ketat daripada Supabase, pengguna yang kata sandi lamanya tidak memenuhi mendapat kode error `password_reset_required` dan bisa memilih yang baru lewat alur [reset kata sandi](#password-reset).
+- Sinkronisasi yang dijalankan belakangan menambahkan pengguna yang dibuat di Supabase sejak impor dan membawa kata sandi yang berubah di sana, untuk pengguna yang belum pernah masuk di sini.
+
+## Tabel auth.users \{#auth-users-table\}
+
+Pengguna Anda berada di layanan autentikasi proyek, sehingga proyek baru tidak memiliki tabel `auth.users`. Jika skema Anda memerlukannya, untuk foreign key atau trigger pendaftaran, buka **Autentikasi → Pengaturan → Tabel auth.users** di proyek Anda, aktifkan, dan simpan. basefyio membuat tabel tersebut, menyalin pengguna Anda ke dalamnya, dan menjaganya tetap mutakhir. Secara bawaan nonaktif.
+
+- Perlakukan sebagai read-only: buat, edit, dan hapus pengguna di dashboard atau lewat SDK.
+- Role `anon` dan `authenticated` tidak bisa membacanya; `service_role` bisa.
+- Menonaktifkannya menghentikan pembaruan dan mempertahankan tabel beserta barisnya.
+- Trigger pendaftaran atau constraint Anda yang gagal untuk satu pengguna hanya melewatkan pengguna itu; yang lain tetap disalin, dan pengguna itu dicoba lagi setiap jam. Jika database Anda menolak semua pengguna, mengaktifkannya menjawab dengan alasannya.
+
+Sakelar yang sama di REST API, dengan service key Anda:
+
+```http
+PUT /api/projects/<project-id>/auth/users-table
+{ "enabled": true }
+```
+
+## REST API \{#rest-api\}
+
+Tidak memakai JavaScript? Setiap metode dipetakan ke endpoint REST di bawah `/api/rest/v1/auth/`. Kirim anon key Anda sebagai header `apikey`. Jangan menaruh key di URL: query string berakhir di log dan referrer.
+
+| Metode & path | Body | Tujuan |
+| --- | --- | --- |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | Membuat pengguna dan memulai sesi; dengan `verificationRequired: true` alamat belum dikonfirmasi |
+| `POST /api/rest/v1/auth/signin` | `{ email, password }` | Masuk, mengembalikan token |
+| `POST /api/rest/v1/auth/verify-email` | `{ otp }` | Mengonfirmasi kode email |
+| `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | Mengirim kode verifikasi baru |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | Mengirim kode reset lewat email; 429 setelah tiga per alamat (atau dua puluh per IP) dalam satu jam |
+| `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | Mengatur kata sandi baru |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | Mengirim kode magic link lewat email; 429 setelah tiga per alamat (atau dua puluh per IP) dalam satu jam |
+| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp, email }` | Menukar kode dengan token |
+| `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | Menyegarkan access token |
+| `GET /api/rest/v1/auth/me` | — | Pengguna saat ini (token Bearer), dengan `provider` dan `providers` |
+| `GET /api/rest/v1/auth/signin/:provider` | `?redirect_to=&prompt=&state=` | Memulai redirect login sosial |
+| `POST /api/rest/v1/auth/signout` | `{ refreshToken }` atau `{ scope: "others" \| "global" }` | Mengakhiri sesi di server (204) |
+| `POST /api/rest/v1/auth/signin/anonymous` | `{ captchaToken? }` | Sesi tanpa akun (nonaktif kecuali proyek mengizinkan) |
+| `POST /api/rest/v1/auth/anonymous/upgrade` | `{ email, password, firstName?, lastName? }` | Mengubah pengguna anonim menjadi akun email/kata sandi (token Bearer) |
+| `POST /api/rest/v1/auth/mfa/enroll` | `{ challengeId? }` | Mulai mendaftarkan aplikasi autentikator |
+| `POST /api/rest/v1/auth/mfa/verify-enrollment` | `{ code, challengeId? }` | Mengonfirmasi kode pertama; mengembalikan kode pemulihan |
+| `POST /api/rest/v1/auth/mfa/challenge` | `{ challengeId, code }` | Menyelesaikan proses masuk yang meminta faktor kedua |
+| `GET /api/rest/v1/auth/mfa` | — | Status faktor kedua pengguna yang sudah masuk (token Bearer) |
+| `POST /api/rest/v1/auth/mfa/disable` | `{ code }` atau `{ recoveryCode }` | Menonaktifkan autentikator (token Bearer) |
+| `POST /api/rest/v1/auth/mfa/recovery-codes` | `{ code }` | Mengganti kode pemulihan (token Bearer) |
+| `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | URL yang mengakhiri sesi browser |
+
+```bash
+curl -X POST "{{API_URL}}/api/rest/v1/auth/signin" \
+  -H "apikey: <anon-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jane@example.com","password":"a-strong-password"}'
+```
+
+## Memakai token untuk melindungi data \{#using-the-token-to-protect-data\}
+
+Kirim access token pengguna bersama request data Anda dan basefyio mengevaluasi policy [row level security](/docs/security) Anda sebagai pengguna itu — sehingga orang hanya bisa membaca dan menulis baris yang diizinkan bagi mereka. SDK melampirkan token secara otomatis setelah pengguna masuk.

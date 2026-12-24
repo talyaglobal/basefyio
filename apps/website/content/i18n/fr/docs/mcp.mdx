@@ -1,0 +1,179 @@
+---
+title: "Serveur MCP"
+heading: "Serveur MCP"
+description: "Connectez un agent d’IA à basefyio via le Model Context Protocol, avec un token d’API dont les autorisations décident précisément de ce qu’il peut lire et modifier."
+nav: "Serveur MCP"
+icon: "bot"
+keywords: ["model context protocol","agent ia","llm","claude","cursor","outils","token d’api","bf_pat"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio fait tourner un serveur Model Context Protocol (MCP) : un agent d’IA tel que Claude Code ou Cursor peut ainsi travailler avec vos projets (lister les tables, lire des lignes, exécuter du SQL, appliquer des migrations, lire le journal du projet, chercher dans cette documentation, parcourir le stockage, déployer et déboguer des fonctions). L’agent se connecte avec un token d’API, et les autorisations du token décident des outils qu’il voit et de ce que chaque appel peut faire, en lecture comme en écriture.
+
+## 1. Créer un token \{#1-create-a-token\}
+
+Dans le tableau de bord, ouvrez **Compte → MCP**, choisissez **Lecture seule** ou **Lecture et écriture**, puis **Créer le token**. Vous pouvez aussi ouvrir **Compte → Tokens d’API** et choisir **Créer un token** pour un formulaire vierge, où le bouton **Utiliser le préréglage** de la carte « MCP (lecture seule) » remplit les autorisations de lecture. N’activez que les autorisations dont l’agent a besoin. Le préréglage **MCP (lecture seule)** sélectionne les autorisations de lecture pour les équipes, les projets, le schema, les données, le SQL, le stockage, les utilisateurs d’authentification, les fonctions et les journaux, et rien qui puisse modifier des données. Il laisse de côté `secrets:read` : `list_s3_keys` et `list_db_roles` restent donc masqués tant que vous n’activez pas vous-même cette autorisation. Pour déployer des fonctions, ajoutez `functions:write` et `secrets:write`. Le token n’est affiché qu’une fois ; copiez-le à ce moment-là.
+
+## 2. Le placer dans votre environnement \{#2-put-it-in-your-environment\}
+
+Gardez le token hors des fichiers que vous commitez. Stockez-le dans l’environnement de votre projet et laissez le client l’y lire :
+
+```text
+# .env (keep it out of version control)
+BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Sous Windows, définissez-le plutôt pour la session en cours (`export` et `${VAR}` ne fonctionnent pas dans cmd) :
+
+```bash
+# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+Si le client conserve le texte littéral `${BASEFYIO_MCP_TOKEN}` dans sa configuration (c’est le cas de cmd), passez vous-même le vrai token dans l’en-tête et gardez ce fichier hors du contrôle de version.
+
+## 3. Ajouter le serveur à votre client \{#3-add-the-server-to-your-client\}
+
+### Claude Code \{#claude-code\}
+
+```bash
+claude mcp add --transport http basefyio {{API_URL}}/api/mcp \
+  --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"
+```
+
+### Clients configurés avec mcpServers \{#clients-configured-with-mcpservers\}
+
+Par exemple un `.mcp.json` à la racine de votre projet. L’espace réservé `${BASEFYIO_MCP_TOKEN}` est rempli à partir de l’environnement par les clients qui le prennent en charge ; consultez la documentation de votre client pour sa syntaxe.
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "type": "http",
+      "url": "{{API_URL}}/api/mcp",
+      "headers": { "Authorization": "Bearer ${BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### Clients qui lancent une commande locale \{#clients-that-start-a-local-command\}
+
+Certains clients, comme Claude Desktop, lancent un serveur MCP sous forme de commande et ne peuvent pas envoyer d’en-tête. Pour eux, le paquet npm `basefyio-mcp` transmet les messages entre le client et le serveur hébergé (Node.js 18.17 ou plus récent) :
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+Ce fichier contient le token lui-même : gardez-le donc hors du contrôle de version. Sur une installation auto-hébergée, définissez aussi `BASEFYIO_MCP_URL` à `https://<your API host>/api/mcp`.
+
+## Les outils et l’autorisation requise par chacun \{#tools-and-the-permission-each-needs\}
+
+Un outil n’apparaît dans la liste des outils de l’agent que si le token détient son autorisation, et l’autorisation est vérifiée à nouveau à chaque appel.
+
+| Outil | Autorisation | Ce qu’il fait |
+| --- | --- | --- |
+| `list_teams` | `team:read` | Vos équipes, votre rôle dans chacune et le nombre de projets qu’elles contiennent |
+| `list_projects` | `projects:read` | Projets actifs d’une équipe, ou de toutes les équipes accessibles au token |
+| `get_project` | `projects:read` | Les détails d’un projet. Les clés et mots de passe ne sont jamais renvoyés |
+| `list_tables` | `schema:read` | Les tables avec leur schema et leur nombre de lignes |
+| `describe_table` | `schema:read` | Colonnes, types, clé primaire et clés étrangères d’une table |
+| `select_rows` | `data:read` | Une page de lignes (jusqu’à 200), avec recherche en texte libre et tri |
+| `insert_row` | `data:write` | Insère une ligne et la renvoie telle qu’elle est stockée |
+| `update_rows` | `data:write` | Met à jour les lignes correspondantes, renvoie la première |
+| `delete_row` | `data:write` | Supprime la première ligne correspondante |
+| `search_docs` | `projects:read` | Les sections les plus pertinentes de cette documentation, avec des liens |
+| `query_sql` | `sql:read` | Une instruction en lecture seule dans une transaction en lecture seule toujours annulée |
+| `run_sql` | `sql:run` | N’importe quel SQL en tant que propriétaire de la base de données, y compris des écritures, du DDL et DROP |
+| `list_migrations` | `sql:read` | Les migrations enregistrées comme appliquées, les plus récentes d’abord |
+| `apply_migration` | `sql:run` | Exécute une migration et l’enregistre, en une transaction. Demande `confirm` quand elle peut supprimer des données |
+| `rollback_migration` | `sql:run` | Exécute le SQL qui inverse une migration et retire son enregistrement. Demande toujours `confirm` |
+| `list_buckets` | `storage:read` | Les buckets de stockage d’un projet |
+| `list_objects` | `storage:read` | Un niveau de dossier d’un bucket (jusqu’à 1 000 entrées) |
+| `create_bucket` | `storage:write` | Crée un bucket, privé sauf si public vaut true |
+| `delete_bucket` | `storage:write` | Supprime un bucket et tous les fichiers qu’il contient |
+| `list_s3_keys` | `secrets:read` | Point de terminaison S3, région, noms de buckets et clés, jamais un secret |
+| `create_s3_key` | `secrets:write` | Crée une clé d’accès S3 ; le secret ne figure que dans cette réponse |
+| `revoke_s3_key` | `secrets:write` | Révoque une clé d’accès S3 à partir de sa prochaine requête |
+| `list_db_roles` | `secrets:read` | Les rôles de base de données supplémentaires d’un projet, jamais un mot de passe |
+| `create_db_role` | `secrets:write` | Crée un rôle de base de données supplémentaire ; le mot de passe ne figure que dans cette réponse |
+| `reset_db_role_password` | `secrets:write` | Nouveau mot de passe généré pour un rôle de connexion, uniquement dans cette réponse |
+| `drop_db_role` | `secrets:write` | Retire un rôle de base de données supplémentaire ; ce qu’il possède revient au propriétaire du projet |
+| `list_auth_users` | `auth:read` | Les utilisateurs finaux de l’authentification du projet, 100 par page |
+| `get_project_logs` | `logs:read` | L’historique d’activité du projet, le plus récent d’abord ; filtrage par texte, type et dates, jusqu’à 200 entrées par page |
+
+### Migrations \{#migrations\}
+
+Les outils de migration et la [CLI](/docs/cli) (`basefyio migration up`) partagent un même registre, la table `_bf_migrations` de la base de données de votre projet. Quand un agent applique `20261222093000_add_orders.sql`, la CLI considère ce fichier comme appliqué, à condition que l’agent enregistre aussi le SQL sous le même nom dans votre dossier `migrations`.
+
+- **Tout ou rien.** Le SQL et son enregistrement s’exécutent en une seule transaction. Si une instruction échoue, rien n’est conservé. `BEGIN` et `COMMIT` sont donc refusés, tout comme les instructions que PostgreSQL n’autorise pas dans une transaction, telles que `CREATE INDEX CONCURRENTLY`.
+- **Une seule fois.** Un nom déjà enregistré est refusé.
+- **Les fichiers de la CLI fonctionnent tels quels.** Avec des sections `-- up` et `-- down`, `apply_migration` n’exécute que la première et `rollback_migration` que la seconde. Le serveur ne conserve pas le SQL inverse : une annulation doit donc le fournir.
+- **Confirmation.** Une migration qui supprime ou vide quelque chose, supprime ou met à jour toutes les lignes, ou contient un bloc `DO` est refusée tant que l’agent n’envoie pas `confirm: true` ; une annulation l’est toujours. Le refus indique à l’agent de vous demander d’abord. C’est une protection contre les accidents : un token avec `sql:run` peut exécuter le même SQL via `run_sql` ; n’accordez donc cette autorisation qu’à des agents en qui vous avez confiance pour cela.
+
+Un token en lecture seule (`sql:read` sans `sql:run`) ne voit que `list_migrations`.
+
+### Journaux \{#logs\}
+
+`get_project_logs` lit l’historique d’activité du projet, les mêmes entrées que la page **Journaux**. Pour la sortie de vos fonctions, utilisez `get_function_logs`. Les journaux du serveur PostgreSQL ne sont pas accessibles via MCP.
+
+### Fonctions \{#functions\}
+
+Avec ces outils, un agent peut écrire, déployer, appeler et déboguer les [Fonctions](/docs/functions) d’un projet. Ils suivent les mêmes règles que l’API des Fonctions : les Fonctions doivent être activées pour le projet, les modifications nécessitent l’autorisation de l’équipe sur les identifiants, et un outil qui met du code en place ou le fait s’exécuter avec la clé de service a aussi besoin de `secrets:write`. Un outil qui nécessite deux autorisations n’apparaît que lorsque le token détient les deux.
+
+| Outil | Autorisations | Ce qu’il fait |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | Les fonctions d’un projet : nom, mode d’authentification, activation, version active |
+| `get_function` | `functions:read` | Une fonction et ses versions stockées, avec le dernier journal de build |
+| `deploy_function` | `functions:write` + `secrets:write` | Déploie des fichiers source comme nouvelle version (jusqu’à 200 fichiers, 2 MB) ; crée la fonction à son premier déploiement |
+| `activate_function_version` | `functions:write` + `secrets:write` | Fait d’une version stockée celle qui s’exécute ; c’est ainsi que vous revenez en arrière |
+| `delete_function` | `functions:write` | Supprime une fonction, ses planifications et toutes ses versions |
+| `invoke_function` | `functions:write` | Appelle une fonction avec la clé anon du projet (ou la clé de service, qui nécessite aussi `secrets:read`) ; les 32 premiers KB de la réponse |
+| `get_function_logs` | `functions:read` | Lignes de journal par niveau, texte, période ou appel, 200 au maximum |
+| `get_function_metrics` | `functions:read` | Appels, erreurs, démarrages à froid et durées sur 1h, 24h, 7d ou 14d |
+| `list_function_invocations` | `functions:read` | L’historique des appels, ou un appel avec ses lignes de journal |
+| `list_function_secrets` | `functions:read` + `secrets:read` | Noms et empreintes des secrets, jamais les valeurs |
+| `set_function_secrets` | `functions:write` + `secrets:write` | Crée ou remplace des secrets ; la réponse ne contient que des noms et des empreintes |
+| `unset_function_secret` | `functions:write` + `secrets:write` | Retire un secret |
+| `list_function_schedules` | `functions:read` | Planifications cron avec leur prochaine et dernière exécution |
+| `create_function_schedule` | `functions:write` + `secrets:write` | Exécute une fonction selon une planification cron |
+| `update_function_schedule` | `functions:write` + `secrets:write` | Modifie le cron, le fuseau horaire, la charge utile, les nouvelles tentatives ou l’activation d’une planification |
+| `run_function_schedule` | `functions:write` + `secrets:write` | Exécute une planification une fois immédiatement |
+| `delete_function_schedule` | `functions:write` | Supprime une planification |
+| `list_function_triggers` | `functions:read` | Les déclencheurs de base de données, de stockage et d’authentification d’une fonction |
+| `add_function_trigger` | `functions:write` + `secrets:write` | Appelle une fonction sur des événements de base de données, de stockage ou d’authentification |
+| `remove_function_trigger` | `functions:write` | Retire un déclencheur et ses événements en file d’attente |
+| `list_function_events` | `functions:read` | Livraisons des déclencheurs et des appels asynchrones, événements morts compris |
+| `retry_function_events` | `functions:write` + `secrets:write` | Relance un événement, ou tous les événements morts |
+
+Un déploiement reçoit les fichiers sous forme de liste de chemins et de contenus (`base64` pour les fichiers binaires). Les chemins doivent être relatifs : un chemin absolu, un segment `..` ou une barre oblique inverse est refusé avant tout stockage, et l’envoi est ensuite vérifié comme n’importe quel autre. Déployez les fonctions plus grandes avec la [CLI](/docs/functions-quickstart).
+
+`invoke_function` passe par le chemin public de la fonction exactement comme le ferait une application : le mode d’authentification, le quota mensuel et les limites de débit s’appliquent, et l’appel apparaît dans l’historique des appels. Il ne peut pas envoyer d’en-têtes d’identification ou de routage (`authorization`, `apikey`, `cookie`, `host`, `x-bf-*`, `x-forwarded-*`), envoie un corps de 256 KB au maximum, et toute clé de projet qui apparaît dans la réponse est remplacée par `[redacted project key]`.
+
+## Comment l’accès est contrôlé \{#how-access-is-enforced\}
+
+- **Chaque requête est vérifiée à nouveau.** Le serveur ne conserve aucune session : un token révoqué ou expiré est refusé à sa requête suivante.
+- **Les projets sont vérifiés à chaque appel.** Un outil qui nomme un projet ne s’exécute que si le propriétaire du token est membre de l’équipe de ce projet. Un token limité à une équipe ne peut atteindre les projets d’aucune autre.
+- **La lecture seule en SQL est imposée par la base de données.** `query_sql` accepte une instruction SELECT, WITH, VALUES, TABLE ou EXPLAIN, l’exécute dans une transaction en lecture seule et l’annule : une écriture cachée dans une fonction échoue donc aussi.
+- **Aucun secret.** Aucun outil ne renvoie de mot de passe de base de données, de clé de projet ou de chaîne de connexion, et aucun outil ne renouvelle ni ne révèle de clés de projet, ni ne supprime de projet. Les exceptions, sous `secrets:write` : `create_s3_key` renvoie une seule fois le secret de la nouvelle clé, et `create_db_role` et `reset_db_role_password` renvoient une seule fois le mot de passe du rôle, comme le fait le tableau de bord ; le journal d’audit ne les conserve pas. Les valeurs des secrets de fonctions sont écrites, jamais relues : les outils des Fonctions répondent uniquement avec des noms et des empreintes.
+- **Droits du propriétaire.** Les outils de données et SQL agissent avec les droits du propriétaire du projet, comme le tableau de bord : la sécurité au niveau des lignes ne les filtre pas. `run_sql` peut supprimer des tables ; ne le confiez qu’à des agents à qui vous confieriez l’éditeur SQL.
+- **Limites.** 120 requêtes par minute et par token, 200 lignes par page au maximum, et une réponse de plus de 100 000 caractères est tronquée et le signale.
+- **Audit.** Chaque appel d’outil est enregistré avec le token, l’outil, le projet et le résultat, jamais les arguments.
+
+## Détails du protocole \{#protocol-details\}
+
+- Point de terminaison : `POST {{API_URL}}/api/mcp` (Streamable HTTP, sans état, réponses JSON)
+- Envoyez `Accept: application/json, text/event-stream`. Les réponses sont du JSON simple avec un `Content-Length`, jamais un flux d’événements
+- Authentification : `Authorization: Bearer bf_pat_...` ; les sessions du tableau de bord ne sont pas acceptées
+- Un token manquant, révoqué ou expiré obtient `401` ; un token sans autorisation MCP obtient `403` ; un appel d’outil refusé renvoie un résultat d’erreur indiquant la raison

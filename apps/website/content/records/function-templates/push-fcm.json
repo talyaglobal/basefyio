@@ -1,0 +1,3 @@
+{
+  "FCM_SERVICE_ACCOUNT": "The service-account key file of your Firebase project (the whole JSON as one value)."
+}

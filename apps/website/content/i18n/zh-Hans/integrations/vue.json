@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + Vue：Vue 应用的数据库后端",
+  "description": "将 basefyio 与 Vue 3 搭配，获得数据库后端、认证和存储。basefyio-js SDK 与组合式 API 配合简洁。",
+  "intro": "让 Vue 的响应性搭配 basefyio 后端。basefyio-js SDK 天然适合数据、认证和存储的组合式函数。",
+  "setupTitle": "创建客户端",
+  "setupNote": "在浏览器中使用 anon 密钥；行级安全在数据库层面执行访问控制。",
+  "usageTitle": "一个数据组合式函数",
+  "benefits.0.title": "适配组合式 API",
+  "benefits.0.body": "把查询封装在组合式函数中，返回供组件使用的响应式 ref。",
+  "benefits.1.title": "内含完整后端",
+  "benefits.1.body": "数据库、认证和存储集于一个 SDK，无需接入多个独立服务。",
+  "benefits.2.title": "标准 SQL",
+  "benefits.2.body": "真正的 SQL 和行级安全，可用 pg_dump 完全移植。",
+  "faqs.0.question": "basefyio 支持 Nuxt 吗？",
+  "faqs.0.answer": "支持。Nuxt 构建于 Vue 之上，basefyio-js 在服务器端和客户端上下文中都能运行。客户端使用 anon 密钥，服务密钥只在服务器路由中使用。",
+  "faqs.1.question": "在 Vue 中如何跟踪已登录用户？",
+  "faqs.1.answer": "围绕 bf.auth.getUser 和 bf.auth.onAuthStateChange 创建组合式函数，并在应用范围内提供。"
+}

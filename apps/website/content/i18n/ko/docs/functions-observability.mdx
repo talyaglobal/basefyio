@@ -1,0 +1,152 @@
+---
+title: "함수: 메트릭, 로그, 경고"
+heading: "함수: 메트릭, 로그, 경고"
+description: "basefyio 함수의 동작을 확인합니다. 호출과 오류 차트, 실행 시간과 콜드 스타트, 검색 가능한 실시간 로그, 그리고 오류율 상승, 예약 실패, 월간 호출 부족 시 이메일이나 서명된 웹훅으로 보내는 경고를 다룹니다."
+nav: "관찰 가능성"
+icon: "radio"
+keywords: ["함수","지표","메트릭","로그","실시간 로그","경고","웹훅","오류율","p95","콜드 스타트","관찰 가능성","모니터링","상태"]
+appliesTo: "Hosted"
+---
+
+함수의 상태는 세 가지 도구로 알 수 있습니다. **지표**(호출 수, 실패 수, 속도), **로그**(코드가 출력한 내용), **경고**(주의가 필요할 때 보내는 메시지)입니다. 대시보드의 함수 페이지에는 개요, 지표, 코드, 테스트, 호출, 로그, 버전, 예약, 트리거, 시크릿 탭이 있고, 함수 페이지에는 경고 카드가 있습니다.
+
+## 지표 \{#metrics\}
+
+지표 탭은 한 함수의 호출과 오류, 실행 시간의 중앙값(p50)과 95번째 백분위수(p95), 콜드 스타트, CPU 시간을 지난 1시간, 24시간, 7일 또는 14일 범위로 그립니다. 터미널에서는 다음과 같이 확인합니다.
+
+```bash
+basefyio functions stats hello --range 24h
+basefyio functions stats hello --range 7d --json
+```
+
+`--range`는 `1h`, `24h`, `7d`, `14d`입니다(기본값 `24h`). 같은 수치를 API로도 받을 수 있습니다.
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=24h
+```
+
+`functions:read` 범위가 필요합니다. 응답에는 범위, 버킷 크기, 기간, 합계와 시계열이 담깁니다.
+
+| 필드 | 의미 |
+| --- | --- |
+| `range`, `bucketSeconds`, `from`, `to` | 요청한 범위, 버킷 하나의 크기(초), 대상 기간 |
+| `totals` | 전체 기간의 수치 |
+| `series` | 버킷마다 하나의 항목으로, 시작 시각 `t`와 같은 수치를 담습니다. 빈 버킷은 생략됩니다 |
+
+버킷은 `1h`가 1분, `24h`가 15분, `7d`가 2시간, `14d`가 4시간입니다. `totals`와 모든 버킷의 수치는 다음과 같습니다(`serverErrors`는 `totals`에만 있습니다).
+
+| 수치 | 의미 |
+| --- | --- |
+| `calls` | 이루어진 호출 수 |
+| `errors` | 함수가 실패한 호출: 상태 `error`, `timeout` 또는 `crashed`. **직접 작성한 코드의 4xx 응답이 포함됩니다** |
+| `serverErrors` | `errors` 중 5xx 응답, 시간 초과 또는 충돌인 부분 |
+| `rejected` | 코드가 실행되기 전에 거부된 호출(쿼터, 요청 한도, 사용할 수 없는 런타임) |
+| `coldStarts` | 함수가 로드될 때까지 기다린 호출 |
+| `p50Ms`, `p95Ms` | 실행 시간의 중앙값과 95번째 백분위수(밀리초) |
+| `avgCpuMs` | 호출당 평균 CPU 시간(밀리초) |
+
+함수의 상태를 살필 때는 `serverErrors`가 더 나은 수치입니다. 유효성 검사 오류 같은 4xx 응답은 보통 코드가 설계대로 동작한 것이기 때문입니다. 지표는 14일간의 호출 이력에서 계산되므로 추가 비용이 없으며, 응답은 최대 30초 동안 캐시됩니다.
+
+## 로그 \{#logs\}
+
+함수가 `console.log`, `info`, `warn`, `error`, `debug`로 쓰는 모든 내용이 레벨과 함께 수집됩니다. 로그 줄은 7일 동안 보관됩니다. 프로젝트는 하루에 최대 100,000줄을 저장하며, 그 이상은 버려지고 개수만 셉니다. 한 줄은 10,000자에서 잘리며, 로그 줄은 호출이 끝난 직후가 아니라 잠시 뒤에 도착할 수 있습니다.
+
+대시보드의 로그 탭에는 레벨별 칩, 검색창, 실시간 모드가 있습니다. 터미널에서는 다음과 같이 확인합니다.
+
+```bash
+basefyio functions logs hello
+basefyio functions logs hello --follow
+basefyio functions logs hello --level warn,error --search timeout --since 2h
+basefyio functions logs hello --invocation <invocation-id> --json
+```
+
+| 옵션 | 의미 |
+| --- | --- |
+| `--follow`, `-f` | 새 줄이 도착할 때마다 계속 출력(`--tail`은 별칭) |
+| `--level` | `debug`, `info`, `log`, `warn`, `error`의 쉼표 목록 |
+| `--search` | 이 텍스트가 포함된 줄, 대소문자 구분 없음, 최대 200자 |
+| `--since` | ISO 시각 이후, 또는 `15m`, `2h`, `1d` 같은 상대 시간 이후의 줄만 |
+| `--invocation` | 호출 하나의 줄만 |
+| `--limit` | 최대 줄 수 |
+| `--json` | 기계가 읽을 수 있는 출력 |
+
+API 라우트는 `GET /api/projects/:projectId/functions/:slug/logs`이며, 쿼리 매개변수는 다음과 같습니다.
+
+| 매개변수 | 의미 |
+| --- | --- |
+| `limit` | 1~1,000, 기본값 200 |
+| `since` | ISO 시각. 기본값은 지난 1시간 |
+| `invocationId` | 호출 하나의 줄만 |
+| `level` | `debug,info,log,warn,error`의 쉼표 목록 |
+| `q` | 찾을 텍스트, 최대 200자, 대소문자 구분 없는 부분 문자열 |
+| `after` | 로그 줄 ID, 실시간 추적용 |
+
+`after`를 지정하면 응답에는 지난 15분 중 더 큰 ID를 가진 줄이 오래된 순서로 담기므로, 클라이언트는 폴링하면서 새 내용만 출력할 수 있고 늦게 도착한 줄도 잡아냅니다. 응답의 `nextAfter`는 반환한 가장 큰 ID이며, 새 내용이 없으면 보낸 `after`입니다. 다음 폴링에서 `nextAfter`를 `after`로 보내세요.
+
+## 경고 \{#alerts\}
+
+경고는 주의가 필요할 때 알려 주므로 차트를 계속 지켜볼 필요가 없습니다. 경고 설정은 프로젝트당 하나입니다. 대시보드에서는 함수 페이지에 있으며, API는 다음과 같습니다.
+
+| 메서드 | 경로 | 용도 |
+| --- | --- | --- |
+| GET | `/api/projects/:projectId/function-alerts` | 설정 읽기(범위 `functions:read`) |
+| PUT | `/api/projects/:projectId/function-alerts` | 설정 변경(범위 `functions:write`) |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | 새 웹훅 서명 시크릿을 만들어 한 번 반환: `{ webhookSecret }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | 테스트 경고 전송: `{ emails, webhook: { status, error } or null }` |
+
+### 경고가 발생하는 경우 \{#what-can-alert\}
+
+| 경고 | 발생 시점 | 설정 |
+| --- | --- | --- |
+| 오류율 | 5분마다 함수별로 지난 15분 동안의 5xx 응답, 시간 초과, 충돌을 호출 수로 나눈 값. 함수가 `minCalls` 이상의 호출과 함께 임계값을 넘으면 **한 번** 전송하고, 복구되면 한 번 더 전송한 뒤 다시 발생할 수 있습니다 | `errorRate`: 기본 켜짐, 임계값 10%, 최소 20회 호출 |
+| 예약 실패 | 마지막 재시도 후에도 실패한 예약 실행. 예약당 시간당 최대 한 번 | `failedSchedules`: 기본 켜짐 |
+| 쿼터 | 월간 호출이 80%와 100%에 도달 | `quota`: 기본 켜짐 |
+
+팀의 소유자는 항상 쿼터 이메일을 받습니다. `quota` 스위치를 켜면 추가 주소와 웹훅에도 전송됩니다.
+
+### 설정 \{#settings\}
+
+| 설정 | 의미 |
+| --- | --- |
+| `notifyOwners` | 팀의 소유자에게 경고 전송(기본 켜짐) |
+| `emails` | 추가 주소 최대 5개 |
+| `webhookUrl` | 각 경고를 받는 공개 호스트의 HTTPS 주소 |
+| `webhookSecretSet` | 서명 시크릿의 존재 여부(시크릿 자체는 다시 읽을 수 없습니다) |
+| `errorRate.enabled`, `.thresholdPct`, `.minCalls` | 오류율 경고: 켜짐 여부, 1~100%의 임계값, 1~10,000의 최소 호출 수 |
+| `failedSchedules` | 예약 실패 경고 켜기/끄기 |
+| `quota` | 추가 주소와 웹훅에 대한 쿼터 경고 켜기/끄기 |
+| `updatedAt` | 설정이 마지막으로 변경된 시각 |
+
+웹훅 주소를 처음 설정하거나 변경하는 PUT은 `webhookSecret`을 **한 번** 반환합니다. 그때 저장하세요. 새 시크릿을 받으려면 rotate-secret을 사용하세요. 400 `INVALID_EMAIL`, `INVALID_WEBHOOK_URL`, `INVALID_THRESHOLD` 응답은 어떤 설정이 거부되었는지 알려 줍니다. 웹훅 주소가 설정되지 않은 상태에서 rotate-secret은 400 `NO_WEBHOOK`으로 응답합니다. test 라우트로 주소와 웹훅에 테스트 경고를 보낼 수 있습니다. `emails`는 메일을 보낸 주소 수이고 `webhook`은 전달 결과입니다. 시간당 10회까지 테스트할 수 있으며, 그 이상은 429 `TOO_MANY_TESTS`로 응답합니다.
+
+### 웹훅 \{#the-webhook\}
+
+각 경고는 웹훅 주소로 보내는 JSON `POST`입니다.
+
+```json
+{
+  "type": "function.error_rate",
+  "project": { "id": "<project-id>", "name": "My project" },
+  "function": "hello",
+  "at": "2026-12-17T09:30:00.000Z",
+  "details": {}
+}
+```
+
+`type`은 `function.error_rate`, `function.error_rate_resolved`, `function.schedule_failed`, `function.quota` 또는 `test` 중 하나입니다. `function`은 함수 이름이며, 특정 함수에 관한 경고가 아니면 `null`입니다. `details`는 경고의 근거 수치를 담습니다. 필드가 추가될 수 있으므로 필요한 필드만 읽으세요.
+
+| `type` | `details` |
+| --- | --- |
+| `function.error_rate` | `calls`, `serverErrors`, `errorRatePct`, `thresholdPct`, `windowMinutes` |
+| `function.error_rate_resolved` | `calls`, `serverErrors`, `thresholdPct`, `windowMinutes` |
+| `function.schedule_failed` | `scheduleId`, `status`, `httpStatus`, `error`, `attempts` |
+| `function.quota` | `threshold`(80 또는 100), `used`, `limit` |
+| `test` | 없음 |
+
+호출에는 서명 시크릿으로 만든 `x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">` 헤더가 포함됩니다. 호출을 신뢰하기 전에 이를 확인하세요. [결제 웹훅](/docs/functions-payment-webhook) 템플릿은 바로 이 방식을 확인하므로, 그대로 배포해 직접 만든 함수에서 경고를 받을 수 있습니다. 서명 시크릿을 `WEBHOOK_SIGNING_SECRET`으로, `x-basefyio-signature`를 `WEBHOOK_SIGNATURE_HEADER`로 설정하세요.
+
+웹훅의 제한 시간은 10초이며 리디렉션을 따라가지 않고, 전달에 실패해도 **재시도하지 않습니다.** 따라서 2xx로 빠르게 응답하고 두 번째 경로로 이메일 경고를 켜 두세요.
+
+## 상태 페이지 \{#status-page\}
+
+서버에서 함수가 켜져 있으면 [상태 페이지]({{STATUS_URL}})에 **함수** 항목이 나타납니다. 장애가 있을 때 갱신되며, 공개 페이지에는 자동 검사가 없습니다.

@@ -1,0 +1,37 @@
+---
+title: "関数：アプリ内課金の確認"
+heading: "アプリ内課金の確認"
+description: "basefyioの関数からApp StoreやGoogle Playの購入を確認し、サブスクリプションが有効かどうかをアプリが端末だけで判断しないようにします。"
+nav: "アプリ内課金の確認"
+icon: "shield"
+keywords: ["関数","アプリ内課金","レシート","サブスクリプション","App Store","Google Play","StoreKit","利用権"]
+appliesTo: "Hosted"
+---
+
+ユーザーの端末上のアプリは改変される可能性があるため、購入が本物かどうかをアプリが決めるべきではありません。バックエンドがストアに直接問い合わせます。関数はストアの認証情報をシークレットとして保持し、ストアに問い合わせて、購入が有効かつ現行かを返します。
+
+## 関数 \{#the-function\}
+
+iOSでは、関数はトランザクションIDを使ってApp Store Server APIを利用します。Androidでは、パッケージ名と購入トークンを使ってGoogle Play Developer APIを利用します。Androidの確認は**サブスクリプション**を読み取ります。
+
+<FunctionTemplate id="receipt-validation" />
+
+リリースするプラットフォームのシークレットを設定します。iOSの場合：App Store ConnectのIn-App Purchaseキー（`APPSTORE_KEY_P8`、`APPSTORE_KEY_ID`、`APPSTORE_ISSUER_ID`）とアプリのバンドルID。`APPSTORE_ENV`は、`production`に設定しない限り`sandbox`です。Androidの場合：`PLAY_SERVICE_ACCOUNT`（Play Consoleへのアクセス権を持つサービスアカウントキーのファイル）。必要なのは片方のプラットフォーム分だけなので、上ではすべて任意としています。
+
+本文は`{ "platform": "ios", "transactionId": "..." }`または`{ "platform": "android", "packageName": "...", "purchaseToken": "..." }`です。応答は`{ valid, productId, expiresAt }`です。`valid`は、購入が有効（Androidでは猶予期間中も含む）で取り消されていない間はtrueです。ストアが認識しない購入には`{ valid: false, reason }`が返り、ストアに到達できないか、呼び出しが拒否された場合は502 `store_rejected`が返ります。
+
+関数は`--auth user`でデプロイするため、問い合わせできるのはログインユーザーだけです。
+
+## 応答の使い方 \{#use-the-answer\}
+
+応答をアプリに表示するだけで済ませないでください。`valid`がtrueの場合は、サーバー側で利用権を記録し（この関数や別の関数からserviceキーで書き込む、独自テーブルの行）、データベースのルールと関数がそれを読むようにします。アプリの起動時と`expiresAt`を過ぎたときに再確認してください。返金や解約を発生と同時に知る必要がある場合は、ストアのサーバー通知も併用してください。このテンプレートはリクエストがあったときに確認します。
+
+## アプリからの呼び出し \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('receipt-validation', {
+  body: { platform: 'ios', transactionId },
+})
+```
+
+Flutterでは`bf.functions.invoke('receipt-validation', body: {...})`、Swiftでは`bf.functions.invoke("receipt-validation", body: .json(...))`です。[クイックスタート](/docs/functions-quickstart)を参照してください。

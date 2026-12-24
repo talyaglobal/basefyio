@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Nuxt: Database Backend for Nuxt Apps",
+  "description": "Use basefyio with Nuxt 3 for a database backend, auth, and storage. The basefyio-js SDK works in composables, server routes, and plugins.",
+  "intro": "Nuxt handles rendering and routing on top of Vue; basefyio provides the backend — database, auth, and storage — through the basefyio-js SDK on both server and client.",
+  "setupTitle": "Create the client",
+  "setupNote": "Expose the anon key via runtimeConfig.public for client use. For server routes that need elevated access, read a service key from the private runtimeConfig instead.",
+  "usageTitle": "Fetch data in a component",
+  "benefits.0.title": "Server and client",
+  "benefits.0.body": "Use the SDK in composables, server routes (/server/api), and plugins with one setup.",
+  "benefits.1.title": "No backend boilerplate",
+  "benefits.1.body": "Query the database directly instead of writing server routes for basic CRUD.",
+  "benefits.2.title": "Auth and storage included",
+  "benefits.2.body": "bf.auth and bf.storage cover sign-in and uploads out of the box.",
+  "faqs.0.question": "Does basefyio work with Nuxt 3 server routes?",
+  "faqs.0.answer": "Yes. Create a server-side client with a service key in /server/api routes for trusted operations, and a public client for the browser.",
+  "faqs.1.question": "Where do basefyio keys go in Nuxt?",
+  "faqs.1.answer": "Public anon keys go in runtimeConfig.public; service keys go in the private runtimeConfig, accessed only in server routes."
+}

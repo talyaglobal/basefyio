@@ -1,0 +1,7 @@
+{
+  "term": "API Key",
+  "definition": "An API key is a secret token that identifies and authorizes a client when calling an API, controlling access and often rate limits and permissions.",
+  "body.0": "API keys are a simple way to authenticate programmatic access. A client includes the key with each request, and the server validates it before serving data.",
+  "body.1": "Keys are often scoped — a public 'anon' key for client-side access constrained by row-level security, and a secret service key for trusted server-side use that bypasses those restrictions.",
+  "body.2": "Keys should be kept out of source control, rotated periodically, and paired with database-level access control so a leaked key has limited blast radius."
+}

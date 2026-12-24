@@ -1,0 +1,134 @@
+{
+  "asChart": [
+    "f6786934bdd4",
+    "83bb5b66dbd0"
+  ],
+  "asTable": [
+    "1d2949f4f2e5",
+    "45e1a9187794"
+  ],
+  "compared": [
+    "fe5c57326718",
+    "c8a1b16550b9"
+  ],
+  "comparedMonths": [
+    "899a9c71b8d7",
+    "0b99a8e71267"
+  ],
+  "comparedSize": [
+    "3ae121e807d5",
+    "73b797b21959"
+  ],
+  "day": [
+    "c4c6a5e4aec4",
+    "280bdf5b9a44"
+  ],
+  "failed": [
+    "2ee896efbac8",
+    "ec99bf32bfbd"
+  ],
+  "few": [
+    "1acb31acedab",
+    "2bbbb65a24d8"
+  ],
+  "hidden": [
+    "700b825f283e",
+    "c643a489bd46"
+  ],
+  "latest": [
+    "0a634265ed09",
+    "c1f88516d06d"
+  ],
+  "loading": [
+    "18a87308a77c",
+    "2ade60fa6411"
+  ],
+  "metric.database": [
+    "fa7fe67124e9",
+    "a640e78f99b2"
+  ],
+  "metric.functions": [
+    "75e942e5b366",
+    "af4d66742601"
+  ],
+  "metric.requests": [
+    "ada27592c957",
+    "54c5a92630ea"
+  ],
+  "metric.storage": [
+    "a69c4dece144",
+    "74c872c96ca1"
+  ],
+  "metric.traffic": [
+    "4876efb7ff7c",
+    "ad3c8ec72aed"
+  ],
+  "metricLabel": [
+    "fb9a3dcd2dd7",
+    "3e419e7dd94e"
+  ],
+  "month": [
+    "7475716402f0",
+    "34b6574713eb"
+  ],
+  "monthColumn": [
+    "287cf4bd7394",
+    "d1213ed0e193"
+  ],
+  "none": [
+    "fa62c1a8c134",
+    "37cb5dc1db33"
+  ],
+  "others": [
+    "7b4418d894c3",
+    "e54095955e61"
+  ],
+  "perDay": [
+    "61ad85a45f7e",
+    "3a6740575c1f"
+  ],
+  "perMonth": [
+    "10c4193093f0",
+    "a3122dd887b1"
+  ],
+  "range.12m": [
+    "5f58bdda2d4c",
+    "1672d102f020"
+  ],
+  "range.30d": [
+    "ffd7280513ce",
+    "59c86fb6958a"
+  ],
+  "range.7d": [
+    "7f920bb639c9",
+    "23060decf8cd"
+  ],
+  "range.90d": [
+    "38825b0f646b",
+    "f168ccc814c4"
+  ],
+  "rangeLabel": [
+    "6e795d4d3cc2",
+    "162459d223dc"
+  ],
+  "retry": [
+    "d8b8392e2c54",
+    "6bb3150b9757"
+  ],
+  "since": [
+    "62e1c946e0f2",
+    "186de4667672"
+  ],
+  "soFar": [
+    "f1c25598febc",
+    "b058b2847543"
+  ],
+  "title": [
+    "8d59829c1e15",
+    "da8920821e23"
+  ],
+  "unknown": [
+    "baf7f6c7bd2d",
+    "025f700dcbf9"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "term": "Veritabanı şeması",
+  "definition": "Veritabanı şeması, bir veritabanının yapısıdır: verinin nasıl düzenlendiğini ve doğrulandığını tanımlayan tablolar, sütunlar, türler, ilişkiler ve kısıtlamalar.",
+  "body.0": "Şema, verinizin planıdır. Tabloları ve sütunları, veri türlerini, birincil ve yabancı anahtarları, indeksleri ve bütünlüğü sağlayan kısıtlamaları içerir.",
+  "body.1": "İyi tasarlanmış bir ilişkisel şema, gerçek ilişkileri yabancı anahtarlarla modeller ve tutarsız veriyi uygulama koduna güvenmek yerine kaynağında engeller.",
+  "body.2": "Otomatik oluşturulan REST API araçlarıyla şema aynı zamanda API yüzeyi olur: bir tablo eklemek ona karşılık gelen bir endpoint açar."
+}

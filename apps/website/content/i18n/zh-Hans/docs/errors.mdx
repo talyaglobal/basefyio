@@ -1,0 +1,130 @@
+---
+title: "错误与状态码"
+heading: "错误与状态码"
+description: "每个 basefyio API 错误返回的 JSON、各状态码的含义，以及缺少密钥、密钥错误、缺少权限、行级安全和项目被暂停访问时的确切消息，并给出对应的解决办法。"
+nav: "错误与状态码"
+icon: "shield"
+keywords: ["错误","401","403","404","409","413","423","429","500","503","too_many_attempts","weak_password","missing apikey","invalid api key","permission denied","行级安全","rls","速率限制","statusCode","故障排查"]
+appliesTo: "Hosted and self-hosted"
+---
+
+API 返回的每个错误都是同一结构的 JSON，因此应用里的一个处理器就能读取全部错误。本页列出错误结构、状态码和最常遇到的消息，并说明每条消息的原因和需要修改的地方。
+
+## 错误响应体 \{#the-error-body\}
+
+```json
+{
+  "statusCode": 401,
+  "message": "Missing apikey",
+  "timestamp": "2026-10-20T12:00:00.000Z"
+}
+```
+
+- `message` 是一个字符串；当请求体校验失败时是字符串列表（`"property foo should not exist"`，每条未通过的规则占一项）。
+- 部分错误会在消息旁附带一个稳定的 `code`（例如 `invalid_json`、`payload_too_large`、`rate_limited`、`too_many_attempts`、`weak_password`、`project_deactivated`）。有这个字段时，请根据 `code` 做分支判断，而不是根据英文文本。
+- 控制台使用的管理路由（项目、表、团队、计费）会为大多数拒绝附带一个大写的 `code`，例如 `TABLE_NOT_FOUND`，句子中可变的部分放在 `details` 中。消息本身保持不变。
+- 未通过校验的请求体会在 `details.fields` 中列出违反的规则，每条都带有 `field`，通常还有一个 `code`（例如 `FIELD_TOO_BIG`），限制值在 `params` 中。
+- 部分错误会附带包含其他结构化信息的 `details`；知道何时可以重试的 `429` 或 `503` 会发送 `Retry-After` 响应头。
+- 任何并非有意抛出的错误都会记录在服务器上，并以 `500` 和消息 `Internal server error` 作答，除此之外什么都没有：没有堆栈信息，也没有数据库错误。
+
+## 状态码 \{#status-codes\}
+
+| 状态 | 含义 |
+| --- | --- |
+| `400` | 请求格式错误或被某条规则拒绝：校验失败、过滤条件有误、SQL 语句模式被拒绝、函数抛出了错误。 |
+| `401` | 没有可用的凭据：密钥或访问令牌缺失、未知或已过期。 |
+| `403` | 凭据有效，但在此处不被允许：密钥类型不对、项目不对、令牌缺少某项权限，或缺少数据库权限。 |
+| `404` | 对该调用者而言，所指的对象不存在（项目、存储桶、对象、表）。 |
+| `409` | 与现有数据冲突，例如某个唯一值已被占用。 |
+| `413` | JSON 请求体超过 10 MB（`code` 为 `payload_too_large`）。 |
+| `423` | 项目已停用，且此请求未能启用它（`code` 为 `project_deactivated`）。 |
+| `429` | 触发速率限制（`code` 为 `rate_limited`，带 `Retry-After`），或登录、验证码失败次数过多（`code` 为 `too_many_attempts`）。 |
+| `500` | 我们这一侧发生意外故障。 |
+| `503` | 某个依赖不可用，API 已达到并发限额（`code` 为 `overloaded`），或某个已停用的项目正在启用（`code` 为 `project_activating`）。后两种情况带 `Retry-After`。 |
+
+以 `Content-Type: application/json` 发送但并非有效 JSON 的请求体，会在任何路由运行之前得到 `400` 响应，带 `"code": "invalid_json"` 和消息 `Request body is not valid JSON`。每个错误响应都带有 CORS 响应头，因此浏览器看到的是状态码和响应体，而不是网络错误。
+
+## Missing apikey（缺少 apikey） \{#missing-apikey\}
+
+`401`。请求到达了项目路由，但没有带项目密钥。请在 `apikey` 请求头中发送密钥（浏览器或应用端用 anon 密钥，你的服务器端用服务端密钥）。在无法设置请求头的场合（例如 `<img src>` 中），anon 密钥也可以通过 `?apikey=` 传递。
+
+## Invalid API key（API 密钥无效） \{#invalid-api-key\}
+
+`401`。密钥已发送，但没有任何项目拥有它：拼写错误、属于已删除项目的密钥，或已轮换的密钥。请从控制台的 **连接 → API 密钥** 复制当前密钥。
+
+## The service key must be sent in the apikey header, not the query string（服务密钥必须放在请求头中） \{#the-service-key-must-be-sent-in-the-apikey-header-not-the-query-string\}
+
+`401`。服务端密钥被放进了 URL。服务端密钥只能通过 `apikey` 请求头传递，因为网址会进入日志、浏览器历史和 referrer。请把它移到请求头中，并只保存在你的服务器上。
+
+## Invalid or expired access token（访问令牌无效或已过期） \{#invalid-or-expired-access-token\}
+
+`401`。请求带有 anon 密钥和一个 Bearer 令牌，但该令牌不是本项目用户当前有效的令牌：它已过期、用户已退出该会话，或它属于另一个项目。API 会直接拒绝，而不会把调用者当作匿名用户处理。请刷新会话（SDK 会自动完成）或让用户重新登录。Bearer 令牌与项目密钥本身相同不算错误：很多客户端会把密钥复制到 `Authorization` 中，这种情况按 anon 密钥处理。
+
+## This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.（该路由需要服务密钥） \{#this-route-requires-the-service-key-and-must-be-called-from-your-server-never-from-a-browser-the-anon-key-is-public-and-cannot-be-used-here\}
+
+`403`。该路由只接受服务端密钥。请从你的后端用 `apikey` 请求头携带服务密钥或 secret 密钥调用它；绝不要把这些密钥随浏览器或应用发布。
+
+## This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.（该路由需要已登录用户） \{#this-route-requires-a-signed-in-user-send-the-end-users-access-token-as-a-bearer-token-alongside-the-anon-key-or-call-it-with-the-service-key-from-your-server\}
+
+`403`。该路由代表某个用户执行操作，而请求只带了 anon 密钥，没有用户令牌。请让用户登录，并把其访问令牌以 `Authorization: Bearer <token>` 与 anon 密钥一起发送，或者从你的服务器用服务端密钥调用该路由。
+
+## This API key does not belong to the requested project（密钥不属于所请求的项目） \{#this-api-key-does-not-belong-to-the-requested-project\}
+
+`403`。密钥有效，但它属于另一个项目，而不是路径、请求体或查询参数中指定的项目。请使用你所调用项目的密钥；有多个项目时，检查每个客户端读取的是哪个环境变量。
+
+## API token is missing required scope(s)（API 令牌缺少权限范围） \{#api-token-is-missing-required-scopes\}
+
+`403`。个人 API 令牌（`bf_pat_…`）被用于某个管理路由，而该路由需要的权限范围令牌并不具备；消息中会列出缺少的权限范围。请创建带有这些权限范围的令牌（参见 [API 令牌](/docs/api-tokens)）。
+
+## API tokens are not accepted on this route; it needs a dashboard session.（该路由不接受 API 令牌） \{#api-tokens-are-not-accepted-on-this-route-it-needs-a-dashboard-session\}
+
+`403`。部分账户路由只接受已登录的控制台会话，从不接受 API 令牌。请在控制台中完成该步骤。
+
+## This API token is limited to another team.（API 令牌仅限另一个团队） \{#this-api-token-is-limited-to-another-team\}
+
+`403`。该令牌是为某个团队创建的，而请求指向了另一个团队的项目或资源。请使用那个团队的令牌。
+
+## Permission denied by row-level security policy（行级安全策略拒绝访问） \{#permission-denied-by-row-level-security-policy\}
+
+`403`。通过 REST API 的写入被行级安全策略拒绝：你尝试插入或修改的行不满足该表针对你的角色的策略。请检查该表的策略，以及请求是以哪个角色运行的（只带 anon 密钥时为 `anon`，带用户令牌时为 `authenticated`）。参见[安全与 RLS](/docs/security)。
+
+读取被策略阻止不算错误：返回的行会变少，往往一行都没有。如果匿名读取返回了你没有预料到的行，说明该表没有启用行级安全。
+
+## permission denied for table …: the role has no privilege for this operation (a grant is missing)（角色缺少表权限） \{#permission-denied-for-table-the-role-has-no-privilege-for-this-operation-a-grant-is-missing\}
+
+`403`。请求所用的角色对该表根本没有任何权限，这发生在检查任何策略之前。请把相应操作授予该角色（例如 `GRANT SELECT ON posts TO anon`），或从你的服务器使用服务端密钥。
+
+## This project is deactivated, and this request could not activate it（项目已停用） \{#project-deactivated\}
+
+`423`，`code` 为 `project_deactivated`。某位团队成员停用了该项目。通常，下一个使用其任一密钥的请求，或访问其某个公开文件或签名 URL 的请求，会重新启用项目并得到响应。此请求未能做到，`details.reason` 会说明原因：
+
+| `details.reason` | 原因 | 处理方法 |
+| --- | --- | --- |
+| `plan_limit` | 组织已用完套餐包含的所有项目。 | 停用或删除另一个项目，或升级套餐。之后的下一个请求会启用此项目。 |
+| `downgrade_scheduled` | 组织将在计费周期结束时转到更小的套餐。 | 团队成员在控制台中点击**启用**。 |
+| `organization_suspended` | 组织已被暂停，例如因为有未支付的账单。 | 所有者在控制台中打开**计费**。 |
+| `sign_in_missing` | 需要重新设置项目的登录。 | 团队成员在控制台中点击**启用**。 |
+
+被拒绝后，在重新检查之前的最多 30 秒内，发往此项目的请求会得到相同的响应。参见[停用项目](/docs/projects#deactivate)。
+
+## This project is being activated and is not ready yet（项目正在启用） \{#project-activating\}
+
+`503`，`code` 为 `project_activating`。某个请求到达了已停用的项目并正在启用它，但项目尚未就绪。请在 `Retry-After` 指定的秒数后重试该请求。
+
+## too_many_attempts（失败次数过多） \{#too-many-attempts\}
+
+`429`（有时为 `401` 或 `403`，见下文），`code` 为 `too_many_attempts`。终端用户认证路由因反复失败而拒绝了请求。消息和 `Retry-After` 响应头会说明需要等待多久。
+
+- **登录。** 当密码错误次数达到项目设定值（新项目为 10 次）后，账户会被锁定一段时间，`POST /api/rest/v1/auth/signin` 返回 `429` `Too many failed sign-in attempts. Try again in N seconds.`，并带 `Retry-After`（默认 60 秒），即使密码正确也一样。请等待后再试。这些限额在 **认证 → 策略** 下设置；参见[密码策略与登录锁定](/docs/auth#password-policy)。
+- **一次性验证码。** 同一地址输错 5 次验证码，或一小时内同一地址的验证、重置密码或魔法链接邮件超过 3 封（同一客户端 IP 超过 20 封），返回 `429`。邮件限额按地址计数，无论该地址是否有账户。请稍后申请新的验证码。在 Supabase 兼容 API 上，邮件限额为 `429`，带 `code: "over_email_send_rate_limit"`。
+- **第二验证因素。** 错误验证码过多的登录质询以 `401` 结束；请重新登录以获取新的质询。在 `mfa/disable` 或 `mfa/recovery-codes` 上，15 分钟内超过 10 次错误验证码会返回 `403`。
+
+## weak_password（密码强度不足） \{#weak-password\}
+
+`400`，`code` 为 `weak_password`。`POST /api/rest/v1/auth/signup` 拒绝了该密码，因为它不符合项目的密码策略。（低于最小长度的密码在重置密码或匿名账户升级时同样返回 `400`，带消息但没有 `code`。）消息会指出未满足的规则，例如 `Password must be at least 8 characters` 或 `Password must contain at least 1 digit`。请让用户设置更强的密码；这些规则（最小长度、大写字母、小写字母、数字、特殊字符、历史记录）在 **认证 → 策略** 下设置，并在[密码策略与登录锁定](/docs/auth#password-policy)中说明。在 `/api/auth/v1` 下的 Supabase 兼容 API 上，同样的拒绝返回 `422`，带 `code: "weak_password"`。
+
+## 相关页面 \{#related-pages\}
+
+- [API 参考](/docs/api)：请求头、密钥和所有路由。
+- [安全与 RLS](/docs/security)：密钥、角色和策略。
+- [定价与限额](/docs/pricing-and-limits)：达到各项套餐限额时会发生什么。

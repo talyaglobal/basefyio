@@ -1,0 +1,7 @@
+{
+  "term": "Sayfalama (pagination)",
+  "definition": "Sayfalama, büyük bir sonuç kümesini daha küçük sayfalara böler ve her seferinde bir dilim döndürür; böylece API’ler ve arayüzler hızlı ve bellek açısından verimli kalır.",
+  "body.0": "Binlerce satırı bir kerede döndürmek yerine sayfalama sınırlı bir sayfa döndürür. İki yaygın yaklaşım, offset tabanlı (limit/offset) ve imleç ya da anahtar kümesi tabanlıdır (bilinen bir değerden sonraki satırları getirme).",
+  "body.1": "Offset sayfalama basittir ama ileri sayfalarda yavaşlar ve veri değiştiğinde satırları atlayabilir veya yineleyebilir. Anahtar kümesi (keyset) sayfalama, büyük ve sık güncellenen veri kümelerinde daha verimli ve kararlıdır.",
+  "body.2": "İyi bir REST API sayfalamayı sorgu parametreleriyle sunar; böylece istemciler özel endpoint’ler olmadan sayfa boyutunu ve konumunu denetler."
+}

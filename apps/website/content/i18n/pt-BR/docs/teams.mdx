@@ -1,0 +1,73 @@
+---
+title: "Membros da equipe e funções"
+heading: "Membros da equipe e funções"
+description: "Convide pessoas para a sua organização no basefyio, cancele ou reenvie convites e escolha o que Proprietários, Admins e Membros podem fazer com a tabela de permissões por função."
+nav: "Equipe e funções"
+icon: "key"
+keywords: ["equipe","membros","convidar","convite","funções","proprietário","admin","membro","permissões","organização","remover membro","transferir propriedade"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Os projetos pertencem a uma **organização** (mostrada como equipe em alguns lugares do painel). As pessoas entram nela por convite e têm uma de três funções. Esta página trata das pessoas que desenvolvem com o basefyio; os usuários finais da sua própria aplicação são tratados em [Autenticação](/docs/auth).
+
+## Funções \{#roles\}
+
+| Função | Quem | O que pode fazer |
+| --- | --- | --- |
+| **Proprietário** | A pessoa que criou a organização | Tudo. Somente um Proprietário muda funções e a tabela de permissões, e um Proprietário não pode ser removido (em vez disso, a propriedade é transferida). |
+| **Admin** | Qualquer pessoa que o Proprietário promoveu | O que a tabela de permissões abaixo permite; também remove Membros e revela as credenciais do banco de dados de um projeto. |
+| **Membro** | O padrão para uma pessoa convidada | O que a tabela de permissões abaixo permite. |
+
+## Convidar alguém \{#invite-someone\}
+
+Abra **Membros e funções** no painel e clique em **Convidar**. Digite um endereço de e-mail.
+
+- Se o endereço tiver uma conta no basefyio, o convite aparece no painel dessa pessoa em **Convites pendentes**, e um e-mail é enviado. Ela pode **Aceitar** ou **Recusar**.
+- Se não tiver, a pessoa recebe um e-mail e vê o convite depois de se cadastrar com esse endereço.
+
+Um convite é válido por 7 dias. Até lá, ele aparece na lista de membros como pendente, com **Convidar de novo** (envia novamente e inicia um novo prazo de 7 dias) e **Cancelar convite**. Um convite expirado informa isso e pode ser enviado de novo. Um endereço não pode ser convidado duas vezes enquanto houver um convite pendente, e quem já faz parte não pode ser convidado. O convite é recusado quando a organização atingiu o limite de membros do plano (veja [Preços e limites](/docs/pricing-and-limits#what-happens-at-a-limit)); a página mostra então a contagem de membros em relação ao limite. O limite é de {{FREE_MAX_MEMBERS}} membros no plano Free, {{PRO_MAX_MEMBERS}} no Pro e {{ENTERPRISE_MAX_MEMBERS}} no Enterprise (o limite inicial), e a recusa diz "You have reached the maximum of {{FREE_MAX_MEMBERS}} team members on the Free plan. Please upgrade to invite more members." O proprietário conta como membro.
+
+Um novo Membro começa com as permissões da tabela abaixo. O Proprietário muda a função de alguém pelo menu do membro (**Admin** ou **Membro**); ninguém pode mudar a própria função.
+
+Para remover uma pessoa, use **Remover** ao lado dela. Um Admin não pode remover um Proprietário nem outro Admin.
+
+**Remover um membro não muda as chaves do seu projeto.** A chave anon pertence ao projeto, não à pessoa: um ex-membro que já a viu ainda pode usá-la, e ela continua funcionando até você trocá-la. Se isso for importante, troque a chave anon em **Conexão → Chaves de API** depois de remover alguém (os apps que distribuem a chave precisarão então da nova). A service key e as chaves secretas funcionam da mesma forma, assim como as senhas do banco de dados: troque-as ou redefina-as também quando a pessoa tinha acesso a elas. Um Membro pode **Sair** da organização por conta própria; ele perde o acesso aos projetos dela até alguém convidá-lo novamente. O Proprietário pode passar a organização para outro membro com **Transferir a propriedade**, o que torna o antigo Proprietário um Membro.
+
+## Permissões por função \{#role-permissions\}
+
+O Proprietário vê uma tabela **Permissões por função** abaixo da lista de membros e liga ou desliga cada permissão por função. O Proprietário sempre tem todas elas. Os valores abaixo são aqueles com que uma organização nova começa.
+
+| Permissão | Admin | Membro |
+| --- | --- | --- |
+| Renomear a organização | sim | não |
+| Convidar e reconvidar membros, cancelar convites | sim | não |
+| Remover membros | sim | não |
+| Gerenciar integrações | sim | não |
+| Criar projetos | sim | sim |
+| Excluir projetos | sim | não |
+| Restaurar projetos excluídos | sim | não |
+| Mover projetos entre organizações | sim | não |
+| Redefinir a senha do banco de dados de um projeto | não | não |
+| Ver faturamento e faturas | sim | não |
+| Gerenciar planos e pagamentos | sim | não |
+
+Observações:
+
+- Renomear, convidar, remover e integrações são sempre verificados na tabela.
+- As linhas de projetos e faturamento são aplicadas conforme a configuração `ORG_PERMISSIONS_ENFORCED` do servidor: `enforce` concede e nega de acordo com a tabela; `log` (o padrão quando a configuração não está definida) concede o que a tabela promete e apenas grava uma linha de log quando negaria; `off` mantém a regra antiga de que somente o Proprietário e o criador do projeto podem fazer essas ações. A pessoa que criou um projeto ainda pode desativá-lo ou excluí-lo.
+- Revelar a senha do banco de dados, a service key e as strings de conexão de um projeto é permitido a Proprietários e Admins; um Membro precisa da permissão *Redefinir a senha do banco de dados*.
+
+## API \{#api\}
+
+As mesmas ações estão disponíveis com um token de API da plataforma que tenha as permissões `team:read` e `team:write` (veja [Tokens de API](/docs/api-tokens)), em `/api/teams`:
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| GET | `/:id/members` | Membros e suas funções |
+| GET | `/:id/invites` | Convites aguardando resposta |
+| POST | `/:id/invites` | Convidar `{ usernameOrEmail }` (ou `{ email }`); os convidados entram como `MEMBER`, então `role` só pode ser `MEMBER`; `locale` é opcional (um código de idioma como `en` ou `tr`) e pede o e-mail de convite nesse idioma onde os idiomas de e-mail estiverem ativados; outros campos são recusados com `400` |
+| POST | `/:id/invites/:inviteId/reinvite` | Enviar um convite novamente |
+| DELETE | `/:id/invites/:inviteId` | Cancelar um convite |
+| PATCH | `/:id/members/:userId/role` | Definir a função de um membro (`ADMIN` ou `MEMBER`; somente o Proprietário) |
+| DELETE | `/:id/members/:userId` | Remover um membro |
+| GET | `/:id/role-permissions` | A tabela de permissões |

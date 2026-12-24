@@ -1,0 +1,122 @@
+---
+title: "集成"
+heading: "集成"
+description: "basefyio 集成：把项目连接到 GitHub、Vercel 和 Buildfyio，查看提交和部署，并把项目的环境变量同步到 Vercel 或 Buildfyio。"
+nav: "集成"
+icon: "link"
+keywords: ["github","迁移","supabase/migrations","vercel","部署","提交","环境变量","同步环境变量","代码仓库"]
+appliesTo: "Hosted and self-hosted"
+---
+
+把项目连接到你用于发布的工具。目前支持三个提供商：**GitHub**、**Vercel** 和 **Buildfyio**。每个连接属于单个项目；GitHub、Vercel 和 Buildfyio 也可以为整个**团队**连接一次，跨项目复用。
+
+## 提供商 \{#providers\}
+
+| 提供商 | 你能得到什么 |
+| --- | --- |
+| **GitHub** | 把仓库和分支关联到项目，然后在控制台查看最近的提交和分支，并应用某个文件夹中的 SQL 迁移文件。 |
+| **Vercel** | 关联一个 Vercel 项目，查看其部署，并一键把**你的 basefyio 环境变量同步**过去。 |
+| **Buildfyio** | 用 API 令牌关联一个 Buildfyio 项目，查看其部署，并一键把**你的 basefyio 环境变量同步**过去。 |
+
+## 在控制台中 \{#in-the-dashboard\}
+
+打开项目并选择 **集成**。
+
+- **GitHub** — 使用团队的 GitHub 连接或提供一个令牌，选择仓库，再选择分支（默认 `main`）。**断开连接** 解除关联。
+- **Vercel** — 使用团队的 Vercel 连接或提供一个令牌，再选择 Vercel 项目。**保存环境变量** 把下面的变量推送到该项目；**断开连接** 解除关联。
+- **Buildfyio** — 粘贴一个 Buildfyio API 令牌（在 Buildfyio 的 **Settings → API tokens** 中创建，带 `read` 和 `env:write` 权限），点击 **加载项目**，选择工作区和项目，再点击 **连接项目**。如果团队有 Buildfyio 连接而项目没有自己的令牌，卡片会显示 **正在使用团队的 Buildfyio 连接** 并直接列出项目；**改用项目 API 令牌** 改用项目自己的令牌，它总是优先于团队连接。令牌以加密方式存储，之后不再显示。**同步环境变量** 推送下面的变量；**更改** 用已存储的令牌切换项目；**断开连接** 删除关联和令牌。
+- **团队连接** — 团队可以一次性连接 GitHub（OAuth 或个人访问令牌）、Vercel 和 Buildfyio，之后每个项目选择团队连接而不是自己的令牌。该连接位于组织的 **成员** 页面的 **集成** 下；项目的“集成”页面会链接到那里。只有可以管理集成的成员（默认为所有者和管理员）能连接或断开它们。断开团队的 Buildfyio 连接会解除使用它的项目的关联；使用自己 Buildfyio 令牌的项目不受影响。在 GitHub 的页面上点击 **取消**，会带着“连接已取消”的提示返回，且不做任何更改。
+- **连接 Buildfyio** — 在团队的 Buildfyio 卡片上，**连接 Buildfyio** 会把你带到 Buildfyio 登录、选择工作区并批准；返回后即已连接，卡片显示账户和 **已通过 OAuth 连接**。basefyio 只请求 `read`、`env:read` 和 `env:write` 权限（工作区、项目、部署和环境变量同步；不含任何会部署的操作）。访问令牌有效期很短，basefyio 会自动续期；两种令牌都以加密方式存储且从不显示。要结束连接，请点击 **断开 Buildfyio**（basefyio 也会在 Buildfyio 上吊销它），或在 Buildfyio 的 **Settings → API tokens** 中吊销；卡片随后显示 **需要重新连接**，30 天未使用后也会如此。**改用 API 令牌** 保留粘贴令牌的方式（令牌经 Buildfyio 校验，加密存储且之后不再显示）；在未设置 Buildfyio 登录的服务器上，这是唯一方式。
+
+### 同步到 Vercel 和 Buildfyio 的变量 \{#variables-synced-to-vercel-and-buildfyio\}
+
+| 变量 | 值 |
+| --- | --- |
+| `NEXT_PUBLIC_BASEFYIO_URL` | 项目的 API 基础 URL |
+| `NEXT_PUBLIC_BASEFYIO_ANON_KEY` | anon 密钥 |
+| `BASEFYIO_SERVICE_ROLE_KEY` | 服务密钥——仅保留在服务器端 |
+| `DATABASE_URL` | 经连接池的数据库连接字符串 |
+| `DIRECT_URL` | 用于迁移的连接字符串；在托管服务上与连接池地址相同 |
+| `PROJECT_ID` | 项目 id |
+
+同名的现有变量会被更新；响应会报告创建和更新了多少个。服务密钥和两个数据库 URL 只由可以查看项目凭据的成员同步（所有者、管理员，以及拥有凭据权限的角色；API 令牌还需要 `secrets:read` 权限范围）。其他人同步另外三个变量，响应在 `skipped` 下列出未包含的变量。在 Buildfyio 上，每个变量写入 production、preview 和 development 目标，服务密钥和两个数据库 URL 保存为 secret 变量。
+
+## 来自你仓库的迁移 \{#repo-migrations\}
+
+关联 GitHub 仓库后，同一 **集成** 页面会显示 **来自此仓库的迁移**。它读取所关联分支中某个文件夹的 `.sql` 文件，并针对项目数据库运行你挑选的文件。**任何内容都不会自行运行**：向仓库推送绝不会改变数据库；每次运行都由你发起。
+
+1. 输入文件夹（默认 `supabase/migrations`）并点击 **列出文件**。`.sql` 文件按名称顺序列出，也就是大多数工具使用的时间戳顺序（`20240101120000_create_todos.sql`）。已应用的文件显示运行时间；如果某个文件此后在仓库中发生了变化，列表会指出。
+2. 选择要运行的文件并点击 **试运行**。它们在一个会**回滚**的事务中按顺序执行，让你看到哪条语句会失败，且不保留任何结果。在恰好这组选择的试运行通过之前，**应用** 保持禁用。
+3. 点击 **应用**。先对所选文件再试运行一次，然后各文件**按名称顺序**运行，每个文件使用自己的事务。第一个失败会停止运行：之前的文件保持已应用，失败的文件和其余文件报告为未运行。
+4. 每个运行过的文件都会为项目**记录**下来（文件路径、文件的 Git 提交、校验和、操作者、时间）。它不能再次被选中，因此第二次应用该文件夹只会提供新文件。
+
+以下是一个已经把 schema 放在 `supabase/migrations` 的项目示例：
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+关联仓库，点击 **列出文件**（默认文件夹已是 `supabase/migrations`），选中全部三个文件并点击 **试运行**。如果通过，点击 **应用**：三个文件按该顺序运行并标记为已应用。下周合并了第四个文件 `20240210100000_add_tags.sql`：**列出文件** 显示“1 个未应用”；选中它，试运行，应用。其他任何文件夹也可以，例如 `db/migrations`。
+
+须知：
+
+- SQL 经过与控制台 SQL 编辑器相同的防护，并出现在项目的活动日志中。编辑器会拒绝的语句（例如对角色执行 `GRANT` 或 `REVOKE`）在此同样拒绝；请通过直接数据库连接单独运行。
+- 每次运行的限额：100 个文件，每个文件 2 MB，所选文件合计 8 MB。更大的集合请分批应用。
+- 文件夹名称只能使用字母、数字、`.`、`-`、`_` 和 `/`。
+- 试运行会在回滚的事务中对数据库执行你的脚本，因此需要与应用相同的权限。
+- 团队的 GitHub 令牌必须仍然有效；如果列表返回错误，请先重新连接 GitHub。
+
+## REST API \{#rest-api\}
+
+路由位于 `{{API_URL}}/api/projects/:projectId/integrations` 下，需要控制台会话。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| PUT | `/github` | 连接 `{ owner, repo, branch?, token? \| useTeamToken, teamId? }` |
+| GET | `/github` | 连接状态 |
+| DELETE | `/github` | 断开连接 |
+| GET | `/github/repos` | 列出该令牌的仓库（令牌放在 `x-provider-token` 请求头） |
+| GET | `/github/commits` | 所关联仓库的最近提交 |
+| GET | `/github/branches` | 所关联仓库的分支 |
+| GET | `/github/migrations` | 按名称顺序列出某文件夹的 `.sql` 文件（`?path=`，默认 `supabase/migrations`），每个带 `applied`，并给出 `pending` 数量 |
+| POST | `/github/migrations/dry-run` | 对 `{ path?, files: [name, ...] }` 试运行（回滚） |
+| POST | `/github/migrations/apply` | 按名称顺序应用 `{ path?, files: [name, ...] }`；先试运行整个选择，首个失败即停止 |
+| PUT | `/vercel` | 连接 `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
+| GET | `/vercel` | 连接状态 |
+| DELETE | `/vercel` | 断开连接 |
+| GET | `/vercel/projects` | 列出 Vercel 项目（令牌放在 `x-provider-token` 请求头，可选 `?teamId=`） |
+| GET | `/vercel/deployments` | 最近的部署 |
+| POST | `/vercel/sync-env` | 把上述变量推送到关联的 Vercel 项目 |
+| PUT | `/buildfyio` | 连接 `{ orgId, projectId, token? }`（不带 `token` 时使用项目已存储的令牌，否则使用团队的 Buildfyio 连接） |
+| GET | `/buildfyio` | 连接状态（从不包含令牌） |
+| DELETE | `/buildfyio` | 断开连接并删除已存储的令牌 |
+| GET | `/buildfyio/projects` | 令牌可访问的工作区和项目（`?orgId=`；令牌放在 `X-Buildfyio-Token` 请求头，否则使用已存储的令牌，再否则使用团队连接） |
+| GET | `/buildfyio/deployments` | 最近的部署 |
+| POST | `/buildfyio/sync-env` | 把上述变量推送到关联的 Buildfyio 项目 |
+
+```bash
+# Connect a GitHub repository, then read its latest commits
+curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
+```
+
+## 注意事项 \{#notes\}
+
+- 连接需要能访问仓库或 Vercel 项目的令牌，或已具备该访问权的团队连接。
+- 把项目关联到 Vercel 或 Buildfyio 以及解除关联，需要**管理集成**权限（默认为所有者和管理员）。
+- 团队的 GitHub、Vercel 或 Buildfyio 连接由点击 **连接** 的人完成：在提供商页面之后返回控制台，控制台用你的会话完成连接。
+- 同步会把你的**服务密钥**写入 Vercel 或 Buildfyio；只关联你信任其持有该密钥的项目。
+- 集成通过控制台会话管理；不能用项目 API 密钥使用。

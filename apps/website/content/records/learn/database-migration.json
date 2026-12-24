@@ -1,0 +1,7 @@
+{
+  "term": "Database Migration",
+  "definition": "A database migration is a versioned, repeatable change to a database schema (such as adding a table or column) that lets teams evolve the schema safely over time.",
+  "body.0": "Migrations capture schema changes as ordered scripts checked into version control, so every environment — local, staging, production — can be brought to the same state reproducibly.",
+  "body.1": "Good migration practice includes making changes backward-compatible where possible, testing rollbacks, and running migrations as part of deployment.",
+  "body.2": "Because migrations are SQL against the database, they remain portable and transparent rather than hidden behind a proprietary abstraction."
+}

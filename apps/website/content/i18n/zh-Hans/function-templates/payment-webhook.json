@@ -1,0 +1,4 @@
+{
+  "WEBHOOK_SIGNING_SECRET": "支付提供商为此端点显示的签名密钥。",
+  "WEBHOOK_SIGNATURE_HEADER": "可选：携带签名的请求头（默认 x-signature）。"
+}

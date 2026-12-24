@@ -1,0 +1,204 @@
+---
+title: "Echtzeit"
+heading: "Echtzeit"
+description: "Abonnieren Sie Live-Ereignisse (INSERT/UPDATE/DELETE) Ihrer basefyio-Tabellen und -Collections mit dem SDK oder reinem EventSource."
+nav: "Echtzeit"
+icon: "radio"
+keywords: ["abonnieren","Echtzeit","Ereignisse","Einfügen","Ändern","Löschen","WebSocket","SSE"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Abonnieren Sie Datenänderungen live — jedes INSERT, UPDATE und DELETE auf einer aktivierten Tabelle oder Collection wird in dem Moment, in dem es passiert, an verbundene Clients übertragen. Kein Polling.
+
+## 1. Echtzeit pro Tabelle aktivieren \{#1-enable-realtime-per-table\}
+
+Standardmäßig wird nichts gesendet. Öffnen Sie in Ihrem Projekt die Seite **Echtzeit** (Menü links) und schalten Sie die Tabellen oder Collections ein, die Ihre App senden soll. Das ist eine ausdrückliche Einwilligung: Änderungsereignisse enthalten die geschriebene Zeile (siehe Nutzlast der Änderung). Bei einer Tabelle mit Row Level Security wird jeder Abonnent mit seiner eigenen Rolle geprüft: Ein Abonnent mit `anon` oder `authenticated` erhält nur die Änderungen, die seine SELECT-Richtlinien erlauben. Ein DELETE wird genauso geprüft: Die gelöschte Zeile wird für jeden Abonnenten gegen die SELECT-Richtlinien der Tabelle ausgewertet, und nur ein Abonnent, der sie lesen dürfte, erhält das Ereignis mit der gesamten gelöschten Zeile. Der Service-Schlüssel erhält jede Änderung. Eine Tabelle mit Row Level Security, aber ohne Primärschlüssel kann nicht geprüft werden, daher erreichen ihre Änderungen nur den Service-Schlüssel. Eine Tabelle ohne Row Level Security sendet an jeden Abonnenten, der einen API-Schlüssel des Projekts besitzt. Self-Hosting: Die Einstellung `REALTIME_RLS_FILTER` der API legt fest, wer geprüft wird (`all`, der Standard, prüft jeden Abonnenten einschließlich des anon-Schlüssels; `jwt` prüft nur Abonnenten, die ein Access-Token senden; `off` schaltet die Prüfung ab). SQL sendet nur, wie unter „Was Ereignisse auslöst“ beschrieben (ein einzelner Schreibvorgang, der auf `RETURNING` endet); rohes SQL von außerhalb der Plattform wird nicht gesendet, es sei denn, das Projekt liest seine Ereignisse aus dem Datenbankprotokoll.
+
+## 2. Mit dem SDK abonnieren \{#2-subscribe-with-the-sdk\}
+
+```ts
+import { createClient } from 'basefyio-js';
+
+const bf = createClient({ apiUrl, projectId, apiKey });
+
+const sub = bf.realtime.subscribe(
+  { table: 'orders', event: 'INSERT' },
+  (change) => {
+    console.log('new order:', change.new);
+  },
+);
+
+// NoSQL collections work the same way:
+bf.realtime.subscribe({ collection: 'messages' }, (change) => {
+  console.log(change.type, change.new ?? change.old);
+});
+
+// Stop listening:
+sub.unsubscribe();
+```
+
+`event` filtert nach Änderungstyp (`INSERT`, `UPDATE`, `DELETE` oder `*` für alle — der Standard). Lassen Sie `table`/`collection` weg, um die Ereignisse aller aktivierten Einträge zu erhalten. Das SDK verbindet sich automatisch mit exponentiellem Backoff neu und erhält ab Version 2.14.1 anschließend die verpassten Ereignisse (siehe [Kanäle, Warnungen und Fortsetzen](#channels-warnings-and-resuming)).
+
+`filter` schränkt ein Abonnement auf dem Server ein, sodass nur passende Zeilen gesendet werden: `bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`. Operatoren sind `eq`, `neq` und `in.(a,b)`; übergeben Sie für mehrere Filter ein Array (alle müssen zutreffen, höchstens vier). Auf der Leitung ist es der wiederholbare Query-Parameter `filter` des Streams. Ein Collection-Dokument wird anhand seines Feldes in `data` abgeglichen. Ein Ereignis, dessen Zeile die gefilterte Spalte nicht enthält (eines mit der Markierung `partial`, etwa ein SQL-`DELETE … RETURNING id`), passt nicht; schreiben Sie daher mit `RETURNING *` (der Standard des SDK), wenn Abonnenten filtern. Filter gelten für jeden Schlüssel, den Service-Schlüssel eingeschlossen. Filter schränken nur ein: Row Level Security entscheidet weiterhin, was jeder Abonnent sehen darf.
+
+## Nutzlast der Änderung \{#change-payload\}
+
+```text
+{
+  "eventId": "9b2f…",
+  "type": "UPDATE",            // INSERT | UPDATE | DELETE
+  "kind": "table",             // table | collection
+  "entity": "orders",
+  "new": { "id": 42, "status": "paid", … },   // null on DELETE
+  "old": { "id": 42 },                         // UPDATE: the primary key; DELETE: the whole row; null on INSERT
+  "commitTimestamp": "2026-06-12T15:04:05.000Z",
+  "upsert": true,              // only on an INSERT written as an upsert (merge on conflict)
+  "partial": ["status"]        // only when the row lacks some of the table's columns (see below)
+}
+```
+
+`old` bei einem `UPDATE` enthält nur den Primärschlüssel, nie die vorherigen Werte; bei einem `DELETE` ist es die gelöschte Zeile, wie der Schreibvorgang sie zurückgegeben hat. REST, der Builder des SDK, der Tabelleneditor und Collection-Schreibvorgänge geben die ganze Zeile zurück. Ein SQL-Schreibvorgang gibt nur die Spalten zurück, die sein `RETURNING` nennt, sodass `DELETE … RETURNING id` `old: { "id": 7 }` veröffentlicht; das Ereignis listet dann in `partial` die fehlenden Spalten auf. Verwenden Sie `RETURNING *`, wenn Abonnenten die ganze Zeile brauchen. Bei einer Tabelle mit Row Level Security erreicht ein als `partial` markiertes `DELETE` nur den Service-Schlüssel: Ihre Richtlinien lassen sich bei fehlenden Werten nicht beurteilen. Eine `RETURNING`-Liste mit etwas anderem als `*` und einfachen Spaltennamen (ein Ausdruck, ein Alias wie `RETURNING 7 AS id`), ein `UPDATE … FROM` und ein `DELETE … USING` veröffentlichen nichts, sodass ein Ereignis immer die eigenen Werte der Tabelle enthält. Ereignisse veröffentlicht die Plattform, wenn sie die Änderung schreibt; sie werden nicht aus dem Write-Ahead-Log gelesen, sodass die Einstellung `REPLICA IDENTITY` einer Tabelle sie nicht verändert. Ein über die REST-API geschriebener `bigint`-Wert kommt als JSON-Zahl an; ein im Tabelleneditor des Dashboards geschriebener kann als Zeichenkette ankommen (`"1001"`), vergleichen Sie IDs daher mit `String(id)` oder parsen Sie sie.
+
+## Reines EventSource (ohne SDK) \{#plain-eventsource-no-sdk\}
+
+```ts
+const url = '{{API_URL}}/api/realtime/v1/stream'
+  + '?apikey=<anon-key>'
+  + '&channels=table:orders,collection:messages';
+
+const es = new EventSource(url);
+es.addEventListener('data_change', (e) => {
+  const change = JSON.parse(e.data);
+  console.log(change.type, change.entity, change.new);
+});
+```
+
+Der API-Schlüssel wird als Query-Parameter übertragen, weil EventSource keine Header setzen kann. Verwenden Sie hier daher den anon-Schlüssel: Ein Service-Role-Schlüssel wird in der Query-Zeichenfolge abgelehnt (401) und kann nur im Header `apikey` gesendet werden, was reines EventSource nicht kann. Alle 25 Sekunden kommt ein `ping`-Ereignis, um die Verbindung offen zu halten.
+
+## Angemeldete Nutzer: Stream-Tickets und Ablauf des Tokens \{#signed-in-users-stream-tickets-and-token-expiry\}
+
+Um als angemeldeter Nutzer zu abonnieren, ohne das Access-Token in eine URL zu setzen (URLs landen in Proxy-Logs und im Browserverlauf), tauschen Sie es zuerst gegen ein Ticket:
+
+```ts
+const { ticket } = await fetch('{{API_URL}}/api/realtime/v1/ticket', {
+  method: 'POST',
+  headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + accessToken },
+}).then((r) => r.json());
+
+const es = new EventSource(
+  '{{API_URL}}/api/realtime/v1/stream?apikey=' + ANON_KEY
+  + '&channels=table:notifications&ticket=' + ticket,
+);
+```
+
+Ein Ticket funktioniert einmal und nur 60 Sekunden lang; holen Sie für jede Verbindung ein neues. `?access_token=` funktioniert weiterhin. Das SDK verwendet Tickets bei seinem EventSource-Transport und sendet das Token bei seinem Fetch-Transport als Header.
+
+Ein mit dem Token eines Nutzers geöffneter Stream endet, wenn dieses Token abläuft: Der letzte Frame ist `token_expired`, und zum Neuverbinden braucht es ein frisches Token (ein abgelaufenes wird mit `401` abgelehnt). Der Frame `ready` nennt Ihnen den Zeitpunkt als `expiresAt`. Das SDK verbindet sich selbstständig mit dem erneuerten Token neu. Auch das Abmelden (oder das Widerrufen der Sitzung im Dashboard) beendet die offenen Streams der Sitzung innerhalb von etwa 30 Sekunden, mit einem Frame `token_expired`, dessen `reason` `session_revoked` ist.
+
+## Kanäle, Warnungen und Fortsetzen \{#channels-warnings-and-resuming\}
+
+- `channels` muss `table:<name>`, `collection:<name>` oder `broadcast:<name>` sein. Alles andere liefert `400` mit Nennung des fehlerhaften Eintrags; es wird nicht mehr als „jede Tabelle“ gelesen.
+- Eine Tabelle oder Collection, für die Echtzeit nicht aktiviert ist (oder die nicht existiert), wird angenommen: Das Ereignis `ready` listet sie unter `inactive` auf, und ein `warning`-Ereignis wird gesendet. Fügen Sie `&strict=true` hinzu, um stattdessen `404` zu erhalten.
+- Ist die Data API des Projekts ausgeschaltet, liefert ein Stream mit einem `table:`- oder `collection:`-Kanal oder ohne `channels` für jeden Schlüssel, den Service-Schlüssel eingeschlossen, `403` mit dem Code `DATA_API_DISABLED`. Streams, deren Kanäle ausschließlich `broadcast:`-Kanäle sind, funktionieren weiter.
+- Datenänderungen und Broadcasts tragen eine SSE-`id:`. Nach einem Verbindungsabbruch verbindet sich das EventSource des Browsers mit `Last-Event-ID` neu und erhält, was es verpasst hat (etwa zwei Minuten lang aufbewahrt, bis zu 500 Ereignisse pro Projekt); andere Clients können `last_event_id` als Query-Parameter senden. Ist die ID zu alt, erhalten Sie ein `warning` mit dem Code `replay_gap`: Laden Sie neu, was Sie anzeigen.
+- Das Fortsetzen umfasst Tabellen- und Collection-Ereignisse ebenso wie Broadcast-Nachrichten, auf `GET /api/realtime/v1/stream` (dem Stream, den das SDK verwendet), innerhalb desselben Zeitfensters. Darüber hinaus wird nichts gespeichert: Ein Broadcast wird gesendet und vergessen, eine Nachricht, die gesendet wird, während niemand zuhört, ist nach Ablauf des Fensters verloren, und ein Client, der sich nach mehr als etwa zwei Minuten oder nach 500 neueren Ereignissen im Projekt neu verbindet, muss seinen Zustand neu laden. Der Inspektor *Live-Ereignisse* im Dashboard verwendet einen separaten Stream, der nicht fortsetzt.
+
+## Was Ereignisse auslöst \{#what-triggers-events\}
+
+- Schreibvorgänge über die REST-API (`POST/PATCH/DELETE /api/rest/v1/{table}`)
+- Schreibvorgänge über das SDK (Inserts, Updates, Upserts und Deletes mit `bf.from(...)`)
+- Bearbeitungen im Tabelleneditor und an Collection-Dokumenten im Dashboard
+- REST-Schreibvorgänge auf Collections (`POST/PATCH/PUT/DELETE /api/rest/v1/collections/{name}`); ein Einfügen antwortet mit `{ count, ids }` mit den IDs der neuen Dokumente
+- Ein einzelnes `INSERT`, `UPDATE` oder `DELETE`, das über die SQL-API (`bf.sql()`, den SQL-Editor) gesendet wird und auf `RETURNING` endet: ein Ereignis pro zurückgegebener Zeile
+
+Standardmäßig entstehen Ereignisse auf der API-Ebene aus den Zeilen, die ein Schreibvorgang zurückgibt, nicht aus dem Write-Ahead-Log (die optional aktivierbare Quelle Datenbankprotokoll weiter unten ändert das). SQL ohne `RETURNING` (oder mit einem `RETURNING`, das keine einfachen Spalten nennt), ein Skript mit mehreren Anweisungen, ein `WITH … INSERT`, eine Tabelle außerhalb des Schemas `public` (Schreibvorgänge im Tabelleneditor eingeschlossen) und Schreibvorgänge aus einem externen SQL-Client (psql, ein ORM über die Verbindungszeichenfolge, ein Trigger) senden **nicht**. Fügen Sie einem von Hand geschriebenen Schreibvorgang, der Abonnenten erreichen soll, `RETURNING *` hinzu. Zeilen, die ein Datenbank-Trigger oder eine Datenbankfunktion schreibt, werden ebenfalls nicht gesendet. Ein Upsert wird als `INSERT` mit `upsert: true` gemeldet: Die Zeile kann bereits existieren, ersetzen Sie sie daher anhand des Primärschlüssels, statt sie anzuhängen.
+
+### Ereignisse aus dem Datenbankprotokoll (optional) \{#events-from-the-database-log-opt-in\}
+
+Ein Projekt kann seine Ereignisse stattdessen aus dem Änderungsprotokoll der Datenbank lesen, sodass auch Schreibvorgänge aus psql, einem ORM, Triggern und Datenbankfunktionen zugestellt werden. Das ist pro Projekt standardmäßig aus und erscheint nur dann auf der Echtzeit-Seite des Dashboards, wenn Ihr Tarif und der Server es erlauben. Die Zustellung erfolgt nach bestem Bemühen mit angekündigten Lücken: Ein Neustart oder eine Überlastung sendet ein `warning`-Ereignis mit dem Code `stream_gap` oder `changes_skipped`, und Sie sollten neu laden, was Sie anzeigen. Nach einer Neuverbindung kann ein Ereignis mehr als einmal ankommen, verarbeiten Sie Ereignisse daher idempotent.
+
+```ts
+bf.realtime.subscribe(
+  { table: 'orders', onWarning: (w) => w.code === 'stream_gap' && reload() },
+  (change) => refresh(change),
+);
+```
+
+„Vorherige Werte“ ist ein Schalter pro Tabelle, der bei UPDATE und DELETE die ganze alte Zeile in `old` ablegt. Er setzt `REPLICA IDENTITY FULL`, sodass Postgres bei jedem Update und Delete auf dieser Tabelle die vollständige alte Zeile in sein Protokoll schreibt: mehr Protokollvolumen und I/O. Ein DELETE auf einer Tabelle mit Row Level Security erreicht weiterhin nur Abonnenten, die die Zeile lesen dürften. Selbst gehostetes Postgres behält `wal_level=replica`, sofern Sie nichts anderes aktivieren (siehe die Konfigurationsreferenz).
+
+## Präsenz \{#presence\}
+
+Fügen Sie dem Stream `presence=<key>` hinzu (oder `presence=auto` bei einem angemeldeten Nutzer, dann wird die ID des Nutzers verwendet), um jedem Kanal des Streams als Mitglied beizutreten; `presence_meta` ist ein JSON-Objekt von höchstens 1 KB, das den anderen angezeigt wird. Der Schlüssel entspricht `^[A-Za-z0-9_.:@-]{1,128}$`, und Präsenz erfordert ausdrücklich angegebene `channels`. Alle im Kanal erhalten `presence`-Ereignisse: `join` und `leave` (`{ type, channel, key, meta, at }`), und nur wer beitritt, erhält ein `sync` mit `members`. Ein Mitglied, dessen Heartbeats ausbleiben, verlässt den Kanal nach etwa 90 Sekunden.
+
+Den Schlüssel wählt der Client, er beweist also nichts: Ein angemeldeter Nutzer kann jeden beliebigen Schlüssel wählen, auch die ID eines anderen Nutzers, und zwei Verbindungen mit einem Schlüssel zählen als ein Mitglied. Bei einem angemeldeten Mitglied fügt der Server seinem `meta` `verified_user_id` hinzu (und entfernt ein vom Client selbst gesendetes): Identifizieren Sie Nutzer über dieses Feld, niemals über den Schlüssel, und zeigen Sie den Schlüssel nie als Identität eines Nutzers an. Jeder Zuhörer eines Kanals erhält dessen Präsenz-Frames, auch Zuhörer, die nach den Kanalzugriffsregeln unten keine Präsenzmitglieder sein dürfen; legen Sie in `presence_meta` keine Daten ab, die nicht jeder Zuhörer sehen darf.
+
+### Präsenz mit dem SDK \{#presence-sdk\}
+
+Ein Kanalobjekt tritt der Präsenz bei und führt die Mitgliederliste für Sie. `presenceKey` und `presenceMeta` werden beim Erstellen des Kanals gesetzt; `'auto'` verwendet die ID des angemeldeten Nutzers.
+
+```ts
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => render(room.presenceState()))
+  .on('presence', { event: 'join' }, (e) => console.log('joined', e.key, e.meta))
+  .on('presence', { event: 'leave' }, (e) => console.log('left', e.key))
+await room.subscribe()
+
+room.presenceState()   // [{ key, meta?, lastSeen }]: the members on the channel right now
+
+// Join (or change the meta) after the channel is open, and leave again while staying subscribed
+await room.track({ status: 'typing' })
+await room.untrack()
+```
+
+`track(meta?)` tritt der Präsenz mit dem Schlüssel des Kanals (oder `'auto'`) bei und verbindet den Stream neu, falls er bereits offen ist; `untrack()` verlässt die Präsenz, behält aber das Abonnement des Kanals. `presenceState()` wird anhand der Ereignisse `sync`, `join` und `leave` aktuell gehalten. Für Schlüssel, Meta-Größe und Mitglieder gelten die Regeln von oben.
+
+Eine Tabelle oder Collection kann auch auf demselben Kanal verfolgt werden, sodass eine Verbindung einen ganzen Bildschirm versorgt: `room.on('data_change', { table: 'orders', event: 'INSERT' }, cb)`. Um die Zeilen eines Eintrags vom Client aus zu verfolgen, ohne einen Kanal zu benennen, verwenden Sie `bf.tables.orders.on(filter, handler)` oder `bf.db.users.on(filter, handler)` (siehe [Collections und Entitäten im Vergleich](/docs/document-stores)).
+
+## Broadcast \{#broadcast\}
+
+```http
+POST /api/realtime/v1/broadcast
+apikey: <anon-key>
+Authorization: Bearer <access token>     (optional)
+
+{ "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }
+```
+
+Jeder Abonnent von `broadcast:room-1` erhält ein `broadcast`-Ereignis `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`; `sender.sub` ist die Nutzer-ID des angemeldeten Absenders (fehlt bei einem Absender mit anon-Schlüssel). `from` verhindert, dass Ihre eigene Verbindung die Nachricht empfängt. Der Kanalname entspricht `^[A-Za-z0-9_.:-]{1,128}$`, der Ereignisname `^[A-Za-z0-9_.:-]{1,64}$`, und die Nutzlast ist höchstens 64 KB groß (darüber `413`). Ratenlimits: 600 pro Minute und Absender, 6.000 pro Minute und Projekt (`429`). Es wird nichts gespeichert.
+
+Mit dem SDK: `bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`, dann `await room.subscribe()` und `room.send({ event: 'cursor', payload })`.
+
+## Limits \{#limits\}
+
+| Limit | Wert | Bei Überschreitung |
+| --- | --- | --- |
+| Broadcast-Nutzlast | 64 KB (der JSON-Body von `payload`) | `413` |
+| Broadcast-Kanal / Ereignisname | Kanal `^[A-Za-z0-9_.:-]{1,128}$`, Ereignis `^[A-Za-z0-9_.:-]{1,64}$` | `400` |
+| Broadcasts pro Absender | 600 pro Minute (ein angemeldeter Nutzer, sonst die Client-IP); der Service-Schlüssel ist nicht pro Absender begrenzt | `429` |
+| Broadcasts pro Projekt | 6.000 pro Minute | `429` |
+| Präsenzschlüssel | `^[A-Za-z0-9_.:@-]{1,128}$` | `400` |
+| Präsenz-Meta | 1 KB JSON | `400` |
+| Aufgelistete Präsenzmitglieder eines Kanals | 1.000 im Ereignis `sync`; bei einem größeren Kanal enthält das Ereignis die ersten 1.000 und das Flag `truncated: true` | die übrigen werden nicht aufgelistet |
+| Präsenz-Timeout | ein Mitglied, dessen Heartbeats ausbleiben, verlässt den Kanal nach etwa 90 Sekunden | `leave`-Ereignis |
+| Replay-Fenster | etwa 2 Minuten (120 s) und höchstens 500 Ereignisse pro Projekt | `warning` mit dem Code `replay_gap` |
+| Heartbeat des Streams | alle 25 Sekunden | n/a |
+
+Die Broadcast-Zähler sind Fenster von einer Minute, die mit dem ersten Aufruf beginnen, sodass sich ein `429` innerhalb einer Minute erledigt; das `429` eines Broadcasts trägt keinen `Retry-After`-Header. Antworten, die `Retry-After` (und `RateLimit-*`) enthalten, etwa Ablehnungen wegen des Traffic-Limits des Tarifs, sind für Browser-Code lesbar. Selbst gehostete Server können die Werte für Broadcast, Replay und Präsenz mit Umgebungsvariablen ändern (`REALTIME_BROADCAST_MAX_BYTES`, `REALTIME_BROADCAST_RATE_PER_MIN`, `REALTIME_BROADCAST_PROJECT_RATE_PER_MIN`, `REALTIME_REPLAY_WINDOW_SEC`, `REALTIME_REPLAY_MAX_EVENTS`, `REALTIME_PRESENCE_TTL_SEC`). Echtzeit-Anfragen zählen auch auf die API-Anfragen und den Egress des Tarifs; siehe [Preise und Limits](/docs/pricing-and-limits).
+
+## Live-Ereignisse im Dashboard \{#inspector\}
+
+Die Seite **Echtzeit** eines Projekts hat einen Bereich **Live-Ereignisse**, der in dem Moment zeigt, was Ihr Projekt sendet: INSERT-, UPDATE- und DELETE-Ereignisse der aktivierten Tabellen und Collections sowie Broadcast- und Präsenzereignisse. Öffnen Sie eine Zeile, um ihre Nutzlast zu sehen. **Pausieren** hält neue Ereignisse zurück (der Bereich zeigt, wie viele warten), **Fortsetzen** zeigt sie an; **Leeren** leert die Liste. Er behält die letzten 100 Ereignisse, solange die Seite geöffnet ist, und verbindet sich beim Neustart des Servers selbst neu.
+
+Der Bereich liest den Stream als Service-Role, zeigt also jede Zeile ungeachtet der Row Level Security. Die Abonnenten Ihrer App erhalten weiterhin nur, was ihre Richtlinien erlauben. Nutzen Sie den Bereich also, um zu prüfen, ob Ereignisse erzeugt werden, nicht, um zu prüfen, was ein Nutzer sehen wird.
+
+## Kanalzugriffsregeln \{#channel-access-rules\}
+
+Auf der Echtzeit-Seite entscheidet **Kanalzugriff** anhand des Kanalnamens, wer einem `broadcast:`-Kanal zuhören, Broadcasts an ihn senden und in einem beliebigen Kanal Präsenzmitglied sein darf: der Service-Schlüssel, ein angemeldeter Nutzer oder der anon-Schlüssel allein. Muster benennen den ganzen Kanal (`broadcast:private-*`, `table:orders`) mit bis zu drei `*`-Platzhaltern; sie sind keine regulären Ausdrücke, und die erste passende Regel entscheidet. Eine Regel deckt jede Groß- und Kleinschreibung der Namen ab, auf die sie passt (`broadcast:private-*` entscheidet auch für `broadcast:PRIVATE-X`), sodass sie sich nicht durch geänderte Schreibweise eines Kanalnamens umgehen lässt. Sie ist standardmäßig aus, und Echtzeit funktioniert wie bisher: Wer den anon-Schlüssel hat, kann an einen Broadcast-Kanal senden und ihm zuhören, legen Sie dort also keine privaten Daten ab. Wird sie ohne Regeln eingeschaltet, gilt der sichere Standard: Alle dürfen zuhören, aber der anon-Schlüssel allein darf weder Broadcasts senden noch Präsenzmitglied sein. Der Server prüft jeden Beitritt und jeden Broadcast (`403` mit dem Code `CHANNEL_FORBIDDEN`) und prüft offene Streams alle 30 Sekunden erneut. Tabellen- und Collection-Zeilen unterliegen weiterhin der Row Level Security. API: `GET` und `PUT /api/projects/<id>/realtime-bindings/channel-access`.
+
+## Node.js \{#nodejs\}
+
+Node hat kein globales `EventSource` (auch Node 24 nicht). Das SDK erkennt das und liest den Stream stattdessen mit `fetch`, sodass `bf.realtime.subscribe()` ab Node 18 ohne Polyfill funktioniert. Nur der Weg über reines EventSource oben braucht eines (z. B. das Paket `eventsource`, zugewiesen an `globalThis.EventSource`).
+
+---
+
+Die vollständige Client-API finden Sie in der [SDK-Referenz](/docs/sdk).

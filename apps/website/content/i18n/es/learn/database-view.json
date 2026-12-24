@@ -1,0 +1,7 @@
+{
+  "term": "Vista de base de datos",
+  "definition": "Una vista de base de datos es una consulta guardada que se comporta como una tabla virtual y permite encapsular lógica compleja y ofrecer una interfaz sencilla y reutilizable a los datos.",
+  "body.0": "Una vista guarda una sentencia SELECT con un nombre. Consultar la vista ejecuta la consulta subyacente, así que puedes ocultar joins y cálculos tras una superficie limpia, parecida a una tabla.",
+  "body.1": "Las vistas son muy útiles para informes y para dar forma a los datos de una API: define una métrica o una forma desnormalizada una vez y léela en todas partes. Las vistas materializadas van más allá y guardan los resultados en caché para ganar velocidad.",
+  "body.2": "Con una API REST generada automáticamente, una vista se expone como un endpoint igual que una tabla, y pone consultas complejas al alcance de los clientes sin código a medida."
+}

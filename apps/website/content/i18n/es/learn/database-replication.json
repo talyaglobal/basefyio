@@ -1,0 +1,7 @@
+{
+  "term": "Replicación de base de datos",
+  "definition": "La replicación de base de datos copia datos de una base de datos primaria a una o varias réplicas, mejorando la disponibilidad, la escalabilidad de lectura y la recuperación ante desastres.",
+  "body.0": "La replicación transmite los cambios de una primaria a las réplicas. Las réplicas de lectura absorben el tráfico de lectura y sirven de reserva que se puede promover si la primaria falla.",
+  "body.1": "Puede ser síncrona (una escritura espera a las réplicas; más durabilidad, más latencia) o asíncrona (más rápida, con un pequeño retraso). Las bases de datos SQL admiten la replicación en streaming de forma nativa.",
+  "body.2": "La replicación sustenta la alta disponibilidad y es una parte clave de operar una base de datos con fiabilidad, junto con las copias de seguridad y la planificación de la conmutación por error."
+}

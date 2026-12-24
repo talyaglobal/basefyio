@@ -1,0 +1,19 @@
+{
+  "category": "移动端",
+  "title": "basefyio + React Native：移动应用的后端",
+  "description": "用 React Native 在 basefyio 上构建 iOS 和 Android 应用。basefyio-js SDK 通过 REST API 提供数据库访问、认证和存储。",
+  "intro": "React Native 应用需要一个可以直接调用的后端。basefyio-js 可在 React Native 中查询数据库、认证用户和上传文件。",
+  "setupTitle": "创建客户端",
+  "setupNote": "使用 Expo 时，anon 密钥用 EXPO_PUBLIC_ 环境变量。用行级安全保护用户数据，使移动客户端只能看到被允许的行。",
+  "usageTitle": "登录并加载数据",
+  "benefits.0.title": "直接调用，无需服务器",
+  "benefits.0.body": "应用通过普通的 HTTP/JSON 与后端通信，无需为每个界面维护服务器。",
+  "benefits.1.title": "内置认证",
+  "benefits.1.body": "通过 bf.auth 实现邮箱、OAuth 和魔法链接登录，会话由它代为处理。",
+  "benefits.2.title": "用签名 URL 提供文件",
+  "benefits.2.body": "把媒体上传到 S3 兼容存储，并用受访问控制的 URL 提供。",
+  "faqs.0.question": "basefyio-js 能在 React Native 和 Expo 中使用吗？",
+  "faqs.0.answer": "能。它是使用 fetch 的标准 JavaScript SDK，因此可在 React Native 和 Expo 中运行。anon 密钥使用公开环境变量。",
+  "faqs.1.question": "移动端数据如何保持安全？",
+  "faqs.1.answer": "身份认证加上行级安全意味着，即使直接调用 API，也只会返回已登录用户被允许访问的行。"
+}

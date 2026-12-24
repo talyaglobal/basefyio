@@ -1,0 +1,179 @@
+---
+title: "MCP 服务器"
+heading: "MCP 服务器"
+description: "通过 Model Context Protocol 把 AI 智能体连接到 basefyio，API 令牌的权限决定它到底能读取和修改什么。"
+nav: "MCP 服务器"
+icon: "bot"
+keywords: ["model context protocol","ai 智能体","大模型","claude","cursor","工具","api 令牌","bf_pat"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio 运行一个 Model Context Protocol（MCP）服务器，让 Claude Code 或 Cursor 之类的 AI 智能体能够操作你的项目：列出表、读取行、运行 SQL、应用迁移、读取项目日志、搜索本文档、浏览存储、部署和调试函数。智能体用 API 令牌登录，令牌的权限决定它能看到哪些工具以及每次调用能做什么——读和写都一样。
+
+## 1. 创建令牌 \{#1-create-a-token\}
+
+在控制台打开 **账户 → MCP**，选择 **只读** 或 **读写**，然后点击 **创建令牌**。你也可以打开 **账户 → API 令牌**，选择 **创建令牌** 打开空白表单，在其中 MCP（只读）卡片上的 **使用预设** 按钮会填入读取权限。只开启智能体需要的权限。**MCP（只读）** 预设会选中团队、项目、schema、数据、SQL、存储、认证用户、函数和日志的读取权限，不含任何可以更改数据的权限。它不包含 `secrets:read`，因此在你自行开启该权限之前，`list_s3_keys` 和 `list_db_roles` 保持隐藏。要部署函数，添加 `functions:write` 和 `secrets:write`。令牌只显示一次，请当时复制。
+
+## 2. 放入环境变量 \{#2-put-it-in-your-environment\}
+
+不要把令牌放进会提交的文件。把它保存在项目环境中，让客户端从那里读取：
+
+```text
+# .env (keep it out of version control)
+BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+在 Windows 上改为在当前会话中设置（cmd 中 `export` 和 `${VAR}` 无效）：
+
+```bash
+# PowerShell
+$env:BASEFYIO_MCP_TOKEN = "bf_pat_..."
+
+# cmd
+set BASEFYIO_MCP_TOKEN=bf_pat_...
+```
+
+如果客户端在配置中保留了字面文本 `${BASEFYIO_MCP_TOKEN}`（cmd 会如此），请自行在请求头中填入真实令牌，并让该文件不进入版本控制。
+
+## 3. 把服务器添加到客户端 \{#3-add-the-server-to-your-client\}
+
+### Claude Code \{#claude-code\}
+
+```bash
+claude mcp add --transport http basefyio {{API_URL}}/api/mcp \
+  --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"
+```
+
+### 用 mcpServers 配置的客户端 \{#clients-configured-with-mcpservers\}
+
+例如项目根目录下的 `.mcp.json`。支持环境变量的客户端会从环境中填充 `${BASEFYIO_MCP_TOKEN}` 占位符；语法请查阅客户端文档。
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "type": "http",
+      "url": "{{API_URL}}/api/mcp",
+      "headers": { "Authorization": "Bearer ${BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### 启动本地命令的客户端 \{#clients-that-start-a-local-command\}
+
+有些客户端（例如 Claude Desktop）以命令方式启动 MCP 服务器，无法发送请求头。为它们提供了 npm 包 `basefyio-mcp`，在客户端与托管服务器之间传递消息（需要 Node.js 18.17 或更高版本）：
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+该文件包含令牌本身，因此不要纳入版本控制。在自托管安装上，还要把 `BASEFYIO_MCP_URL` 设为 `https://<your API host>/api/mcp`。
+
+## 工具及其所需权限 \{#tools-and-the-permission-each-needs\}
+
+只有当令牌拥有相应权限时，工具才会出现在智能体的工具列表中，并且每次调用都会重新检查权限。
+
+| 工具 | 权限 | 作用 |
+| --- | --- | --- |
+| `list_teams` | `team:read` | 你的团队、你在各团队中的角色以及项目数量 |
+| `list_projects` | `projects:read` | 某个团队或令牌可访问的所有团队中的活动项目 |
+| `get_project` | `projects:read` | 单个项目的详情。从不返回密钥和密码 |
+| `list_tables` | `schema:read` | 表及其 schema 和行数 |
+| `describe_table` | `schema:read` | 表的列、类型、主键和外键 |
+| `select_rows` | `data:read` | 一页行（最多 200），支持全文搜索和排序 |
+| `insert_row` | `data:write` | 插入一行并按存储结果返回 |
+| `update_rows` | `data:write` | 更新匹配的行，返回第一行 |
+| `delete_row` | `data:write` | 删除匹配的第一行 |
+| `search_docs` | `projects:read` | 本文档中最匹配的章节，附链接 |
+| `query_sql` | `sql:read` | 在一个总会回滚的只读事务中执行一条只读语句 |
+| `run_sql` | `sql:run` | 以数据库所有者身份执行任意 SQL，包括写入、DDL 和 DROP |
+| `list_migrations` | `sql:read` | 记录为已应用的迁移，最新的在前 |
+| `apply_migration` | `sql:run` | 在一个事务中运行迁移并记录。当可能删除数据时要求 `confirm` |
+| `rollback_migration` | `sql:run` | 运行撤销迁移的 SQL 并删除其记录。总是要求 `confirm` |
+| `list_buckets` | `storage:read` | 项目的存储桶 |
+| `list_objects` | `storage:read` | 存储桶中一层文件夹的内容（最多 1,000 项） |
+| `create_bucket` | `storage:write` | 创建存储桶，除非 public 为 true 否则为私有 |
+| `delete_bucket` | `storage:write` | 删除存储桶及其中的所有文件 |
+| `list_s3_keys` | `secrets:read` | S3 端点、区域、桶名和访问密钥，从不包含 secret |
+| `create_s3_key` | `secrets:write` | 创建 S3 访问密钥；secret 只在本次响应中 |
+| `revoke_s3_key` | `secrets:write` | 撤销 S3 访问密钥，从它的下一个请求起生效 |
+| `list_db_roles` | `secrets:read` | 项目的额外数据库角色，从不包含密码 |
+| `create_db_role` | `secrets:write` | 创建额外数据库角色；密码只在本次响应中 |
+| `reset_db_role_password` | `secrets:write` | 为登录角色生成新密码，只在本次响应中 |
+| `drop_db_role` | `secrets:write` | 删除额外数据库角色；它拥有的对象转给项目所有者 |
+| `list_auth_users` | `auth:read` | 项目身份认证的终端用户，每页 100 个 |
+| `get_project_logs` | `logs:read` | 项目的活动历史，最新在前；可按文本、类型和日期过滤，每页最多 200 条 |
+
+### 迁移 \{#migrations\}
+
+迁移工具和 [CLI](/docs/cli)（`basefyio migration up`）共用一份记录，即项目数据库中的 `_bf_migrations` 表。当智能体应用 `20261222093000_add_orders.sql` 时，只要智能体同时把 SQL 以同名保存到你的 `migrations` 文件夹，CLI 就视该文件为已应用。
+
+- **全有或全无。** SQL 及其记录在一个事务中运行。任何语句失败都不保留任何内容。因此拒绝 `BEGIN` 和 `COMMIT`，也拒绝 PostgreSQL 不允许在事务中执行的语句，例如 `CREATE INDEX CONCURRENTLY`。
+- **只应用一次。** 已记录的名称会被拒绝。
+- **CLI 文件可直接使用。** 对带 `-- up` 和 `-- down` 段的文件，`apply_migration` 只运行前者，`rollback_migration` 只运行后者。服务器不保存反向 SQL，因此回滚必须自带。
+- **确认。** 删除或截断某对象、删除或更新所有行，或包含 `DO` 块的迁移会被拒绝，直到智能体发送 `confirm: true`；回滚总是如此。拒绝信息会让智能体先询问你。这只是防止意外：拥有 `sql:run` 的令牌可以通过 `run_sql` 运行同样的 SQL，因此只把该权限给你信任的智能体。
+
+只读令牌（有 `sql:read` 而无 `sql:run`）只能看到 `list_migrations`。
+
+### 日志 \{#logs\}
+
+`get_project_logs` 读取项目的活动历史，与 **日志** 页面的条目相同。要查看函数的输出，请用 `get_function_logs`。MCP 不提供 PostgreSQL 服务器日志。
+
+### 函数 \{#functions\}
+
+借助这些工具，智能体可以编写、部署、调用和调试项目的[函数](/docs/functions)。它们遵循与 Functions API 相同的规则：项目必须启用函数，修改需要团队的凭据权限，而放置代码或让代码以服务密钥运行的工具还需要 `secrets:write`。需要两项权限的工具只有在令牌同时拥有两者时才出现。
+
+| 工具 | 权限 | 作用 |
+| --- | --- | --- |
+| `list_functions` | `functions:read` | 项目的函数：名称、认证模式、是否启用、当前版本 |
+| `get_function` | `functions:read` | 单个函数及其已存版本，附最新构建日志 |
+| `deploy_function` | `functions:write` + `secrets:write` | 把源文件部署为新版本（最多 200 个文件、2 MB）；首次部署时创建函数 |
+| `activate_function_version` | `functions:write` + `secrets:write` | 让某个已存版本成为运行版本；回滚即用此法 |
+| `delete_function` | `functions:write` | 删除函数、其定时任务和所有版本 |
+| `invoke_function` | `functions:write` | 用项目的 anon 密钥（或服务密钥，还需 `secrets:read`）调用函数；返回响应的前 32 KB |
+| `get_function_logs` | `functions:read` | 按级别、文本、时间或调用过滤的日志行，最多 200 条 |
+| `get_function_metrics` | `functions:read` | 1h、24h、7d 或 14d 内的调用、错误、冷启动和耗时 |
+| `list_function_invocations` | `functions:read` | 调用历史，或单次调用及其日志行 |
+| `list_function_secrets` | `functions:read` + `secrets:read` | 密钥名称和摘要，从不返回值 |
+| `set_function_secrets` | `functions:write` + `secrets:write` | 创建或替换密钥；响应只含名称和摘要 |
+| `unset_function_secret` | `functions:write` + `secrets:write` | 删除密钥 |
+| `list_function_schedules` | `functions:read` | cron 定时任务及其下次和上次运行 |
+| `create_function_schedule` | `functions:write` + `secrets:write` | 按 cron 定时运行函数 |
+| `update_function_schedule` | `functions:write` + `secrets:write` | 修改定时任务的 cron、时区、负载、重试或开关 |
+| `run_function_schedule` | `functions:write` + `secrets:write` | 立即运行一次定时任务 |
+| `delete_function_schedule` | `functions:write` | 删除定时任务 |
+| `list_function_triggers` | `functions:read` | 函数的数据库、存储和认证触发器 |
+| `add_function_trigger` | `functions:write` + `secrets:write` | 在数据库、存储或认证事件上调用函数 |
+| `remove_function_trigger` | `functions:write` | 删除触发器及其排队中的事件 |
+| `list_function_events` | `functions:read` | 触发器和异步调用的投递记录，包括死信 |
+| `retry_function_events` | `functions:write` + `secrets:write` | 重新运行单个事件或所有已放弃的事件 |
+
+部署以路径和内容列表的形式接收文件（二进制文件用 `base64`）。路径必须是相对路径：绝对路径、`..` 段或反斜杠会在存储任何内容之前被拒绝，之后上传会像其他任何上传一样接受检查。更大的函数请用 [CLI](/docs/functions-quickstart) 部署。
+
+`invoke_function` 与应用完全一样地走函数的公开路径：认证模式、每月配额和速率限制都适用，调用会出现在调用历史中。它不能发送凭据或路由类请求头（`authorization`、`apikey`、`cookie`、`host`、`x-bf-*`、`x-forwarded-*`），请求体最多 256 KB，响应中出现的任何项目密钥都会替换为 `[redacted project key]`。
+
+## 访问控制如何执行 \{#how-access-is-enforced\}
+
+- **每个请求都重新检查。** 服务器不保存会话：已撤销或过期的令牌在下一个请求时即被拒绝。
+- **每次调用都检查项目。** 指定项目的工具只有当令牌所有者是该项目团队成员时才运行。限定为一个团队的令牌无法访问其他团队的任何项目。
+- **只读 SQL 由数据库强制执行。** `query_sql` 接受一条 SELECT、WITH、VALUES、TABLE 或 EXPLAIN 语句，在只读事务中运行后回滚，因此藏在函数中的写入同样会失败。
+- **不返回机密。** 没有任何工具返回数据库密码、项目密钥或连接字符串，也没有任何工具轮换或显示项目密钥或删除项目。例外在 `secrets:write` 下：`create_s3_key` 返回一次新密钥的 secret，`create_db_role` 和 `reset_db_role_password` 像控制台一样返回一次角色密码；审计日志不保存它们。函数密钥的值只写入、从不读回：Functions 工具只返回名称和摘要。
+- **所有者权限。** 数据和 SQL 工具像控制台一样以项目所有者的权限操作：行级安全不对其过滤。`run_sql` 可以删除表；只把它交给你愿意让其使用 SQL 编辑器的智能体。
+- **限额。** 每个令牌每分钟 120 个请求，每页最多 200 行，超过 100,000 个字符的响应会被截断并注明。
+- **审计。** 每次工具调用都记录令牌、工具、项目和结果——绝不记录参数。
+
+## 协议细节 \{#protocol-details\}
+
+- 端点：`POST {{API_URL}}/api/mcp`（Streamable HTTP，无状态，JSON 响应）
+- 发送 `Accept: application/json, text/event-stream`。响应为带 `Content-Length` 的普通 JSON，从不是事件流
+- 认证：`Authorization: Bearer bf_pat_...`；不接受控制台会话
+- 缺失、已撤销或过期的令牌得到 `401`；没有任何 MCP 权限的令牌得到 `403`；被拒绝的工具调用返回说明原因的错误结果

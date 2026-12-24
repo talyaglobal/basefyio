@@ -9,7 +9,30 @@
   },
   "tree": {
     "tabPages": "Pages {tab}",
-    "allPages": "Pages de la documentation"
+    "allPages": "Pages de la documentation",
+    "tabs": {
+      "guides": "Guides",
+      "reference": "Référence",
+      "selfHosting": "Auto-hébergement"
+    },
+    "groups": {
+      "firstSteps": "Premiers pas",
+      "database": "Base de données",
+      "documents": "Documents",
+      "auth": "Authentification",
+      "storage": "Stockage",
+      "realtime": "Temps réel",
+      "aiAndVectors": "IA et vecteurs",
+      "flows": "Flux",
+      "functions": "Fonctions",
+      "functionsGuides": "Guides des fonctions",
+      "platform": "Plateforme",
+      "security": "Sécurité",
+      "troubleshooting": "Dépannage",
+      "httpApi": "API HTTP",
+      "clientsAndTools": "Bibliothèques et outils",
+      "selfHosting": "Auto-hébergement"
+    }
   },
   "drawer": {
     "open": "Pages",
@@ -64,5 +87,35 @@
     "no": "Non",
     "noSecrets": "Ce modèle ne nécessite aucun secret.",
     "authMode": "Mode d’authentification : <code>{mode}</code>. Créez la fonction à partir du modèle, définissez les secrets requis et déployez :"
+  },
+  "plans": {
+    "perMonth": "{price} par mois",
+    "enterprise": "Enterprise (limites de départ)",
+    "rows": {
+      "price": "Prix par mois",
+      "projects": "Projets",
+      "databaseSize": "Taille de la base de données",
+      "fileStorage": "Stockage de fichiers",
+      "members": "Membres de l’équipe",
+      "bandwidth": "Bande passante (trafic sortant) par mois",
+      "apiRequests": "Requêtes d’API par mois",
+      "activeUsers": "Utilisateurs actifs mensuels",
+      "backups": "Sauvegardes quotidiennes de la base de données",
+      "support": "Assistance",
+      "compute": "Calcul",
+      "embeddings": "Embeddings avec la clé de la plateforme"
+    },
+    "values": {
+      "proPrice": "{price} (prix de lancement ; prix normal {regular})",
+      "enterprisePrice": "À partir de {price} (prix de lancement ; prix de départ normal {regular})",
+      "noLimit": "Sans limite",
+      "included": "Inclus",
+      "priority": "Prioritaire",
+      "shared": "Partagé",
+      "embeddings": "{tokens} tokens / projet / jour"
+    }
+  },
+  "shots": {
+    "branches": "La page des branches du projet d’exemple todo-app, avant sa première branche de prévisualisation."
   }
 }

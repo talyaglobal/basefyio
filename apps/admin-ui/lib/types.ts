@@ -211,7 +211,7 @@ export interface Project {
   /** Null while the project is being set up (async create, #331). */
   anonKey: string;
   status: 'ACTIVE' | 'PAUSED' | 'DELETED' | 'PROVISIONING' | 'FAILED';
-  /** Set when a team member deactivated it (PAUSED as a hold, #314); null when merely asleep. */
+  /** Set when a team member deactivated it (PAUSED without a plan slot until a request or a member activates it); null when merely asleep. */
   deactivatedAt?: string | null;
   /** Setup progress while PROVISIONING or FAILED; null otherwise (absent on older API). */
   provisioning?: ProjectProvisioning | null;
@@ -259,10 +259,20 @@ export interface ProjectActivityItem {
   kind: string;
   title: string;
   detail: string | null;
+  /** What `title` and `detail` say, when they are sentences of the API; read by useActivityText(). */
+  titleCode?: TextCode;
+  detailCode?: TextCode;
   metadata: unknown;
   createdAt: string;
   userId: string | null;
   actorName?: string;
+}
+
+/** A row of `GET /overview/activity`: the newest changes across projects. */
+export interface OverviewActivityItem extends Pick<ProjectActivityItem, 'id' | 'kind' | 'title' | 'titleCode' | 'createdAt' | 'userId'> {
+  projectId: string;
+  projectName: string;
+  actorName: string | null;
 }
 
 export interface ProjectFolder {
@@ -2591,6 +2601,7 @@ export interface MarketingAsset {
   url: string | null;
   selected: boolean;
   error: string | null;
+  errorCode?: TextCode;
   createdAt: string;
 }
 
@@ -2612,6 +2623,7 @@ export interface MarketingCampaign {
   publishMode: string | null;
   publishedAt: string | null;
   error: string | null;
+  errorCode?: TextCode;
   createdAt: string;
   updatedAt: string;
   assets: MarketingAsset[];

@@ -1,0 +1,19 @@
+{
+  "label": "Apps SaaS",
+  "title": "O backend para aplicações SaaS — banco de dados, autenticação e API REST",
+  "description": "Crie SaaS multi-tenant mais rápido com o basefyio: um banco de dados para cada projeto, segurança em nível de linha, autenticação e uma API REST gerada automaticamente. Entregue recursos, não infraestrutura.",
+  "intro": "Produtos SaaS dependem do modelo de dados e do controle de acesso. O basefyio dá a cada projeto seu próprio banco de dados com segurança em nível de linha e autenticação integradas, para que o isolamento multi-tenant seja imposto no banco de dados — e não improvisado no código da aplicação.",
+  "benefits.0.title": "Isolamento de tenants com RLS",
+  "benefits.0.body": "Use a segurança em nível de linha, projetada para manter cada tenant restrito às próprias linhas e aplicada pelo banco de dados em cada consulta.",
+  "benefits.1.title": "Autenticação pronta desde o primeiro dia",
+  "benefits.1.body": "Login por e-mail e OAuth pelo realm de autenticação próprio de cada projeto — sem precisar construir sessões, redefinição de senha ou troca de tokens.",
+  "benefits.2.title": "Uma API que acompanha o seu schema",
+  "benefits.2.body": "Adicione uma tabela e ela fica disponível em uma API REST com filtros e paginação. Nenhum controlador CRUD para escrever ou manter sincronizado.",
+  "benefits.3.title": "Previsível e com self-hosting",
+  "benefits.3.body": "Execute-o na sua própria infraestrutura com Docker Compose para conformidade, residência de dados ou controle de custos.",
+  "codeTitle": "Segurança em nível de linha multi-tenant",
+  "faqs.0.question": "Como o basefyio lida com multi-tenancy?",
+  "faqs.0.answer": "Você modela os tenants no seu schema (por exemplo, uma coluna org_id) e impõe o isolamento com políticas de segurança em nível de linha. A API REST e o SDK respeitam essas políticas automaticamente.",
+  "faqs.1.question": "Posso usar meu próprio provedor de autenticação?",
+  "faqs.1.answer": "A autenticação do basefyio oferece suporte a e-mail, OAuth e provedores de identidade padrão. Cada projeto recebe o próprio realm de autenticação isolado."
+}

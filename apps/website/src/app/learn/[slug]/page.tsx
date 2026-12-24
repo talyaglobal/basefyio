@@ -8,11 +8,13 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { formatDate } from "@/lib/i18n/dates";
-import { bodyLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
+import { localizeRecord } from "@/lib/i18n/translated-text";
 import { Block, LinkRow, Measure, NextStep, PageHeader } from "@/components/page/parts";
 import { definedTermSchema, techArticleSchema } from "@/lib/seo/json-ld";
 import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
-import { PLAN_FACT_LINE } from "@/lib/content/plan-facts";
+import { planLineArgs } from "@/lib/about-plan-args";
+import { PLAN_DATA } from "@/lib/content/plan-facts";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
 import { getTerm, getTermSlugs } from "@/lib/content/glossary";
 import { Callout } from "@/ui/callout";
@@ -40,9 +42,15 @@ export function generateStaticParams() {
   return getTermSlugs().map((slug) => ({ slug }));
 }
 
+/** The record in the reader's language, or in English while it has no translation. */
+async function find(slug: string) {
+  const record = getTerm(slug);
+  return record && localizeRecord("learn", record, (await getSiteLocale()).locale);
+}
+
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
-  const t = getTerm(params.slug);
+  const t = await find(params.slug);
   if (!t) {
     const meta = await getTranslations("content.meta");
     return { title: meta("notFound"), robots: { index: false } };
@@ -60,17 +68,16 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
 
 export default async function TermPage(props: Params) {
   const params = await props.params;
-  const t = getTerm(params.slug);
+  const t = await find(params.slug);
   if (!t) notFound();
 
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/learn/${t.slug}`;
   const signupUrl = getAppSignupUrl();
-  const related = t.related
-    .map((slug) => getTerm(slug))
-    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const related = (await Promise.all(t.related.map(find))).filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-  const body = await bodyLanguage(`/learn/${t.slug}`);
+  const [language, { contentLocale }] = await Promise.all([recordLanguage(), getSiteLocale()]);
+  const body = language(`/learn/${t.slug}`);
   const [text, head, pages, locale, trail] = await Promise.all([
     getTranslations("content.term"),
     getHeadTranslations("content"),
@@ -134,13 +141,13 @@ export default async function TermPage(props: Params) {
 
         {related.length > 0 && (
           <Block title={text("related")}>
-            <LinkRow items={related.map((r) => ({ href: `/learn/${r.slug}`, label: r.term }))} language={body} />
+            <LinkRow items={related.map((r) => ({ href: `/learn/${r.slug}`, label: r.term, language: language(`/learn/${r.slug}`) }))} />
           </Block>
         )}
 
         <Block title={text("numbers")}>
           <p className="max-w-[45rem] text-prose text-muted-foreground">
-            <RecordText language={body}>{PLAN_FACT_LINE}</RecordText> {text.rich("pricing", { link: (words) => <Link href="/docs/pricing-and-limits">{words}</Link> })}
+            <RecordText language={body}>{head("planLine", planLineArgs(PLAN_DATA, contentLocale))}</RecordText> {text.rich("pricing", { link: (words) => <Link href="/docs/pricing-and-limits">{words}</Link> })}
           </p>
         </Block>
 

@@ -1,0 +1,8 @@
+{
+  "APPSTORE_KEY_P8": "iOS: key In-App Purchase (isi .p8) dari App Store Connect.",
+  "APPSTORE_KEY_ID": "iOS: id key.",
+  "APPSTORE_ISSUER_ID": "iOS: id issuer.",
+  "APPSTORE_BUNDLE_ID": "iOS: bundle id aplikasi Anda.",
+  "APPSTORE_ENV": "iOS: production atau sandbox (default sandbox).",
+  "PLAY_SERVICE_ACCOUNT": "Android: file key service account dengan akses Play Console (seluruh JSON)."
+}

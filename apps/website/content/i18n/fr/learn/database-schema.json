@@ -1,0 +1,7 @@
+{
+  "term": "Schéma de base de données",
+  "definition": "Un schéma de base de données est la structure d’une base (ses tables, colonnes, types, relations et contraintes) qui définit comment les données sont organisées et validées.",
+  "body.0": "Le schéma est le plan de vos données. Il comprend les tables et les colonnes, les types de données, les clés primaires et étrangères, les index et les contraintes qui garantissent l’intégrité.",
+  "body.1": "Un schéma relationnel bien conçu modélise les relations réelles avec des clés étrangères et empêche les données incohérentes à la source, au lieu de compter sur le code applicatif.",
+  "body.2": "Avec un outil de génération automatique d’API REST, le schéma devient aussi la surface de l’API : ajouter une table expose un endpoint correspondant."
+}

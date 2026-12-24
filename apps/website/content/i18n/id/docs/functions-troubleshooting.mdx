@@ -1,0 +1,110 @@
+---
+title: "Fungsi: pemecahan masalah dan kode error"
+heading: "Fungsi: pemecahan masalah dan kode error"
+description: "Setiap kode error yang dikembalikan Fungsi basefyio, artinya, dan apa yang harus dilakukan: error relay pada jalur panggilan, kode control plane untuk deploy, secret, dan jadwal, masalah umum, serta cara debug."
+nav: "Pemecahan masalah"
+icon: "terminal"
+keywords: ["fungsi","error","kode error","error relay","pemecahan masalah","function_not_found","function_timeout","quota_exceeded","rate_limited","cold start","debug","log"]
+appliesTo: "Hosted"
+---
+
+Saat panggilan ke fungsi gagal, pertama-tama cari tahu **siapa** yang menjawab: platform, atau kode Anda sendiri. Selebihnya mengikuti dari situ.
+
+## Error relay \{#relay-errors\}
+
+Saat platform, bukan kode Anda, yang mengakhiri panggilan, body-nya `{ "code": "...", "message": "..." }` dan jawabannya membawa header berikut: `x-bf-relay-error: true`, `x-relay-error: true`, dan `sb-error-code: <CODE IN UPPER CASE>`. Fungsi tidak dapat mengatur header ini; yang dikirimnya akan dibuang. Pustaka klien melaporkan jawaban seperti itu sebagai error relay (`FunctionsRelayError` di JavaScript, jenis `relay` di Dart dan Swift) beserta `code`-nya.
+
+| HTTP | `code` | Arti | Apa yang dilakukan |
+| --- | --- | --- | --- |
+| 400 | `bad_request` | key atau token salah bentuk | Periksa header `apikey` dan `Authorization` yang dikirim klien Anda. |
+| 401 | `unauthorized` | key tidak ada atau tidak valid; fungsi memerlukan pengguna yang login; yang dikirim adalah token platform atau sesi dashboard | Kirim anon key atau service key proyek. Untuk fungsi dalam mode `user`, login-kan pengguna terlebih dahulu. Jangan pernah mengirim token API atau sesi dashboard ke fungsi. |
+| 403 | `forbidden` | key milik proyek lain, atau domain melayani proyek lain | Gunakan key dan alamat dari proyek yang sama. |
+| 403 | `functions_disabled` | Fungsi tidak diaktifkan untuk proyek, atau tidak ada dalam paket tim | Periksa status Fungsi proyek di dashboard. Fungsi dibuka proyek demi proyek. |
+| 404 | `function_not_found` | fungsi tidak ada, dimatikan, atau tidak memiliki versi aktif | Periksa nama, apakah fungsi aktif, dan apakah ada versi yang aktif (`basefyio functions versions <name>`). |
+| 413 | `payload_too_large` | body request melebihi batas 10 MB | Kirim lebih sedikit, atau unggah file ke [Penyimpanan](/docs/storage) dan teruskan path-nya. |
+| 429 | `rate_limited` | terlalu banyak panggilan sedang berjalan untuk proyek, atau platform sibuk | Coba lagi sesaat kemudian. Lihat [batas](/docs/functions-acceptable-use#limits-per-plan) untuk panggilan yang sedang berjalan. |
+| 429 | `quota_exceeded` | kuota panggilan bulan ini sudah habis | Panggilan dilanjutkan pada tanggal 1 (UTC) atau pada paket yang lebih besar. |
+| 429 | `team_capacity` | proyek milik tim sudah memakai bagian kapasitas fungsinya | Coba lagi sesaat kemudian. |
+| 502 | `function_crashed` | fungsi gagal dimulai, mati, atau melampaui batas memori atau CPU | Baca log panggilan itu; kurangi pemakaian memori atau CPU. |
+| 502 | `response_too_large` | response fungsi lebih besar dari 10 MB | Kembalikan lebih sedikit, atau kembalikan tautan ke file di Penyimpanan. |
+| 503 | `runtime_unavailable` | runtime tidak dapat dijangkau | Coba lagi sesaat kemudian. [Jadwal dengan percobaan ulang](/docs/functions-scheduled-jobs#retries) mengulanginya sendiri. |
+| 504 | `function_timeout` | panggilan melampaui batas waktu nyata berjalan | Persingkat pekerjaannya atau pindahkan ke [job terjadwal](/docs/functions-scheduled-jobs). Batasnya per paket. |
+
+Proyek yang dinonaktifkan atau tidur mengikuti aturan yang sama dengan bagian API lainnya; lihat [Error](/docs/errors).
+
+## 4xx dari kode Anda sendiri bukan error relay \{#a-4xx-from-your-own-code-is-not-a-relay-error\}
+
+Jawaban **tanpa** header relay berasal dari fungsi Anda, apa pun statusnya. 400 dari validasi Anda, 401 yang dikembalikan kode Anda, atau 500 `function_error` karena exception adalah jawaban fungsi Anda: klien melaporkannya sebagai error http (`FunctionsHttpError`), dengan status, header, dan body utuh. Perbaiki di kode Anda dengan bantuan log. Hanya kode pada tabel di atas yang berasal dari platform.
+
+Fungsi yang tidak mengekspor handler menjawab 500 `no_handler`; fungsi yang melempar error menjawab 500 `function_error` dan error-nya masuk ke lognya.
+
+## Error pada control plane \{#errors-on-the-control-plane\}
+
+Error ini berasal dari API yang Anda pakai untuk men-deploy dan mengelola fungsi (CLI, dashboard, panggilan Anda sendiri), dengan `code` di body error.
+
+| HTTP | `code` | Kapan |
+| --- | --- | --- |
+| 404 | tidak ada | Fungsi dimatikan di server ini |
+| 403 | `FUNCTIONS_NOT_ENABLED` | proyek tidak mengaktifkan Fungsi |
+| 403 | `FUNCTIONS_PLAN_REQUIRED` | paket tim tidak mencakup Fungsi |
+| 403 | `FUNCTIONS_PLAN_LIMIT` | jumlah fungsi per proyek menurut paket sudah tercapai |
+| 403 | tidak ada | bukan anggota tim, atau peran tanpa izin kredensial pada route yang mengubah |
+| 409 | `DEPLOY_IN_PROGRESS` | deploy lain pada proyek sedang berjalan |
+| 429 | `DEPLOY_RATE_LIMITED` | lebih dari 60 deploy dalam satu jam |
+| 413, 415, 400 | `ARCHIVE_*`, `FUNCTIONS_STORAGE_QUOTA` | unggahan ditolak: terlalu besar, media type salah, bukan gzip, rusak, terlalu banyak file, path keliru, tanpa entrypoint, dan sejenisnya |
+| 503 | `FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE` | server tidak dapat mengenkripsi secret |
+| 400 | `INVALID_CRON` | ekspresi cron tidak valid |
+| 400 | `INVALID_TIMEZONE` | zona waktu jadwal bukan nama IANA |
+| 400 | `INVALID_RETRIES` | `maxRetries` bukan angka dari 0 hingga 3 |
+| 400 | `SCHEDULE_INTERVAL_TOO_SHORT` | jadwal berjalan lebih sering daripada yang diizinkan paket |
+| 400 | `TOO_MANY_SCHEDULES` | 10 jadwal untuk fungsi atau 100 untuk proyek |
+| 400 | `PAYLOAD_TOO_LARGE` | payload jadwal melebihi 64 KiB |
+| 409 | `SCHEDULE_RUNNING` | Jalankan sekarang diminta saat eksekusi sebelumnya dari jadwal itu masih berjalan |
+| 400 | `INVALID_EMAIL` | alamat peringatan bukan alamat email yang valid, atau jumlahnya lebih dari 5 |
+| 400 | `INVALID_WEBHOOK_URL` | webhook peringatan bukan alamat HTTPS pada host publik |
+| 400 | `INVALID_THRESHOLD` | ambang peringatan di luar rentang |
+
+Kontrak lengkapnya ada di [Referensi API Fungsi](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md).
+
+## Masalah umum \{#common-problems\}
+
+### Panggilan lambat setelah masa sepi \{#a-call-is-slow-after-a-quiet-period\}
+
+Fungsi yang beberapa waktu tidak dipanggil akan dibongkar. Panggilan berikutnya memuatnya lagi, sebuah **cold start** yang memakan beberapa detik, bukan milidetik. Cold start dihitung di tab [Metrik](/docs/functions-observability#metrics). Jaga pekerjaan saat start-up tetap kecil, dan impor hanya yang Anda pakai. Jadwal yang memanggil fungsi setiap beberapa menit membuatnya tetap termuat, tetapi dihitung dalam panggilan bulanan Anda.
+
+### Secret baru tidak terlihat \{#a-new-secret-is-not-visible\}
+
+Perubahan pada secret, key, atau daftar egress sampai ke fungsi pada **panggilan berikutnya**. Jika panggilan masih melihat nilai lama, periksa apakah Anda mengaturnya di proyek yang benar, apakah namanya persis (nama memakai huruf besar), dan apakah namanya tidak diawali awalan yang dicadangkan (`BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`), yang dilewati dan dilaporkan oleh `secrets import`.
+
+### Build gagal \{#the-build-fails\}
+
+Build yang gagal disimpan sebagai sebuah versi beserta log build-nya, dan versi aktif tetap melayani. Baca log di dashboard (tab Versi) atau di output CLI. Penyebab yang lazim:
+
+- **Lockfile tidak cocok.** Error-nya `deno.lock does not match the function's imports`. `deno.lock` dipakai secara frozen: perbarui di mesin Anda dengan `deno install --entrypoint index.ts` lalu deploy lagi, atau hapus agar build memilih versi terbaru.
+- **Paket terlalu baru.** Versi yang dipublikasikan dalam satu hari terakhir tidak diambil. Patok versi yang lebih lama, atau tunggu.
+- **Impor ditolak.** Hanya impor `npm:`, `jsr:`, `node:`, dan `https:` dari registry paket yang diizinkan, dan impor relatif hanya boleh menjangkau file fungsi itu sendiri dan `../_shared/`.
+- **Dua file konfigurasi.** Sebuah fungsi boleh memiliki `deno.json` atau `deno.jsonc`, tidak keduanya.
+- **Arsip terlalu besar.** Lihat [batas](/docs/functions-limits#deploys-and-code).
+
+### Host egress tidak diizinkan \{#egress-host-not-allowed\}
+
+Jika Anda mempersempit allow-list egress, panggilan dari fungsi Anda ke host yang tidak ada di dalamnya gagal di dalam kode Anda sebagai error koneksi, dan error itu muncul di log. Tambahkan host (atau pola `*.domain`) di halaman Fungsi pada dashboard. Panggilan ke port selain 80 atau 443, atau ke alamat privat, gagal apa pun isi daftarnya.
+
+### Panggilan dihentikan karena CPU \{#the-call-is-stopped-for-cpu\}
+
+Fungsi memiliki batas waktu CPU per panggilan, terpisah dari batas waktu nyata berjalan (1 dtk pada Free, 2 dtk pada paket berbayar). Menunggu jawaban jaringan tidak memakan CPU; mem-parse body besar, mengubah ukuran gambar, atau hashing memakan banyak. Panggilan yang melampaui batas dihentikan dan dijawab dengan 502 `function_crashed`. Angka `avgCpuMs` di tab Metrik menunjukkan seberapa dekat Anda. Lakukan pekerjaan berat di perangkat, atau di fungsi pada paket berbayar.
+
+### Webhook gagal dalam pemeriksaan tanda tangan \{#a-webhook-fails-its-signature-check\}
+
+Periksa body mentahnya: framework yang mem-parse JSON lalu menserialisasinya ulang mengubah byte-nya. Gunakan `await req.text()` terlebih dahulu. Periksa apakah secret-nya milik endpoint ini dan apakah nama header tanda tangannya benar. Lihat [webhook pembayaran](/docs/functions-payment-webhook).
+
+## Cara debug \{#how-to-debug\}
+
+1. **Cari tahu siapa yang menjawab.** Lihat header: `x-bf-relay-error: true` berarti platform yang menjawab, dan `code` menyatakan alasannya. Tanpa itu, fungsi Anda yang menjawab.
+2. **Baca panggilannya.** Setiap response membawa `x-bf-invocation-id`. Buka panggilan itu di bawah Pemanggilan di dashboard, atau jalankan `basefyio functions logs <name> --invocation <id>`.
+3. **Pantau langsung.** `basefyio functions logs <name> --follow` mencetak baris baru saat tiba. Di dashboard, tab Log memiliki mode langsung.
+4. **Persempit log.** Saring menurut level dan teks: `basefyio functions logs <name> --level warn,error --search timeout --since 2h`. Lihat [Observability](/docs/functions-observability#logs).
+5. **Lihat trennya.** `basefyio functions stats <name> --range 24h` menampilkan panggilan, error, durasi, dan cold start; tab Metrik menggambarnya.
+6. **Jalankan secara lokal.** `basefyio functions serve <name>` menjalankan fungsi dengan engine platform di mesin Anda.
+
+Baris log bisa tiba sesaat setelah panggilan berakhir, dan satu proyek menyimpan paling banyak 100.000 baris log per hari, sehingga fungsi yang sangat cerewet bisa kehilangan baris. Jika masih ada yang belum jelas, tulis ke [support@basefyio.com](mailto:support@basefyio.com?subject=basefyio%20Functions) dengan menyertakan id pemanggilan.

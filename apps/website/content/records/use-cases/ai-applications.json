@@ -1,0 +1,19 @@
+{
+  "label": "AI apps",
+  "title": "A Backend for AI Applications — Database, Auth, and Storage for LLM Apps",
+  "description": "Build AI and LLM applications on basefyio: store users, conversations, and documents in their own database, manage auth and file uploads, and serve it all through a REST API.",
+  "intro": "AI apps still need a normal backend: user accounts, conversation history, uploaded documents, and usage tracking. basefyio handles that foundation — database, auth, storage, and a REST API — so you can focus on the model and the product.",
+  "benefits.0.title": "Store chats and history",
+  "benefits.0.body": "Keep conversations, messages, and prompts in a relational database with structure and fast queries.",
+  "benefits.1.title": "Document storage for RAG",
+  "benefits.1.body": "Upload source files to S3-compatible storage and track their metadata in the database for retrieval pipelines.",
+  "benefits.2.title": "User auth and quotas",
+  "benefits.2.body": "Authenticate users and model usage limits in your schema, enforced with row-level security.",
+  "benefits.3.title": "Standard SQL, extensible",
+  "benefits.3.body": "Because it's a real SQL database, you can adopt extensions and patterns the ecosystem already supports.",
+  "codeTitle": "Save a conversation turn",
+  "faqs.0.question": "Can I build a chatbot or LLM app backend on basefyio?",
+  "faqs.0.answer": "Yes. Store users, conversations, messages, and documents in your database, handle auth and file uploads, and serve everything through the REST API while your app calls the model.",
+  "faqs.1.question": "Does basefyio work for retrieval-augmented generation (RAG)?",
+  "faqs.1.answer": "You can store documents in object storage and their metadata in the database. Since it's standard SQL, you can use the broader ecosystem of extensions and tooling around it."
+}

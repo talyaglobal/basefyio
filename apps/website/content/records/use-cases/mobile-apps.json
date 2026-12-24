@@ -1,0 +1,19 @@
+{
+  "label": "Mobile apps",
+  "title": "A Backend for Mobile Apps — REST API, Auth & Storage",
+  "description": "Power your iOS, Android, or React Native app with basefyio: its own database, authentication, file storage, and a REST API the SDK talks to directly. No server code to maintain.",
+  "intro": "Mobile apps need a backend, but you don't want to run servers for every endpoint. basefyio exposes your data over a secure REST API your app calls directly, with auth and file storage included.",
+  "benefits.0.title": "Talk to your data directly",
+  "benefits.0.body": "The SDK queries your database over REST with filtering, ordering, and related-table embedding — no custom endpoints to deploy per screen.",
+  "benefits.1.title": "Built-in authentication",
+  "benefits.1.body": "Sign users in with email or OAuth and scope their data with row-level security, so the client only ever sees what it should.",
+  "benefits.2.title": "File storage with signed URLs",
+  "benefits.2.body": "Upload avatars and media to S3-compatible storage and serve them with access-controlled URLs.",
+  "benefits.3.title": "Offline-friendly REST",
+  "benefits.3.body": "Standard HTTP and JSON make it easy to cache, retry, and sync from any mobile framework.",
+  "codeTitle": "Fetch a user's data from the app",
+  "faqs.0.question": "Does basefyio work with React Native and Flutter?",
+  "faqs.0.answer": "Yes. The REST API is plain HTTP/JSON, so any mobile framework can call it. The basefyio-js SDK works in JavaScript and TypeScript environments including React Native.",
+  "faqs.1.question": "How do I secure data accessed from a mobile client?",
+  "faqs.1.answer": "Use authentication plus row-level security. Policies run in the database, so even direct API calls only return rows the signed-in user is allowed to see."
+}

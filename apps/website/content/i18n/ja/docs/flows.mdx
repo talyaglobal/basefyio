@@ -1,0 +1,101 @@
+---
+title: "フロー"
+heading: "フロー"
+description: "basefyioのフロー：名前付きのトリガーと順序付きのアクション一覧（ログ、HTTPリクエスト）。バックグラウンドで実行され、各ステップの結果が記録されます。ダッシュボードまたはREST APIから利用できます。"
+nav: "フロー"
+icon: "code"
+keywords: ["自動化","ワークフロー","トリガー","アクション","HTTPリクエスト","Webhook","実行履歴","バックグラウンドジョブ"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**フロー**は、名前付きの**トリガー**と、順序付きの**アクション**の一覧です。フローがトリガーされると、アクションはプラットフォームのバックグラウンドジョブキューで順に実行され、すべての実行が各ステップの結果とともに記録されます。アプリで何かが起きた後にWebhookを呼び出したり、独自のワーカーを動かさずに定型的な呼び出しを自動化したりできます。
+
+## 概念 \{#concepts\}
+
+| 用語 | 意味 |
+| --- | --- |
+| **トリガー** | `manual`、`webhook`、`schedule`のいずれかです。`manual`のフローは、ダッシュボードの実行ボタンか`trigger`ルートから実行します。`webhook`のフローには専用のURL `POST /api/webhooks/flows/:flowId`と、保存時に一度だけ表示されるシークレットが割り当てられます。各呼び出しには`x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>`が必要で、JSON本文が実行の入力になります。サーバーの時計と300秒を超えてずれたタイムスタンプや、受理済みリクエストの再送は401で拒否されるため、傍受されたリクエストを再生することはできません。以前の`x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>`ヘッダーも引き続き受け付けますが、非推奨です（応答には`Deprecation`ヘッダーが付きます）。`schedule`のフローにはUTCの5フィールドのcron式（`trigger.cron`）が必要で、毎分確認されます。 |
+| **アクション** | 1つのステップです。`log`はメッセージを書き込みます。`http.request`はURLを呼び出します（`method`、`url`、任意の`headers`と`body`）。`sql.read`はプロジェクトのデータベースで読み取り専用の`SELECT`を1つ実行し（`query`）、行数と先頭の行を報告します。 |
+| **実行** | 1回の実行です。ステータス、与えられた入力、アクションごとの`{ type, ok, status?, detail? }`という結果を保存します。 |
+
+## ダッシュボードでの操作 \{#in-the-dashboard\}
+
+プロジェクトを開き、**フロー**を選びます。
+
+- **新規フロー**：名前を付け、トリガーを選び、アクションを1つ以上追加します（ログに記録するメッセージ、または呼び出すメソッドとURL）。
+- **実行**：今すぐフローをトリガーします。無効なフローは実行できません。
+- フローの有効化と無効化、最近の実行の確認、削除ができます。
+
+## 定義 \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name`は必須で、アクションが1つ以上必要です。
+- アクションが失敗すると、そのアクションに`continueOnError`が設定されていない限り、実行は停止します。
+- `http.request`のURLは2回検査されます。フローの保存時と実行時です。ループバック、プライベート、リンクローカルのアドレス（`127.0.0.1`や`169.254.169.254`など）とプラットフォーム内部のホストは拒否されるため、フローを使って内部サービスに到達することはできません。保存時には、`url host is not allowed`、またはホスト名にアドレスがない場合は`could not be resolved`を含む`400`が返ります。
+- コードからフローを実行するには、下記の`trigger`ルートを呼び出します。`/run`ルートはありません。
+
+## できることと、（まだ）できないこと \{#what-flows-do-not-do\}
+
+- **テンプレート値。** ログの`message`、`http.request`のURL（パスとクエリのみで、ホストは不可）、ヘッダー値、本文では、`{{input.who}}`（実行の入力：Webhook本文、またはtriggerルートの`input`）、`{{steps.0.status}}`（前のステップの`ok`、`status`、`detail`、`type`。0から数えます）、`{{run.id}}`、`{{flow.id}}`、`{{flow.name}}`を使えます。存在しない値は空になり、オブジェクトはJSONになり、URL内の値はURLエンコードされます。本文の文字列がちょうど1つのプレースホルダー（`"{{input.order}}"`）の場合、値の型は保たれます。それ以外の`{{…}}`の文字列は書かれたまま送られ、SQLクエリはテンプレート値を受け付けません。
+- **実行の詳細。** フローを開き、*最近の実行*の行を開くと、各ステップの成否、HTTPステータス、詳細（記録されたメッセージや、SQLステップが読み取った行）、所要時間が表示されます。すべての実行の終了はプロジェクトログにも書き込まれます（`flow.run_finished`）。
+- **入力を指定して今すぐ実行。** ダッシュボードの実行ボタンは入力を送りません。隣の**入力を指定して実行**ボタン（`{ }`）では、任意のJSON値を指定できます。コードからは、serviceキーを使ってtriggerルートを呼び出します：`POST /api/projects/:projectId/flows/:id/trigger`に`{ "input": { … } }`を送ります。
+- **再試行とタイムアウト。** 失敗した実行（`continueOnError`のないアクションが失敗した場合）は、約3秒後に最初のアクションから1回だけ再試行され、実行には試行番号が表示されます。各`http.request`は最大10秒、または指定した`timeoutMs`（1000〜30000）まで待ちます。リダイレクトはたどらず、3xxの応答はステップの失敗になります。1 MBを超えるレスポンスはステップの失敗になります。実行の詳細には、各レスポンスの先頭2000文字がチームの全メンバーに表示されます。その中のトークン、パスワード、キー、Cookie、シークレットのヘッダー値はマスクされますが、応答を非公開にする必要があるサービスの呼び出しにフローを使わないでください。認証情報らしい名前のヘッダー（`Authorization`、`apikey`、`Cookie`、`token`、`secret`、`key`を含むもの）は、保存後は`***`と表示されます。
+- **トリガーとアクション。** トリガーは`manual`、`webhook`、`schedule`です。データベース変更や認証イベントのトリガーはありません。アクションは`log`、`http.request`、`sql.read`（読み取り専用）で、書き込みやメール送信のアクションはありません。行の変更に反応するには、サーバーから[リアルタイム](/docs/realtime)を購読し、フローのWebhookを呼び出してください。
+
+## REST API \{#rest-api\}
+
+すべてのルートは`{{API_URL}}/api/projects/:projectId/flows`配下です。プロジェクトの**serviceキー**（`apikey`ヘッダー）またはダッシュボードセッションが必要で、anonキーは403で拒否されます。
+
+| メソッド | パス | 説明 |
+| --- | --- | --- |
+| GET | `/` | フローの一覧 |
+| POST | `/` | フローの作成 |
+| GET | `/:id` | 1件のフロー |
+| PATCH | `/:id` | 定義の置き換え |
+| DELETE | `/:id` | 削除（`{ deleted: true }`を返します） |
+| POST | `/:id/enable` | 有効化 |
+| POST | `/:id/disable` | 無効化 |
+| POST | `/:id/trigger` | 今すぐ実行。任意の本文は`{ "input": … }`で、`{ runId, status }`を返します |
+| GET | `/:id/runs` | 直近50件の実行（新しい順） |
+
+### 例 \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## エラー \{#errors\}
+
+- **400**：`name`がない、トリガーやアクションの型が不明、アクションがない、`url`のない`http.request`、または無効なフローのトリガー（`Flow is disabled`）。
+- **403**：anonキー、またはプロジェクトのチームのメンバーでない呼び出し元。
+- **404**：`Flow not found`。

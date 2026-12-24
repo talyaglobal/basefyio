@@ -1,0 +1,9 @@
+{
+  "term": "Banco de dados serverless",
+  "definition": "Um banco de dados serverless escala a computação automaticamente e pode escalar até zero quando ocioso, cobrando pelo uso real em vez de um servidor fixo sempre ligado.",
+  "body.0": "Os bancos de dados serverless separam armazenamento de computação e sobem ou descem recursos conforme a carga. Quando o tráfego para, eles podem escalar até zero, então você paga pouco ou nada enquanto está ocioso.",
+  "body.1": "Esse modelo combina com cargas irregulares ou imprevisíveis e com ambientes de desenvolvimento. Recursos como branching instantâneo permitem que as equipes criem cópias isoladas de um banco de dados para testes.",
+  "body.2": "O gerenciamento de conexões importa mais em contextos serverless, onde muitas funções efêmeras se conectam ao mesmo tempo — o que torna o pool de conexões importante.",
+  "seeAlso.0.label": "basefyio vs. Neon",
+  "seeAlso.1.label": "basefyio vs. Xata"
+}

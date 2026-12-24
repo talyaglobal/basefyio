@@ -1,0 +1,8 @@
+{
+  "term": "UUID",
+  "aka": "Universally Unique Identifier",
+  "definition": "UUID, merkezî bir otorite olmadan küresel olarak benzersiz olacak şekilde tasarlanmış 128 bitlik bir tanımlayıcıdır; dağıtık sistemlerde sıkça birincil anahtar olarak kullanılır.",
+  "body.0": "UUID’ler bağımsız sistemlerin çakışmayacak kimlikler üretmesini sağlar; bu, dağıtık uygulamalar, istemcinin ürettiği anahtarlar ve birden çok kaynaktan veri birleştirme için kullanışlıdır.",
+  "body.1": "Sıralı tam sayı anahtarlara göre UUID’ler satır sayısını ele vermez ve çevrimdışı oluşturulabilir, ama daha büyük ve indekse daha az elverişlidir; zamana göre sıralı yeni türler yerelliği iyileştirir.",
+  "body.2": "SQL veritabanları UUID’yi yerel bir tür olarak destekler ve üretebilir; bu da onu birçok şema için pratik bir birincil anahtar seçimi yapar."
+}

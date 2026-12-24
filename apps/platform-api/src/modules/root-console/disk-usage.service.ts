@@ -10,6 +10,8 @@ import { dockerConnectionFromConfig, dockerHttpTarget } from '../../common/docke
 import { BucketInventoryEntry, StorageService } from '../storage/storage.service';
 import { classifyStorageBucket } from './bucket-class';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { consoleTextCodes } from '../../common/text-codes/console-texts';
+import type { TextCodes } from '../../common/text-codes/text-codes';
 
 /**
  * Server disk figures for the root console.
@@ -75,6 +77,8 @@ export interface ConsoleDisk {
     dedicatedDbVolumes: number;
   } | null;
   guard: { warnPercent: number; criticalPercent: number; schedule: string };
+  /** Codes of the English lines in this answer (common/text-codes/console-texts.ts), by line. */
+  textCodes?: TextCodes;
 }
 
 interface Breakdown {
@@ -227,6 +231,10 @@ export class DiskUsageService {
         criticalPercent: this.config.get<number>('disk.criticalPercent') ?? 90,
         schedule: 'every 6 hours',
       },
+      ...consoleTextCodes([
+        ...filesystems.flatMap((f) => [f.label, f.note]),
+        ...items.flatMap((i) => [i.label, i.hint]),
+      ]),
     };
   }
 

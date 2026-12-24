@@ -1,0 +1,47 @@
+---
+title: "函数：推送通知"
+heading: "推送通知"
+description: "用基于 fetch 的模板，从 basefyio 函数通过 Firebase Cloud Messaging 向 Android、iOS 和 Web 发送推送通知，并通过 Apple Push Notification 服务向 iPhone 推送。"
+nav: "推送通知"
+icon: "code"
+keywords: ["函数","推送","通知","fcm","firebase","apns","apple","ios","android","设备令牌"]
+appliesTo: "Hosted"
+---
+
+推送通知由你的后端发送，使用的凭据绝不能随应用发布。函数把该凭据作为密钥保存，在应用或另一个函数要求时发送消息。
+
+使用 Node 的 `node:http2` 客户端的推送库在函数中无法工作（参见[兼容性](/docs/functions-compatibility)）。下面两个模板改用普通的 `fetch` 和 Web Crypto，走 443 端口，可原样运行。
+
+## Firebase Cloud Messaging（FCM） \{#firebase-cloud-messaging-fcm\}
+
+它通过 FCM HTTP v1 API 向 Android、iOS 和 Web 设备发送。它在函数中对服务账户令牌签名，并在函数保持加载期间沿用该令牌。
+
+<FunctionTemplate id="push-fcm" />
+
+把 `FCM_SERVICE_ACCOUNT` 设置为 Firebase 项目的整个服务账户密钥文件内容，作为一个值。例如从文件设置：`basefyio functions secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"`。
+
+调用的请求体为 `{ "token": "<device registration token>", "title": "...", "body": "...", "data": { "k": "v" } }`。FCM 的拒绝以 502 `fcm_rejected` 返回，`detail` 中带 FCM 的状态（例如令牌失效时为 `UNREGISTERED`）：请从你的表中删除这类令牌。
+
+## Apple Push Notification 服务（APNs） \{#apple-push-notification-service-apns\}
+
+它用基于令牌的认证向 iPhone 或 iPad 发送：在函数中签名的 ES256 提供方令牌，通过 443 端口的 HTTPS 发送。
+
+<FunctionTemplate id="push-apns" />
+
+用 Apple 开发者账户中的信息设置密钥：`.p8` 密钥（`APNS_KEY_P8`）、其 key id、你的 team id 和应用的 bundle id。除非设为 `production`，否则 `APNS_ENV` 为 `sandbox`：通过 TestFlight 和 App Store 分发的构建请使用 `production`。
+
+调用的请求体为 `{ "token": "<device token, hex>", "title": "...", "body": "...", "data": { "k": "v" } }`。拒绝以 502 `apns_rejected` 返回，带 Apple 的 `reason`。
+
+## 谁可以调用 \{#who-may-call-it\}
+
+两个模板都以 `key` 模式部署：任何持有项目 anon 密钥的人都能调用它们，而 anon 密钥随应用一起发布。要防止陌生人通过你的函数发送通知，请用 `--auth user` 部署，使只有已登录用户能调用，并让函数决定用户可以通知哪些令牌。最安全的做法是应用根本不调用推送函数：由数据库触发器、定时任务或另一个函数在某事发生后用服务密钥调用它。
+
+## 从应用中调用 \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('push-fcm', {
+  body: { token: deviceToken, title: 'New message', body: 'Ada sent you a photo' },
+})
+```
+
+Flutter 和 iOS 客户端接受同样的请求体：Dart 中为 `bf.functions.invoke('push-fcm', body: {...})`，Swift 中为 `bf.functions.invoke("push-apns", body: .json(...))`；参见[快速入门](/docs/functions-quickstart)。

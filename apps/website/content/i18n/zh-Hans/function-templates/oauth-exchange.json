@@ -1,0 +1,5 @@
+{
+  "OAUTH_TOKEN_URL": "提供商的令牌端点。",
+  "OAUTH_CLIENT_ID": "提供商应用设置中的客户端 ID。",
+  "OAUTH_CLIENT_SECRET": "提供商应用设置中的客户端密钥。"
+}

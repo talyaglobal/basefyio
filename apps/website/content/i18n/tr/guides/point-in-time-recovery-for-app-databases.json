@@ -1,0 +1,23 @@
+{
+  "title": "Uygulamanızın veritabanı için belirli bir ana kurtarma",
+  "description": "Belirli bir ana kurtarma nedir, gecelik yedek neden yetmez ve basefyio proje veritabanlarını nasıl yedekleyip kendi sunucunuzdaki veritabanlarını nasıl geri sarar.",
+  "answer": "Belirli bir ana kurtarma (PITR) bir veritabanını seçilen bir ana geri sarar; böylece saat 14:32’deki hatalı bir migration veya kazara yapılan bir DELETE, 14:31’e kurtarılarak geri alınabilir. Yalnızca gecelik yedek sizi ancak dün geceye döndürebilir. basefyio her proje veritabanını her gece yedekler ve her yedeği 14 gün saklar; barındırılan hizmette geri yükleme en yakın gecelik anlık görüntüye (snapshot) döner. Tam bir saniyeye geri yükleme, kendi sunucunuzdaki Docker Compose kurulumlarında kullanılabilir.",
+  "sections.0.heading": "Yedekler ve PITR",
+  "sections.0.paragraphs.0": "Gecelik yedek bir anlık görüntüdür (snapshot): onu geri yüklemek, alındığından beri olan her şeyi kaybettirir. PITR, anlık görüntüler arasında değişikliklerin kesintisiz bir arşivini tutar; böylece kurtarma penceresi içinde kurtarılacak tam zamanı seçebilirsiniz.",
+  "sections.1.heading": "basefyio’da nasıl çalışır",
+  "sections.1.bullets.0": "Gecelik temel yedekler otomatik alınır; yapılandırılacak bir şey yoktur. Projenin yedekleme sayfası bunları listeler ve en yenisinin geri yüklenebilir olduğunun kanıtlanıp kanıtlanmadığını gösterir.",
+  "sections.1.bullets.1": "Değişiklikler temel yedekler arasında sürekli arşivlenir.",
+  "sections.1.bullets.2": "Bir yedeği geri yüklemek varsayılan olarak yeni bir projeye yapılır; böylece aslına dokunulmaz. Mevcut projenin üzerine yazmak, önce adını yazmanızı ister.",
+  "sections.1.bullets.3": "Kendi sunucunuzdaki kurulumda PITR için saniyeler dahil bir tarih ve saat seçer ve onaylamak için RESTORE yazarsınız. Kurtarma penceresinin dışındaki bir zaman, hiçbir şey çalışmadan önce işaretlenir.",
+  "sections.1.bullets.4": "Veritabanınıza yapılan son yazma ya tamamen olur ya hiç olmaz: bir geri yükleme başarısız olur veya süre limitini aşarsa geri alınır.",
+  "sections.2.heading": "Bilinmesi gereken limitler",
+  "sections.2.paragraphs.0": "Geri yüklemeler arka planda, platform genelinde birer birer çalışır. Proje başına aynı anda bir geri yükleme etkin olabilir ve bir proje saatte en fazla üç tane başlatabilir. Bir geri yükleme genellikle birkaç dakika sürer.",
+  "faqs.0.question": "Belirli bir ana kurtarma nedir?",
+  "faqs.0.answer": "Bir temel yedek ile ondan sonraki arşivlenmiş değişiklikleri kullanarak bir veritabanını seçilen bir andaki tam durumuna geri yüklemektir.",
+  "faqs.1.question": "Geri yükleme canlı verimin üzerine yazar mı?",
+  "faqs.1.answer": "Varsayılan olarak hayır. Geri yükleme varsayılan olarak yeni bir projeye yapılır. Mevcut projenin üzerine yazmak mümkündür ama önce adını yazmanızı ister.",
+  "faqs.2.question": "Koddan bir kurtarma tetikleyebilir miyim?",
+  "faqs.2.answer": "Evet, tam kurtarmanın kullanılabildiği yerlerde (kendi sunucunuzdaki Docker Compose kurulumları). Platform API’si, bir iş başlatan bir geri yükleme endpoint’i ve ilerlemesini sorgulamak için ikinci bir endpoint sunar. İstek biçimi için yedekleme dokümantasyonuna bakın.",
+  "related.0.0": "Yedekler ve PITR dokümanları",
+  "related.1.0": "Neden proje başına bir veritabanı"
+}

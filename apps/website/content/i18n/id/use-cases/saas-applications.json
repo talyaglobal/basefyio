@@ -1,0 +1,19 @@
+{
+  "label": "Aplikasi SaaS",
+  "title": "Backend untuk Aplikasi SaaS — Database, Autentikasi & REST API",
+  "description": "Bangun SaaS multi-tenant lebih cepat dengan basefyio: database untuk setiap proyek, row-level security, autentikasi, dan REST API yang dibuat otomatis. Rilis fitur, bukan infrastruktur.",
+  "intro": "Hidup matinya produk SaaS ditentukan model data dan kontrol aksesnya. basefyio memberi setiap proyek database sendiri dengan row-level security dan autentikasi bawaan, sehingga isolasi multi-tenant diterapkan di database — bukan ditempelkan di kode aplikasi.",
+  "benefits.0.title": "Isolasi tenant dengan RLS",
+  "benefits.0.body": "Gunakan row-level security, yang dirancang untuk menjaga setiap tenant hanya pada barisnya sendiri, diterapkan oleh database pada setiap query.",
+  "benefits.1.title": "Autentikasi yang siap sejak hari pertama",
+  "benefits.1.body": "Login email dan OAuth lewat realm autentikasi milik setiap proyek — tidak perlu membangun sendiri sesi, reset kata sandi, atau rotasi token.",
+  "benefits.2.title": "API yang mengikuti skema Anda",
+  "benefits.2.body": "Tambahkan tabel, dan tabel itu tersedia lewat REST API dengan filter dan paginasi. Tanpa controller CRUD yang harus ditulis atau dijaga tetap sinkron.",
+  "benefits.3.title": "Bisa diprediksi, bisa di-self-host",
+  "benefits.3.body": "Jalankan di infrastruktur sendiri dengan Docker Compose untuk kepatuhan, residensi data, atau pengendalian biaya.",
+  "codeTitle": "Row-level security multi-tenant",
+  "faqs.0.question": "Bagaimana basefyio menangani multi-tenancy?",
+  "faqs.0.answer": "Anda memodelkan tenant di skema (misalnya kolom org_id) dan menerapkan isolasi dengan policy row-level security. REST API dan SDK mematuhi policy ini secara otomatis.",
+  "faqs.1.question": "Bisakah saya membawa penyedia autentikasi sendiri?",
+  "faqs.1.answer": "Autentikasi basefyio mendukung email, OAuth, dan penyedia identitas standar. Setiap proyek mendapat realm autentikasi terisolasi sendiri."
+}

@@ -31,7 +31,7 @@ The values below are the figures of the hosted service as of 2026-11-23. The Bil
 
 - **Region** — the hosted service runs in a single default region today.
 - **Compute** — every project runs on the platform's shared database server, together with other projects. It gets a share of the server's CPU and memory; no CPU or RAM is reserved for it, so there is no per-project RAM figure to quote. Dedicated sizes (Micro to XL, with a stated vCPU and RAM) are planned but **not available yet** on any plan; the New project dialog lists them as disabled. When they open, the Overview shows the size, vCPU and RAM of the container.
-- **Connection** — the host and port on the project's Overview and Connect pages. The host is a DNS name of the connection pooler (PgBouncer, port `6432` unless the operator changed it), not a fixed IP address: use the name, because the address behind it can change.
+- **Connection** — the host and port on the project's Overview and Connection pages. The host is a DNS name of the connection pooler (PgBouncer, port `6432` unless the operator changed it), not a fixed IP address: use the name, because the address behind it can change.
 - **Database and file storage against the limit** — the Overview card shows this project's size, the organization's total and the plan's limit. The word *Unlimited* appears only for a plan that has no cap.
 
 ## How storage is billed
@@ -42,7 +42,7 @@ A plan is charged once per billing period at its flat monthly price. Database an
 
 | Resource | At the limit |
 | --- | --- |
-| Projects | Creating, importing, reactivating, restoring from the trash or moving another project into the organization is refused with `402` until you delete or deactivate one, or upgrade. Active and sleeping projects hold a slot; deactivated projects and preview branches do not. |
+| Projects | Creating, importing, reactivating, restoring from the trash or moving another project into the organization is refused with `402` until you delete or deactivate one, or upgrade. Active and sleeping projects hold a slot; deactivated projects and preview branches do not. A request that reaches a deactivated project activates it and takes a slot again; with no free slot it is refused with `423` and the project stays closed. |
 | Team members | Inviting another member is refused. |
 | File storage | An upload that would take the organization over its limit is refused (HTTP `402`, `Quota Exceeded`) until you delete files or upgrade. |
 | Database size | A move to a plan whose limit your databases exceed is blocked until you delete data. Growth past the limit follows the rollout mode below. |
@@ -65,7 +65,7 @@ Each of these four limits has a rollout mode, set by the operator for the whole 
 
 A refusal is JSON with `code: "plan_limit_exceeded"`, the `resource`, the `current` and `limit` figures, a `message` and an `upgradeUrl`. Upgrading lifts it within a minute.
 
-Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Limits left empty, and a monthly figure that still belongs to the previous month are never enforced.
+Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Limits left empty, and a monthly figure that still belongs to the previous month, are never enforced.
 
 What the database-size limit cannot stop: connections straight to the database through the connection pooler (`db.basefyio.com:6432`) do not pass through the API, so writes made that way are not refused; they still count toward the size, which is measured every hour. Database functions called over `/rest/v1/rpc` and a `SELECT` that calls a function which writes are not refused either. First sign-ins through an external identity provider (OAuth) are not counted as sign-ups for the MAU limit.
 
@@ -73,7 +73,7 @@ What the database-size limit cannot stop: connections straight to the database t
 
 Paid plans are billed monthly in US dollars at a flat price, on the day you upgraded (a day
 that does not exist in a short month renews on its last day). Prices exclude applicable
-taxes. You can cancel any time in **Dashboard > Billing**; cancellation takes effect at the
+taxes. You can cancel any time on the **Billing** page of the dashboard; cancellation takes effect at the
 end of the paid period. Upgrades are pro-rated.
 
 If a renewal fails, we email the organization owners after each attempt with a link to
@@ -100,6 +100,20 @@ Under the meters, one line per limit says what happens at the limit today, follo
 
 A meter for a limit with no cap says *Unlimited*, and no line is written for it. A **Functions** card below the meters shows the calls made this month per project that has Functions on, against the plan. **Upgrade** opens Billing. The figures come from `GET /api/billing/usage?teamId=` and the rollout mode of each limit from `GET /api/billing/limits?teamId=`, both with a dashboard session.
 
+## Usage over time \{#usage-over-time\}
+
+The dashboard's **Overview** draws usage over 7, 30 or 90 days or 12 months, for one organization or all of yours: requests, traffic (egress), database size, file storage and, where they are used, calls of Functions. The page of a project shows the same chart for that project.
+
+- **Days are UTC days.** The figures are the ones behind the plan limits: the days of a month add up to what the project used in that month. The running day is included and drawn lighter.
+- **Sizes are not added up.** Database size and file storage show the last measurement of each day.
+- **How far back.** Daily figures are kept for 13 months. Days before they were first recorded are left out, never estimated, and the chart says since when it has them. Earlier months are under **12 months**, from the monthly records.
+- **Compared with the period before.** The percentage appears only when the period before has figures for every day. The running day is not part of the comparison.
+- **Who sees it.** Members whose role includes billing. Others see the Overview without the usage and plan sections.
+
+Deleting a project for good removes its daily figures. The monthly records of the organization stay.
+
 ## Over the API
 
 `GET /api/projects/{id}/resources` (dashboard session only) returns what the Overview card shows: `region`, `compute` (`mode`: `shared` or `dedicated`, with `vcpu` and `memoryGb` for a dedicated container), `plan`, `uncapped`, and `database` and `storage`, each with `projectBytes`, `organizationBytes`, `limitBytes` (`null` = no cap) and `measuredAt`.
+
+`GET /api/billing/usage-history?teamId=&range=` returns the chart: `teamId` is an organization or `all` (or pass `projectId` instead), `range` is `7d`, `30d`, `90d` or `12m`. `GET /api/billing/plan-usage?teamId=` returns what is used of each limit. Both take a dashboard session or a token with `billing:read`.

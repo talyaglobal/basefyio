@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + Nuxt：Nuxt 应用的数据库后端",
+  "description": "将 basefyio 与 Nuxt 3 搭配，获得数据库后端、认证和存储。basefyio-js SDK 可在组合式函数、服务器路由和插件中使用。",
+  "intro": "Nuxt 在 Vue 之上处理渲染和路由；basefyio 通过 basefyio-js SDK 在服务器端和客户端提供后端：数据库、认证和存储。",
+  "setupTitle": "创建客户端",
+  "setupNote": "通过 runtimeConfig.public 向客户端开放 anon 密钥。对需要更高权限的服务器路由，改从私有 runtimeConfig 读取服务密钥。",
+  "usageTitle": "在组件中获取数据",
+  "benefits.0.title": "服务器端和客户端",
+  "benefits.0.body": "一次设置即可在组合式函数、服务器路由（/server/api）和插件中使用 SDK。",
+  "benefits.1.title": "无需后端样板代码",
+  "benefits.1.body": "直接查询数据库，而不必为基本 CRUD 编写服务器路由。",
+  "benefits.2.title": "内含认证和存储",
+  "benefits.2.body": "bf.auth 和 bf.storage 开箱即用地覆盖登录和上传。",
+  "faqs.0.question": "basefyio 支持 Nuxt 3 服务器路由吗？",
+  "faqs.0.answer": "支持。在 /server/api 路由中用服务密钥创建服务器端客户端处理可信操作，浏览器使用公开客户端。",
+  "faqs.1.question": "在 Nuxt 中 basefyio 密钥应放在哪里？",
+  "faqs.1.answer": "公开的 anon 密钥放在 runtimeConfig.public 中；服务密钥放在私有 runtimeConfig 中，只在服务器路由中访问。"
+}

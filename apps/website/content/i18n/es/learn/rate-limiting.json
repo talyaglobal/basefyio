@@ -1,0 +1,7 @@
+{
+  "term": "Limitación de solicitudes (rate limiting)",
+  "definition": "La limitación de solicitudes restringe cuántas solicitudes puede hacer un cliente a una API en un intervalo de tiempo, protegiendo el backend de abusos, sobrecargas y costes descontrolados.",
+  "body.0": "Un limitador cuenta las solicitudes por cliente (por clave de API, IP o usuario) y rechaza o retrasa las que superan un umbral, a menudo devolviendo una respuesta 429 Too Many Requests.",
+  "body.1": "Los algoritmos habituales incluyen ventanas fijas, ventanas deslizantes y cubos de tokens. Los límites protegen los recursos compartidos, garantizan la equidad entre clientes y contienen el efecto de llamantes defectuosos o maliciosos.",
+  "body.2": "La limitación de solicitudes complementa la autenticación y el control de acceso: las claves identifican quién llama, las políticas deciden qué puede tocar y los límites acotan la frecuencia con la que puede pedir."
+}

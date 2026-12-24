@@ -10,7 +10,7 @@ appliesTo: "Hosted and self-hosted"
 
 The **basefyio Data Engine** is a document data plane that runs alongside your existing databases. Store flexible, schema-driven documents with nested objects, arrays, versioning, soft-delete, and automatic multi-tenant isolation.
 
-The operator chooses the document store: **MongoDB**, **Couchbase**, **CouchDB**, or JSONB tables in the platform SQL database. All of them implement the same interface, so your application code works the same whichever one is active. A few capabilities depend on the store (aggregation pipelines and vectors need MongoDB); `GET /v1/projects/:projectId/data-query/capabilities` tells your application what the active one supports.
+The operator chooses the document store: **MongoDB**, **Couchbase**, **CouchDB**, or JSONB tables in the platform SQL database. All of them implement the same interface, so your application code works the same whichever one is active. A few capabilities depend on the store (aggregation pipelines and vectors need MongoDB); `GET /api/v1/projects/:projectId/data-query/capabilities` tells your application what the active one supports.
 
 ## Collections or entities?
 
@@ -21,7 +21,7 @@ A project has two document stores, and they do not share data. **NoSQL collectio
 - **Schema-driven documents** — Define entities with typed fields. Documents are validated against your schema on every write.
 - **Nested data** — Objects inside objects, arrays of objects, repeatable sections. No flattening required.
 - **Document versioning** — Every document carries a `_version` and `_eventSequence`. Optimistic concurrency: send `If-Match: "<_version>"` on PATCH or PUT and a stale version answers `409`, and of several writers sending the same version only one succeeds; reads and writes return the version as `ETag`.
-- **Soft delete** — Deleted documents are kept. List them with `?includeSoftDeleted=true` and bring one back with `POST /v1/projects/:projectId/data/:entity/:id/restore`.
+- **Soft delete** — Deleted documents are kept. List them with `?includeSoftDeleted=true` and bring one back with `POST /api/v1/projects/:projectId/data/:entity/:id/restore`.
 - **Multi-tenant isolation** — Every query has `_projectId` injected server-side. Project A can never read Project B's data.
 - **Event system** — Every write produces an outbox event: `document.created`, `document.updated`, `document.deleted`.
 - **Vectors alongside records** — On MongoDB, a record can carry a vector embedding next to its fields, and an entity can be searched by similarity. See [Vectors](#vectors).
@@ -208,7 +208,7 @@ await bf.data.collection('notes').deleteVector(id)         // data is null on su
 
 ### Projection and counting
 
-Add `fields=name,address.city` to `GET data/:entity` or `GET data/:entity/:id` to get only those paths back (at most 50, dot paths for nested fields). The envelope fields (`_id`, `_version`, …) always come back, so a projected record can still be updated with `If-Match`. `GET /api/v1/projects/:projectId/data/:entity/count?filter=…` answers `{ "count": n }` for the live records that match.
+Add `fields=name,address.city` to `GET /data/:entity` or `GET /data/:entity/:id` to get only those paths back (at most 50, dot paths for nested fields). The envelope fields (`_id`, `_version`, …) always come back, so a projected record can still be updated with `If-Match`. `GET /api/v1/projects/:projectId/data/:entity/count?filter=…` answers `{ "count": n }` for the live records that match.
 
 ### Updating and deleting an entity
 

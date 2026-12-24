@@ -1,7 +1,10 @@
 import { formatUsd } from "./i18n/numbers.ts";
 
 interface Facts {
-  plans: Record<"free" | "pro", { priceUsdPerMonth: number; maxProjects: number; databaseGb: number; fileStorageGb: number }>;
+  plans: Record<
+    "free" | "pro",
+    { priceUsdPerMonth: number; maxProjects: number; maxTeamMembers: number; databaseGb: number; fileStorageGb: number; apiRequestsPerMonth: number; monthlyActiveUsers: number }
+  >;
   launch: { proRegularUsdPerMonth: number };
   enterprise: { startsAtUsdPerMonth: number; regularStartsAtUsdPerMonth: number };
 }
@@ -17,5 +20,19 @@ export function aboutPlanArgs({ plans: { free, pro }, launch, enterprise }: Fact
       enterprisePrice: usd(enterprise.startsAtUsdPerMonth),
       enterpriseRegular: usd(enterprise.regularStartsAtUsdPerMonth),
     },
+  };
+}
+
+/** The numbers of `content.planLine`, the plans in one sentence under a comparison or a glossary term. */
+export function planLineArgs({ plans: { free, pro } }: Facts, locale: string) {
+  return {
+    freePrice: formatUsd(free.priceUsdPerMonth, locale),
+    freeProjects: free.maxProjects,
+    freeMembers: free.maxTeamMembers,
+    freeDatabaseGb: free.databaseGb,
+    freeStorageGb: free.fileStorageGb,
+    freeRequests: free.apiRequestsPerMonth,
+    freeUsers: free.monthlyActiveUsers,
+    proPrice: formatUsd(pro.priceUsdPerMonth, locale),
   };
 }

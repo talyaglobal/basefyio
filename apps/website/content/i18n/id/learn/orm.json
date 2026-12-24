@@ -1,0 +1,8 @@
+{
+  "term": "ORM",
+  "aka": "Object-Relational Mapping",
+  "definition": "ORM (object-relational mapping) adalah library yang memetakan tabel database ke objek dalam bahasa pemrograman Anda, sehingga Anda bisa melakukan query dan menyimpan data tanpa menulis SQL mentah.",
+  "body.0": "ORM menerjemahkan antara baris dan objek bahasa pemrograman, menangani CRUD, relasi, dan migrasi lewat API bertipe. ORM mempercepat pengembangan dan mengurangi boilerplate.",
+  "body.1": "Komprominya adalah lapisan abstraksi yang bisa menyembunyikan SQL yang sebenarnya dijalankan, kadang menimbulkan kejutan performa seperti query N+1. Banyak tim memadukan ORM untuk akses umum dengan SQL mentah untuk query kompleks.",
+  "body.2": "REST API yang dibuat otomatis menawarkan jalan lain: Anda mendapat antarmuka query di atas skema tanpa ORM, sambil tetap bisa memakai SQL mentah saat diperlukan."
+}

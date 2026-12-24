@@ -1,0 +1,246 @@
+---
+title: "文档"
+heading: "文档"
+description: "basefyio 是一个后端即服务平台。创建一个项目，即可为每个项目获得独立的数据库（关系型 + 完整 SQL）和可选的文档存储、身份认证、文件存储、自动生成的 REST API、实时事件、团队管理和计费。"
+nav: "概述"
+icon: "book"
+keywords: ["入门","简介","快速入门"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio 是一个**后端即服务平台**。每个项目都有自己的 **SQL 数据库**（支持完整 SQL 的关系表），外加用于灵活、schema 约束宽松的数据的**可选文档存储**、身份认证系统、文件存储和自动生成的 REST API。你可以在管理控制台中管理它，并用 SDK 或 CLI 构建应用。想自己运行？参见[自托管](/docs/self-hosting)。
+
+## 快速开始 \{#quick-start\}
+
+在 [{{APP_HOST}}]({{SIGNUP_URL}}) 创建免费账户，创建项目，然后开始构建。
+
+### 1. 安装 SDK \{#1-install-the-sdk\}
+
+```bash
+npm install basefyio-js
+```
+
+不用 JavaScript？Python、Go、Dart / Flutter、Swift 和 Kotlin 客户端见[客户端库](/docs/sdk#client-libraries)，每个都附有安装步骤和第一个查询。
+
+### 2. 初始化客户端 \{#2-initialize-the-client\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  apiUrl: '{{API_URL}}',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+### 3. 开始构建 \{#3-start-building\}
+
+[快速入门](/docs/quickstart)会先创建一张表和一条策略，让下面这些调用有数据可读。
+
+```ts
+// Query relational data (database). Row-level security decides which rows the anon key sees.
+const { data: posts } = await bf.from('posts').select().eq('status', 'published')
+
+// Sign up a user
+const { data: user } = await bf.auth.signUp({
+  email: 'user@example.com',
+  password: 'securepassword',
+})
+
+// Upload a file
+await bf.storage.from('avatars').upload('user-123.jpg', file)
+
+// Get a signed URL (valid for one hour); data is { url, expiresIn }
+const { data } = await bf.storage.from('avatars').createSignedUrl('user-123.jpg', 3600)
+console.log(data?.url)
+```
+
+Data Engine 实体只在服务器端使用：在服务器上用服务密钥创建客户端，绝不要在浏览器中。
+
+```ts
+// Insert a document (Data Engine, service key)
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  address: { city: 'Istanbul', country: 'TR' },
+})
+
+// Query documents with nested filters
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+```
+
+## 浏览文档 \{#explore\}
+
+| 页面 | 内容 |
+| --- | --- |
+| [Data Engine](/docs/data-engine) | 带 schema 校验和嵌套查询的 NoSQL 文档存储 |
+| [外部数据库访问](/docs/connect) | 用 pgAdmin、DBeaver、DataGrip、psql 或任意 SQL 客户端连接 |
+| [API 参考](/docs/api) | 数据、认证、存储和 Data Engine 的 REST 端点 |
+| [SDK 文档](/docs/sdk) | JavaScript/TypeScript 客户端，以及 Python、Go、Dart、Swift 和 Kotlin 客户端 |
+| [CLI 参考](/docs/cli) | 项目管理、迁移、类型生成 |
+| [MCP 服务器](/docs/mcp) | 通过 Model Context Protocol 让 AI 智能体按权限范围访问你的项目 |
+| [项目](/docs/projects) | 文件夹、标签、停用项目、回收站和 Sheet to App |
+| [团队与角色](/docs/teams) | 邀请成员、取消邀请，以及所有者、管理员和成员能做什么 |
+| [安全与 RLS](/docs/security) | 行级安全、API 密钥、JWT 认证 |
+| [自托管](/docs/self-hosting) | Docker Compose 部署、配置和运维 |
+
+## 平台概览 \{#platform-overview\}
+
+每个 basefyio 项目都是一个完整的后端，与其他项目隔离。创建项目后，你会获得：
+
+| 组件 | 技术 | 作用 |
+| --- | --- | --- |
+| **数据库** | PostgreSQL 16 | 支持完整 SQL 的关系数据、RLS、pgvector、外键、触发器 |
+| **Data Engine** | NoSQL 存储 + PG 回退 | 由 schema 驱动的文档存储，用于应用记录、嵌套数据和灵活的结构 |
+| **身份认证** | Keycloak 24 | 邮箱/密码、魔法链接、通行密钥、社交登录（Google、GitHub）、两步验证、JWT 令牌、每个项目独立的认证域 |
+| **存储** | 对象存储（S3 兼容） | 文件上传、下载、签名 URL、公开/私有存储桶 |
+| **REST API** | 自动生成 | 自动生成的 CRUD 端点、过滤、分页、排序 |
+| **实时** | Server-Sent Events | 项目活动和数据变更的实时更新 |
+| **管理控制台** | Next.js | 可视化管理：数据编辑器、SQL 编辑器、存储浏览器、认证配置 |
+| **连接池** | PgBouncer | 为高并发高效复用数据库连接 |
+
+## 核心概念 \{#core-concepts\}
+
+### 项目与团队 \{#projects-teams\}
+
+项目是隔离的基本单位。每个项目属于一个**团队**，团队成员按角色访问：`OWNER`、`ADMIN` 或 `MEMBER`。每个角色对项目管理、成员管理、计费和集成有细粒度的权限。系统会为每个用户自动创建一个个人团队。邀请和权限表见[团队与角色](/docs/teams)，文件夹、标签、停用和回收站见[项目](/docs/projects)。
+
+### 两个数据平面 \{#two-data-planes\}
+
+basefyio 提供两种存储数据的方式，都可通过同一个 SDK 访问：
+
+- **数据库（关系型）** — 完整的 SQL 能力。用 `bf.from('table')` 处理带关系、约束、RLS 策略和连接查询的结构化数据。最适合：用户、订单、产品，以及任何结构和关系明确的数据。
+- **Data Engine（文档）** — 由 schema 驱动的 NoSQL。用 `bf.data.collection('entity')` 处理带嵌套对象、数组、版本控制和软删除的灵活文档。最适合：CMS 内容、表单提交、AI 生成的数据、移动应用记录、IoT 事件。
+
+两个平面可同时使用。SQL 数据库处理系统元数据和关系数据；Data Engine 处理应用记录和文档类负载。详见 [Data Engine 指南](/docs/data-engine)。
+
+### API 密钥 \{#api-keys\}
+
+每个项目有一个 anon 密钥和一个服务密钥，你还可以添加 secret 密钥：
+
+- **anon 密钥** — 可安全地用于客户端代码。可访问公开端点，并遵守行级安全策略。放在 `apikey` 请求头中。
+- **服务密钥** — 私有，完全访问权限。绕过 RLS。只能在服务器端使用，绝不要暴露在客户端代码或公开仓库中。
+- **secret 密钥** — 你在 **连接 → API 密钥** 下自行创建、命名和撤销的服务端密钥，每个服务或环境一个。规则与服务密钥相同。
+
+### 身份认证 \{#authentication\}
+
+每个项目有自己的认证域，用户、会话和 OAuth 提供商相互独立。支持的认证方式：
+
+- **邮箱/密码** — 注册、登录、用一次性验证码验证邮箱、重置密码
+- **魔法链接** — 基于邮件的无密码认证
+- **社交登录** — Google 和 GitHub（每个项目可在控制台中配置）；当前列表见[身份认证](/docs/auth)
+- **通行密钥**和**两步验证**（身份验证器应用）
+- **JWT 令牌** — 访问令牌（短期）+ 刷新令牌（长期）。SDK 自动处理刷新。
+
+提供商、令牌有效期、邮件模板和密码策略在控制台中项目的 **认证** 标签页配置。
+
+### 存储 \{#storage\}
+
+基于对象存储的 S3 兼容文件存储。每个项目可有多个存储桶：
+
+- **私有桶** — 文件通过限时签名 URL、已登录用户的访问令牌（受桶的访问规则限定）或服务密钥访问
+- **公开桶** — 文件通过永久公开 URL 访问
+- 单次上传请求默认接受最大 500 MB 的文件（自托管安装可修改）；更大的文件走断点续传
+- 可在桶内用文件夹整理文件
+
+### 行级安全（RLS） \{#row-level-security-rls\}
+
+每个项目数据库都预装了 RLS 角色：`anon`、`authenticated` 和 `service_role`。编写数据库 RLS 策略来控制每个角色能查看、插入、更新或删除哪些行。API 会根据 JWT 令牌自动切换到正确的角色。参见[安全与 RLS 指南](/docs/security)。
+
+### SQL 编辑器 \{#sql-editor\}
+
+在控制台中对项目数据库执行任意 SQL 查询。功能：语法高亮、查询历史、执行时间统计、结果导出，以及每条查询的完整审计日志。
+
+### Schema 迁移 \{#schema-migrations\}
+
+项目密钥是数据凭据。`anon`、`authenticated` 和 `service_role` 数据库角色只拥有表和函数权限，因此任何密钥（包括服务密钥）都无法执行 DDL。通过 API 用服务密钥发送 `CREATE TABLE` 或 `CREATE VIEW` 的迁移工具会得到 `permission denied for schema public`。
+
+请改为通过直接数据库连接，以数据库所有者身份运行迁移。控制台中项目的“连接”页面提供经由连接池的所有者 URI——让你的迁移工具（Prisma、Drizzle、Flyway、psql 或自研工具）指向它。连接池使用自签名证书，因此请使用 `sslmode=require`。团队成员也可以在控制台的 SQL 编辑器或表编辑器中应用 schema 变更，它们以所有者身份运行。
+
+### 表编辑器 \{#table-editor\}
+
+数据库表的可视化电子表格式编辑器。创建表、添加/编辑/删除列、插入行、在单元格内编辑、管理外键、排序、过滤、分页和去重——全程无需写 SQL。
+
+### 数据库：schema、列和枚举 \{#database-schemas-columns-and-enums\}
+
+项目的 **数据库** 页面为每类对象提供一个标签页：Schema、列、枚举、索引、触发器、函数、扩展、策略和角色。**Schema**、**列** 和 **枚举** 是带过滤框的只读列表。**枚举** 显示项目用户 schema 中的每个枚举类型：其 schema、名称、按顺序的取值和注释。枚举用 SQL 创建，例如在 SQL 编辑器中执行 `CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')`，之后用作列类型。
+
+### 实时事件 \{#real-time-events\}
+
+basefyio 通过 Server-Sent Events（SSE）推送项目活动事件。订阅频道即可实时获知数据变更、schema 修改、认证事件等。管理控制台用实时事件展示实时动态和弹出通知。
+
+### 集成 \{#integrations\}
+
+把项目连接到外部服务：
+
+- **GitHub** — 关联仓库以进行 schema 版本管理和 CI/CD
+- **Vercel** — 自动部署前端应用
+- **Buildfyio** — 关联 Buildfyio 项目，查看其部署并同步环境变量
+
+### 计费与套餐 \{#billing-plans\}
+
+按团队订阅，通过 Stripe 管理。套餐规定以下限额：项目、存储、数据库大小、团队成员、API 请求、带宽和月活跃用户。用量实时统计，可在控制台查看。
+
+一个组织可以保存多张银行卡并选择默认卡。付费套餐始终至少保留一张卡，选择付费套餐需要有默认卡。转为 Free 分三步进行：用默认卡支付未结账单，把用量降到 Free 限额之内（项目、成员、存储和数据库大小；不会替你删除任何内容），然后在已付费周期结束时切换套餐。
+
+## 架构 \{#architecture\}
+
+```text
+Client (browser, mobile, server)
+  SDK (basefyio-js) or direct REST
+        │  HTTPS
+        ▼
+Platform API (NestJS)
+  ├── REST API      /api/rest/v1
+  ├── Data Engine   /api/v1/projects/:id
+  ├── Auth          /api/rest/v1/auth
+  ├── Storage       buckets and files
+  ├── SQL           /api/sql/execute
+  └── Admin         /api/projects, /api/teams, …
+        │
+        ├──► PgBouncer ──► PostgreSQL 16
+        ├──► Document store (Data Engine)
+        ├──► Keycloak 24 (auth realms)
+        └──► Object storage (S3-compatible)
+```
+
+## 管理控制台 \{#admin-dashboard\}
+
+位于 [{{APP_HOST}}]({{SIGNUP_URL}}) 的管理控制台是你的可视化管理界面。每个项目有以下分区：
+
+| 标签页 | 可以做什么 |
+| --- | --- |
+| **概览** | 项目信息、用量统计、近期活动 |
+| **数据** | 表、NoSQL 集合和 Data Engine 实体的统一编辑器：创建和编辑表、行与列，外键、去重、JSON 过滤、schema 版本管理 |
+| **SQL 编辑器** | 执行 SQL、查看结果、查询历史、审计记录 |
+| **数据库** | Schema、列、枚举、索引、触发器、函数、扩展、策略和角色 |
+| **优化建议** | 数据库的安全与性能检查 |
+| **存储** | 管理存储桶、上传/下载文件、签名 URL、公开开关 |
+| **认证** | 用户管理、提供商配置、邮件设置、密码策略 |
+| **REST API** | 带端点文档和测试功能的 API 浏览器 |
+| **实时** | 表和集合的 INSERT、UPDATE、DELETE 实时事件 |
+| **连接** | 数据库 URI、连接池 URI、API 端点、API 密钥、认证域信息 |
+| **备份与导出** | 备份、时间点恢复，以及以 ZIP 导出整个项目（数据库 + 认证 + 存储） |
+| **分支** | 基于项目 schema 创建的一次性预览项目 |
+| **集成** | GitHub、Vercel 和 Buildfyio 连接 |
+| **流程** | 手动、通过 webhook 或按计划启动的自动化 |
+| **函数** | 项目旁的服务器端 TypeScript（按项目逐个开放） |
+| **AI / 向量嵌入** | pgvector 向量嵌入、语义搜索、schema 索引 |
+| **设置** | 项目名称、数据访问、危险区域（删除/恢复） |
+
+### 产品资讯邮件 \{#product-news-emails\}
+
+basefyio 可能会发送有关新功能和改进的简短邮件，每周最多一次。要停止接收，请使用任一此类邮件底部的 **退订产品资讯** 链接（无需登录即可生效），或在控制台的 **账户** > 邮件通知 下关闭 **产品动态和新功能公告**。同一开关可以重新开启。账户、计费和安全类邮件不受影响。
+
+## 接下来 \{#whats-next\}
+
+- [Data Engine 指南](/docs/data-engine) — 了解 NoSQL 文档数据平面
+- [API 参考](/docs/api) — 完整的 REST API 文档
+- [SDK 文档](/docs/sdk) — JavaScript/TypeScript 客户端库及其他客户端库
+- [优化建议](/docs/advisors) — 数据库的安全与性能检查
+- [CLI 参考](/docs/cli) — 命令行项目管理
+- [安全与 RLS](/docs/security) — 行级安全与访问控制
+- [自托管](/docs/self-hosting) — 用 Docker Compose 部署 basefyio

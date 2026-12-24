@@ -1,0 +1,19 @@
+{
+  "category": "框架",
+  "title": "basefyio + Remix：配合 loader 和 action 的数据库后端",
+  "description": "将 basefyio 与 Remix 搭配，实现数据库访问、认证和存储。basefyio-js SDK 适配 Remix 的 loader 和 action，用于服务器端数据访问。",
+  "intro": "Remix 的 loader 和 action 天然适合后端调用。在服务器端使用 basefyio-js，在每个请求中读取和修改 basefyio 数据。",
+  "setupTitle": "创建服务器端客户端",
+  "setupNote": "把客户端放在 .server 文件中，使密钥永远不会到达浏览器。只在可信操作中使用服务密钥。",
+  "usageTitle": "在路由中加载数据",
+  "benefits.0.title": "天生服务器端",
+  "benefits.0.body": "loader 和 action 在服务器上运行，使密钥和查询不进入客户端。",
+  "benefits.1.title": "通过 action 修改数据",
+  "benefits.1.body": "在表单提交时用 action 插入和更新 basefyio 数据。",
+  "benefits.2.title": "内含完整后端",
+  "benefits.2.body": "数据库、认证和存储来自同一个 SDK。",
+  "faqs.0.question": "在 Remix 中 basefyio 客户端应放在哪里？",
+  "faqs.0.answer": "放在 .server 文件中，使其永远不会被打包到浏览器。loader 和 action 导入它来访问数据。",
+  "faqs.1.question": "在 Remix 中如何处理认证？",
+  "faqs.1.answer": "用 bf.auth 认证，把会话持久化到 Remix 的 cookie 会话中，并在 loader 和 action 中验证。"
+}

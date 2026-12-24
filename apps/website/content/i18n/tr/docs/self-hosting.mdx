@@ -1,0 +1,215 @@
+---
+title: "Kendi sunucunuzda çalıştırma rehberi"
+heading: "Kendi sunucunuzda çalıştırma rehberi"
+description: "basefyio'yu Docker Compose ile kendi sunucunuzda çalıştırın: PostgreSQL, Keycloak, MinIO, Redis, PgBouncer, Data Engine deposu ve Traefik."
+nav: "Kendi sunucunuzda"
+icon: "cloud"
+keywords: ["docker","compose","deploy","kendi sunucunuzda","self host","on premise"]
+appliesTo: "Self-hosted"
+---
+
+basefyio kendi sunucunuzda çalıştırılmak üzere tasarlanmıştır. Depo iki Compose dosyasıyla gelir: `docker-compose.yml` uygulamaları kaynaktan derler (geliştirme, tek makine; panel, API ve PgBouncer portları her arayüzde dinler, bu yüzden paylaşılan bir ağda bunları güvenlik duvarıyla kapatın); `docker-compose.prod.yml` ise önceden derlenmiş imajları Let’s Encrypt sertifikalarıyla Traefik arkasında çalıştırır (canlı ortam). Bu sayfa ikisini de anlatır. Adım adım tam sürüm depodadır: [docs/guides/self-hosting-offline.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-offline.md). Türkçe kurulum rehberi de vardır: [docs/guides/self-hosting-tr.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-tr.md).
+
+## Neler çalışır \{#what-runs\}
+
+| Servis | İmaj | Amaç | Port (geliştirme dosyası) |
+| --- | --- | --- | --- |
+| **postgres** | `pgvector/pgvector:pg16` (dev) · `ghcr.io/<owner>/basefyio-postgres` (prod, PostGIS ekler) | Platform veritabanı ve her proje veritabanı | 5433 |
+| **keycloak** | `quay.io/keycloak/keycloak:24.0` | Kimlik: panel realm’i ve proje başına bir realm | 8080 |
+| **redis** | `redis:7-alpine` | Önbellek, tek kullanımlık kodlar, hız limitleri, gerçek zamanlı dağıtım (**redis-queue**: iş kuyrukları ve kullanım sayaçları); ikisi de parola ister | 6379 |
+| **docker-proxy** | `tecnativa/docker-socket-proxy` (digest ile sabitlenmiş) | API’nin Docker’a ulaştığı tek yol: yalnızca iç ağda, filtrelenmiş bir Engine API | yok |
+| **minio** | `minio/minio` | S3 uyumlu nesne depolama | 9000 / 9001 (konsol) |
+| **pgbouncer** | `edoburu/pgbouncer` | Bağlantı havuzu; müşterilerin SQL araçlarını bağladığı sunucu | 6432 |
+| **mongodb** (prod) · **nosql**/**couchdb** (dev) | `mongo:7` · `couchbase/server:community-7.6.2` · `apache/couchdb:3` | Data Engine’in arkasındaki belge deposu; isteğe bağlı (`DATA_ENGINE_PROVIDER`) | 8091 / 5984 |
+| **traefik** (prod) | `traefik:v3.1` | Ters proxy, TLS sonlandırma, HTTP→HTTPS yönlendirmesi | 80 / 443 |
+| **platform-api** | `apps/platform-api/Dockerfile` ile derlenir · `ghcr.io/<owner>/basefyio-api` | `/api` altındaki API (NestJS); başlarken kendi şemasını uygular | 4000 |
+| **admin-ui** | `apps/admin-ui/Dockerfile` ile derlenir · `ghcr.io/<owner>/basefyio-ui` | Panel (Next.js) | 3000 |
+| **website** | `apps/website/Dockerfile` ile derlenir · `ghcr.io/<owner>/basefyio-website` | Bu site | 3002 |
+
+## Kurulum betiği \{#the-installer\}
+
+`scripts/install.sh`, kendi sunucunuzdaki kurulumu yükler, yeniden yapılandırır, yükseltir ve geri alır. Hangi sürümün çalıştırılacağını (etiketler, en yeni en üstte) ve hangi bileşenlerin kullanılacağını sorar: Keycloak 24, 26 veya harici bir sunucu; PgBouncer’ın yanında `CREATEDB`/`CREATEROLE` yetkili doğrudan bir PostgreSQL rolü; PgBouncer’ın nerede dinleyeceği (tüm arayüzler, yalnızca bu makine veya hiç); belge deposunun çalışıp çalışmayacağı; yapay zekâ özelliklerinin açık olup olmadığı; platform e-postalarının HTTP API’si mi yoksa bir SMTP sunucusu üzerinden mi gideceği. Her sorunun varsayılanı kurulumun şu anki davranışıdır, yani hepsinde Enter’a basmak hiçbir şeyi değiştirmez.
+
+```bash
+git clone https://github.com/talyaglobal/basefyio.git basefyio && cd basefyio
+scripts/install.sh            # interactive
+scripts/install.sh --yes --answers answers.env   # unattended
+./basefyio ps                 # docker compose for this installation
+scripts/install.sh root you@example.com          # after signing up: the first administrator
+```
+
+Yanıtlar ortam değişkenlerinden de gelebilir (`BASEFYIO_KEYCLOAK=26`, `BASEFYIO_AI=off`, `BASEFYIO_MAIL=smtp`, …); env dosyasında saklanır, bu yüzden bir yükseltme daha önce yanıtlanmış hiçbir şeyi sormaz. Yeni bir kurulum her bileşen imajını sürümün test edildiği sürümlere sabitler ve kurulum betiği bittiğinde bunları — sürümün veritabanını değiştirip değiştirmediği bilgisiyle birlikte — yazdırır. İnternet erişimi olmayan bir makinede bir imaj paketi yükler ve tek bir registry çağrısı yapmadan başlar. Tam rehber: [docs/guides/self-hosting-offline.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/self-hosting-offline.md).
+
+## Geliştirme: her şey tek makinede \{#development-everything-on-one-machine\}
+
+```bash
+git clone https://github.com/talyaglobal/basefyio.git basefyio
+cd basefyio
+cp .env.example .env
+
+# Generate a value for every secret in .env. DB_CRED_ENC_KEY is required: the API refuses
+# to store a project's database credential it cannot encrypt, so project creation fails without it.
+openssl rand -base64 32   # run once per secret and paste the value
+
+docker compose up -d --build
+```
+
+`docker compose up -d --build` ağır olan Couchbase `nosql` servisini de başlatır. Belge deposuna ihtiyacınız yoksa gereken servisleri adlarıyla başlatın:
+
+```bash
+docker compose up -d --build postgres keycloak redis redis-queue minio pgbouncer platform-api admin-ui
+```
+
+`http://localhost:3000/login` adresini açın ve `.env` dosyanızdaki `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD` ile giriş yapın (`.env.example` yer tutucu bir parolayla gelir: ilk başlatmadan önce değiştirin). Panel girişi Keycloak master realm’i üzerinden yapılır, yani Keycloak yöneticisi ilk platform hesabıdır. API `http://localhost:4000/api/health` adresinde yanıt verir.
+
+## Canlı ortam: Traefik, TLS ve hazır imajlar \{#production-traefik-tls-and-pre-built-images\}
+
+### 1. DNS \{#1-dns\}
+
+Şu adlar için A kayıtları oluşturun (`example.com` yerine kendi `DOMAIN` değerinizi yazın):
+
+| Ad | Servis |
+| --- | --- |
+| `example.com` | Web sitesi |
+| `app.example.com` | Panel (yönetim konsolu için ayrıca `admin.example.com`) |
+| `api.example.com` | Platform API’si |
+| `auth.example.com` | Keycloak |
+| `storage.example.com` | MinIO S3 API’si (herkese açık dosya URL’leri) |
+| `minio-console.example.com` | MinIO konsolu |
+| `db.example.com` | PgBouncer, 6432 portu (müşterilerin SQL istemcileri) |
+| `traefik.example.com` | Traefik paneli (basic auth) |
+
+80 ve 443 portları makineye ulaşmalıdır; Traefik sertifikaları HTTP challenge ile alır.
+
+### 2. Ortam \{#2-environment\}
+
+Depoda `.env.production` yoktur (bu desen git tarafından yok sayılır). Şablondan oluşturun ve compose dosyasının yerleştirdiği, yalnızca canlı ortama özgü değişkenleri ekleyin:
+
+```bash
+cp .env.example .env.production
+
+# Added for production (docker-compose.prod.yml reads them):
+DOMAIN=example.com
+ACME_EMAIL=ops@example.com
+TRAEFIK_DASHBOARD_AUTH='admin:$apr1$...'      # htpasswd line; quote it
+GHCR_OWNER=talyaglobal                         # namespace of the images below
+DATA_ENGINE_PROVIDER=mongodb                   # or disabled
+NOSQL_USERNAME=basefyio
+NOSQL_PASSWORD=<strong random>
+NOSQL_CONNSTR=mongodb://basefyio:<password>@mongodb:27017/?replicaSet=rs0&authSource=admin
+PGBOUNCER_ADMIN_PASSWORD=<strong random>
+METRICS_TOKEN=<strong random>                  # optional: publishes /api/metrics
+REDIS_PASSWORD=<openssl rand -hex 32>          # required: redis starts with AUTH
+REDIS_QUEUE_PASSWORD=<openssl rand -hex 32>    # required: redis-queue, a different value
+RABBITMQ_USER=basefyio                         # required
+RABBITMQ_PASSWORD=<openssl rand -hex 32>       # required; see "Internal services" below
+
+# From the template, now with real values: POSTGRES_PASSWORD, KEYCLOAK_ADMIN_PASSWORD,
+# MINIO_ROOT_PASSWORD, DB_CRED_ENC_KEY, RESEND_* (mail), STRIPE_* (optional), OAuth client ids (optional)
+```
+
+`<`, `>`, `&`, `|` veya boşluk içeren her değer tırnak içine alınmalıdır; aksi halde dosyayı source eden bir kabuk o satırda okumayı keser. MongoDB tek düğümlü bir replica set olarak çalışır ve bir kez keyfile gerektirir: `bash scripts/init-mongo-keyfile.sh` komutu `secrets/mongo-keyfile` dosyasını yazar.
+
+### 3. İmajlar \{#3-images\}
+
+Canlı ortam dosyası `image:` kullanır ve asla derleme yapmaz. Ya bir sürümü çekip compose dosyasının beklediği `:latest` etiketiyle etiketleyin ya da aynı Dockerfile’ları bu adlarla kendiniz derleyin:
+
+```bash
+# Option A — a release (images are tagged with the 12-character commit of the release)
+VERSION=vX.Y.Z   # any tag from the releases page; scripts/install.sh lists them for you
+git fetch --tags && git checkout $VERSION
+TAG=$(git rev-parse --short=12 $VERSION)
+for i in api ui website postgres; do
+  docker pull ghcr.io/talyaglobal/basefyio-$i:$TAG
+  docker tag  ghcr.io/talyaglobal/basefyio-$i:$TAG ghcr.io/$GHCR_OWNER/basefyio-$i:latest
+done
+
+# Option B — build locally
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-postgres:latest docker/postgres
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-api:latest      -f apps/platform-api/Dockerfile .
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-ui:latest       -f apps/admin-ui/Dockerfile .
+docker build -t ghcr.io/$GHCR_OWNER/basefyio-website:latest  --build-arg NEXT_PUBLIC_SITE_URL=https://example.com -f apps/website/Dockerfile .
+```
+
+Canlı sürümün API, panel ve web sitesi imajları imzalanır ve bir yazılım malzeme listesi (SBOM) taşır; bkz. [İmajları doğrulayın](#verify-images). `postgres` imajı `docker/postgres` klasöründen derlenir ve pgvector’a PostGIS 3 ekler, böylece `geometry` sütunlu içe aktarılan şemalar ek adım olmadan oluşturulur. Geliştirme dosyası PostGIS içermeyen düz `pgvector/pgvector:pg16` imajını kullanır.
+
+### 4. Başlatın ve doğrulayın \{#4-start-and-verify\}
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+
+docker compose -f docker-compose.prod.yml --env-file .env.production ps
+curl -s https://api.example.com/api/health      # {"status":"ok", ...}
+open https://app.example.com/login
+```
+
+Her zaman `-f docker-compose.prod.yml --env-file .env.production` parametrelerini verin. Çıplak bir `docker compose`, farklı ağlar ve varsayılan parolalar içeren geliştirme dosyasını seçer.
+
+### 5. İç servisler \{#5-internal-services\}
+
+İç ağdaki hiçbir şeye kimlik bilgisi olmadan ulaşılamaz. İki Compose dosyası da `redis` ve `redis-queue` servislerini `--requirepass` ile, RabbitMQ’yu `RABBITMQ_USER` / `RABBITMQ_PASSWORD` ile başlatır ve biri eksikse o olmadan çalışmak yerine başlamayı reddeder (`required variable REDIS_PASSWORD is missing a value`). API parolaları `REDIS_URL`, `REDIS_QUEUE_URL` ve `MESSAGE_BUS_URL` değerlerine kendisi yerleştirir. Kurulum betiği bunları yeni bir kurulum için üretir ve mevcut bir kuruluma Redis çiftini ekler. RabbitMQ kimlik bilgilerini yalnızca boş bir veri birimine (volume) uygular: zaten var olan bir broker’da, yeni değeri yazmadan önce parolayı `rabbitmqctl change_password` ile değiştirin ([docs/ops/internal-network-hardening.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/internal-network-hardening.md)).
+
+API artık Docker soketini bağlamaz. Yalnızca ikisinin katıldığı bir ağda `tcp://docker-proxy:2375` adresindeki `docker-proxy` ile konuşur ve proxy yalnızca platformun kullandığı API bölümlerini iletir (container’lar, volume’lar, exec, imaj çekme, info ve disk kullanımı); geri kalan her şey 403 yanıtlar. Proxy’yi çalıştıramayan bir makine, her compose komutuna `-f deploy/compose/docker-socket-direct.yml` ekleyerek soketi eskisi gibi bağlayabilir.
+
+## İmajları doğrulayın \{#verify-images\}
+
+Canlı sürümün her uygulama imajı (`basefyio-api`, `basefyio-ui`, `basefyio-website`) deploy sonrasında [cosign](https://docs.sigstore.dev/cosign/overview/) ile imzalanır. İmza anahtarsızdır (keyless): imajın bu deponun `sign-images.yml` iş akışı tarafından imzalandığını kanıtlar. `latest` ile değil, 12 karakterlik commit etiketiyle veya digest ile doğrulayın:
+
+```bash
+cosign verify ghcr.io/<owner>/basefyio-api:<sha> \
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\.github/workflows/sign-images\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# Read the SBOM (SPDX JSON) attached as a signed attestation
+cosign verify-attestation --type spdxjson ghcr.io/<owner>/basefyio-api:<sha> \
+  --certificate-identity-regexp '^https://github.com/talyaglobal/basefyio/\.github/workflows/sign-images\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  | jq -r '.payload' | base64 -d | jq '.predicate' > sbom.spdx.json
+```
+
+Doğrulamanın başarısız olması, imajın o iş akışı tarafından imzalanmadığı anlamına gelir: onu deploy etmeyin. İmzalama hiçbir zaman deploy’u engellemez, bu yüzden çok yeni bir imaj, imzası oluşmadan birkaç dakika önce yayında olabilir. Üçüncü taraf temel imajları (Postgres, Keycloak, Traefik, PgBouncer, MinIO) burada yeniden imzalanmaz. Daha fazlası: [docs/guides/verify-images.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/verify-images.md).
+
+## Güncelleme \{#updating\}
+
+Kurulum betiğiyle `scripts/install.sh upgrade` her veritabanını yedekler, seçtiğiniz sürüme geçer ve API ayağa kalkmazsa kendiliğinden önceki sürüme döner; `scripts/install.sh rollback` ve `scripts/install.sh restore <backup>` açıkça geri dönme yollarıdır. Elle:
+
+```bash
+# new images (pull + retag, or rebuild as above), then:
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d
+```
+
+API sürümlenmiş şema migration’larını her başlangıçta uygular (`prisma migrate deploy`), bu yüzden ayrı bir migration adımı yoktur; bir migration başarısız olursa API container’ı yarım uygulanmış bir şemayla başlamak yerine durur. Eski bir sürümün oluşturduğu veritabanı ilk başlangıçta otomatik olarak baseline edilir. Compose yalnızca imajı veya yapılandırması değişen container’ları yeniden oluşturur; bir uygulama güncellemesi için Keycloak’ı yeniden oluşturmaktan kaçının, çünkü bu tüm panel kullanıcılarının oturumunu kapatır.
+
+## Yedekler \{#backups\}
+
+- **Proje dışa aktarımı** — Panel → proje → Yedekleme ve dışa aktarma ya da `POST /api/projects/:id/export`, veritabanı dökümü, realm kullanıcıları ve depolama nesnelerini içeren bir ZIP üretir.
+- **Otomatik günlük yedekler** — proje başına 14 gün saklanır ve aynı sayfadan geri yüklenebilir (`GET /api/projects/:id/backups`).
+- **Belirli bir ana kurtarma** — Docker Compose üzerinde yedi günlük pencereyle sürekli WAL arşivleme; bkz. [point-in-time-recovery.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/point-in-time-recovery.md) ve `scripts/enable-pitr.sh`.
+- **Saha dışı kopyalar ve geri yükleme kontrolleri** — kendi S3 bucket’ınıza şifreli kopyalar ve günlük bir geri yükleme tatbikatı; [Yedekler sayfasına](/docs/backups) bakın.
+
+## İzleme \{#monitoring\}
+
+- `GET /api/health` — herkese açık, anahtarsız, her zaman 200; `status` (`ok` veya `degraded`), `release.version` ve tek sözcüklü `checks` alanlarını (email, database, redis, keycloak, storage, documentStore, bus) okuyun. `GET /api/health/ready` veritabanı kapalıyken veya API boşaltılırken (draining) 503 yanıtlar. Bkz. [Platform sağlığı](/docs/api#platform-health).
+- `GET /api/metrics` — Prometheus metni; yalnızca `METRICS_TOKEN` ayarlanmışsa yayınlanır ve istekte bu değerin bearer token olarak gönderilmesi gerekir.
+- `GET /api/v1/projects/:id/data-engine/health` (anon anahtarı) — belge deposuna ulaşılıp ulaşılamadığı.
+- `docker compose ps` — durum tutan her servisin bir sağlık kontrolü vardır; API başlarken onları bekler.
+
+Ayrıntılar: [docs/guides/health-and-metrics.md](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md).
+
+## Sorun giderme \{#troubleshooting\}
+
+### Proje oluşturma başarısız oluyor \{#creating-a-project-fails\}
+
+API günlüğü `DB_CRED_ENC_KEY is not set` diyor. Onu `.env` / `.env.production` içinde ayarlayın (32 rastgele bayt, base64 veya 64 onaltılık karakter) ve API container’ını yeniden oluşturun. Anahtarı güvende tutun: proje veritabanı parolaları onunla şifrelenir ve o olmadan kurtarılamaz.
+
+### Keycloak başlamıyor \{#keycloak-does-not-start\}
+
+Sağlıklı bir Postgres’e ve boş bir veri biriminin ilk başlatılmasında `scripts/init-db.sql` tarafından oluşturulan kendi `keycloak` veritabanına ihtiyaç duyar. `docker compose logs keycloak --tail=50` çıktısını okuyun.
+
+### API ayağa kalkmıyor \{#the-api-stays-down\}
+
+Canlı ortamda Postgres, Keycloak, Redis ve MongoDB’nin sağlıklı bildirmesini bekler. MongoDB’nin sağlık kontrolü ilk başlatmada replica set’i kurar; 30 saniye bekleyin ve `docker compose logs mongodb --tail=50` çıktısına bakın.
+
+### Sertifika yok \{#no-certificate\}
+
+Traefik’in 80 portuna erişilebilmesi ve DNS adlarının bu makineye çözümlenmesi gerekir. `docker compose logs traefik --tail=50` çıktısını kontrol edin.

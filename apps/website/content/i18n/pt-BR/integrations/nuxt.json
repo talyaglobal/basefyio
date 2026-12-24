@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Nuxt: backend de banco de dados para apps Nuxt",
+  "description": "Use o basefyio com o Nuxt 3 como backend de banco de dados, autenticação e armazenamento. O SDK basefyio-js funciona em composables, rotas de servidor e plugins.",
+  "intro": "O Nuxt cuida da renderização e do roteamento sobre o Vue; o basefyio fornece o backend — banco de dados, autenticação e armazenamento — pelo SDK basefyio-js, no servidor e no cliente.",
+  "setupTitle": "Crie o cliente",
+  "setupNote": "Exponha a chave anon por runtimeConfig.public para uso no cliente. Para rotas de servidor que precisam de acesso elevado, leia uma chave service do runtimeConfig privado.",
+  "usageTitle": "Buscar dados em um componente",
+  "benefits.0.title": "Servidor e cliente",
+  "benefits.0.body": "Use o SDK em composables, rotas de servidor (/server/api) e plugins com uma única configuração.",
+  "benefits.1.title": "Sem código repetitivo de backend",
+  "benefits.1.body": "Consulte o banco de dados diretamente em vez de escrever rotas de servidor para CRUD básico.",
+  "benefits.2.title": "Autenticação e armazenamento incluídos",
+  "benefits.2.body": "bf.auth e bf.storage cobrem login e uploads sem configuração extra.",
+  "faqs.0.question": "O basefyio funciona com as rotas de servidor do Nuxt 3?",
+  "faqs.0.answer": "Sim. Crie um cliente de servidor com uma chave service nas rotas /server/api para operações confiáveis, e um cliente público para o navegador.",
+  "faqs.1.question": "Onde ficam as chaves do basefyio no Nuxt?",
+  "faqs.1.answer": "As chaves anon públicas vão em runtimeConfig.public; as chaves service vão no runtimeConfig privado, acessadas somente nas rotas de servidor."
+}

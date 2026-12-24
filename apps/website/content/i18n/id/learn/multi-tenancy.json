@@ -1,0 +1,9 @@
+{
+  "term": "Multi-Tenancy",
+  "definition": "Multi-tenancy adalah arsitektur di mana satu aplikasi melayani banyak pelanggan (tenant) yang terisolasi, menjaga data setiap tenant terpisah dan aman.",
+  "body.0": "SaaS multi-tenant harus menjamin bahwa satu pelanggan tidak pernah bisa melihat data pelanggan lain. Pola utamanya adalah skema bersama dengan row-level security, skema per tenant, dan database per tenant — menukar kesederhanaan operasional dengan isolasi yang lebih kuat.",
+  "body.1": "Skema bersama dengan RLS paling murah dan paling sederhana untuk banyak tenant kecil. Database per tenant menawarkan isolasi terkuat serta backup atau residensi data per tenant, dengan biaya operasional lebih tinggi.",
+  "body.2": "Pilihan yang tepat bergantung pada jumlah tenant, kebutuhan isolasi, dan kepatuhan — dan idealnya pilihan yang bisa Anda kembangkan tanpa menulis ulang.",
+  "seeAlso.0.label": "Backend untuk aplikasi SaaS",
+  "seeAlso.1.label": "Pola database multi-tenancy"
+}

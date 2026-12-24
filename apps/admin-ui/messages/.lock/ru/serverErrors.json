@@ -471,6 +471,50 @@
     "6c9c289be0e2",
     "e3735832bd1c"
   ],
+  "CAMPAIGN_ASSET_NOT_FOUND": [
+    "79fc6a39ea5e",
+    "c258ff0c3d3e"
+  ],
+  "CAMPAIGN_BRIEF_REQUIRED": [
+    "bdf5f7664c33",
+    "b8c15b5a4e61"
+  ],
+  "CAMPAIGN_DATE_INVALID": [
+    "8fae3690cd47",
+    "c0c9abaea669"
+  ],
+  "CAMPAIGN_DATE_REQUIRED": [
+    "fa7ffd4107f7",
+    "2b1eb6293f9c"
+  ],
+  "CAMPAIGN_NOT_FOUND": [
+    "04772f59ffca",
+    "cfc96e65d2f6"
+  ],
+  "CAMPAIGN_NO_CAPTION": [
+    "10537ec38e45",
+    "2aca45818d08"
+  ],
+  "CAMPAIGN_NO_IMAGE_PROMPT": [
+    "a9b64aed043e",
+    "94e6d02f0508"
+  ],
+  "CAMPAIGN_NO_VIDEO_PROMPT": [
+    "eb2749eb1059",
+    "e83ac8896515"
+  ],
+  "CAMPAIGN_NO_VOICE_SCRIPT": [
+    "5d9aa841515b",
+    "39cbf960ff82"
+  ],
+  "CAMPAIGN_PUBLISHING": [
+    "1d866a813b30",
+    "710e6fdea44b"
+  ],
+  "CANARY_NO_ORGANIZATION": [
+    "2f608549e177",
+    "2acdaae32952"
+  ],
   "CARD_CHANGE_IN_PROGRESS": [
     "f97954066edc",
     "c5cab40613ee"
@@ -550,6 +594,18 @@
   "CONNECTION_LIMIT_INVALID": [
     "818458920267",
     "6a358eee3fa0"
+  ],
+  "COPYWRITING_DECLINED": [
+    "82935bd0129d",
+    "6694342d0aa5"
+  ],
+  "COPYWRITING_NOT_CONFIGURED": [
+    "734ada6bdd7b",
+    "894ca55ed482"
+  ],
+  "COPYWRITING_UNREADABLE": [
+    "ba51dcbe0703",
+    "08769abf4fa0"
   ],
   "CREDENTIALS_ROLE": [
     "f07d87178965",
@@ -1787,6 +1843,14 @@
     "c995808dcd5e",
     "6c05051a1a32"
   ],
+  "INCIDENT_NOT_FOUND": [
+    "8339d68be93b",
+    "92c750611ad7"
+  ],
+  "INCIDENT_TITLE_LENGTH": [
+    "36d4928214d3",
+    "1b0822af411a"
+  ],
   "INTEGRATION_OTHER_TEAM": [
     "14f18d3a2db7",
     "66493504ae0d"
@@ -2363,6 +2427,10 @@
     "db754945c821",
     "246b22f68dad"
   ],
+  "PLATFORM_ALERT_NOT_FOUND": [
+    "1cb1c54427ac",
+    "0a264f8f75d8"
+  ],
   "POLICY_CHECK_NOT_ALLOWED": [
     "ae368e84d74d",
     "92224aa12e07"
@@ -2651,6 +2719,30 @@
     "82ebec408c69",
     "c0bb0b6e9c23"
   ],
+  "PUBBLER_CHANNEL_REQUIRED": [
+    "7166abc27250",
+    "db4189e959a8"
+  ],
+  "PUBBLER_NOT_CONFIGURED": [
+    "fd70fb36bdba",
+    "0c53258310a8"
+  ],
+  "PUBBLER_NO_REFERENCE": [
+    "7d42654c67b1",
+    "27d2c92092ca"
+  ],
+  "PUBBLER_REFUSED": [
+    "a6752c3d0c33",
+    "cc5d3a51ac67"
+  ],
+  "PUBBLER_UNREACHABLE": [
+    "a7c392154067",
+    "eaabd648e6e1"
+  ],
+  "PUBBLER_UNREADABLE": [
+    "60a59b829876",
+    "65200e667b24"
+  ],
   "QUERY_AGGREGATION_NOT_SUPPORTED": [
     "505a7b385744",
     "3d8bd7995793"
@@ -2742,6 +2834,26 @@
   "REFRESH_TOKEN_INVALID": [
     "65514f0a4eca",
     "4f45ce88c64e"
+  ],
+  "RENDERING_EMPTY": [
+    "929f73e06f50",
+    "2027c367efaf"
+  ],
+  "RENDERING_NOT_CONFIGURED": [
+    "0f518fca7e1b",
+    "0889c6694357"
+  ],
+  "RENDERING_REFUSED": [
+    "a2bd0e8db167",
+    "51b3fdf3bf3d"
+  ],
+  "RENDERING_TIMED_OUT": [
+    "9e7c859f73d1",
+    "ee9933d3fc01"
+  ],
+  "RENDERING_UNREACHABLE": [
+    "f8967fe022c0",
+    "bc30b4bce05e"
   ],
   "REPO_FOLDER_INVALID": [
     "f096493e8951",
@@ -2914,6 +3026,10 @@
   "SAVED_QUERY_NOT_FOUND": [
     "aac9fd3d710d",
     "ed311ea6d423"
+  ],
+  "SCENARIO_NAME_REQUIRED": [
+    "8a6a65ac9c9f",
+    "fab9fad29398"
   ],
   "SCHEDULE_RUNNING": [
     "b30f79855e3a",
@@ -3747,6 +3863,14 @@
     "ba6df7862613",
     "35a72f68bb01"
   ],
+  "TECH_DOC_NOT_FOUND": [
+    "dd0f3e8db3bc",
+    "e2e0cfa630aa"
+  ],
+  "TEST_RUN_NOT_FOUND": [
+    "57b2efff1fe1",
+    "a359db5b8287"
+  ],
   "TOKEN_EXPIRY_INVALID": [
     "2719ee398ef3",
     "345d678509f8"
@@ -3790,6 +3914,10 @@
   "TRIGGER_EXISTS": [
     "5d9da3e6714a",
     "77dcf002cab6"
+  ],
+  "USAGE_RANGE_INVALID": [
+    "acfe476ef02f",
+    "05c6913187b6"
   ],
   "USER_NOT_FOUND": [
     "4a1793e9900c",
@@ -3838,6 +3966,18 @@
   "VERCEL_TOKEN_REJECTED": [
     "b235da9fa3d8",
     "62e129b8ccfb"
+  ],
+  "VOICEOVER_NOT_CONFIGURED": [
+    "a9ce19d1d789",
+    "fe51cfff7758"
+  ],
+  "VOICEOVER_REFUSED": [
+    "eab6bba85142",
+    "00d423c80ea6"
+  ],
+  "VOICEOVER_VOICE_REQUIRED": [
+    "bb5241d7cc06",
+    "a5963097b3b9"
   ],
   "ZIP_CONFIRM_NAME": [
     "fb31a44d7884",

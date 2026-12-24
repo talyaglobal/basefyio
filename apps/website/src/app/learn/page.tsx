@@ -7,7 +7,8 @@ import { IndexList } from "@/components/page/parts";
 import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
-import { recordLanguage } from "@/lib/i18n/server";
+import { getSiteLocale, recordLanguage } from "@/lib/i18n/server";
+import { localizeRecord } from "@/lib/i18n/translated-text";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getTermsSorted } from "@/lib/content/glossary";
 import { Container } from "@/ui/container";
@@ -23,9 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LearnIndex() {
-  const terms = getTermsSorted();
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
-  const [t, language] = await Promise.all([getTranslations("content.terms"), recordLanguage()]);
+  const [t, language, { locale }] = await Promise.all([getTranslations("content.terms"), recordLanguage(), getSiteLocale()]);
+  // In the order of the names as shown: the English order says nothing in another language.
+  const terms = getTermsSorted().map((term) => localizeRecord("learn", term, locale));
+  if (locale !== "en") terms.sort((a, b) => a.term.localeCompare(b.term, locale));
 
   return (
     <SiteShell>

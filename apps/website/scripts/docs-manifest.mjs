@@ -11,7 +11,7 @@
  *   node scripts/docs-manifest.mjs           write the manifest (run after changing a page)
  *   node scripts/docs-manifest.mjs --check   fail when the manifest is stale or a page is broken
  *
- * The check compiles every page as MDX, so a stray "{" or "<" fails here instead of on the
+ * The check compiles every page and every translation as MDX, so a stray "{" or "<" fails here instead of on the
  * first request.
  */
 import { execFileSync } from "node:child_process";
@@ -123,13 +123,19 @@ for (const slug of listed) {
 if (check) {
   const { compile } = await import("@mdx-js/mdx");
   const remarkGfm = (await import("remark-gfm")).default;
-  for (const slug of Object.keys(pages)) {
-    const { content } = matter(fs.readFileSync(path.join(CONTENT, `${slug}.mdx`), "utf8"));
+  const sources = Object.keys(pages).map((slug) => [`${slug}.mdx`, path.join(CONTENT, `${slug}.mdx`)]);
+  // The translations too. That they match the English page is checked by scripts/i18n-verify.mjs.
+  const translations = path.join(root, "content/i18n");
+  for (const file of fs.existsSync(translations) ? fs.readdirSync(translations, { recursive: true }).map(String).sort() : []) {
+    if (file.endsWith(".mdx")) sources.push([`content/i18n/${file}`, path.join(translations, file)]);
+  }
+  for (const [name, file] of sources) {
+    const { content } = matter(fs.readFileSync(file, "utf8"));
     const source = content.replace(/\{\{(\w+)\}\}/g, "https://example.com");
     try {
       await compile(source, { remarkPlugins: [remarkGfm] });
     } catch (e) {
-      fail(`${slug}.mdx does not compile: ${String(e.message ?? e).split("\n")[0]}`);
+      fail(`${name} does not compile: ${String(e.message ?? e).split("\n")[0]}`);
     }
   }
 }

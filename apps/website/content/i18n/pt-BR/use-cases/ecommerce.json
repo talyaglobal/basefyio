@@ -1,0 +1,19 @@
+{
+  "label": "E-commerce",
+  "title": "Um backend para e-commerce — produtos, pedidos e autenticação",
+  "description": "Crie o backend de uma loja online com o basefyio: produtos e pedidos relacionais, integridade transacional, autenticação de clientes e uma API REST para a sua vitrine.",
+  "intro": "O e-commerce é relacional por natureza — produtos, variantes, carrinhos, pedidos e clientes se referenciam. O basefyio oferece um banco de dados relacional com transações e restrições, para que o catálogo e o checkout permaneçam consistentes, além de autenticação e uma API para a vitrine.",
+  "benefits.0.title": "Checkout transacional",
+  "benefits.0.body": "Use transações de banco de dados para que um pedido e seus itens sejam todos gravados ou todos revertidos — sem carrinhos pela metade.",
+  "benefits.1.title": "Catálogo relacional",
+  "benefits.1.body": "Modele produtos, variantes, categorias e estoque com chaves estrangeiras e restrições de verdade, em vez de documentos desnormalizados e frágeis.",
+  "benefits.2.title": "Contas de clientes integradas",
+  "benefits.2.body": "Login por e-mail e OAuth para os compradores, com segurança em nível de linha para que cada cliente veja apenas os próprios pedidos.",
+  "benefits.3.title": "Consultas rápidas na vitrine",
+  "benefits.3.body": "Filtre, ordene e pagine o catálogo pela API REST e incorpore dados relacionados, como variantes, em uma única requisição.",
+  "codeTitle": "Registrar um pedido de forma atômica",
+  "faqs.0.question": "O basefyio mantém estoque e pedidos consistentes?",
+  "faqs.0.answer": "Sim. As transações e restrições do banco de dados mantêm pedidos, itens e estoque consistentes, o que é difícil de garantir em um banco de dados de documentos.",
+  "faqs.1.question": "Como os clientes veem apenas os próprios pedidos?",
+  "faqs.1.answer": "Ative a segurança em nível de linha e escreva uma política baseada no cliente autenticado, para que a API REST só retorne os pedidos desse cliente."
+}

@@ -1,0 +1,10 @@
+{
+  "term": "REST API",
+  "definition": "REST API एक वेब इंटरफ़ेस है जो HTTP पर मानक methods (GET, POST, PUT, DELETE) और JSON से संसाधन देता है, जिससे डेटा पढ़ना, cache करना और जोड़ना आसान होता है।",
+  "body.0": "REST (Representational State Transfer) API की एक architectural शैली है। संसाधन — जैसे यूज़र या ऑर्डर — URL से पहचाने जाते हैं और HTTP verbs से बदले जाते हैं। यह सादा HTTP और JSON है, इसलिए हर भाषा और टूल इसे पहले से समझता है।",
+  "body.1": "REST का एक बड़ा फ़ायदा caching है: GET के जवाब ब्राउज़र, CDN और proxy परतों पर बिना अतिरिक्त काम के cache होते हैं। इससे पढ़ने-प्रधान वर्कलोड में REST API तेज़ और scalable होते हैं।",
+  "body.2": "आधुनिक REST API सीधे डेटाबेस schema से बनाए जा सकते हैं, जिनमें हाथ से controllers लिखे बिना फ़िल्टर, क्रम, pagination और जुड़े संसाधन एम्बेड करना मिलता है।",
+  "seeAlso.0.label": "boilerplate के बिना आपके डेटाबेस पर REST API",
+  "seeAlso.1.label": "2026 में REST बनाम GraphQL",
+  "seeAlso.2.label": "basefyio बनाम Hasura"
+}

@@ -41,6 +41,56 @@
       "none": "지난달 프로젝트 없음"
     }
   },
+  "listFailed": "프로젝트를 불러오지 못했습니다.",
+  "retry": "다시 시도",
+  "attention": {
+    "title": "확인 필요",
+    "loading": "프로젝트를 확인하는 중",
+    "none": "확인이 필요한 항목이 없습니다.",
+    "failed": "이 확인 결과를 불러오지 못했습니다.",
+    "setup_failed": "<b>{project}</b> 설정에 실패했습니다",
+    "backup_failed": "<b>{project}</b>의 마지막 자동 백업에 실패했습니다",
+    "backup_check_failed": "<b>{project}</b>의 마지막 백업이 검사를 통과하지 못했습니다",
+    "import_failed": "<b>{project}</b> 프로젝트의 마지막 가져오기에 실패했습니다",
+    "advisor_errors": "<b>{project}</b>의 권장 사항에서 {count, plural, other {오류 #개}}가 발견되었습니다",
+    "trash": "<b>{project}</b> 프로젝트가 휴지통에 있으며 영구 삭제될 예정입니다",
+    "nearLimit": "{metric}: <b>{name}</b> 사용량이 한도의 {percent}%입니다",
+    "atLimit": "{metric}: <b>{name}</b> 사용량이 한도에 도달했습니다",
+    "all": "모두 보기({count})",
+    "fewer": "접기",
+    "listed": "{count}개 중 처음 {shown}개를 표시합니다."
+  },
+  "plan": {
+    "title": "플랜 사용량",
+    "loading": "플랜 한도를 불러오는 중",
+    "ofPlan": "이번 달, {plan} 플랜 한도 기준",
+    "ofPlans": "{org, select, organization {이번 달 조직별로 사용률이 가장 높은 한도} other {이번 달 팀별로 사용률이 가장 높은 한도}}",
+    "noLimit": "한도 없음",
+    "resets": "월간 카운터는 {date}(UTC)에 초기화됩니다.",
+    "billing": "결제",
+    "usage": "모든 한도",
+    "failed": "플랜 한도를 불러오지 못했습니다.",
+    "all": "모두 보기({count})",
+    "fewer": "접기",
+    "metric": {
+      "api_requests": "API 요청",
+      "bandwidth": "대역폭",
+      "database": "데이터베이스 크기",
+      "storage": "파일 스토리지",
+      "mau": "월간 활성 사용자"
+    }
+  },
+  "busiest": {
+    "title": "사용량이 많은 프로젝트",
+    "largest": "크기가 큰 프로젝트"
+  },
+  "activity": {
+    "title": "최근 활동",
+    "description": "프로젝트의 변경 사항",
+    "loading": "최근 활동을 불러오는 중",
+    "none": "최근 30일간 변경 사항이 없습니다.",
+    "failed": "최근 활동을 불러오지 못했습니다."
+  },
   "creation": {
     "title": "프로젝트 생성",
     "description": "최근 6개월",

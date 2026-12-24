@@ -370,7 +370,7 @@
       },
       "migrate": {
         "question": "Bisakah saya memigrasikan database yang sudah ada ke basefyio?",
-        "answer": "Bisa. Buat proyek baru dan pilih Migration from other databases (migrasi dari database lain): Anda terhubung langsung ke server tempat data Anda berada, dan basefyio menyalin skema serta datanya ke proyek baru, sementara sumbernya tidak diubah sama sekali. Proyek Supabase dapat diimpor langsung. Migrasi langsung dari PostgreSQL, MySQL dan MariaDB, SQL Server, MongoDB, Couchbase, Appwrite, dan PocketBase tersedia jika sumbernya diaktifkan untuk instalasi atau tim tersebut. Kredensial sumber yang Anda masukkan dikirim lewat TLS, disimpan terenkripsi hanya selama migrasi berjalan, dan dihapus setelah selesai; kredensial itu tidak pernah disimpan bersama proyek Anda."
+        "answer": "Bisa. Buat proyek baru dan pilih “Migrasi dari database lain”: Anda terhubung langsung ke server tempat data Anda berada, dan basefyio menyalin skema serta datanya ke proyek baru, sementara sumbernya tidak diubah sama sekali. Proyek Supabase dapat diimpor langsung. Migrasi langsung dari PostgreSQL, MySQL dan MariaDB, SQL Server, MongoDB, Couchbase, Appwrite, dan PocketBase tersedia jika sumbernya diaktifkan untuk instalasi atau tim tersebut. Kredensial sumber yang Anda masukkan dikirim lewat TLS, disimpan terenkripsi hanya selama migrasi berjalan, dan dihapus setelah selesai; kredensial itu tidak pernah disimpan bersama proyek Anda."
       },
       "database": {
         "question": "Bagaimana cara kerja databasenya?",

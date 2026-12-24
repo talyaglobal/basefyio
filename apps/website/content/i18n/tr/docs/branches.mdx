@@ -1,0 +1,68 @@
+---
+title: "Branch’ler"
+heading: "Branch’ler"
+description: "basefyio Branch'leri: aslına dokunmadan migration veya özellik denemek için bir projenin şemasından (isteğe bağlı verisinden) oluşturulan tek kullanımlık önizleme projeleri."
+nav: "Branch’ler"
+icon: "database"
+keywords: ["önizleme branch'i","staging","kopya","şema","migration","pull request","ortam"]
+appliesTo: "Hosted and self-hosted"
+---
+
+**Önizleme branch'i**, başka bir projenin şemasından (ve isteğe bağlı olarak verisinden) oluşturulan, kendi veritabanı, kimlik doğrulama alanı ve API anahtarları olan ayrı bir projedir. Bir migration'ı veya özelliği orada deneyin; asıl projeye hiç dokunulmaz. Branch'ler tek kullanımlık olmak üzere tasarlanmıştır: bir pull request, bir staging kopyası, bir deney.
+
+## Bir branch neleri kopyalar \{#what-a-branch-copies\}
+
+| Mod | Kopyalananlar |
+| --- | --- |
+| **Yalnızca şema** (varsayılan) | Satır olmadan tablolar, görünümler, fonksiyonlar ve politikalar. Her boyutta hızlıdır. |
+| **Şema ve veri** | Yukarıdakilerin tümü ve branch'i oluşturduğunuz andaki her satır. Veritabanı tam kopya limitinden (varsayılan 2 GB) büyükse reddedilir; bunun yerine yalnızca şema ile branch oluşturun. |
+
+**Kopyalanmayanlar:** kimlik doğrulama kullanıcıları, depolama dosyaları, akışlar ve gerçek zamanlı ayarları. Bir branch boş bir kimlik doğrulama alanı ve boş bucket'larla başlar ve kendi API anahtarlarını alır.
+
+## Panelde \{#in-the-dashboard\}
+
+Projenizi açın ve **Branch’ler** sayfasını seçin.
+
+- **Yeni branch** — `pr-42` veya `staging` gibi bir ad girin ve *Yalnızca şema* veya *Şema ve veri* seçeneğini seçin. Branch doldurulurken listede görünür ve `pending`, `ready`, `partial` veya `failed` gösterir. Ana projenin eklentileri (örneğin `vector`) kopyadan önce branch'e kurulur. `partial`, branch'in var olduğu ancak bazı nesnelerin kopyalanmadığı anlamına gelir; mesaj onları adlandırır. Bir hata nedenini gösterir.
+- Bir branch'i kendi tabloları, anahtarları ve bağlantı bilgileriyle diğer herhangi bir proje gibi açın.
+- **Farklar** — branch'in şemasını ana projeninkiyle salt okunur olarak karşılaştırır. Kategori bazında (tablolar, sütunlar, kısıtlamalar, indeksler, görünümler, fonksiyonlar, tetikleyiciler, politikalar, enum'lar, eklentiler) yalnızca branch'te olanları, yalnızca ana projede olanları ve farklı tanımlananları listeler; her birinin tanımını da verir, böylece bir değişikliği elle taşıyabilirsiniz. Hiçbir şey uygulanmaz. Her liste en fazla 200 kayıt gösterir ve daha fazlası dışarıda kaldığında bunu söyler. Branch'in etkin ve kopyasının tamamlanmış olmasını gerektirir.
+- **Ana projeden sıfırla** — branch'teki değişiklikleri atar ve ana projeyi aynı ad ve kopya moduyla yeniden kopyalar. Onaylamak için branch adını yazın. Eski branch çöp kutusuna gider ve 24 saat boyunca geri yüklenebilir; yeni branch'in kendi kimliği, adresi ve API anahtarları olur. Ana proje yalnızca okunur. Hâlâ oluşturulmakta olan bir branch sıfırlanamaz.
+- **Tekrar dene** — kurulumu başarısız olan bir branch'te gösterilir; onu aynı adla yeniden kurar.
+- **Sil** — branch'i diğer projeler gibi çöp kutusuna taşır. 24 saat sonra kalıcı olarak temizlenir ve adı hemen yeniden kullanılabilir.
+
+## Kurallar ve limitler \{#rules-and-limits\}
+
+- Adlar 2–40 karakterdir: küçük harf, rakam ve tire; bir harf veya rakamla başlayıp biter. Ad, ana proje başına benzersizdir.
+- Yalnızca **etkin bir SQL projesi** branch'lenebilir. NoSQL projeleri, ayrılmış veritabanındaki projeler ve etkin olmayan projeler reddedilir.
+- Branch'ler tek seviye derindir: bir branch yeniden branch'lenemez; yeni branch'leri ana projeden oluşturun.
+- Varsayılan olarak **proje başına en fazla 3 canlı branch**; yenisini oluşturmak için birini silin.
+- Branch oluşturma planınızın haklarının bir parçasıdır; plan içermiyorsa branch oluşturma reddedilir.
+- **Birleştirme (merge) yoktur.** Branch, üzerinde deneme yapılacak bir kopyadır; bir değişikliği geri getirmek için aynı migration'ı ana projede çalıştırın.
+
+## REST API \{#rest-api\}
+
+Rotalar `{{API_URL}}/api/projects/:projectId/branches` altındadır; `:projectId` **ana** projedir. Bir panel oturumu veya `projects:read` (listeleme) ya da `projects:write` (oluşturma, silme) kapsamına sahip bir platform API token'ı gerektirirler.
+
+| Metot | Yol | Açıklama |
+| --- | --- | --- |
+| GET | `/` | Branch'leri listeler (ad, durum, veri modu, eşitleme durumu ve hata, oluşturulma) |
+| POST | `/` | Oluşturur `{ name, dataMode? }` — `dataMode` `"schema"` (varsayılan) veya `"full"` olur |
+| GET | `/:branchId/schema-diff` | Branch'in şemasını ana projeninkiyle karşılaştırır: `{ identical, summary: { added, removed, changed }, categories, comparedAt }` (`projects:read`) |
+| POST | `/:branchId/reset` | Ana projeden sıfırlar: `{ confirm }` branch adını yinelemelidir (`projects:write`); yanıt yeni branch ve `previousBranchId` alanıdır |
+| POST | `/:branchId/retry` | Kurulumu başarısız olan bir branch'i yeniden kurar (`projects:write`) |
+| DELETE | `/:branchId` | Branch'i çöp kutusuna taşır |
+
+### Örnek \{#example\}
+
+```bash
+# Create a schema-only branch
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/branches \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"pr-42","dataMode":"schema"}'
+
+# List branches, then delete one
+curl -s {{API_URL}}/api/projects/$PROJECT_ID/branches -H "Authorization: Bearer $TOKEN"
+curl -s -X DELETE {{API_URL}}/api/projects/$PROJECT_ID/branches/$BRANCH_ID -H "Authorization: Bearer $TOKEN"
+```
+
+Oluşturma, branch'in kendi veritabanı ve kimlik doğrulaması kurulduğunda (genellikle 20 ila 60 saniye sürer) yeni proje ve `previewBranch` ayrıntılarıyla yanıt verir; şemanın (ve verinin) kopyası arka planda sürer, bu yüzden eşitleme durumu `ready` olana kadar listeyi sorgulayın. İstek zaman aşımına uğrarsa branch yine de oluşturulmuş olabilir: yeniden denemeden önce branch'leri listeleyin.

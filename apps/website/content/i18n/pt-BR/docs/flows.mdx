@@ -1,0 +1,101 @@
+---
+title: "Fluxos"
+heading: "Fluxos"
+description: "Fluxos do basefyio: um gatilho nomeado mais uma lista ordenada de ações (log, requisição HTTP), executados em segundo plano com o resultado de cada etapa registrado — pelo painel ou pela API REST."
+nav: "Fluxos"
+icon: "code"
+keywords: ["automação","workflow","gatilho","ações","requisição http","webhook","execuções","tarefas em segundo plano"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Um **fluxo** é um **gatilho** nomeado mais uma lista ordenada de **ações**. Quando o fluxo é disparado, as ações rodam em ordem na fila de tarefas em segundo plano da plataforma, e cada execução é registrada com o resultado de cada etapa. Use fluxos para chamar um webhook depois que algo acontece no seu app, ou para automatizar uma chamada de rotina sem manter um worker próprio.
+
+## Conceitos \{#concepts\}
+
+| Termo | Significado |
+| --- | --- |
+| **Gatilho** | `manual`, `webhook` ou `schedule`. Um fluxo `manual` é executado pelo botão Executar do painel ou pela rota `trigger`. Um fluxo `webhook` recebe a própria URL, `POST /api/webhooks/flows/:flowId`, e um secret mostrado uma única vez quando é salvo; cada chamada deve levar `x-basefyio-webhook-signature: t=<unix seconds>,v1=<HMAC-SHA256 of "t.raw body", hex>`, e o corpo JSON vira a entrada da execução. Um timestamp com mais de 300 segundos de diferença do relógio do servidor, ou a repetição de uma requisição aceita, é recusado com 401, então uma requisição capturada não pode ser reenviada. O cabeçalho mais antigo `x-basefyio-signature: sha256=<HMAC-SHA256 of the raw body>` ainda é aceito, mas está obsoleto (as respostas a ele trazem um cabeçalho `Deprecation`). Um fluxo `schedule` precisa de uma expressão cron de 5 campos em UTC (`trigger.cron`) e é verificado a cada minuto. |
+| **Ação** | Uma etapa. `log` grava uma mensagem; `http.request` chama uma URL (`method`, `url`, `headers` e `body` opcionais); `sql.read` executa um `SELECT` somente leitura no banco de dados do projeto (`query`) e informa a contagem de linhas e as primeiras linhas. |
+| **Execução** | Uma rodada. Ela armazena o status, a entrada recebida e um resultado `{ type, ok, status?, detail? }` por ação. |
+
+## No painel \{#in-the-dashboard\}
+
+Abra seu projeto e escolha **Fluxos**.
+
+- **Novo fluxo** — dê um nome, escolha um gatilho e adicione uma ou mais ações (uma mensagem a registrar, ou um método e uma URL a chamar).
+- **Executar** — dispare um fluxo agora. Um fluxo desativado não pode ser executado.
+- Ative ou desative um fluxo, revise as execuções recentes ou exclua-o.
+
+## Definição \{#definition\}
+
+```json
+{
+  "name": "Notify on signup",
+  "trigger": { "type": "manual" },
+  "actions": [
+    { "type": "log", "message": "new signup" },
+    {
+      "type": "http.request",
+      "method": "POST",
+      "url": "https://hooks.example.com/signup",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "source": "basefyio" },
+      "continueOnError": false
+    }
+  ],
+  "enabled": true
+}
+```
+
+- `name` é obrigatório, e deve haver pelo menos uma ação.
+- Se uma ação falhar, a execução para — a menos que essa ação defina `continueOnError`.
+- A URL de um `http.request` é verificada duas vezes: quando você salva o fluxo e de novo quando ele é executado. Endereços de loopback, privados e link-local (como `127.0.0.1` ou `169.254.169.254`) e os hosts internos da própria plataforma são recusados, então um fluxo não pode ser usado para alcançar serviços internos. No momento de salvar, a resposta é `400` com `url host is not allowed`, ou `could not be resolved` quando o nome do host não tem endereço.
+- Para executar um fluxo pelo código, chame a rota `trigger` abaixo. Não existe rota `/run`.
+
+## O que é executado e o que (ainda) não é \{#what-flows-do-not-do\}
+
+- **Valores de modelo.** A `message` de um log, a URL de um `http.request` (apenas caminho e query, nunca o host), os valores dos cabeçalhos e o corpo podem usar `{{input.who}}` (a entrada da execução: o corpo do webhook, ou o `input` da rota trigger), `{{steps.0.status}}` (o `ok`, `status`, `detail` ou `type` de uma etapa anterior, contando a partir de 0), `{{run.id}}`, `{{flow.id}}` e `{{flow.name}}`. Um valor ausente fica vazio, um objeto vira o JSON correspondente e, dentro de uma URL, os valores são codificados para URL. Uma string do corpo que seja exatamente um placeholder (`"{{input.order}}"`) mantém o tipo do valor. Outros textos `{{…}}` são enviados como foram escritos, e consultas SQL não aceitam valores de modelo.
+- **Detalhes da execução.** Abra um fluxo e depois uma linha em *Execuções recentes*: cada etapa mostra se passou, o status HTTP, o detalhe (a mensagem registrada, ou as linhas lidas por uma etapa SQL) e quanto tempo levou. O fim de cada execução também é gravado no log do projeto (`flow.run_finished`).
+- **Executar agora com uma entrada.** O botão Executar do painel não envia entrada. O botão **Executar com entrada** (`{ }`) ao lado dele aceita um valor JSON opcional. Pelo código, chame a rota trigger com a chave de serviço: `POST /api/projects/:projectId/flows/:id/trigger` com `{ "input": { … } }`.
+- **Novas tentativas e tempos limite.** Uma execução que falha (uma ação falha sem `continueOnError`) é tentada mais uma vez, a partir da primeira ação, depois de cerca de 3 segundos; a execução mostra o número da tentativa. Cada `http.request` espera até 10 segundos, ou o `timeoutMs` que você definir (de 1000 a 30000). Redirecionamentos não são seguidos, e uma resposta 3xx faz a etapa falhar. Uma resposta maior que 1 MB faz a etapa falhar. O detalhe da execução mostra os primeiros 2000 caracteres de cada resposta a todos os membros da equipe; tokens, senhas, chaves, cookies e valores de cabeçalhos secretos presentes nela são mascarados, mas não use um fluxo para chamar um serviço cuja resposta precise permanecer privada. Cabeçalhos com nome de credencial (`Authorization`, `apikey`, `Cookie`, qualquer coisa com `token`, `secret` ou `key`) aparecem como `***` depois de salvos.
+- **Gatilhos e ações.** Os gatilhos são `manual`, `webhook` e `schedule`; não há gatilho de alteração no banco de dados nem de evento de autenticação. As ações são `log`, `http.request` e `sql.read` (somente leitura); não há ação de escrita nem de e-mail. Para reagir a mudanças em linhas, inscreva-se com o [Tempo real](/docs/realtime) a partir de um servidor e chame o webhook do fluxo.
+
+## API REST \{#rest-api\}
+
+Todas as rotas ficam sob `{{API_URL}}/api/projects/:projectId/flows`. Elas precisam da **chave de serviço** do projeto (cabeçalho `apikey`) ou de uma sessão do painel; a chave anon é recusada com 403.
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| GET | `/` | Listar fluxos |
+| POST | `/` | Criar um fluxo |
+| GET | `/:id` | Um fluxo |
+| PATCH | `/:id` | Substituir a definição |
+| DELETE | `/:id` | Excluir — retorna `{ deleted: true }` |
+| POST | `/:id/enable` | Ativar |
+| POST | `/:id/disable` | Desativar |
+| POST | `/:id/trigger` | Executar agora. Corpo opcional `{ "input": … }`; retorna `{ runId, status }` |
+| GET | `/:id/runs` | As últimas 50 execuções, da mais recente para a mais antiga |
+
+### Exemplo \{#example\}
+
+```bash
+API={{API_URL}}/api
+
+# Create a flow
+FLOW=$(curl -s $API/projects/$PROJECT_ID/flows \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"ping","trigger":{"type":"manual"},"actions":[{"type":"http.request","method":"GET","url":"https://example.com/health"}]}' \
+  | jq -r .id)
+
+# Run it, then read the result of each step
+curl -s -X POST $API/projects/$PROJECT_ID/flows/$FLOW/trigger \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{"input":{"reason":"test"}}'
+curl -s $API/projects/$PROJECT_ID/flows/$FLOW/runs -H "apikey: $SERVICE_KEY"
+```
+
+## Erros \{#errors\}
+
+- **400** — `name` ausente, um tipo de gatilho ou de ação desconhecido, nenhuma ação, um `http.request` sem `url`, ou o disparo de um fluxo desativado (`Flow is disabled`).
+- **403** — a chave anon, ou quem chama não é membro da equipe do projeto.
+- **404** — `Flow not found`.

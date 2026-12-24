@@ -1,0 +1,7 @@
+{
+  "term": "Clé d’API",
+  "definition": "Une clé d’API est un token secret qui identifie et autorise un client lorsqu’il appelle une API, en contrôlant l’accès et souvent les limites de débit et les permissions.",
+  "body.0": "Les clés d’API sont un moyen simple d’authentifier un accès programmatique. Le client joint la clé à chaque requête, et le serveur la valide avant de servir les données.",
+  "body.1": "Les clés ont souvent une portée définie : une clé publique « anon » pour l’accès côté client, limité par la sécurité au niveau des lignes, et une clé de service secrète pour un usage côté serveur de confiance, qui contourne ces restrictions.",
+  "body.2": "Les clés doivent rester hors du gestionnaire de versions, être renouvelées périodiquement et s’accompagner d’un contrôle d’accès au niveau de la base de données, pour qu’une clé divulguée ait un impact limité."
+}

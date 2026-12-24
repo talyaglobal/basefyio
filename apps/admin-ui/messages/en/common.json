@@ -127,7 +127,7 @@
   },
   "projectStatus": {
     "ACTIVE": "Healthy",
-    "PAUSED": "Paused",
+    "PAUSED": "Deactivated",
     "PROVISIONING": "Provisioning",
     "ERROR": "Error"
   },

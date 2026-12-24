@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "Contracted MRR",
-      "hint": "Customer organizations only · plan list price, not collected · {teams, plural, one {{paying} paying of {teams} organization (ACTIVE, TRIALING or PAST_DUE on a priced plan)} other {{paying} paying of {teams} organizations (ACTIVE, TRIALING or PAST_DUE on a priced plan)}}",
+      "hint": "Customer organizations only · plan list price, not collected · {teams, plural, one {{paying} paying of {teams} organization (active, trialing or past due on a priced plan)} other {{paying} paying of {teams} organizations (active, trialing or past due on a priced plan)}}",
       "pastDue": "{count, plural, one {{count} past due} other {{count} past due}}",
       "pastDueWithAmount": "{count, plural, one {{count} past due, {amount} of it} other {{count} past due, {amount} of it}}",
       "billedNote": "the payment provider shows what was billed"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "Databases",
-      "hint": "ACTIVE + PAUSED projects · {requests} API requests this calendar month (same projects)"
+      "hint": "Active and deactivated projects · {requests} API requests this calendar month (same projects)"
     },
     "storage": {
       "label": "File storage",

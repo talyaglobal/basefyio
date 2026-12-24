@@ -1,0 +1,19 @@
+{
+  "label": "Analytics dashboards",
+  "title": "A Backend for Analytics Dashboards — Full SQL Power",
+  "description": "Build analytics dashboards on basefyio: aggregate data with full SQL, expose metrics through a REST API, and control access with roles and row-level security.",
+  "intro": "Dashboards live on aggregation — sums, group-bys, time buckets, and joins. basefyio gives you full SQL for those queries plus a REST API and access control, so you can ship metrics without standing up a separate analytics backend.",
+  "benefits.0.title": "Real SQL aggregation",
+  "benefits.0.body": "Use group-by, window functions, and date bucketing in SQL to compute the metrics your dashboard needs.",
+  "benefits.1.title": "Views as endpoints",
+  "benefits.1.body": "Define SQL views for complex metrics and read them through the REST API like any table.",
+  "benefits.2.title": "Scoped access",
+  "benefits.2.body": "Row-level security and roles ensure each user or tenant only sees their own analytics.",
+  "benefits.3.title": "Own your data",
+  "benefits.3.body": "Self-host on your infrastructure and keep analytics data under your control.",
+  "codeTitle": "Daily active users via a view",
+  "faqs.0.question": "Can I build dashboards on basefyio?",
+  "faqs.0.answer": "Yes. Full SQL means you can write aggregation queries and views, then read them through the REST API to power charts and metrics.",
+  "faqs.1.question": "How do I expose a complex metric to the frontend?",
+  "faqs.1.answer": "Create a SQL view encapsulating the query, and it becomes available through the REST API just like a table, with access controlled by row-level security."
+}

@@ -1,0 +1,47 @@
+---
+title: "फ़ंक्शन: push notification"
+heading: "Push notification"
+description: "basefyio फ़ंक्शन से Firebase Cloud Messaging के ज़रिए Android, iOS और वेब पर, और Apple Push Notification service के ज़रिए iPhone पर push notification भेजें, fetch-आधारित टेम्प्लेट से।"
+nav: "Push notification"
+icon: "code"
+keywords: ["फ़ंक्शन","push","notification","सूचना","fcm","firebase","apns","apple","ios","android","device token"]
+appliesTo: "Hosted"
+---
+
+push notification आपका बैकएंड भेजता है, ऐसे क्रेडेंशियल से जो कभी ऐप के अंदर नहीं जाना चाहिए। फ़ंक्शन उस क्रेडेंशियल को सीक्रेट के रूप में रखता है और आपके ऐप या किसी दूसरे फ़ंक्शन के कहने पर संदेश भेजता है।
+
+Node के `node:http2` क्लाइंट वाली push लाइब्रेरी फ़ंक्शन में काम नहीं करतीं ([कम्पैटिबिलिटी](/docs/functions-compatibility) देखें)। नीचे के दो टेम्प्लेट इसकी जगह सादा `fetch` और Web Crypto, पोर्ट 443 पर, इस्तेमाल करते हैं और जैसे हैं वैसे चलते हैं।
+
+## Firebase Cloud Messaging (FCM) \{#firebase-cloud-messaging-fcm\}
+
+यह FCM HTTP v1 API से Android, iOS और वेब डिवाइस पर भेजता है। यह फ़ंक्शन में service-account टोकन sign करता है और फ़ंक्शन के लोड रहने तक उसे रखता है।
+
+<FunctionTemplate id="push-fcm" />
+
+`FCM_SERVICE_ACCOUNT` को अपने Firebase प्रोजेक्ट की पूरी service-account key फ़ाइल पर, एक वैल्यू के रूप में सेट करें। जैसे, फ़ाइल से: `basefyio functions secrets set FCM_SERVICE_ACCOUNT="$(cat service-account.json)"`।
+
+कॉल की बॉडी `{ "token": "<device registration token>", "title": "...", "body": "...", "data": { "k": "v" } }` होती है। FCM का अस्वीकार करना 502 `fcm_rejected` के रूप में लौटता है, जिसके `detail` में FCM का स्टेटस होता है (जैसे टोकन अब वैध न होने पर `UNREGISTERED`): ऐसे टोकन अपनी टेबल से हटा दें।
+
+## Apple Push Notification service (APNs) \{#apple-push-notification-service-apns\}
+
+यह टोकन-आधारित ऑथेंटिकेशन से iPhone या iPad पर भेजता है: फ़ंक्शन में sign किया ES256 provider token, जो पोर्ट 443 पर HTTPS से भेजा जाता है।
+
+<FunctionTemplate id="push-apns" />
+
+अपने Apple developer अकाउंट से सीक्रेट सेट करें: `.p8` key (`APNS_KEY_P8`), उसकी key id, आपकी team id और आपके ऐप की bundle id। `APNS_ENV` `sandbox` रहता है जब तक आप उसे `production` पर सेट न करें: TestFlight और App Store से बाँटे गए build के लिए `production` इस्तेमाल करें।
+
+कॉल की बॉडी `{ "token": "<device token, hex>", "title": "...", "body": "...", "data": { "k": "v" } }` होती है। अस्वीकार होने पर 502 `apns_rejected` और Apple का `reason` लौटता है।
+
+## इसे कौन कॉल कर सकता है \{#who-may-call-it\}
+
+दोनों टेम्प्लेट `key` mode में डिप्लॉय होते हैं: जिसके पास प्रोजेक्ट की anon key हो, वह इन्हें कॉल कर सकता है, और anon key आपके ऐप के अंदर जाती है। अनजान लोगों को आपके फ़ंक्शन से सूचनाएँ भेजने से रोकने के लिए `--auth user` के साथ डिप्लॉय करें ताकि सिर्फ़ साइन इन किए यूज़र इसे कॉल कर सकें, और फ़ंक्शन तय करे कि यूज़र किन टोकन को सूचना भेज सकता है। सबसे सुरक्षित तरीका यह है कि आपका ऐप push फ़ंक्शन कभी कॉल ही न करे: कुछ होने के बाद कोई डेटाबेस trigger, शेड्यूल या दूसरा फ़ंक्शन उसे service key से कॉल करे।
+
+## अपने ऐप से कॉल करें \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('push-fcm', {
+  body: { token: deviceToken, title: 'New message', body: 'Ada sent you a photo' },
+})
+```
+
+Flutter और iOS क्लाइंट वही बॉडी लेते हैं: Dart में `bf.functions.invoke('push-fcm', body: {...})` और Swift में `bf.functions.invoke("push-apns", body: .json(...))`; [क्विकस्टार्ट](/docs/functions-quickstart) देखें।

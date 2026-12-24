@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Gauge } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatPercent } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import { useTimeAgo } from '@/components/console/console-time';
 import type { CapacityBenchmarkRun, CapacityHistoryPoint, CapacityOverview, SimulationInput } from '@/lib/capacity-types';
 import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
@@ -23,8 +25,10 @@ function headroomTone(pct: number | null): 'default' | 'good' | 'bad' {
 export default function CapacityPage() {
   const fmtUnit = useFmtUnit();
   const t = useTranslations('consoleCapacity');
+  const tErrors = useTranslations('errors');
   const timeAgo = useTimeAgo();
   const [data, setData] = useState<CapacityOverview | null>(null);
+  const serverTexts = useServerTexts(Boolean(data?.textCodes));
   const [history, setHistory] = useState<CapacityHistoryPoint[]>([]);
   const [benchmarks, setBenchmarks] = useState<CapacityBenchmarkRun[]>([]);
   const [scenarios, setScenarios] = useState<Record<string, SimulationInput>>({});
@@ -44,12 +48,12 @@ export default function CapacityPage() {
       setHistory(hist);
       setBenchmarks(runs);
       setScenarios(saved);
-    } catch (err: any) {
-      setError(err?.message || t('loadFailed'));
+    } catch (err) {
+      setError(errorText(err, tErrors, { fallback: t('loadFailed') }));
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, tErrors]);
 
   useEffect(() => {
     void load();
@@ -61,11 +65,11 @@ export default function CapacityPage() {
             setData(next);
             setError(null);
           })
-          .catch((err: any) => setError(err?.message || t('loadFailed'))),
+          .catch((err) => setError(errorText(err, tErrors, { fallback: t('loadFailed') }))),
       30_000,
     );
     return () => clearInterval(timer);
-  }, [load, t]);
+  }, [load, t, tErrors]);
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
@@ -73,7 +77,8 @@ export default function CapacityPage() {
 
   const m = data.model;
   const tenancy = data.metrics?.tenancy;
-  const bottleneck = m?.perResource.find((r) => r.key === m.bottleneck);
+  const resources = (m?.perResource ?? []).map((r) => ({ ...r, label: serverTexts.line(r.label, data.textCodes) }));
+  const bottleneck = resources.find((r) => r.key === m?.bottleneck);
 
   return (
     <div>
@@ -156,7 +161,7 @@ export default function CapacityPage() {
       </div>
 
       <Panel className="mt-4" title={t('utilization.title')} description={t('utilization.description')} flush>
-        <table className="w-full text-sm">
+        <table className="w-full text-sm max-lg:min-w-[46rem]">
           <thead className="border-b bg-muted/40">
             <tr>
               <th className={th}>{t('utilization.resource')}</th>
@@ -167,7 +172,7 @@ export default function CapacityPage() {
             </tr>
           </thead>
           <tbody>
-            {(m?.perResource ?? []).map((r) => {
+            {resources.map((r) => {
               const tone = utilizationTone(r.utilization, r.target);
               return (
                 <tr key={r.key} className="border-b last:border-0 hover:bg-muted/40">
@@ -185,7 +190,7 @@ export default function CapacityPage() {
                     </div>
                   </td>
                   <td className={td}>
-                    <CapacityMeter utilization={r.utilization} target={r.target} label={`${r.label} ${Math.round(r.utilization * 100)} %`} />
+                    <CapacityMeter utilization={r.utilization} target={r.target} label={`${r.label} ${formatPercent(r.utilization * 100, 0)}`} />
                   </td>
                   <td className={cn(td, 'tabular-nums text-muted-foreground')}>
                     {r.perProject > 0 ? `≈ ${fmtUnit(r.perProject, r.unit)}` : '—'}
@@ -205,7 +210,7 @@ export default function CapacityPage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label={t('services.host')}
-            value={data.metrics.host?.cpuPct !== null && data.metrics.host ? `${data.metrics.host.cpuPct} % CPU` : '—'}
+            value={data.metrics.host?.cpuPct !== null && data.metrics.host ? `${formatPercent(data.metrics.host.cpuPct)} CPU` : '—'}
             hint={
               data.metrics.host
                 ? t('services.memory', { used: data.metrics.host.memUsedMb, total: data.metrics.host.memTotalMb, load: data.metrics.host.load1 })
@@ -259,7 +264,7 @@ export default function CapacityPage() {
         <Panel title={t('recommendations.title')} description={t('recommendations.description')}>
           <ol className="list-decimal space-y-2 pl-5 text-sm">
             {data.recommendations.map((r, i) => (
-              <li key={i}>{r}</li>
+              <li key={i}>{serverTexts.line(r, data.textCodes)}</li>
             ))}
           </ol>
         </Panel>
@@ -290,7 +295,7 @@ export default function CapacityPage() {
                     <td className={td}>{b.target}</td>
                     <td className={cn(td, 'tabular-nums')}>{b.result?.rps ?? '—'}</td>
                     <td className={cn(td, 'tabular-nums')}>{b.result?.p95 !== undefined ? `${b.result.p95} ms` : '—'}</td>
-                    <td className={cn(td, 'tabular-nums')}>{b.result?.errorRate !== undefined ? `${b.result.errorRate} %` : b.status.toLowerCase()}</td>
+                    <td className={cn(td, 'tabular-nums')}>{b.result?.errorRate !== undefined ? formatPercent(b.result.errorRate) : b.status.toLowerCase()}</td>
                   </tr>
                 ))
               )}

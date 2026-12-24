@@ -8,12 +8,12 @@ Automated checks that keep the interface translatable. English is the source lan
 | --- | --- | --- |
 | `node scripts/i18n-lint.mjs` | Counts hardcoded user-visible text. In an armed bucket the number only goes down. | Admin UI — typecheck |
 | `node scripts/api-error-lint.mjs` | Counts error texts of the API without a code (the number only goes down) and compares the coded ones with the dashboard's catalog. | Admin UI — typecheck |
-| `node scripts/i18n-verify.mjs --structure-only` | Compares every translation with the English catalog. | Design guards |
+| `node scripts/i18n-verify.mjs --structure-only` | Compares every translation, catalogs and long content, with its English text. | Design guards |
 | `node packages/i18n/scripts/build-zones.mjs --check-locales` | The time zone table matches its inputs. | Design guards |
 | `node scripts/i18n/pseudo.mjs` | Builds the `en-XA` pseudo-locale from the English catalogs. | not run |
 | `node scripts/i18n-sweep.mjs` in `apps/website` | Opens every page of the site in `en-XA` and lists what is still in plain English. | not run |
 
-Tests: `node --test scripts/i18n-lint.test.mjs scripts/api-error-lint.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/pseudo.test.mjs packages/i18n/test/i18n.test.mjs`, and `npm test` in `apps/website`.
+Tests: `node --test scripts/i18n-lint.test.mjs scripts/api-error-lint.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/long-content.test.mjs scripts/i18n/pseudo.test.mjs packages/i18n/test/i18n.test.mjs`, and `npm test` in `apps/website`.
 
 ## Hardcoded text: `i18n-lint`
 
@@ -38,7 +38,7 @@ A language is switched on for a surface only when its buckets are at zero.
 
 | Bucket | Files |
 | --- | --- |
-| `site-content` | `apps/website/src/lib/content`: the English source of the marketing content, exported to the catalogs later; also the long content outside that folder, translated with the documentation (the startup database guide written in JSX, the generated function templates) |
+| `site-content` | `apps/website/src/lib/content` and the startup database guide. The records of the SEO pages keep their English text in the code and opt out with that reason: it is exported and translated from there ("Long content") |
 | `site-legal` | the pages `privacy`, `terms`, `subprocessors` and `careers/privacy`, the regional privacy components (`components/regional-privacy*.tsx`) and `lib/subprocessors.ts` |
 | `site` | the rest of `apps/website/src` (the cookie consent banner included), without `/design` (internal) and `/kvkk` (a Turkish document) |
 | `app-auth` | login, signup, password flows, `cli-authorize`, `mobile-authorize`, `mobile-callback`, `unsubscribe`, the auth shell, the Turnstile widget |
@@ -57,7 +57,7 @@ A language is switched on for a surface only when its buckets are at zero.
 | armed | the run fails | the run fails, so the baseline follows every drop |
 | not armed | warning | warning |
 
-`site` and `app-auth` are armed: all of their text is in the catalogs, so hardcoded text in a website page or in a sign-in page of the dashboard fails CI. `site-content` and `site-legal` only report, as their English source stays in the code, and so do the other buckets of the dashboard until their text is extracted. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
+`site` and `app-auth` are armed: all of their text is in the catalogs, so hardcoded text in a website page or in a sign-in page of the dashboard fails CI. `site-content` and `site-legal` are at zero and their files are in `STRICT_PATHS`. The other buckets of the dashboard only report until their text is extracted. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
 
 Text may move between files of one bucket. After moving text into a catalog:
 
@@ -93,13 +93,67 @@ Errors: a key that English does not have, an empty value, invalid ICU syntax, di
 
 Missing and stale translations fail the run unless `--structure-only` is given. A missing key falls back to English on screen.
 
+- `--only catalogs` or `--only content` checks the messages or the long content alone.
+
 - `--locales tr,de` checks those languages only, also when they have no catalog yet.
-- `--missing --json` prints `{ todo: [{ app, locale, namespace, keys: [{ key, reason, source, current? }], notes? }] }`, with `reason` `missing` or `stale`.
+- `--missing --json` prints `{ todo: [{ app, locale, namespace, keys: [{ key, reason, source, current? }], notes? }], content: [{ app, locale, kind, slug, source, file, words, reason, changed? }] }`, with `reason` `missing` or `stale`. `changed` names the headings, front matter keys or record paths whose English text changed.
 - `--lock` runs after translating. It records in `messages/.lock/<locale>/<namespace>.json` which English text each translation belongs to. A key whose English text changed while its translation did not stays stale; `--lock --accept-unchanged` confirms that the old translation is still right.
 
 ### Limits
 
 It compares structure and wording rules, not meaning. The ICU parser is our own (`scripts/i18n/icu.mjs`): it covers arguments, `number` / `date` / `time`, `plural`, `selectordinal`, `select`, `#`, tags and quoting, and it does not validate number and date skeletons. Arguments are compared as sets for the whole message and for each `select`, `other` and `=n` branch; the plural branches that exist in only one of the two languages are covered by the whole-message comparison.
+
+## Long content
+
+Documentation pages, changelog entries, blog posts, the records of the SEO pages and the legal pages. Same rule as everywhere: one address per page, in the reader's language when the page is translated, otherwise the English text with the line "This page is available in English only" in the reader's language.
+
+| Kind | English source | Translation |
+| --- | --- | --- |
+| `docs` | `apps/website/content/docs/<slug>.mdx` | `apps/website/content/i18n/<locale>/docs/<slug>.mdx` |
+| `blog`, dated 2026-12-23 or later | `apps/website/src/content/blog/<slug>.mdx` | `apps/website/content/i18n/<locale>/blog/<slug>.mdx` |
+| `compare`, `guides`, `learn`, `integrations`, `use-cases` | `apps/website/src/lib/content/*.ts`, exported to `apps/website/content/records/<kind>/<slug>.json` | `apps/website/content/i18n/<locale>/<kind>/<slug>.json` |
+| `function-templates` (what each secret is for) | the template files, exported to `apps/website/content/records/function-templates/` | `apps/website/content/i18n/<locale>/function-templates/<id>.json` |
+| `changelog`, dated 2026-12-23 or later | `apps/admin-ui/content/changelog/<file>.md` | `apps/admin-ui/content/changelog-i18n/<locale>/<file>.md` |
+| legal pages, the startup database guide | `apps/website/messages/en/legal.json`, `startupGuide.json` | the catalogs, like any other message |
+
+Older changelog entries and blog posts stay English (owner, 2026-12-23).
+
+**How a page picks its language.** `src/lib/i18n/translated.generated.ts` lists which page exists in which language. `hasTranslation()` reads it, and the body, the `<head>`, the JSON-LD, the `lang` attributes and the notice all follow that one answer. The list is generated from the files that exist; `i18n-verify` and the tests fail when it is out of date. A page from the catalogs counts as translated only when **all** of its messages are there: a legal text is never half translated. A record counts only when its paths are those of the English record, because a text is found by its place (`rows.2.basefyio`).
+
+**Changelog.** The dashboard serves the entries: `/api/changelog?lang=tr`, `/api/changelog/<slug>?lang=tr`, `/api/changelog/latest?lang=tr`. Each entry says the language of its words in `lang`. `&only=translated` leaves the English ones out; the website lays that short list over the English one it already holds. Site and dashboard may run different releases for a while, so the page of a release trusts the `lang` of the answer, not its own list.
+
+**Search.** The docs search of a language is `/api/docs-search/<locale>` (English: `/api/docs-search`). The language is in the address, so the file may be cached. It holds the text the reader sees: translated pages, and English ones marked as English. A translated page is also found by its English title, headings and keywords.
+
+**Legal pages.** Above a translation stands `legal.binding`: the English text is the binding one. `/kvkk` and the Turkish applicant notice are Turkish originals and are not translated.
+
+### Changing English text
+
+- **A docs page or a changelog entry**: just edit it. The translations are reported as stale, with the headings that changed, and stay on screen until they follow. Nothing fails before the release check.
+- **A record** (`src/lib/content/*.ts`), or a plan number a record names: run `npm run records:export` in `apps/website`; a test fails otherwise. When a row was added or removed, also run `node scripts/i18n/long-content.mjs --manifest`: the page is English until it is translated again.
+- **A heading that has no id of its own**: its anchor comes from its words, and the translations carry the old one. `--missing` lists the page.
+
+### Translating
+
+```
+node scripts/i18n-verify.mjs --only content --missing --locales tr     what is missing or stale
+node scripts/i18n/long-content.mjs --batches 6000 --locales tr         the same in batches of about 6,000 words
+node scripts/i18n/long-content.mjs --source docs/auth                  the text to translate, every heading with its anchor
+node scripts/i18n-verify.mjs --only content --locales tr               checks the result
+node scripts/i18n/long-content.mjs --lock --locales tr                 records it, and writes the list the site reads
+```
+
+What the checker insists on:
+
+- The same front matter keys in the same order. Translated are `title`, `heading`, `description`, `nav`, `keywords` (docs), `title`, `description`, `tags` (blog), `title`, `summary` (changelog). Every other value is copied.
+- The same headings, lists, tables and components in the same order. In docs every `##` and `###` ends with the English anchor, `\{#get-a-key\}`, so links from other pages keep working.
+- Code blocks byte for byte, comments and `title="…"` included. The same inline code, link targets, `{{PLACEHOLDERS}}` and component attributes; only the `label` of a `<Callout>` is translated.
+- In a record: the same paths, none empty.
+- The wording rules and never-translate terms of the catalogs.
+- In a changelog value no `\"`: the dashboard prints it as it stands. Use the quotation marks of the language.
+
+`npm run docs:check` also compiles every translation as MDX. The locks are in `content/i18n/.lock/` and `content/changelog-i18n/.lock/`: one hash per page and part. `--lock` leaves a page stale whose English changed while its translation did not; `--accept-unchanged` confirms that the translation is still right.
+
+A new kind of long content goes into `KINDS` (files) or `CATALOG_PAGES` (messages) in `scripts/i18n/long-content.mjs`, and into `contentOf` in `src/lib/i18n/translations.ts`.
 
 ## Pseudo-locale
 
@@ -270,6 +324,8 @@ The API keeps its English text and adds what it says as `code` and `params`; the
 
 - **Advisor findings**: `advisorRules.json`, by `ruleId` (`lib/i18n/advisor-text.ts`). A new rule needs `params` in `advisor-rules.ts` and an entry here; `i18n-advisor-text.test.ts` compares every variant with the API's English, letter for letter.
 - **Lines of imports, migrations, restores, exports, backup checks and custom domains**: `serverTexts.json`, by code (`useServerTexts()`). The API finds the code from the finished line (`apps/platform-api/src/common/text-codes/texts.ts`), so stored logs have one too. A new or changed line goes into `texts.ts` and the catalog; `texts.spec.ts` reads the services and fails on a line without a code. The catalog is large and rarely needed: it is no segment namespace but downloaded by the first component that shows such a line.
+- **Lines of the operator console** (platform alerts, disk report, capacity advice, automatic incidents, failed campaign steps): the same catalog and `useServerTexts().line(text, answer.textCodes)`. The templates are a table of their own, `apps/platform-api/src/common/text-codes/console-texts.ts`; `console-texts.spec.ts` reads the API and fails on an alert without a code. An answer gets its codes when it is read, so stored alerts have them too.
+- **Activity log rows**: `serverTexts.json` too (`useActivityText()`). `GET /projects/:id/activity` and the live event add `titleCode` and `detailCode`, found from the stored English when a row is read (`apps/platform-api/src/common/text-codes/activity-texts.ts`), so old rows have them and writers stay plain English. A new or reworded title or detail goes into `activity-texts.ts` (keep the old wording, rows with it exist) and the catalog; `activity-texts.spec.ts` walks every writer and fails on a sentence without a code. What is shown as it is (SQL, names, file names, database messages) is its `LEFT` list. The English interface shows the stored text. Search and the CSV export run on the stored English in every language.
 - Translate where a line is shown, on a copy (`serverTexts.report(progress)`). What is stored, sent back or read by code stays English.
 - A param that is a name ending in `Bytes` is formatted as a size, an ISO date as a date (`lib/i18n/server-values.ts`).
 
@@ -323,13 +379,13 @@ A browser's history does not ask the server: after a change of language, Back co
 
 **Links.** Always write the plain address. `Link`, `Button`, `NavLink` and `StatusPill` add what the address mode asks for (nothing in plain mode), also on absolute links to our own three hosts; elsewhere use `LocaleLink` or `LocaleAnchor` from `src/ui/locale-link.tsx`, and `localizeHref` for `router.push`. `npm run seo:check` rejects other imports of `next/link`, `<a href="/…">` and hand-written prefixes.
 
-**English-only bodies.** `hasTranslation(kind, slug, locale)` in `src/lib/i18n/translations.ts` decides whether the body of a page exists in a language. It covers blog posts, releases, docs pages, the detail pages of `compare`, `guides`, `learn`, `integrations` and `use-cases`, job postings and their apply pages, and the legal pages (`/privacy`, `/terms`, `/subprocessors`, `/careers/privacy`). While it says no, which it does for all of them today, a reader of another language gets the English body in the localized frame, marked `lang="en" dir="ltr"`, its canonical is the English address, and in prefixed mode it has no hreflang and no sitemap entry for that language. Index and marketing pages follow the catalogs. A new page with its own English body goes into `contentOf` and follows the three rules below. `llms.txt`, `llms-full.txt`, `feed.xml`, the Open Graph images and the `.md` twins are English only.
+**English-only bodies.** `hasTranslation(kind, slug, locale)` in `src/lib/i18n/translations.ts` decides whether the body of a page exists in a language. It covers blog posts, releases, docs pages, the detail pages of `compare`, `guides`, `learn`, `integrations` and `use-cases`, job postings and their apply pages, and the legal pages (`/privacy`, `/terms`, `/subprocessors`, `/careers/privacy`). It answers from the generated list of translations ("Long content"). While it says no, a reader of another language gets the English body in the localized frame, marked `lang="en" dir="ltr"`, its canonical is the English address, and in prefixed mode it has no hreflang and no sitemap entry for that language. Index and marketing pages follow the catalogs. A new page with its own English body goes into `contentOf` and follows the three rules below. `llms.txt`, `llms-full.txt`, `feed.xml`, the Open Graph images and the `.md` twins are English only.
 
 - **Marking.** `lang="en"` sits on text that really is English and on nothing else, or a screen reader reads Turkish with an English voice. Spread `bodyLanguage(path)` (or `recordLanguage()` for the titles in a list) on the element of the record text itself, not on a container that also holds the template's headings and buttons; primitives take it as `language`, `titleLanguage`, `listLanguage` or `captionLanguage`. The built-in words of a primitive that can sit inside an English body ("Copy", "Note") mark themselves with `frameText(locale)`. All of these are empty objects on an English page, so its markup carries no mark.
-- **Notice.** `<EnglishOnlyNotice />` goes above the body: one line in the reader's language, nothing in English and nothing once the body is translated. It marks itself, so it may stand inside an element marked as English. Two pages carry none: a job's apply page (the form is translated, only the posting's title and meta line are English) and `/careers/privacy` (its own introduction names its languages).
-- **Head.** While `hasTranslation` says no, everything in `<head>` and in the JSON-LD is the English source, as the canonical is the English address; only the visible frame follows the reader. Once it says yes, all of it follows. The middleware passes the answer on in `x-bf-content-locale` (`contentLocale` of `getSiteLocale()`). Catalog text for a title, a description or JSON-LD on such a page comes from `getHeadTranslations(namespace)`, never from `getTranslations`; a breadcrumb item has a `schemaName` beside its visible `name`. The title of a "not found" answer has no body and follows the reader.
+- **Notice.** `<EnglishOnlyNotice />` goes above the body: one line in the reader's language, nothing in English and nothing once the body is translated. It marks itself, so it may stand inside an element marked as English. Two pages carry none: a job's apply page (the form is translated, only the posting's title and meta line are English) and `/careers/privacy` while it is English (its own introduction names its languages). A page that sees that the text it got is English passes `always`.
+- **Head.** While `hasTranslation` says no, everything in `<head>` and in the JSON-LD is the English source, as the canonical is the English address; only the visible frame follows the reader. Once it says yes, all of it follows. A list that names a catalog page uses `getPageTranslations(kind, slug, namespace)`. The middleware passes the answer on in `x-bf-content-locale` (`contentLocale` of `getSiteLocale()`). Catalog text for a title, a description or JSON-LD on such a page comes from `getHeadTranslations(namespace)`, never from `getTranslations`; a breadcrumb item has a `schemaName` beside its visible `name`. The title of a "not found" answer has no body and follows the reader.
 
-**Dates and numbers** follow the language of the page. Dates and times come from `src/lib/i18n/dates.ts`, numbers, prices, rates and percentages from `src/lib/i18n/numbers.ts`; both take the locale (`useLocale()`, or `getLocale()` in an async component) and are light enough for the browser. English is not one style there: each helper or style keeps what its places have always printed (month first in the blog, day first on the status page, "2000" without a separator in a form message), so pick the one that prints the English you want. Prices stay US dollars. Unit words ("GB", "ms", "min") stay beside the figure. Numbers in a message are best passed as numbers (`{n, number}`, `#`). JSON-LD dates and prices and `<time dateTime>` keep the machine format. `src/lib/i18n/dates.test.ts` fails on a formatter fixed to `"en-US"` or `"en-GB"` anywhere else but in the English phrases of `lib/content/plan-facts.ts`. **Tabs that remember a choice** (`syncKey`) store `syncId`, an id, not the label, which is translated. **Meta `keywords`** stay English in every language by decision: search engines ignore them.
+**Dates and numbers** follow the language of the page. Dates and times come from `src/lib/i18n/dates.ts`, numbers, prices, rates and percentages from `src/lib/i18n/numbers.ts`; both take the locale (`useLocale()`, or `getLocale()` in an async component) and are light enough for the browser. English is not one style there: each helper or style keeps what its places have always printed (month first in the blog, day first on the status page, "2000" without a separator in a form message), so pick the one that prints the English you want. Prices stay US dollars. Unit words ("GB", "ms", "min") stay beside the figure. Numbers in a message are best passed as numbers (`{n, number}`, `#`). JSON-LD dates and prices and `<time dateTime>` keep the machine format. `src/lib/i18n/dates.test.ts` fails on a formatter fixed to `"en-US"` or `"en-GB"` anywhere else but in the English phrases of `lib/content/plan-facts.ts`, which the records use. **Tabs that remember a choice** (`syncKey`) store `syncId`, an id, not the label, which is translated. **Meta `keywords`** stay English in every language by decision: search engines ignore them.
 
 **Text an API delivers** (incident titles, updates and postmortems, the names of the status page's components, job postings) stays as delivered: people write it in English. Put `lang="en" dir="ltr"` on the element that holds it, only on another language, and not on a container that also holds translated text (`components/careers/api-text.ts`).
 
@@ -350,6 +406,7 @@ Notes for translators are in `apps/website/messages-notes/<namespace>.json` (see
 | `llms.json` | the English-only text of `llms.txt` and `llms-full.txt` (source-only) |
 | `service.json` | messages of the service that pages quote in English (source-only) |
 | `meta.json` | the default title and description, and the brand's JSON-LD |
+| `legal.json`, `startupGuide.json` | the legal pages, the startup database guide: long pages, shown in a language only when all of their messages are translated |
 | `language.json` | the language menu |
 
 One file per area of the site, named after it (`home`, `pricing`, `careers`, …). Inside, one group per component. A page's own `<title>`, description and JSON-LD text go into the page's namespace, under `meta`. A new file is one import and one entry in `src/i18n/english.ts`; the types follow from there.

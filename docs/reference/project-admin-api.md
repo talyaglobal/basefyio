@@ -39,7 +39,7 @@ not apply to them. That is why the anon key can never reach them.
 | GET | `/api/projects/deactivated` | session · token `projects:read` | `?teamId=` — deactivated projects |
 | GET | `/api/projects/:id` | session · token `projects:read` | one project — no credentials, see [The project object](#the-project-object) |
 | PATCH | `/api/projects/:id` | session · token `projects:write` | `{ name?, description?, folderId?, tags? }` |
-| GET | `/api/projects/:id/activity` | session · token `logs:read` | `?page=&limit=` — the project's activity log (limit 1–500, default 50). Also answers for a project in the trash, to its team members, until the retention purge removes it |
+| GET | `/api/projects/:id/activity` | session · token `logs:read` | `?page=&limit=` — the project's activity log (limit 1–500, default 50). `title` and `detail` are English; `titleCode` and `detailCode` (`{ code, params }`) name the same text for an interface in another language and are left out when the text is not one of ours. Also answers for a project in the trash, to its team members, until the retention purge removes it |
 | PATCH | `/api/projects/:id/max-rows` | session · token `settings:write` | `{ maxRowsPerTable }` — page-size ceiling of the dashboard data grid |
 | POST | `/api/projects/:id/move-to-team` | session | `{ teamId }` — move the project to another team (an API token is refused) |
 | POST | `/api/projects/:id/deactivate` | session · token `projects:write` | freeze the project without deleting data |
@@ -244,7 +244,9 @@ reach needs a dashboard session.
 - `DELETE /api/projects/:id/permanent` starts the teardown of a trashed project in the background
   and answers at once with `{ "message": "Project deletion started", "status": "deleting" }`.
 - `POST /api/projects/:id/deactivate` disables sign-in and data access but keeps every byte; a
-  deactivated project does not count against the plan's project quota and is never purged.
+  deactivated project does not count against the plan's project quota and is never purged. The
+  next request that carries one of its keys, or opens one of its public files or a valid signed
+  URL, activates it again when the plan has a free slot (see [errors.md](./errors.md)).
   `reactivate` checks the quota again and answers `402` (`Reactivating "<name>" would exceed your
   plan's project limit…`) without changing anything when the organization is full. A project the
   idle sweep put to sleep keeps its slot, and waking it is never refused.

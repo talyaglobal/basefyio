@@ -41,6 +41,56 @@
       "none": "Im Vormonat keine Projekte"
     }
   },
+  "listFailed": "Ihre Projekte konnten nicht geladen werden.",
+  "retry": "Erneut versuchen",
+  "attention": {
+    "title": "Handlungsbedarf",
+    "loading": "Ihre Projekte werden geprüft",
+    "none": "Derzeit besteht kein Handlungsbedarf.",
+    "failed": "Diese Prüfung konnte nicht geladen werden.",
+    "setup_failed": "Die Einrichtung von <b>{project}</b> ist fehlgeschlagen",
+    "backup_failed": "Das letzte automatische Backup von <b>{project}</b> ist fehlgeschlagen",
+    "backup_check_failed": "Das letzte Backup von <b>{project}</b> hat die Prüfung nicht bestanden",
+    "import_failed": "Der letzte Import in <b>{project}</b> ist fehlgeschlagen",
+    "advisor_errors": "Die Empfehlungen haben in <b>{project}</b> {count, plural, one {# Fehler} other {# Fehler}} gefunden",
+    "trash": "<b>{project}</b> liegt im Papierkorb und wird endgültig gelöscht",
+    "nearLimit": "{metric}: <b>{name}</b> hat {percent} % des Limits genutzt",
+    "atLimit": "{metric}: <b>{name}</b> hat das Limit erreicht",
+    "all": "Alle anzeigen ({count})",
+    "fewer": "Weniger anzeigen",
+    "listed": "Die ersten {shown} von {count} sind aufgeführt."
+  },
+  "plan": {
+    "title": "Tarifnutzung",
+    "loading": "Tariflimits werden geladen",
+    "ofPlan": "Diesen Monat, gemessen an den Limits des Tarifs {plan}",
+    "ofPlans": "{org, select, organization {Das am stärksten ausgeschöpfte Limit jeder Organisation in diesem Monat} other {Das am stärksten ausgeschöpfte Limit jedes Teams in diesem Monat}}",
+    "noLimit": "Keine Limits",
+    "resets": "Die Monatszähler werden am {date} (UTC) zurückgesetzt.",
+    "billing": "Abrechnung",
+    "usage": "Alle Limits",
+    "failed": "Die Tariflimits konnten nicht geladen werden.",
+    "all": "Alle anzeigen ({count})",
+    "fewer": "Weniger anzeigen",
+    "metric": {
+      "api_requests": "API-Anfragen",
+      "bandwidth": "Bandbreite",
+      "database": "Datenbankgröße",
+      "storage": "Dateispeicher",
+      "mau": "Monatlich aktive Nutzer"
+    }
+  },
+  "busiest": {
+    "title": "Aktivste Projekte",
+    "largest": "Größte Projekte"
+  },
+  "activity": {
+    "title": "Letzte Aktivitäten",
+    "description": "Änderungen in Ihren Projekten",
+    "loading": "Letzte Aktivitäten werden geladen",
+    "none": "Keine Änderungen in den letzten 30 Tagen.",
+    "failed": "Die letzten Aktivitäten konnten nicht geladen werden."
+  },
   "creation": {
     "title": "Neue Projekte",
     "description": "Letzte 6 Monate",

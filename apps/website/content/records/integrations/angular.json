@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Angular: A Backend for Angular Apps",
+  "description": "Connect an Angular app to basefyio for database access, auth, and storage via the basefyio-js SDK, wrapped in an injectable service.",
+  "intro": "Give your Angular app a backend without building one. Wrap the basefyio-js SDK in an injectable service and use it across components and resolvers.",
+  "setupTitle": "Create an injectable client",
+  "setupNote": "Put the anon key in environment.ts. Row-level security keeps it safe in the browser. Never ship a service key to an Angular bundle.",
+  "usageTitle": "Use the service in a component",
+  "benefits.0.title": "Dependency-injection friendly",
+  "benefits.0.body": "Expose the client through an injectable service and use it anywhere Angular DI reaches.",
+  "benefits.1.title": "Full backend included",
+  "benefits.1.body": "Database, auth, and storage from a single SDK — no separate services to wire.",
+  "benefits.2.title": "Secured by the database",
+  "benefits.2.body": "Row-level security makes the anon key safe to ship to the browser.",
+  "faqs.0.question": "Is it safe to use basefyio in an Angular app?",
+  "faqs.0.answer": "Yes, with the anon key and row-level security enabled. Policies run in the database, so users only access rows they're permitted to.",
+  "faqs.1.question": "How do I track the current user in Angular?",
+  "faqs.1.answer": "Expose bf.auth.getUser and bf.auth.onAuthStateChange from your service and store the user in a signal or RxJS subject."
+}

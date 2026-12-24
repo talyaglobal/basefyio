@@ -21,20 +21,23 @@
       "summary": "Eine Zusammenfassung Ihrer Projekte und der Team-Aktivität mit Abkürzungen zu den Stellen, die Aufmerksamkeit brauchen.",
       "items": {
         "1": "Summen der Projekte, aktiven Projekte, Teammitglieder und in diesem Monat erstellten Projekte",
-        "2": "Diagramm Neue Projekte für die letzten 6 Monate und das Diagramm Nach Status",
-        "3": "Neueste Projekte, nach letzter Änderung sortiert",
-        "4": "Ein Suchfeld, das Projekte in allen Ihren Teams findet",
-        "5": "Die Schaltflächen Neues Projekt und Sheet to App"
+        "2": "Handlungsbedarf: fehlgeschlagene Backups, Importe und Einrichtungen, Fehler aus den Empfehlungen, Tariflimits ab 80 % und Projekte, die bald gelöscht werden",
+        "3": "Nutzung über 7, 30 oder 90 Tage oder 12 Monate: Anfragen, Traffic, Datenbank, Speicher und Funktionsaufrufe, dazu Ihre aktivsten Projekte",
+        "4": "Die Nutzung jedes Tariflimits in diesem Monat und die letzten Änderungen in Ihren Projekten",
+        "5": "Neueste Projekte, das Diagramm Neue Projekte für die letzten 6 Monate und das Diagramm Nach Status",
+        "6": "Ein Suchfeld für Projekte in allen Ihren Teams sowie die Schaltflächen Neues Projekt und Sheet to App"
       },
       "tips": {
         "1": "Jede Kennzahlenkarte ist ein Link: Öffnen Sie sie, um die passenden Projekte zu sehen.",
         "2": "Klicken Sie im Diagramm Nach Status auf einen Balken, um die Projektliste nach diesem Status gefiltert zu öffnen.",
-        "3": "Wechseln Sie im Teammenü zwischen einem Team und allen Teams."
+        "3": "Wechseln Sie im Teammenü zwischen einem Team und allen Teams.",
+        "4": "Wählen Sie über dem Nutzungsdiagramm einen Wert, um ihn anzuzeigen; zeigen Sie auf einen Balken, um zu sehen, aus welchen Projekten er stammt."
       },
       "details": {
-        "1": "Die Übersicht ist die erste Seite nach der Anmeldung. Sie beantwortet schnell zwei Fragen: wie viele Projekte Sie haben und in welchem Zustand, und was sich zuletzt geändert hat.",
+        "1": "Die Übersicht ist die erste Seite nach der Anmeldung. Sie beantwortet schnell drei Fragen: ob es Handlungsbedarf gibt, wie hoch die Nutzung Ihrer Projekte ist und was sich zuletzt geändert hat.",
         "2": "Die Zahlen folgen dem oben im Menü gewählten Team. Bei „Alle Teams“ werden alle Teams zusammengezählt, denen Sie angehören.",
-        "3": "Auf dieser Seite werden keine Daten geändert. Neues Projekt öffnet den Dialog zur Projekterstellung; alles andere führt zur Seite mit den Details."
+        "3": "Auf dieser Seite werden keine Daten geändert. Neues Projekt öffnet den Dialog zur Projekterstellung; alles andere führt zur Seite mit den Details.",
+        "4": "Die Nutzung wird in UTC-Tagen gezählt. Tage vor Beginn der Tageswerte fehlen im Diagramm; abgeschlossene Monate stehen unter „12 Monate“. Eine Rolle ohne Zugriff auf die Abrechnung sieht die Seite ohne die Abschnitte zu Nutzung und Tarif."
       }
     },
     "projects": {
@@ -50,13 +53,13 @@
       },
       "tips": {
         "1": "Ein gelöschtes Projekt kann innerhalb von 24 Stunden aus dem Papierkorb wiederhergestellt werden.",
-        "2": "Das Deaktivieren ist umkehrbar und löscht nichts; Anfragen werden mit 423 beantwortet, bis Sie das Projekt wieder aktivieren.",
+        "2": "Das Deaktivieren ist umkehrbar und löscht nichts; die nächste Anfrage an das Projekt aktiviert es wieder.",
         "3": "Sortieren Sie nach DB-Größe, um die Projekte mit dem größten Speicherbedarf zu finden."
       },
       "details": {
         "1": "Hier ordnen und verwalten Sie Projekte als Ganzes. Die Arbeit innerhalb eines Projekts (Tabellen, Speicher, Anmeldung) erfolgt auf den Projektseiten, die sich bei der Auswahl öffnen.",
         "2": "Löschen verschiebt ein Projekt in den Papierkorb. Es antwortet sofort nicht mehr und wird nach 24 Stunden samt Datenbank und Anmeldeeinstellungen endgültig entfernt. Nur der Team-Eigentümer, ein Admin oder der Ersteller des Projekts kann es wiederherstellen oder endgültig löschen.",
-        "3": "Nach dem Deaktivieren beantwortet ein Projekt keine Anfragen mehr und die Anmeldung ist geschlossen, während jedes Byte an Daten bleibt. Aktivieren Sie es hier oder über sein Status-Badge erneut."
+        "3": "Nach dem Deaktivieren beantwortet ein Projekt keine Anfragen mehr und die Anmeldung ist geschlossen, während jedes Byte an Daten bleibt. Die nächste Anfrage an das Projekt aktiviert es wieder; Sie können das auch hier oder über sein Status-Badge tun."
       }
     },
     "blueprints": {
@@ -138,7 +141,8 @@
         "2": "Letztes Backup, letzter Import, verknüpfte Integrationen und ein Daten-Überblick",
         "3": "Ressourcen: Tarif, Region, Rechenleistung, Datenbankgröße und Dateispeicher",
         "4": "Datenbank-Host, Auth-Realm und anon-Schlüssel, jeweils mit Kopierschaltfläche",
-        "5": "Empfehlungen für den nächsten sinnvollen Schritt"
+        "5": "Empfehlungen für den nächsten sinnvollen Schritt",
+        "6": "Nutzung dieses Projekts über 7, 30 oder 90 Tage oder 12 Monate"
       },
       "tips": {
         "1": "Klicken Sie auf den Projektnamen, um ihn zu ändern.",
@@ -147,7 +151,7 @@
       },
       "details": {
         "1": "Die Übersicht ist die Startseite eines Projekts. Hier prüfen Sie, ob es aktiv ist, wie viel seines Tarifs es nutzt, und kopieren die Werte, die eine App zum Verbinden braucht.",
-        "2": "Eine Statusänderung wirkt sofort. Deaktivierte Projekte antworten für API, Anmeldung, Speicher und Echtzeit mit 423, bis jemand sie aktiviert; nichts wird gelöscht. Löschen verschiebt das Projekt nach Eingabe seines Namens in den Papierkorb.",
+        "2": "Eine Statusänderung wirkt sofort. Ein deaktiviertes Projekt bleibt geschlossen, bis die nächste Anfrage oder ein Teammitglied es wieder aktiviert; nichts wird gelöscht. Löschen verschiebt das Projekt nach Eingabe seines Namens in den Papierkorb.",
         "3": "Die Seitenleiste links führt zu allen Werkzeugen des Projekts: Daten, SQL, Speicher, Anmeldung, Funktionen und Einstellungen."
       }
     },

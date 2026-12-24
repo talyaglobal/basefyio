@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + SvelteKit: Backend untuk Aplikasi Svelte",
+  "description": "Gunakan basefyio dengan SvelteKit untuk akses database, autentikasi, dan penyimpanan. SDK basefyio-js berfungsi di fungsi load, endpoint, dan komponen.",
+  "intro": "SvelteKit mengurus routing dan rendering; basefyio mengurus backend. Gunakan basefyio-js di fungsi load dan endpoint server untuk mengambil dan mengubah data.",
+  "setupTitle": "Buat klien",
+  "setupNote": "Gunakan variabel env PUBLIC_ dengan anon key untuk kode klien/load. Simpan service key di variabel env privat untuk logika khusus server.",
+  "usageTitle": "Muat data untuk route",
+  "benefits.0.title": "Berfungsi di fungsi load",
+  "benefits.0.body": "Ambil data saat SSR atau di klien dengan panggilan SDK yang sama.",
+  "benefits.1.title": "Tanpa boilerplate backend",
+  "benefits.1.body": "Tidak perlu menulis endpoint untuk akses data dasar — lakukan query ke database langsung.",
+  "benefits.2.title": "Autentikasi dan penyimpanan sudah termasuk",
+  "benefits.2.body": "bf.auth dan bf.storage mencakup login dan unggahan file tanpa penyiapan tambahan.",
+  "faqs.0.question": "Bisakah saya memakai basefyio di endpoint server SvelteKit?",
+  "faqs.0.answer": "Bisa. Buat klien sisi server dengan service key di +server.ts atau +page.server.ts untuk operasi tepercaya, dan klien publik untuk browser.",
+  "faqs.1.question": "Apakah row-level security tetap berlaku?",
+  "faqs.1.answer": "Ya. Dengan anon key, setiap query dibatasi oleh policy row-level security Anda."
+}

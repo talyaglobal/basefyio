@@ -1,0 +1,5 @@
+{
+  "MAIL_API_URL": "L’endpoint d’envoi du fournisseur.",
+  "MAIL_API_KEY": "La clé de votre fournisseur, envoyée comme token bearer.",
+  "MAIL_FROM": "L’expéditeur, sur un domaine que vous avez vérifié auprès du fournisseur."
+}

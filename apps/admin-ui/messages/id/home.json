@@ -41,6 +41,56 @@
       "none": "Bulan lalu tidak ada"
     }
   },
+  "listFailed": "Proyek Anda gagal dimuat.",
+  "retry": "Coba lagi",
+  "attention": {
+    "title": "Perlu Perhatian",
+    "loading": "Memeriksa proyek Anda",
+    "none": "Tidak ada yang memerlukan perhatian Anda.",
+    "failed": "Pemeriksaan ini gagal dimuat.",
+    "setup_failed": "Penyiapan <b>{project}</b> gagal",
+    "backup_failed": "Backup otomatis terakhir <b>{project}</b> gagal",
+    "backup_check_failed": "Backup terakhir <b>{project}</b> tidak lolos pemeriksaan",
+    "import_failed": "Impor terakhir ke <b>{project}</b> gagal",
+    "advisor_errors": "Saran menemukan {count, plural, other {# error}} di <b>{project}</b>",
+    "trash": "<b>{project}</b> ada di sampah dan akan dihapus permanen",
+    "nearLimit": "{metric}: <b>{name}</b> telah memakai {percent}% dari batas",
+    "atLimit": "{metric}: <b>{name}</b> telah mencapai batas",
+    "all": "Tampilkan semua ({count})",
+    "fewer": "Tampilkan lebih sedikit",
+    "listed": "{shown} pertama dari {count} ditampilkan."
+  },
+  "plan": {
+    "title": "Pemakaian Paket",
+    "loading": "Memuat batas paket",
+    "ofPlan": "Bulan ini, dibandingkan dengan batas paket {plan}",
+    "ofPlans": "{org, select, organization {Batas yang paling hampir tercapai di setiap organisasi bulan ini} other {Batas yang paling hampir tercapai di setiap tim bulan ini}}",
+    "noLimit": "Tanpa batas",
+    "resets": "Penghitung bulanan direset pada {date} (UTC).",
+    "billing": "Penagihan",
+    "usage": "Semua batas",
+    "failed": "Batas paket gagal dimuat.",
+    "all": "Tampilkan semua ({count})",
+    "fewer": "Tampilkan lebih sedikit",
+    "metric": {
+      "api_requests": "Request API",
+      "bandwidth": "Bandwidth",
+      "database": "Ukuran database",
+      "storage": "Penyimpanan file",
+      "mau": "Pengguna aktif bulanan"
+    }
+  },
+  "busiest": {
+    "title": "Proyek Tersibuk",
+    "largest": "Proyek Terbesar"
+  },
+  "activity": {
+    "title": "Aktivitas Terbaru",
+    "description": "Perubahan di proyek Anda",
+    "loading": "Memuat aktivitas terbaru",
+    "none": "Tidak ada perubahan dalam 30 hari terakhir.",
+    "failed": "Aktivitas terbaru gagal dimuat."
+  },
   "creation": {
     "title": "Pembuatan Proyek",
     "description": "6 bulan terakhir",

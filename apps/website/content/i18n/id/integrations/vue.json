@@ -1,0 +1,19 @@
+{
+  "category": "Framework",
+  "title": "basefyio + Vue: Backend Database untuk Aplikasi Vue",
+  "description": "Gunakan basefyio dengan Vue 3 untuk backend database, autentikasi, dan penyimpanan. SDK basefyio-js berfungsi rapi dengan Composition API.",
+  "intro": "Padukan reaktivitas Vue dengan backend basefyio. SDK basefyio-js cocok secara alami dalam composable untuk data, autentikasi, dan penyimpanan.",
+  "setupTitle": "Buat klien",
+  "setupNote": "Gunakan anon key di browser; row-level security menerapkan akses di database.",
+  "usageTitle": "Composable data",
+  "benefits.0.title": "Ramah Composition API",
+  "benefits.0.body": "Bungkus query dalam composable dan kembalikan ref reaktif yang dipakai komponen Anda.",
+  "benefits.1.title": "Backend lengkap sudah termasuk",
+  "benefits.1.body": "Database, autentikasi, dan penyimpanan dalam satu SDK — tidak perlu merangkai layanan terpisah.",
+  "benefits.2.title": "SQL standar",
+  "benefits.2.body": "SQL asli dan row-level security, sepenuhnya portabel dengan pg_dump.",
+  "faqs.0.question": "Apakah basefyio berfungsi dengan Nuxt?",
+  "faqs.0.answer": "Ya. Nuxt dibangun di atas Vue, dan basefyio-js berjalan di konteks server maupun klien. Gunakan anon key di klien dan service key hanya di server route.",
+  "faqs.1.question": "Bagaimana cara melacak pengguna yang login di Vue?",
+  "faqs.1.answer": "Buat composable di sekitar bf.auth.getUser dan bf.auth.onAuthStateChange dan sediakan di seluruh aplikasi."
+}

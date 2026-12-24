@@ -36,11 +36,11 @@ test("the head follows the body", () => {
   assert.deepEqual(found("/docs/auth", head("Auth", 1)), []);
   assert.deepEqual(found("/docs/auth", head("[Åûţĥ þåĝé]", 1)), ["translated head on a page with an English body"]);
   assert.deepEqual(found("/docs/auth", head("Auth", 0)), ["no English-only notice"]);
-  assert.deepEqual(found("/terms", head("Terms", 0)), ["no English-only notice"], "legal pages carry it too");
+  assert.deepEqual(found("/compare/a-product", head("Compare", 0)), ["no English-only notice"]);
+  assert.deepEqual(found("/terms", head("[Ţéŕɱš]", 0)), [], "a long page from the catalogs is translated");
+  assert.deepEqual(found("/terms", head("Terms", 0)), ["plain English in the head"]);
   assert.deepEqual(found("/pricing", head("[Þŕîçîñĝ þåĝé]", 0)), []);
-  for (const page of ["/careers/a-role/apply", "/careers/privacy"]) {
-    assert.deepEqual(found(page, head("Apply", 0)), [], `${page} carries no notice`);
-    assert.deepEqual(found(page, head("Apply", 1)), ["English-only notice on a page that needs none"]);
-  }
+  assert.deepEqual(found("/careers/a-role/apply", head("Apply", 0)), [], "the apply page carries no notice");
+  assert.deepEqual(found("/careers/a-role/apply", head("Apply", 1)), ["English-only notice on a page that needs none"]);
   assert.deepEqual(found("/pricing", head("Pricing", 1, { name: "Pricing page" })), ["plain English in the head", "plain English in the head", "English-only notice on a translated page"]);
 });

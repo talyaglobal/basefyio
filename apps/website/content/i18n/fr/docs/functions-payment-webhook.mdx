@@ -1,0 +1,50 @@
+---
+title: "Fonctions : webhook de paiement"
+heading: "Webhook de paiement"
+description: "Recevez et vérifiez les webhooks de votre prestataire de paiement dans une Fonction basefyio : contrôlez la signature HMAC sur le corps brut, refusez les événements périmés, traitez chaque événement une fois et répondez 2xx rapidement."
+nav: "Webhook de paiement"
+icon: "code"
+keywords: ["fonctions","webhook","paiements","signature","hmac","idempotence","public","corps brut"]
+appliesTo: "Hosted"
+---
+
+Votre prestataire de paiement informe votre backend de ce qui s’est passé (un paiement a réussi, un abonnement a pris fin) en envoyant une requête HTTP à une adresse que vous lui donnez. Une fonction est un bon endroit pour la recevoir : elle a une adresse stable, elle peut garder le secret de signature hors de votre application et elle peut écrire dans votre base de données avec la clé de service.
+
+## La fonction \{#the-function\}
+
+Le modèle ci-dessous vérifie la signature du prestataire sur le corps brut de la requête, refuse les événements datant de plus de cinq minutes ou dont la signature est incorrecte, puis transmet l’événement à `handleEvent`, où vient votre propre logique.
+
+<FunctionTemplate id="payment-webhook" />
+
+La fonction est déployée avec `--auth public` parce que le prestataire n’a pas la clé de votre projet. C’est la signature qui prouve que l’appel est authentique : la fonction doit donc continuer à la vérifier.
+
+## Mise en place \{#set-it-up\}
+
+1. Déployez la fonction et notez son adresse : `{{API_URL}}/api/p/<project-id>/functions/v1/payment-webhook`. Une fonction publique est appelée sans clé : l’adresse doit donc porter l’ID du projet (il se trouve sur la page des paramètres du projet).
+2. Dans le tableau de bord de votre prestataire de paiement, ajoutez cette adresse comme point de terminaison de webhook et copiez le secret de signature qu’il affiche.
+3. Enregistrez le secret : `basefyio functions secrets set WEBHOOK_SIGNING_SECRET=<the secret>`. Le changement atteint la fonction à son prochain appel.
+4. Envoyez un événement de test depuis le prestataire et lisez le résultat avec `basefyio functions logs payment-webhook --follow`.
+
+Le modèle lit par défaut la signature dans l’en-tête `x-signature`. Si votre prestataire utilise un autre nom d’en-tête, définissez `WEBHOOK_SIGNATURE_HEADER`.
+
+## Comment la vérification fonctionne \{#how-the-check-works\}
+
+- Elle lit le corps **brut** sous forme de texte et vérifie la signature avant d’analyser le JSON. Analyser puis resérialiser modifie les octets et invalide la signature.
+- L’en-tête de signature est `t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`. Il peut porter plusieurs valeurs `v1` pendant que le prestataire renouvelle son secret ; la fonction accepte n’importe laquelle qui correspond.
+- La comparaison ne s’arrête pas au premier caractère différent, et un événement dont l’horodatage s’écarte de plus de cinq minutes de l’horloge de la fonction est refusé comme périmé.
+
+C’est le schéma courant. Lisez la documentation de votre prestataire : s’il signe autrement, modifiez `checkSignature` en conséquence et conservez le reste. Les [webhooks d’alerte](/docs/functions-observability#alerts) de basefyio utilisent exactement ce schéma : la même fonction peut donc les recevoir.
+
+## Traiter chaque événement une fois \{#handle-each-event-once\}
+
+Les prestataires réessaient un événement jusqu’à obtenir une réponse 2xx, et peuvent même alors livrer deux fois le même événement. Faites en sorte que `handleEvent` puisse s’exécuter deux fois sans risque pour un même ID d’événement :
+
+- Tenez une table des événements traités, avec l’ID d’événement dans une colonne ayant une **contrainte d’unicité**.
+- Au début du travail, insérez l’ID. Si l’insertion échoue parce que l’ID existe déjà, l’événement a été traité : répondez 2xx et ne faites rien de plus.
+- Effectuez le travail dans la même transaction que l’insertion quand c’est possible, pour qu’un plantage ne laisse aucune des deux moitiés.
+
+## Répondre vite \{#answer-fast\}
+
+Répondez avec un 2xx dès que l’événement est enregistré. Si le vrai travail est lent (envoi d’e-mails, appel d’autres services), enregistrez l’événement, répondez, et laissez une [tâche planifiée](/docs/functions-scheduled-jobs) ou une seconde fonction le traiter. Un appel est limité en durée selon l’offre (voir les [limites](/docs/functions-acceptable-use#limits-per-plan)), et un prestataire considère une réponse lente comme un échec et réessaie.
+
+Une réponse 4xx de votre fonction, comme le 400 du modèle pour une mauvaise signature, est la réponse de votre fonction et non une erreur de la plateforme. Les prestataires réessaient dans ce cas comme pour tout non-2xx ; voir [Dépannage](/docs/functions-troubleshooting#a-4xx-from-your-own-code-is-not-a-relay-error).

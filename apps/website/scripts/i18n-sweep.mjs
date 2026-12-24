@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { NEUTRAL_WORDS } from "../../../scripts/i18n-lint.config.mjs";
 import { ACCENTED } from "../../../scripts/i18n/pseudo.mjs";
 import { isUnlocalizedPath } from "../src/lib/i18n/href.ts";
-import { contentOf } from "../src/lib/i18n/translations.ts";
+import { isTranslatedPath } from "../src/lib/i18n/translations.ts";
 import { NAMES, TEXTS } from "./i18n-sweep.allow.mjs";
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -140,15 +140,16 @@ export function judge(texts, records = new Set()) {
 }
 
 /**
- * Pages with an English head that carry no notice: the apply form is translated (only the posting's title and meta line
- * come from the API), and the applicant privacy notice says itself which languages it is in.
+ * The page with an English head that carries no notice: the apply form is translated, only the posting's title and meta line
+ * come from the API.
  */
-const NO_NOTICE = /^\/careers\/(?:privacy|[^/]+\/apply)$/;
+const NO_NOTICE = /^\/careers\/[^/]+\/apply$/;
 
 export function judgeHead(appPath, head) {
   const found = [];
   const push = (at, text, problem) => found.push({ kind: "head", at, text, problem });
-  const english = contentOf(appPath) !== null;
+  // In the pseudo-locale only the long pages from the catalogs have a translation.
+  const english = !isTranslatedPath(appPath, "en-XA");
   const schema = head.jsonLd.flatMap((s) => (english ? [s] : schemaTexts(JSON.parse(s))));
   for (const [at, text] of [...head.meta.map((m) => [m.name, m.text]), ...schema.map((s) => ["JSON-LD", s])]) {
     if (english ? hasPseudo(text) : !hasPseudo(text) && !allowed(text) && plainWords(text).length) push(at, text.slice(0, 160), english ? "translated head on a page with an English body" : "plain English in the head");

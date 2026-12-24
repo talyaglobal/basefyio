@@ -6,7 +6,7 @@
   "stats": {
     "mrr": {
       "label": "Vertraglicher MRR",
-      "hint": "Nur Kundenorganisationen · Listenpreis der Tarife, nicht eingezogen · {teams, plural, one {{paying} zahlend von {teams} Organisation (ACTIVE, TRIALING oder PAST_DUE in einem Tarif mit Preis)} other {{paying} zahlend von {teams} Organisationen (ACTIVE, TRIALING oder PAST_DUE in einem Tarif mit Preis)}}",
+      "hint": "Nur Kundenorganisationen · Listenpreis der Tarife, nicht eingezogen · {teams, plural, one {{paying} zahlend von {teams} Organisation (aktiv, in der Testphase oder überfällig in einem Tarif mit Preis)} other {{paying} zahlend von {teams} Organisationen (aktiv, in der Testphase oder überfällig in einem Tarif mit Preis)}}",
       "pastDue": "{count, plural, one {{count} überfällig} other {{count} überfällig}}",
       "pastDueWithAmount": "{count, plural, one {{count} überfällig, davon {amount}} other {{count} überfällig, davon {amount}}}",
       "billedNote": "was abgerechnet wurde, zeigt der Zahlungsanbieter"
@@ -33,7 +33,7 @@
     },
     "databases": {
       "label": "Datenbanken",
-      "hint": "ACTIVE- und PAUSED-Projekte · {requests} API-Anfragen in diesem Kalendermonat (dieselben Projekte)"
+      "hint": "Aktive und deaktivierte Projekte · {requests} API-Anfragen in diesem Kalendermonat (dieselben Projekte)"
     },
     "storage": {
       "label": "Dateispeicher",

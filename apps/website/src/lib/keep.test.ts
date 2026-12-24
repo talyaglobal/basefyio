@@ -20,3 +20,14 @@ test("drops the oldest above the limit and never keeps a failure", async () => {
   await get("c");
   assert.equal(await get("bad"), 5);
 });
+
+test("the one not asked for the longest goes first", async () => {
+  let made = 0;
+  const get = keep(2, async () => ++made);
+  await get("a");
+  await get("b");
+  await get("a");
+  await get("c");
+  assert.equal(await get("a"), 1);
+  assert.equal(await get("b"), 4);
+});

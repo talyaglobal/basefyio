@@ -25,6 +25,11 @@
     "gamification": "Ludification",
     "careers": "Carrières"
   },
+  "menu": {
+    "open": "Ouvrir le menu de la console",
+    "button": "Menu",
+    "close": "Fermer le menu"
+  },
   "newApplications": "{count, plural, one {{count} nouvelle candidature} many {{count} nouvelles candidatures} other {{count} nouvelles candidatures}}",
   "openApp": "Ouvrir l’application",
   "signOut": "Se déconnecter",

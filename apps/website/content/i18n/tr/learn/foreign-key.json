@@ -1,0 +1,9 @@
+{
+  "term": "Yabancı anahtar (foreign key)",
+  "definition": "Yabancı anahtar, başka bir tablonun birincil anahtarına başvuran ve ilişkili satırlar arasında başvuru bütünlüğünü sağlayan bir sütundur (veya sütun kümesidir).",
+  "body.0": "Yabancı anahtarlar ilişkileri (bir sipariş bir müşteriye, bir mesaj bir konuşmaya aittir) ifade eder ve veritabanının bu başvuruların geçerli kalmasını garanti etmesini sağlar. Var olmayan bir müşteri için sipariş ekleyemezsiniz.",
+  "body.1": "Ayrıca üst satır kaldırıldığında alt satırların silinmesi gibi zincirleme davranışları mümkün kılar ve veri modelini doğrudan şemada belgeler.",
+  "body.2": "Yabancı anahtarlarla sağlanan ilişkisel bütünlük, ilişkilerin uygulama kodunda sürdürülmesi gereken şemasız depolara göre SQL veritabanlarının büyük bir avantajıdır.",
+  "seeAlso.0.label": "E-ticaret için backend",
+  "seeAlso.1.label": "Çok kiracılı veritabanı desenleri"
+}

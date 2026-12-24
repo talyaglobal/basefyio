@@ -89,7 +89,7 @@ page. On Free, the plan costs $0, so none of it is charged.
 
 | Resource | At the limit |
 |---|---|
-| Projects | Creating, importing, reactivating, restoring from the trash or moving another project into the organization is refused with `402` until you delete or deactivate one, or upgrade. Active and sleeping projects hold a slot; deactivated projects and preview branches do not. |
+| Projects | Creating, importing, reactivating, restoring from the trash or moving another project into the organization is refused with `402` until you delete or deactivate one, or upgrade. Active and sleeping projects hold a slot; deactivated projects and preview branches do not. A request that reaches a deactivated project activates it and takes a slot again; with no free slot it is refused with `423` and the project stays closed. |
 | Team members | Inviting another member is refused. |
 | File storage | An upload that would take the organization over its limit is refused (HTTP `402`, `Quota Exceeded`) until you delete files or upgrade. |
 | Database size | A move to a plan whose limit your databases exceed is blocked until you delete data. Growth past the limit follows the rollout mode below. |
@@ -136,6 +136,13 @@ sign-ups for the MAU limit.
 | File storage | Every six hours, and right after an import. Uploads are checked against the last measured total, so a limit can be passed by a little before the next measurement. |
 | API requests and egress | Every request that names a project (its API key or `x-project-id`) through the API, on every path the SDKs use (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`); egress is the response bytes only (uploads and other request bodies are not counted). Counted continuously, written to the database every few hours; reset on the first of each month (UTC). |
 | Monthly active users | Distinct end users of the organization's projects who signed in, refreshed a session or called the API with their user token during the calendar month (UTC); anonymous sign-ins count too. Updated every hour; reset on the first of each month. |
+
+## Usage over time
+
+The dashboard's Overview and the page of a project draw usage per UTC day (7, 30 or 90 days) or per month (12 months):
+requests, traffic (egress), database size, file storage and Functions calls. The days of a month add up to the project's
+month. Daily figures are kept for 13 months; days before the first one are left out, never estimated. Members whose role
+includes billing see it. Endpoints and fields: [billing-api.md](billing-api.md), "Usage over time".
 
 ## Over the API
 

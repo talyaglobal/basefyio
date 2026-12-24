@@ -4,7 +4,7 @@
   "chargedPrices": "Les prix facturés des offres Enterprise et Pro se définissent dans l’onglet « Offres tarifaires » ; à la fin du lancement, remplacez-les-y par les prix normaux.",
   "loadFailedTitle": "Échec du chargement.",
   "loadFailed": "Impossible de charger les tarifs de lancement.",
-  "nowWithEnd": "Actuellement : {state, select, launch {les prix de lancement sont affichés} other {les prix normaux sont affichés}} (fin : {end} UTC).",
+  "nowWithEnd": "Actuellement : {state, select, launch {les prix de lancement sont affichés} other {les prix normaux sont affichés}} (fin : {end}).",
   "nowWithoutEnd": "Actuellement : {state, select, launch {les prix de lancement sont affichés} other {les prix normaux sont affichés}} (sans date de fin).",
   "endDate": "Date de fin (UTC)",
   "noEndDate": "Sans date de fin",

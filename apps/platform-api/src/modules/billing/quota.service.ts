@@ -4,7 +4,9 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { scheduledFreeKey, scheduledPlanKey } from './scheduled-change';
 import { UsageService } from './usage.service';
 import { PLAN_SLOT_WHERE } from '../../common/project-hold';
 import { coded, codedBody, type CodedError } from '../../common/errors/coded';
@@ -76,8 +78,8 @@ export class QuotaService {
    * is not used for enforcement: it drifts when a project changes team or is
    * restored from the trash, which let a Free team reach "3 of 2" (#298).
    */
-  async countPlanProjects(teamId: string, excludeProjectId?: string): Promise<number> {
-    return this.prisma.project.count({
+  async countPlanProjects(teamId: string, excludeProjectId?: string, db: Pick<Prisma.TransactionClient, 'project'> = this.prisma): Promise<number> {
+    return db.project.count({
       where: {
         teamId,
         ...PLAN_SLOT_WHERE,
@@ -97,12 +99,44 @@ export class QuotaService {
     if (plan.maxProjects === null || plan.maxProjects === undefined) return;
 
     const count = await this.countPlanProjects(teamId, opts.excludeProjectId);
-    if (count >= plan.maxProjects) {
-      throw new QuotaExceededException(
-        coded('PLAN_PROJECT_LIMIT', `You have reached the maximum of ${plan.maxProjects} projects on the ${plan.displayName} plan. Please upgrade to create more projects.`, { max: plan.maxProjects, plan: plan.displayName }),
-        'projects',
-      );
-    }
+    if (count >= plan.maxProjects) this.refuseProject(plan);
+  }
+
+  /**
+   * The same limit, checked inside the transaction that opens a deactivated project. The lock lets
+   * one project of an organization through at a time, so two that open together (two requests, two
+   * replicas) cannot both take the last slot. Call assertCanCreateProject first: it answers most
+   * refusals without a lock. Returns the projects in use once this one is open, and the limit.
+   */
+  async takePlanSlot(tx: Prisma.TransactionClient, teamId: string, projectId: string): Promise<{ used: number; max: number | null }> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`plan-slot:${teamId}`}))`;
+    const plan = (await tx.subscription.findUnique({ where: { teamId }, include: { plan: true } }))?.plan;
+    if (!plan) throw new Error(`team ${teamId} has no plan`); // assertCanCreateProject gave it one
+    const count = await this.countPlanProjects(teamId, projectId, tx);
+    if (plan.maxProjects !== null && plan.maxProjects !== undefined && count >= plan.maxProjects) this.refuseProject(plan);
+    return { used: count + 1, max: plan.maxProjects ?? null };
+  }
+
+  /**
+   * Whether the organization moves to a cheaper plan at the end of its paid period. The projects it
+   * deactivated to fit that plan must stay closed until then (owner, 2026-12-24). As in BillingService,
+   * a bare `cancelAtPeriodEnd` without our marker is no scheduled move.
+   */
+  async hasScheduledDowngrade(teamId: string): Promise<boolean> {
+    const [sub, markers] = await Promise.all([
+      this.prisma.subscription.findUnique({ where: { teamId }, select: { cancelAtPeriodEnd: true, stripeSubscriptionId: true } }),
+      this.prisma.systemSetting.findMany({ where: { key: { in: [scheduledFreeKey(teamId), scheduledPlanKey(teamId)] } }, select: { key: true } }),
+    ]);
+    const marked = (key: string) => markers.some((m) => m.key === key);
+    return marked(scheduledPlanKey(teamId)) || (!!sub?.cancelAtPeriodEnd && (!!sub.stripeSubscriptionId || marked(scheduledFreeKey(teamId))));
+  }
+
+  private refuseProject(plan: { maxProjects: number | null; displayName: string }): never {
+    const max = plan.maxProjects as number;
+    throw new QuotaExceededException(
+      coded('PLAN_PROJECT_LIMIT', `You have reached the maximum of ${max} projects on the ${plan.displayName} plan. Please upgrade to create more projects.`, { max, plan: plan.displayName }),
+      'projects',
+    );
   }
 
   async assertCanUploadStorage(teamId: string, additionalBytes: number): Promise<void> {

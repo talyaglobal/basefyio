@@ -127,7 +127,7 @@
   },
   "projectStatus": {
     "ACTIVE": "정상",
-    "PAUSED": "일시 중지됨",
+    "PAUSED": "비활성화됨",
     "PROVISIONING": "생성 중",
     "ERROR": "오류"
   },

@@ -1,0 +1,75 @@
+---
+title: "Funktionen: gestreamte KI-Antwort"
+heading: "Gestreamte KI-Antwort"
+description: "Rufen Sie aus einer basefyio-Funktion mit Ihrem geheimen Schlüssel eine Modell-API auf und streamen Sie die Antwort während der Erzeugung an Ihre Web-, Flutter-, iOS- oder Android-App. Der Schlüssel erreicht die App nie."
+nav: "Gestreamte KI-Antwort"
+icon: "bot"
+keywords: ["Funktionen","KI","LLM","Stream","SSE","Server-Sent Events","Modell","Chat","geheimer Schlüssel"]
+appliesTo: "Hosted"
+---
+
+Der Schlüssel eines Modellanbieters darf nicht in einer App liegen: Jeder könnte ihn nehmen und Ihr Budget ausgeben. Eine Funktion bewahrt den Schlüssel als Secret auf, nimmt den Prompt des Nutzers entgegen, ruft den Anbieter auf und streamt die Antwort Stück für Stück zurück, sodass die App die ersten Wörter sofort zeigen kann.
+
+## Die Funktion \{#the-function\}
+
+Die Vorlage reicht den Stream des Anbieters unverändert durch: Jeder Chunk erreicht die App, sobald der Anbieter ihn sendet. Wenn die App die Verbindung beendet, stoppt die Funktion auch den Anbieteraufruf, sodass Sie nicht weiter für Token bezahlen, die niemand liest.
+
+<FunctionTemplate id="ai-stream" />
+
+Setzen Sie `AI_API_URL` auf den Chat-Endpunkt Ihres Anbieters, der Server-Sent Events streamt, und `AI_API_KEY` auf Ihren Schlüssel. `AI_MODEL` ist optional. Der Body eines Aufrufs ist `{ "prompt": "..." }` mit höchstens 8.000 Zeichen. Die Funktion wird mit `--auth user` deployt, sodass nur angemeldete Nutzer Ihr Modellbudget ausgeben können; die Client-Bibliotheken senden das Token des angemeldeten Nutzers für Sie.
+
+Fügen Sie den Host des Anbieters Ihrer [Egress-Zulassungsliste](/docs/functions#outbound-calls-and-the-egress-allow-list) hinzu, wenn Sie diese eingegrenzt haben.
+
+## Limits, die für einen Stream wichtig sind \{#limits-that-matter-for-a-stream\}
+
+- **Das Zeitlimit je Tarif umfasst den gesamten Stream, einschließlich Body**: 30 s in Free und 150 s in den bezahlten Tarifen. Ein Stream, der beim Limit noch offen ist, wird abgeschnitten. Halten Sie Antworten innerhalb davon, zum Beispiel indem Sie das Modell um eine begrenzte Länge bitten.
+- Ein offener Stream zählt während seiner gesamten Dauer als laufender Aufruf. Ein Projekt darf standardmäßig 2 Aufrufe gleichzeitig in Free, 10 in Pro und 30 in Enterprise ausführen; weitere erhalten 429 `rate_limited`.
+- Arbeitsspeicher und CPU gelten pro Aufruf und sind knapp: Die Vorlage hält die Antwort nicht im Speicher.
+
+Die vollständige Tabelle finden Sie unter [Limits](/docs/functions-acceptable-use#limits-per-plan).
+
+## Den Stream in Ihrer App lesen \{#read-the-stream-in-your-app\}
+
+Die Antwort kommt so an, wie der Anbieter sie sendet, meist als Server-Sent Events (Zeilen `data: ...`). Parsen Sie sie so, wie es Ihr Anbieter dokumentiert.
+
+Im Web oder in React Native:
+
+```ts
+const { data, error } = await bf.functions.stream('ai-stream', { body: { prompt: 'Write a haiku about rain' } })
+if (error) throw error
+const decoder = new TextDecoder()
+for await (const chunk of data) {
+  render(decoder.decode(chunk, { stream: true }))
+}
+```
+
+In Flutter:
+
+```dart
+final res = await bf.functions.invokeStream('ai-stream', body: {'prompt': 'Write a haiku about rain'});
+await for (final chunk in res.stream) {
+  render(utf8.decode(chunk));
+}
+```
+
+In Swift:
+
+```swift
+struct Prompt: Encodable, Sendable { let prompt: String }
+
+for try await chunk in try await bf.functions.stream("ai-stream", body: .json(Prompt(prompt: "Write a haiku about rain"))) {
+    render(String(decoding: chunk, as: UTF8.self))
+}
+```
+
+In Kotlin:
+
+```kotlin
+bf.functions.stream("ai-stream", body = FunctionBody.json(mapOf("prompt" to "Write a haiku about rain"))).use { stream ->
+    stream.chunks.collect { chunk -> render(chunk.decodeToString()) }
+}
+```
+
+`render` steht für Ihren eigenen Code, der den Text auf dem Bildschirm anfügt. Ein durch das Zeitlimit oder eine verlorene Verbindung abgeschnittener Stream endet mit einem Transportfehler und sieht nie wie eine fertige Antwort aus. In React Native braucht `stream` ein `fetch`, das seinen Body streamt; wo es das nicht tut, kommt die ganze Antwort in einem Chunk an (siehe den [Schnellstart](/docs/functions-quickstart#react-native-and-expo)).
+
+Ein Fehler vor dem ersten Byte, etwa ein abgelehnter Aufruf oder ein vom Anbieter abgewiesener Schlüssel, kommt als gewöhnlicher Fehler zurück, bevor der Stream beginnt: Die Vorlage antwortet mit 502 `upstream_error`, wenn der Anbieter ablehnt.

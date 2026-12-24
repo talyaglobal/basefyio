@@ -1,0 +1,23 @@
+{
+  "title": "Por que dar a cada projeto o próprio banco de dados",
+  "description": "Um banco de dados separado por projeto isola os dados, limita o alcance dos erros e simplifica os backups. Quanto isso custa e como o basefyio faz.",
+  "answer": "Dar a cada projeto o próprio banco de dados significa que os dados, a carga e os erros de um projeto não alcançam os de outro, e que cada um pode ter backup, restauração ou mudança de lugar por conta própria. O custo é ter mais bancos de dados para operar e um pouco mais de sobrecarga por projeto. O basefyio cria um banco de dados SQL próprio e um realm de autenticação isolado para cada projeto.",
+  "sections.0.heading": "O que você ganha",
+  "sections.0.bullets.0": "Isolamento: não há tabelas compartilhadas entre projetos, então uma consulta ou migration ruim em um projeto não toca em outro.",
+  "sections.0.bullets.1": "Recuperação independente: um projeto pode ser restaurado em um novo projeto sem afetar nenhum outro e, em instalações self-hosted, voltar a um ponto no tempo.",
+  "sections.0.bullets.2": "Acesso claro: cada projeto tem suas próprias credenciais e uma role somente leitura para ferramentas de BI e relatórios.",
+  "sections.0.bullets.3": "Conversas de conformidade mais simples: os dados de um cliente ficam no próprio banco de dados dele.",
+  "sections.1.heading": "Quanto custa",
+  "sections.1.paragraphs.0": "Mais bancos de dados significam mais coisas para provisionar, monitorar e dimensionar. Uma plataforma precisa automatizar a criação, o pool de conexões e os backups para que isso continue administrável, e é essa parte que o basefyio assume. Para projetos minúsculos, um único banco de dados compartilhado pode ser mais simples e barato.",
+  "sections.2.heading": "Como o basefyio faz",
+  "sections.2.paragraphs.0": "Quando você cria um projeto, o basefyio provisiona o banco de dados, o realm de autenticação e o armazenamento dele, e emite uma chave anon e uma chave service. Você consulta o banco de dados com uma API REST gerada a partir das suas tabelas, com o SDK JavaScript ou com SQL no Editor SQL do painel. Projetos novos também recebem uma role de banco de dados somente SELECT para ferramentas de relatórios.",
+  "faqs.0.question": "Um banco de dados por projeto é o mesmo que um schema por projeto?",
+  "faqs.0.answer": "Não. Um schema por projeto compartilha um único banco de dados, então credenciais, carga e backups são compartilhados. Um banco de dados por projeto os separa completamente.",
+  "faqs.1.question": "Ainda posso consultar vários projetos ao mesmo tempo?",
+  "faqs.1.answer": "Os projetos são isolados de propósito, então não há consulta integrada entre projetos. Combine os dados na sua própria aplicação ou em uma ferramenta de relatórios que se conecte à role somente leitura de cada projeto.",
+  "faqs.2.question": "Todo projeto do basefyio recebe um banco de dados?",
+  "faqs.2.answer": "Sim. Cada projeto é provisionado com o próprio banco de dados SQL e o próprio realm de autenticação. Os limites do plano definem quantos projetos você pode criar.",
+  "related.0.0": "Backups e recuperação point-in-time",
+  "related.1.0": "Conectar a um projeto",
+  "related.2.0": "Preços e limites"
+}

@@ -1,0 +1,367 @@
+---
+title: "Data Engine"
+heading: "basefyio Data Engine"
+description: "basefyio Data Engine: armazenamento de documentos guiado por schema, com consultas aninhadas, versionamento, isolamento multi-tenant e vetores guardados junto dos registros."
+nav: "Data Engine"
+icon: "database"
+keywords: ["nosql","documentos","coleções","json","tabelas","sql"]
+appliesTo: "Hosted and self-hosted"
+---
+
+O **basefyio Data Engine** é um plano de dados de documentos que roda ao lado dos seus bancos de dados existentes. Armazene documentos flexíveis, guiados por schema, com objetos aninhados, arrays, versionamento, exclusão reversível (soft delete) e isolamento multi-tenant automático.
+
+O operador escolhe o repositório de documentos: **MongoDB**, **Couchbase**, **CouchDB** ou tabelas JSONB no banco de dados SQL da plataforma. Todos implementam a mesma interface, portanto o código da sua aplicação funciona do mesmo jeito, seja qual for o ativo. Alguns recursos dependem do repositório (pipelines de agregação e vetores precisam do MongoDB); `GET /api/v1/projects/:projectId/data-query/capabilities` informa à sua aplicação o que o ativo suporta.
+
+## Coleções ou entidades? \{#collections-or-entities\}
+
+Um projeto tem dois repositórios de documentos, e eles não compartilham dados. As **coleções NoSQL** (`/api/rest/v1/collections`) são tabelas JSONB no banco de dados do próprio projeto: a opção *Novo → Coleção NoSQL* do painel as cria, e elas funcionam com a chave anon sob segurança em nível de linha. As **entidades do Data Engine** (esta página) ficam no repositório de documentos, têm uma lista de campos declarada, versões, soft delete e busca vetorial, e exigem a chave de serviço: *Novo → Entidade* as cria. O nome de uma coleção não é uma entidade, portanto esta API responde `404 Entity "…" is not registered` para ele. Veja [Coleções vs. Entidades](/docs/document-stores) para uma comparação lado a lado e qual escolher.
+
+## Principais recursos \{#key-features\}
+
+- **Documentos guiados por schema**: defina entidades com campos tipados. Os documentos são validados contra o seu schema a cada escrita.
+- **Dados aninhados**: objetos dentro de objetos, arrays de objetos, seções repetíveis. Não é preciso achatar nada.
+- **Versionamento de documentos**: todo documento tem um `_version` e um `_eventSequence`. Concorrência otimista: envie `If-Match: "<_version>"` em um PATCH ou PUT, e uma versão desatualizada responde `409`, e entre vários escritores que enviam a mesma versão apenas um tem sucesso; leituras e escritas retornam a versão como `ETag`.
+- **Soft delete**: os documentos excluídos são mantidos. Liste-os com `?includeSoftDeleted=true` e traga um de volta com `POST /api/v1/projects/:projectId/data/:entity/:id/restore`.
+- **Isolamento multi-tenant**: toda consulta tem o `_projectId` injetado no servidor. O projeto A nunca pode ler os dados do projeto B.
+- **Sistema de eventos**: toda escrita produz um evento de outbox: `document.created`, `document.updated`, `document.deleted`.
+- **Vetores junto dos registros**: no MongoDB, um registro pode carregar um embedding vetorial ao lado dos campos, e uma entidade pode ser pesquisada por similaridade. Veja [Vetores](#vectors).
+- **Independente de provedor**: o operador troca o repositório de documentos com uma única variável de ambiente.
+
+## Envelope do documento \{#document-envelope\}
+
+Todo documento armazenado carrega automaticamente estes campos reservados:
+
+```json
+{
+  "_id": "patients::550e8400-e29b-41d4-a716-446655440000",
+  "_entity": "patients",
+  "_projectId": "prj_abc123",
+  "_schemaVersion": 1,
+  "_version": 5,
+  "_eventSequence": 5,
+  "_status": "active",
+  "_createdAt": "2026-06-09T10:00:00.000Z",
+  "_updatedAt": "2026-06-09T15:30:00.000Z",
+  "_createdBy": "user_456",
+  "_deletedAt": null,
+  "firstName": "John",
+  "lastName": "Smith",
+  "address": {
+    "city": "Istanbul",
+    "country": "TR"
+  }
+}
+```
+
+| Campo | Tipo | Descrição |
+| --- | --- | --- |
+| `_id` | string | Identificador único do documento |
+| `_entity` | string | Nome do tipo de entidade |
+| `_projectId` | string | Projeto proprietário (injetado no servidor, não pode ser substituído) |
+| `_schemaVersion` | number | Versão do schema com a qual este documento foi escrito |
+| `_version` | number | Token de concorrência otimista (CAS) |
+| `_eventSequence` | number | Contador monotônico por documento (para sincronização offline) |
+| `_status` | string | `active`, `draft`, `archived`, `deleted` ou `pending_approval` |
+| `_createdAt` | ISO 8601 | Data e hora de criação |
+| `_updatedAt` | ISO 8601 | Data e hora da última modificação |
+| `_createdBy` | string | ID do usuário que criou o documento |
+| `_deletedAt` | ISO 8601 \| null | Data e hora do soft delete (null se ativo) |
+
+Schemas de usuários não podem definir campos que começam com `_`. O sistema os rejeita com HTTP 422. O mesmo vale para as chaves de nível superior de um documento que você grava: os campos de sistema acima são ignorados quando enviados (para que um documento que você leu possa ser gravado de volta), e qualquer outra chave que comece com `_`, como `_deleted`, é rejeitada com HTTP 422.
+
+## API REST \{#rest-api\}
+
+Caminho base: `{{API_URL}}/api/v1/projects/:projectId`
+
+A autenticação é a **chave de serviço** do projeto (header `apikey`) ou uma sessão do painel. A chave anon, com ou sem token de usuário, responde `403` em todas as rotas, exceto `GET /data-engine/health`: as entidades não têm segurança em nível de linha, então chame-as do seu backend. Para acesso do lado do cliente, use [coleções](/docs/document-stores). Essas rotas compartilham o limite da plataforma de 300 requisições por minuto por endereço de cliente (`429` acima disso), portanto grave muitos registros com `POST /data/:entity/bulk` em vez de uma requisição para cada um.
+
+### Gerenciamento de entidades \{#entity-management\}
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| `GET` | `/entities` | Lista todas as definições de entidades |
+| `POST` | `/entities` | Cria uma definição de entidade |
+| `GET` | `/entities/:entity` | Obtém a definição da entidade com campos e regras |
+| `PATCH` | `/entities/:entity` | Altera `displayName` e `description` |
+| `POST` | `/entities/:entity/fields` | Adiciona campos opcionais (a próxima versão do schema) |
+| `POST` | `/entities/:entity/rename` | Renomeia uma entidade: `{ "name": "<new name>" }` |
+| `DELETE` | `/entities/:entity` | Exclui uma entidade vazia |
+
+Toda definição de campo precisa de `name` e `validationRules` (um array, `[]` se não houver); a ausência de um deles resulta em um `400` que o nomeia, como `fields[0].validationRules is required`. Uma entidade também precisa de `logicalName` e `displayName`. Uma regra é `{ "type": "maxLength", "config": { "value": 5 } }`; os tipos são `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists` e `customExpression`. Um tipo desconhecido ou um `value` ausente resulta em um `400` que nomeia a regra. Em entidades criadas a partir de 14 de dezembro de 2026, toda escrita é verificada contra as regras (exceto `lookupExists` e `customExpression`), e um valor que viole alguma resulta em um `400` que nomeia o campo; as regras de entidades mais antigas são armazenadas, mas não aplicadas. Excluir uma entidade responde `409` enquanto ela ainda tiver documentos; apague-os primeiro com `DELETE /data/:entity/:id?purge=true`.
+
+### CRUD de documentos \{#document-crud\}
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| `POST` | `/data/:entity` | Cria um documento |
+| `GET` | `/data/:entity` | Lista/consulta documentos (filtro, ordenação, paginação) |
+| `GET` | `/data/:entity/:id` | Obtém um documento pelo ID |
+| `PATCH` | `/data/:entity/:id` | Atualização parcial: mescla somente os campos de nível superior (um objeto aninhado no corpo substitui por inteiro o armazenado) |
+| `PUT` | `/data/:entity/:id` | Substituição completa |
+| `DELETE` | `/data/:entity/:id` | Soft delete; `?purge=true` remove o documento e o vetor dele definitivamente (uma entidade pode ser excluída depois que todos os documentos forem apagados) |
+
+Os filtros usam operadores no estilo Mongo: `$eq`, `$ne` (`$neq`), `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$contains`, `$containsAny`, `$exists` (booleano), `$regex`, `$iregex`, `$like`, `$ilike`, combinados com `$and`, `$or` e `$not`; um operador desconhecido resulta em um `400` que o nomeia. `sort` aceita a forma de array ou `{"field":-1}` (1, -1, `"asc"` ou `"desc"`), no máximo 5 campos. Uma listagem responde `{ data, total, hasMore, nextCursor? }`. Um filtro ou ordenação malformado retorna `400`. As escritas são validadas contra os campos da entidade (campos obrigatórios e tipos escalares), o corpo precisa ser um objeto JSON de até 1 MB (`413` acima disso), arrays são limitados a 1000 itens e o aninhamento a 8 níveis.
+
+### Parâmetros de consulta \{#query-parameters\}
+
+| Parâmetro | Tipo | Exemplo |
+| --- | --- | --- |
+| `filter` | String JSON | `{"status":"active","address.city":"Istanbul"}` |
+| `sort` | String JSON | `[{"path":"_createdAt","direction":"desc"}]` |
+| `limit` | number | `50` (de 1 a 1000; qualquer outro valor resulta em `400`) |
+| `offset` | number | `0` |
+| `cursor` | string | o `nextCursor` da página anterior (use-o em vez de `offset`) |
+
+## Vetores \{#vectors\}
+
+Armazene embeddings vetoriais junto dos dados operacionais em documentos no MongoDB: cada registro de uma entidade pode carregar um vetor ao lado dos campos, e a entidade pode ser pesquisada pelos registros mais próximos de um vetor de consulta ou de uma consulta em texto. Os vetores precisam do provedor MongoDB; outros provedores respondem `501 VECTOR_NOT_SUPPORTED`. Somente chave de serviço, como nas rotas de registros. Os vetores de uma entidade vêm de um de dois modos:
+
+- **`platform`**: a plataforma calcula o vetor de cada registro a partir do texto dos campos que você indica (`sourcePaths`, de 1 a 8 caminhos com ponto, como `title` ou `body.text`), com o modelo de embedding do seu projeto. Depois de cada criação, atualização, substituição ou restauração, o vetor é calculado em segundo plano, nunca dentro da sua requisição; uma escrita que não altera o texto desses campos não custa nada. Busque com `query` (texto).
+- **`client`**: você calcula os vetores com o modelo de sua escolha e os envia; a plataforma nunca chama um modelo de embedding para essas entidades.
+
+**Enviando vetores no modo cliente.** Um vetor não é um campo do registro: uma chave como `_vector` em uma inserção é armazenada como dado comum e nunca pesquisada. Crie o registro primeiro e depois grave o vetor dele em `PUT /data/:entity/:id/vector` (ou até 100 de uma vez em `POST /data/:entity/vectors`), com exatamente a dimensão definida na configuração de vetores. No basefyio-js: `bf.data.collection('notes').setVector(id, vector)` e `.search({ vector, limit })`. A janela Vetores do painel mostra essas chamadas para a entidade quando *Eu envio vetores* está selecionado.
+
+- **Armazenado com o registro**: o vetor fica no mesmo documento que o registro, ao lado dos campos, como valores float32 compactados e normalizados para comprimento unitário.
+- **Nunca nas leituras de registros**: os resultados de `GET`, listagem, `PATCH`, `PUT` e agregação não o contêm, e gravar um vetor não altera o `_version` (ETag) do registro.
+- **Soft delete**: um registro excluído mantém o vetor, mas nunca aparece em resultados de busca; restaurá-lo o torna pesquisável de novo.
+- **Desativado até você ativar**: uma entidade só armazena vetores depois que a configuração de vetores dela é definida; escritas e buscas antes disso respondem `409`.
+
+| Método | Caminho | Descrição |
+| --- | --- | --- |
+| `PUT` | `/entities/:entity/vector-config` | Ativa os vetores: `{ "mode": "platform", "sourcePaths": ["title", "body"] }` ou `{ "mode": "client", "dimensions": 1536 }` (de 1 a 2048); `?purge=true` exclui antes os vetores existentes (necessário para mudar de modo enquanto há vetores) |
+| `GET` | `/entities/:entity/vector-config` | A configuração de vetores da entidade (o modo platform acrescenta `sourcePaths` e `modelTag`) |
+| `DELETE` | `/entities/:entity/vector-config` | Desativa os vetores; `?purge=true` é obrigatório quando há vetores, e os exclui |
+| `GET` | `/entities/:entity/vector-status` | `{ mode, dimensions, embedded, total, pending, failed, modelTag, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }` |
+| `POST` | `/entities/:entity/reembed` | Modo platform: gera novamente os embeddings de todos os registros com o modelo atual do projeto (`202`; `409` enquanto um processo está em execução) |
+| `PUT` | `/data/:entity/:id/vector` | Define o vetor do registro: `{ "vector": [ ... ] }` |
+| `GET` | `/data/:entity/:id/vector` | O vetor armazenado (comprimento unitário) |
+| `DELETE` | `/data/:entity/:id/vector` | Remove o vetor do registro |
+| `POST` | `/data/:entity/vectors` | Até 100 de uma vez: `{ "items": [{ "id", "vector" }] }` → `{ written, missing }` |
+| `POST` | `/data/:entity/search` | Registros mais próximos: `{ vector \| query, filter?, limit?, threshold? }`, exatamente um entre `vector` e `query` |
+
+```bash
+# Platform mode: vectors computed from title + body
+curl -s -X PUT {{API_URL}}/api/v1/projects/$PROJECT_ID/entities/articles/vector-config \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "mode": "platform", "sourcePaths": ["title", "body"] }'
+
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "query": "waterproof hiking boots", "filter": { "lang": "en" }, "limit": 5 }'
+
+# Client mode: your own vectors
+curl -s -X POST {{API_URL}}/api/v1/projects/$PROJECT_ID/data/articles/search \
+  -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \
+  -d '{ "vector": [0.12, -0.03, ...], "filter": { "lang": "en" }, "limit": 5, "threshold": 0.5 }'
+
+# => { "data": [ { "_id": "...", "title": "...", "_distance": 0.12, "_score": 0.88 } ],
+#      "scanned": 840, "strategy": "exact" }
+```
+
+`filter` usa a mesma gramática da rota de listagem e é aplicado antes da pontuação; `limit` vai de 1 a 100 (padrão 10); `threshold` é a distância de cosseno máxima, de 0 a 2 (padrão 0,5). `_distance` é a distância de cosseno (0 = mesma direção) e `_score` é `1 - _distance`.
+
+A busca é **exata**: ela compara a consulta com todos os candidatos (os registros ativos da entidade que correspondem ao filtro e têm um vetor). Uma busca compara no máximo 10.000 vetores por padrão; quando há mais registros candidatos, ela responde `422 VECTOR_SCAN_LIMIT` em vez de retornar resultados de apenas parte da entidade. Restrinja com um `filter`. Um vetor com a dimensão errada resulta em `400`.
+
+**Regras do modo platform.** Uma `query` em texto só funciona em entidades no modo platform (em uma entidade no modo client, resulta em `400`: os seus vetores e a consulta da plataforma viriam de modelos diferentes). Quando o modelo de embedding do projeto muda, nada é gerado de novo sozinho: `vector-status` mostra `mismatch: true`, e a busca por texto responde `409 VECTOR_MODEL_MISMATCH` até você chamar `reembed` e o processo terminar. `pending` conta os registros que ainda aguardam um vetor, `failed` aqueles cujo último embedding falhou. Com a chave da plataforma, calcular embeddings exige o **plano Pro ou superior** (caso contrário, `403 EMBEDDING_PLAN_REQUIRED`, já ao definir o modo platform) e é limitado a **1.000.000 de tokens por projeto por dia** (`429 EMBEDDING_DAILY_LIMIT`). Com a sua própria chave de provedor, funciona em todos os planos, sem limite. Veja [planos e o limite diário](/docs/ai#plans-and-the-daily-limit).
+
+O repositório de documentos, incluindo registros e vetores, é salvo em backup toda noite, e cada backup é mantido por 14 dias. A recuperação é feita com a ajuda do operador, mediante solicitação; não há restauração por autoatendimento nem recuperação point-in-time, portanto uma restauração traz de volta o estado de um backup noturno. Os vetores do modo platform também podem ser recalculados com `reembed`.
+
+### Vetores no SDK \{#vectors-in-the-sdk\}
+
+Toda rota de vetores tem um método no basefyio-js. Como todas as chamadas do SDK, eles retornam `{ data, error }` e exigem a chave de serviço. Use-os somente no seu servidor.
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+`getVector` responde `404` quando o registro não tem vetor. Para enviar até 100 vetores de uma vez, use a rota HTTP `POST /data/:entity/vectors`; o SDK não tem método para ela.
+
+### Inserção e exclusão em massa \{#bulk-insert-and-bulk-delete\}
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk` recebe `{ "documents": [ ... ] }` (de 1 a 500 objetos) em uma única requisição. Todos os documentos são validados primeiro: um inválido, identificado pelo índice, rejeita o lote inteiro com `400` e nada é gravado. Se uma escrita falhar no meio do caminho, a resposta é `207` com `inserted`, `failedIndex` e `error`.
+
+`POST /api/v1/projects/:projectId/data/:entity/bulk-delete` recebe `{ "ids": [ ... ], "purge": false }` (de 1 a 500 ids). Sem `purge`, os registros passam por soft delete e podem ser restaurados; `"purge": true` os remove definitivamente. Ids sem registro voltam em `notFound` e não fazem o lote falhar; a resposta é `{ deleted, purged, notFound }`.
+
+### Projeção e contagem \{#projection-and-counting\}
+
+Adicione `fields=name,address.city` a `GET /data/:entity` ou `GET /data/:entity/:id` para receber apenas esses caminhos (no máximo 50, caminhos com ponto para campos aninhados). Os campos do envelope (`_id`, `_version`, …) sempre voltam, de modo que um registro projetado ainda pode ser atualizado com `If-Match`. `GET /api/v1/projects/:projectId/data/:entity/count?filter=…` responde `{ "count": n }` para os registros ativos que correspondem.
+
+### Atualizar e excluir uma entidade \{#updating-and-deleting-an-entity\}
+
+`PATCH /api/v1/projects/:projectId/entities/:entity` altera `displayName` e `description`; o nome lógico (o caminho da API) e a lista de campos ficam como estão. `POST /api/v1/projects/:projectId/entities/:entity/rename` com `{ "name": "orders_2026" }` muda o nome lógico: os registros (inclusive os excluídos por soft delete), vetores, campos e versões de schema vão junto, e o caminho da API passa a ser `data/orders_2026`, de modo que chamadas que usam o nome antigo respondem `404` depois disso (atualize-as, assim como qualquer consulta salva que mencione a entidade). A resposta é `409` quando o nome já está em uso, enquanto uma regeração de vetores está em execução ou quando o repositório ainda tem documentos sob o novo nome, e `422` para uma entidade com mais de 100.000 documentos (nesse caso, crie uma nova entidade e copie os registros com a inserção em massa). Responde `403` em instalações em que `DATA_ENGINE_ENTITY_RENAME` não está `on` (o padrão). A renomeação é registrada no log de auditoria como `data.entity.renamed`. `DELETE /api/v1/projects/:projectId/entities/:entity` responde `204` para uma entidade vazia e `409` enquanto ela ainda tiver documentos (inclusive os excluídos por soft delete): apague-os definitivamente primeiro.
+
+## Uso do SDK \{#sdk-usage\}
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({ projectId: '...', apiKey: '...' })
+
+// Create an entity
+await bf.data.createEntity({
+  logicalName: 'patients',
+  displayName: 'Patients',
+  fields: [
+    { name: 'firstName', kind: 'scalar', type: 'text', required: true },
+    { name: 'lastName', kind: 'scalar', type: 'text', required: true },
+    { name: 'address', kind: 'object', children: [
+      { name: 'city', kind: 'scalar', type: 'text', required: true },
+      { name: 'country', kind: 'scalar', type: 'text', required: true },
+    ]},
+    { name: 'tags', kind: 'array', itemSchema: {
+      name: 'tag', kind: 'scalar', type: 'text'
+    }},
+  ],
+})
+
+// Insert a document
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  lastName: 'Smith',
+  address: { city: 'Istanbul', country: 'TR' },
+  tags: ['cardiology', 'vip'],
+})
+
+// Find documents with nested filter
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+
+// Get by ID
+const { data: doc } = await bf.data.collection('patients').get(patient._id)
+
+// Partial update (merge)
+await bf.data.collection('patients').update(patient._id, {
+  tags: ['cardiology', 'vip', 'follow-up'],
+})
+
+// Only if nobody changed it since you read it (409 otherwise, nothing written)
+await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
+
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
+// Soft delete, list deleted documents, restore one
+await bf.data.collection('patients').delete(patient._id)
+const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
+await bf.data.collection('patients').restore(patient._id)
+
+// List entities
+const { data: entities } = await bf.data.listEntities()
+
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
+
+// Health check
+const { data: health } = await bf.data.health()
+// => { available: true, reachable: true }
+```
+
+`replace()` é a chamada do SDK para `PUT /data/:entity/:id`. A mesma operação em uma coleção NoSQL é `bf.collection('posts').replaceById(id, doc)`, ao lado de `updateById` e `deleteById` (veja [Coleções vs. Entidades](/docs/document-stores)).
+
+## Sistema de schema de entidades \{#entity-schema-system\}
+
+As definições de entidades ficam nos metadados do banco de dados, não no repositório de documentos. Cada entidade tem campos tipados que são compilados para JSON Schema para validação.
+
+### Tipos de campo \{#field-kinds\}
+
+| Kind | Descrição | Exemplo |
+| --- | --- | --- |
+| `scalar` | Valor simples (texto, número, booleano, data, e-mail, telefone, url) | `firstName: text` |
+| `object` | Objeto aninhado com campos filhos | `address: { city, country }` |
+| `array` | Array com schema de item | `tags: [text]` |
+| `lookup` | Referência a outra entidade | `doctorId → doctors` |
+| `media` | Mídia rica (url, dimensões, duração) | `avatar: media` |
+| `counter` | Contador numérico atualizado por eventos | `views: counter` |
+| `attachment` | Referência a arquivo (url, mimeType, size) | `report: attachment` |
+
+### Exemplo de dados aninhados \{#nested-data-example\}
+
+```ts
+// An entity with nested objects and arrays
+{
+  logicalName: 'orders',
+  fields: [
+    { name: 'customer', kind: 'object', children: [
+      { name: 'name', kind: 'scalar', type: 'text', required: true },
+      { name: 'address', kind: 'object', children: [
+        { name: 'city', kind: 'scalar', type: 'text' },
+        { name: 'country', kind: 'scalar', type: 'text' },
+        { name: 'zip', kind: 'scalar', type: 'text' },
+      ]},
+    ]},
+    { name: 'lineItems', kind: 'array', itemSchema: {
+      name: 'lineItem', kind: 'object', children: [
+        { name: 'productId', kind: 'scalar', type: 'text', required: true },
+        { name: 'quantity', kind: 'scalar', type: 'number', required: true },
+        { name: 'price', kind: 'scalar', type: 'currency' },
+      ]
+    }},
+    { name: 'total', kind: 'scalar', type: 'currency', required: true },
+  ]
+}
+```
+
+## Provedores de armazenamento \{#storage-providers\}
+
+| Provedor | Quando usar | Configuração |
+| --- | --- | --- |
+| **MongoDB** | Cargas de trabalho com documentos; o único provedor com pipelines de agregação e vetores | `DATA_ENGINE_PROVIDER=mongodb` |
+| **Couchbase** | Cargas de trabalho com documentos em um cluster Couchbase existente | `DATA_ENGINE_PROVIDER=nosql` |
+| **CouchDB** | Cargas de trabalho com documentos no CouchDB (HTTP puro, sem driver) | `DATA_ENGINE_PROVIDER=couchdb` |
+| **Banco de dados SQL** | Sem infraestrutura extra: tabelas JSONB no banco de dados da plataforma | `DATA_ENGINE_PROVIDER=postgres` |
+| **Desativado** | Ignora o Data Engine por completo (os recursos existentes não são afetados); toda rota responde 503 | `DATA_ENGINE_PROVIDER=disabled` |
+
+## Configuração \{#configuration\}
+
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `DATA_ENGINE_PROVIDER` | `disabled` | Provedor: `mongodb`, `nosql` (Couchbase), `couchdb`, `postgres` ou `disabled` |
+| `NOSQL_CONNSTR` | — | String de conexão do repositório de documentos |
+| `NOSQL_USERNAME` | — | Usuário administrador do repositório |
+| `NOSQL_PASSWORD` | — | Senha do administrador do repositório |
+| `DATA_ENGINE_CONTAINER` | `basefyio-apps` | Nome do contêiner de nível superior |
+| `DATA_ENGINE_NAMESPACE` | `projects` | Namespace padrão |
+| `DATA_ENGINE_MAX_DOC_KB` | `1024` | Tamanho máximo do documento em KB |
+| `DATA_ENGINE_MAX_NESTING_DEPTH` | `8` | Profundidade máxima de aninhamento do schema |
+| `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | Máximo de itens de array por campo |
+| `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | Máximo de vetores comparados em uma busca (acima disso: `422 VECTOR_SCAN_LIMIT`) |
+| `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | Limite de tempo no servidor de uma busca vetorial |
+
+## Painel de administração: aba Dados \{#admin-dashboard-data-tab\}
+
+A aba **Dados** de cada projeto no painel oferece:
+
+- **Barra lateral de entidades**: navegue por todas as entidades, veja os selos de gerado por IA, busque por nome
+- **Navegador de documentos**: cartões JSON expansíveis com os metadados do envelope (versão, status, datas)
+- **Filtro JSON**: filtre documentos com a sintaxe JSON, por exemplo `{"status":"active"}`
+- **Inserir / Editar / Excluir**: CRUD completo com editores JSON
+- **Excluir entidade**: no cabeçalho da entidade; só é possível excluir uma entidade vazia (a API responde 409 enquanto houver documentos)
+- **Caminho da API**: o cabeçalho mostra a rota dos registros da entidade, `/api/v1/projects/<project-id>/data/<entity>`
+- **Paginação**: no servidor, 50 documentos por página
+- **Selo do engine**: selo “basefyio Data Engine”, somente leitura

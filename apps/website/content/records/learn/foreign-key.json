@@ -1,0 +1,9 @@
+{
+  "term": "Foreign Key",
+  "definition": "A foreign key is a column (or set of columns) that references the primary key of another table, enforcing referential integrity between related rows.",
+  "body.0": "Foreign keys express relationships — an order belongs to a customer, a message to a conversation — and let the database guarantee those references stay valid. You can't insert an order for a customer that doesn't exist.",
+  "body.1": "They also enable cascading behavior, such as deleting child rows when a parent is removed, and they document the data model directly in the schema.",
+  "body.2": "Relational integrity through foreign keys is a major advantage of SQL databases over schemaless stores, where relationships must be maintained in application code.",
+  "seeAlso.0.label": "Backend for e-commerce",
+  "seeAlso.1.label": "Multi-tenancy database patterns"
+}

@@ -1,0 +1,152 @@
+---
+title: "関数：指標、ログ、アラート"
+heading: "関数：指標、ログ、アラート"
+description: "basefyioの関数の動きを確認します：呼び出しとエラーのグラフ、実行時間とコールドスタート、検索可能なログとライブログ、エラー率の上昇、スケジュールの失敗、月間呼び出し数の残りが少ないときのメールや署名付きWebhookによるアラート。"
+nav: "可観測性"
+icon: "radio"
+keywords: ["関数","指標","ログ","ライブログ","アラート","Webhook","エラー率","p95","コールドスタート","可観測性","監視","ステータス"]
+appliesTo: "Hosted"
+---
+
+関数の状態は3つのツールで分かります。**指標**（呼び出し数、失敗数、速さ）、**ログ**（コードが出力したもの）、**アラート**（対応が必要なときに届くメッセージ）です。ダッシュボードでは、関数のページに「概要」「指標」「コード」「テスト」「呼び出し」「ログ」「バージョン」「スケジュール」「トリガー」「シークレット」のタブがあり、関数ページにはアラートのカードがあります。
+
+## 指標 \{#metrics\}
+
+指標タブは、1つの関数について、呼び出し数とエラー、実行時間の中央値（p50）と95パーセンタイル（p95）、コールドスタート、CPU時間を、直近1時間、24時間、7日間、14日間の範囲で描画します。ターミナルからは次のとおりです。
+
+```bash
+basefyio functions stats hello --range 24h
+basefyio functions stats hello --range 7d --json
+```
+
+`--range`は`1h`、`24h`、`7d`、`14d`のいずれかです（既定は`24h`）。同じ数値はAPIでも取得できます。
+
+```
+GET /api/projects/:projectId/functions/:slug/metrics?range=24h
+```
+
+スコープ`functions:read`が必要です。応答には、範囲、バケットの大きさ、期間、合計と系列が含まれます。
+
+| フィールド | 意味 |
+| --- | --- |
+| `range`、`bucketSeconds`、`from`、`to` | 指定した範囲、1バケットの大きさ（秒）、対象期間 |
+| `totals` | 期間全体の数値 |
+| `series` | バケットごとに1件で、開始時刻`t`と同じ数値を持ちます。空のバケットは省かれます |
+
+バケットは、`1h`では1分、`24h`では15分、`7d`では2時間、`14d`では4時間です。`totals`と各バケットの数値は次のとおりです（`serverErrors`は`totals`にのみあります）。
+
+| 数値 | 意味 |
+| --- | --- |
+| `calls` | 行われた呼び出し |
+| `errors` | 関数が失敗した呼び出し：ステータスが`error`、`timeout`、`crashed`のもので、**ご自身のコードが返した4xxの応答も含みます** |
+| `serverErrors` | `errors`のうち、5xxの応答、タイムアウト、クラッシュの分 |
+| `rejected` | コードが実行される前に拒否された呼び出し（割り当て、レート制限、利用できないランタイム） |
+| `coldStarts` | 関数のロードを待った呼び出し |
+| `p50Ms`、`p95Ms` | 実行時間の中央値と95パーセンタイル（ミリ秒） |
+| `avgCpuMs` | 1回の呼び出しあたりの平均CPU時間（ミリ秒） |
+
+関数の健全性を見るには`serverErrors`のほうが適しています。バリデーションエラーのような4xxの応答は、たいてい設計どおりに動いているコードの結果だからです。指標は14日間の呼び出し履歴から計算するため追加の費用はかからず、応答は最大30秒キャッシュされます。
+
+## ログ \{#logs\}
+
+関数が`console.log`、`info`、`warn`、`error`、`debug`で書き出したものは、すべてレベルとともに収集されます。行は7日間保持します。1プロジェクトが1日に保存できるのは最大100,000行で、超えた行は破棄され、件数が数えられます。1行は10,000文字で切り詰められ、行は呼び出し終了の少し後に届くことがあります。
+
+ダッシュボードのログタブには、レベルごとのチップ、検索ボックス、ライブモードがあります。ターミナルからは次のとおりです。
+
+```bash
+basefyio functions logs hello
+basefyio functions logs hello --follow
+basefyio functions logs hello --level warn,error --search timeout --since 2h
+basefyio functions logs hello --invocation <invocation-id> --json
+```
+
+| オプション | 意味 |
+| --- | --- |
+| `--follow`、`-f` | 届いた新しい行を表示し続けます（`--tail`は別名） |
+| `--level` | `debug`、`info`、`log`、`warn`、`error`をカンマ区切りで指定 |
+| `--search` | この文字列を含む行。大文字と小文字を区別せず、最大200文字 |
+| `--since` | ISO時刻、または`15m`、`2h`、`1d`のような経過時間より後の行のみ |
+| `--invocation` | 1回の呼び出しの行のみ |
+| `--limit` | 最大でこの行数 |
+| `--json` | 機械可読の出力 |
+
+APIのルートは`GET /api/projects/:projectId/functions/:slug/logs`で、次のクエリパラメーターを受け付けます。
+
+| パラメーター | 意味 |
+| --- | --- |
+| `limit` | 1〜1,000、既定は200 |
+| `since` | ISO時刻。既定は直近1時間 |
+| `invocationId` | 1回の呼び出しの行のみ |
+| `level` | `debug,info,log,warn,error`のカンマ区切り |
+| `q` | 検索する文字列。最大200文字、大文字と小文字を区別しない部分一致 |
+| `after` | ログ行のID。ライブ追跡用 |
+
+`after`を指定すると、直近15分のうちより大きいIDを持つ行が古い順に返るため、クライアントはポーリングして新しい分だけを表示できます。遅れて届く行も取得できます。応答には`nextAfter`があり、返した最大のID、または新しい行がなければ送った`after`です。次のポーリングでは`nextAfter`を`after`として送ってください。
+
+## アラート \{#alerts\}
+
+アラートは対応が必要なときに知らせるため、グラフを見張る必要はありません。アラート設定はプロジェクトごとに1組です。ダッシュボードでは関数ページにあり、APIは次のとおりです。
+
+| メソッド | パス | 用途 |
+| --- | --- | --- |
+| GET | `/api/projects/:projectId/function-alerts` | 設定を読み取る（スコープ`functions:read`） |
+| PUT | `/api/projects/:projectId/function-alerts` | 設定を変更する（スコープ`functions:write`） |
+| POST | `/api/projects/:projectId/function-alerts/rotate-secret` | 新しいWebhook署名シークレットを作成し、一度だけ返します：`{ webhookSecret }` |
+| POST | `/api/projects/:projectId/function-alerts/test` | テストアラートを送信します：`{ emails, webhook: { status, error } or null }` |
+
+### アラートの対象 \{#what-can-alert\}
+
+| アラート | 発生する条件 | 設定 |
+| --- | --- | --- |
+| エラー率 | 5分ごとに、関数ごとに、直近15分の5xxの応答、タイムアウト、クラッシュを呼び出し数で割ります。`minCalls`件以上の呼び出しがある状態で関数がしきい値を超えると**一度**送られ、回復したときにもう一度送られ、その後は再び発生できます | `errorRate`：既定でオン、しきい値10%、20件以上の呼び出し |
+| スケジュールの失敗 | 最後の再試行後も失敗した定期実行。スケジュールごとに1時間あたり最大1件 | `failedSchedules`：既定でオン |
+| 割り当て | 月間の呼び出し数が80%と100%に達したとき | `quota`：既定でオン |
+
+割り当てのメールは、チームのオーナーには常に届きます。`quota`スイッチは、追加アドレスとWebhookをその対象に加えます。
+
+### 設定 \{#settings\}
+
+| 設定 | 意味 |
+| --- | --- |
+| `notifyOwners` | チームのオーナーにアラートを送る（既定はオン） |
+| `emails` | 追加アドレス（最大5件） |
+| `webhookUrl` | 各アラートを受け取る、公開ホスト上のHTTPSアドレス |
+| `webhookSecretSet` | 署名シークレットがあるかどうか（シークレット自体は読み戻せません） |
+| `errorRate.enabled`、`.thresholdPct`、`.minCalls` | エラー率アラート：オンまたはオフ、1〜100パーセントのしきい値、1〜10,000の最小呼び出し数 |
+| `failedSchedules` | スケジュール失敗アラートのオンまたはオフ |
+| `quota` | 追加アドレスとWebhookへの割り当てアラートのオンまたはオフ |
+| `updatedAt` | 設定が最後に変更された日時 |
+
+Webhookのアドレスを最初に設定または変更するPUTは、`webhookSecret`を**一度だけ**返します。そのときに保存してください。新しいものを取得するにはrotate-secretを使います。400の`INVALID_EMAIL`、`INVALID_WEBHOOK_URL`、`INVALID_THRESHOLD`は、拒否された設定を示します。Webhookのアドレスが未設定の場合、rotate-secretは400 `NO_WEBHOOK`を返します。テストルートで、アドレスとWebhookにテストアラートを送れます。`emails`はメールを送ったアドレス数、`webhook`は配信結果です。テストは1時間に10回までで、超えると429 `TOO_MANY_TESTS`になります。
+
+### Webhook \{#the-webhook\}
+
+各アラートは、WebhookのアドレスへのJSONの`POST`です。
+
+```json
+{
+  "type": "function.error_rate",
+  "project": { "id": "<project-id>", "name": "My project" },
+  "function": "hello",
+  "at": "2026-12-17T09:30:00.000Z",
+  "details": {}
+}
+```
+
+`type`は`function.error_rate`、`function.error_rate_resolved`、`function.schedule_failed`、`function.quota`、`test`のいずれかです。`function`は関数名で、特定の関数に関するアラートでない場合は`null`です。`details`にはアラートの根拠となる数値が入ります。項目は追加されることがあるため、必要なフィールドだけを読み取ってください。
+
+| `type` | `details` |
+| --- | --- |
+| `function.error_rate` | `calls`、`serverErrors`、`errorRatePct`、`thresholdPct`、`windowMinutes` |
+| `function.error_rate_resolved` | `calls`、`serverErrors`、`thresholdPct`、`windowMinutes` |
+| `function.schedule_failed` | `scheduleId`、`status`、`httpStatus`、`error`、`attempts` |
+| `function.quota` | `threshold`（80または100）、`used`、`limit` |
+| `test` | なし |
+
+呼び出しには、署名シークレットで作成した`x-basefyio-signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<raw body>">`ヘッダーが付きます。呼び出しを信用する前に検証してください。[決済Webhook](/docs/functions-payment-webhook)テンプレートはまさにこの方式を検証するため、そのままデプロイして自分の関数でアラートを受け取れます。署名シークレットを`WEBHOOK_SIGNING_SECRET`に、`x-basefyio-signature`を`WEBHOOK_SIGNATURE_HEADER`に設定してください。
+
+Webhookのタイムアウトは10秒で、リダイレクトはたどらず、配信に失敗しても**再試行しません**。すぐに2xxで応答し、第2の経路としてメールアラートをオンにしておいてください。
+
+## ステータスページ \{#status-page\}
+
+サーバーで関数が有効になると、[ステータスページ]({{STATUS_URL}})に**関数**の行が表示されます。インシデントがあるときに更新されます。公開ページには自動チェックはありません。

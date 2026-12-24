@@ -1,0 +1,79 @@
+---
+title: "集合与实体"
+heading: "集合与实体"
+description: "basefyio 有两个文档存储：项目数据库中的 NoSQL 集合和 Data Engine 实体。它们各是什么、有何区别、该选哪一个。"
+nav: "集合与实体"
+icon: "database"
+keywords: ["nosql 集合","实体","data engine","文档","jsonb","对比","选哪个","区别"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio 项目可以在两个地方存储 JSON 文档。它们是 API 各自独立的两套系统，且不共享数据：写入其中一个的文档在另一个中永远不可见。
+
+- **NoSQL 集合**是项目自己数据库中的 JSONB 表（schema `nosql`）。控制台的 *新建 → NoSQL 集合* 创建一个。
+- **Data Engine 实体**位于平台的文档存储中，带有声明的字段列表。控制台的 *新建 → 实体* 创建一个。见 [Data Engine](/docs/data-engine)。
+
+## 我该用哪一个？ \{#which-one-should-i-use\}
+
+- **选择集合**：当浏览器或移动应用用 anon 密钥直接读写文档、由行级安全策略保护时，或当你希望文档出现在实时功能中、数据库备份和分支中，或紧邻你的 SQL 表时。
+- **选择实体**：用于服务端记录，需要每次写入都按 schema 校验、带 `If-Match` 的版本、软删除与恢复，或记录旁的向量搜索时。实体需要服务密钥，因此请从后端调用，绝不要从浏览器调用。
+
+## 并排对比 \{#side-by-side\}
+
+|  | NoSQL 集合 | Data Engine 实体 |
+| --- | --- | --- |
+| 存储位置 | 项目数据库中的 JSONB 表 | 平台文档存储 |
+| 公开 API | `/api/rest/v1/collections/:collection` | `/api/v1/projects/:projectId/data/:entity` |
+| 创建 / 删除 | `/api/projects/:projectId/collections` | `/api/v1/projects/:projectId/entities` |
+| 密钥 | anon 密钥（配合策略）、用户令牌、服务密钥 | 仅服务密钥或控制台会话 |
+| 访问控制 | 按角色的行级安全策略 | 项目级：持有服务密钥者即可 |
+| Schema | 无 schema | 声明字段，每次写入都校验 |
+| 文档 id | `id` 中的 UUID；你的字段位于 `data` 下 | `_id`；你的字段与 `_` 信封并列于顶层 |
+| 版本 | 无 | `_version`、`ETag`、`If-Match`（过期写入返回 409） |
+| 删除 | 永久 | 软删除，可恢复；`?purge=true` 为永久删除 |
+| 过滤 | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| 排序 | `sort={"views":-1}` | `sort={"views":-1}` 或 `[{"path":"views","direction":"desc"}]`，最多 5 个字段 |
+| `PATCH` | 合并 `data` 的顶层键 | 合并顶层字段 |
+| 列表响应 | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| 速率限制 | 公开路由不受按 IP 限额约束 | 每个 IP 每分钟 300 个请求（`429`）；请用批量路由 |
+| 字段投影 | `project={"title":1}` | `fields=title,address.city` |
+| 计数 | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
+| 批量写入 | `POST` 一个文档数组 | `POST …/data/:entity/bulk`（1 到 500）、`POST …/bulk-delete` |
+| 分页大小 | 默认 50，最多 1000 | 最多 1000；`cursor` 或 `offset` |
+| 实时 | 支持，`collection:<name>` | 不支持（仅 outbox 事件） |
+| 向量搜索 | 不支持 | 支持（MongoDB 存储） |
+| 备份 | 随项目数据库（见[备份与 PITR](/docs/backups)） | 每晚文档存储备份，保留 14 天，按请求恢复 |
+| SDK | `bf.collection('posts')` | `bf.data.collection('patients')` |
+
+## 用 JS SDK 读取文档 \{#reading-documents-with-the-js-sdk\}
+
+```ts
+const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          // one document, or null
+const { data: page } = await bf.db.users.findMany({ company: 'technoplatz' });   // { data: [...], count }
+await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0 });
+```
+
+`bf.db.users` 等同于 `bf.collection('users')`（basefyio-js 2.13.0 及更高版本）。
+
+实时：`bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))`（集合）和
+`bf.tables.orders.on({ ... })`（SQL 表）以流式推送变更。这里的 `then` 是一个监听器，每次匹配的
+变更都会运行，直到 `unsubscribe()`（不是一次性 promise；`await sub` 会以下一个事件 resolve 一次）。必须为该实体启用实时；
+过滤条件在客户端匹配（数据流无法按文档字段过滤），UPDATE 后不再匹配的文档不会上报，UPDATE 上的 `previous` 只有键。
+
+## 常见错误 \{#common-mistakes\}
+
+- 用集合名称调用 Data Engine API 会返回 `404 Entity "…" is not registered`：集合不是实体。请对它使用 `/api/rest/v1/collections`。
+- 用 anon 密钥调用 Data Engine API，除 `data-engine/health` 外的所有路由都返回 `403`。实体是给你的后端用的。
+- 集合和实体上的 `PATCH` 都只合并顶层字段：发送 `{ "address": { "city": "Izmir" } }` 会替换整个 `address` 对象并丢掉 `address.country`。请发送整个对象，或使用 `PUT`。
+- 自 5.4.6 版本起创建的集合，会以 `400 invalid_document_key` 拒绝任意深度上包含点号或以 `$` 开头的文档键（`{ "a.b": 1 }`、`{ "$x": 1 }`）：过滤、排序和索引会把这类键读作路径或运算符，永远无法访问到它。更早创建的集合继续接受它们。
+- 集合索引是普通字段索引（用 `{ "fieldPath": "status" }` 调用 `POST …/collections/:name/indexes`）。不支持唯一索引：带 `"unique": true` 的请求会以 `400` 拒绝（"Unique indexes are not supported on collections"），因此不会出现看似生效实则没有的约束。要保证值唯一，请在插入前查找现有文档，或将数据存在带 `UNIQUE` 约束的表中。
+
+## 在两者之间迁移文档 \{#moving-documents-from-one-to-the-other\}
+
+两个存储之间没有内置迁移。要迁移文档，请从源端分页读取（`limit` 最大 1000）并写入目标端：集合可在一次 `POST` 中接收数组，实体每次 `POST …/data/:entity/bulk` 最多接收 500 个文档。请先创建实体的字段，以便每个文档在写入时都经过校验。
+
+## 参考 \{#reference\}
+
+- [Data Engine](/docs/data-engine)：实体、记录、向量、查询。
+- [集合 API 参考](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/collections-api.md)：所有集合路由、过滤运算符和错误。
+- [安全与 RLS](/docs/security)：为集合编写策略。

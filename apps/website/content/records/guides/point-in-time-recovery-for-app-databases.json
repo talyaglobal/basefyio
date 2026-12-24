@@ -1,0 +1,23 @@
+{
+  "title": "Point-in-time recovery for your app's database",
+  "description": "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio backs up project databases and rewinds self-hosted ones.",
+  "answer": "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly and keeps each backup for 14 days; on the hosted service a restore lands on the nearest nightly snapshot. Restoring to an exact second is available on self-hosted Docker Compose installations.",
+  "sections.0.heading": "Backups versus PITR",
+  "sections.0.paragraphs.0": "A nightly backup is a snapshot: restoring it loses everything since it was taken. PITR keeps a continuous archive of changes between snapshots, so you can choose the exact time to recover to, within the recovery window.",
+  "sections.1.heading": "How it works in basefyio",
+  "sections.1.bullets.0": "Nightly base backups run automatically; nothing to configure. The project's backup page lists them and shows whether the newest one has been proven restorable.",
+  "sections.1.bullets.1": "Changes are archived continuously between base backups.",
+  "sections.1.bullets.2": "Restoring a backup defaults to a new project, so the original stays untouched. Overwriting the existing project asks you to type its name first.",
+  "sections.1.bullets.3": "On a self-hosted installation, for PITR you pick a date and time, including seconds, and type RESTORE to confirm. A time outside the recovery window is flagged before anything runs.",
+  "sections.1.bullets.4": "The final write into your database is all or nothing: if a restore fails or runs past its time limit, it is rolled back.",
+  "sections.2.heading": "Limits to know",
+  "sections.2.paragraphs.0": "Restores run in the background, one at a time across the platform. One restore per project can be active at once, and a project can start up to three per hour. A restore usually takes several minutes.",
+  "faqs.0.question": "What is point-in-time recovery?",
+  "faqs.0.answer": "It is restoring a database to its exact state at a chosen moment, using a base backup plus the archived changes after it.",
+  "faqs.1.question": "Does a restore overwrite my live data?",
+  "faqs.1.answer": "Not by default. Restoring defaults to a new project. Overwriting the existing project is possible but asks you to type its name first.",
+  "faqs.2.question": "Can I trigger a recovery from code?",
+  "faqs.2.answer": "Yes, where exact recovery is available (self-hosted Docker Compose installations). The platform API exposes a restore endpoint that starts a job and a second endpoint to poll its progress. See the backups documentation for the request format.",
+  "related.0.0": "Backups and PITR docs",
+  "related.1.0": "Why a database per project"
+}

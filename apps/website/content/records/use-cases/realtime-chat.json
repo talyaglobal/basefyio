@@ -1,0 +1,19 @@
+{
+  "label": "Chat & messaging",
+  "title": "A Backend for Chat & Messaging Apps",
+  "description": "Build messaging and chat apps with basefyio: store conversations and messages in their own database, authenticate users, and serve message history through a REST API.",
+  "intro": "Messaging apps need durable, queryable history and solid access control. basefyio stores conversations and messages in a relational database, authenticates users, and exposes message history over a REST API your client reads directly.",
+  "benefits.0.title": "Durable message history",
+  "benefits.0.body": "Persist every message in the database with indexes for fast retrieval and pagination.",
+  "benefits.1.title": "Per-conversation access",
+  "benefits.1.body": "Row-level security ensures users only read conversations they're a participant in.",
+  "benefits.2.title": "Simple REST integration",
+  "benefits.2.body": "Load and send messages with plain HTTP from web or mobile, with filtering and ordering built in.",
+  "benefits.3.title": "Scales with your data",
+  "benefits.3.body": "Handle growing message volume with database indexing, partitioning, and concurrency.",
+  "codeTitle": "Load a conversation's messages",
+  "faqs.0.question": "Can basefyio power a chat app?",
+  "faqs.0.answer": "Yes. Storage, auth and history work over REST, and realtime pushes every INSERT, UPDATE and DELETE on the tables you enable to subscribed clients, through the SDK or plain server-sent events, so new messages arrive without polling. Row-level security policies decide which messages each subscriber receives.",
+  "faqs.1.question": "How do I keep conversations private?",
+  "faqs.1.answer": "Use row-level security policies tied to conversation membership so the API only returns messages a user is allowed to see."
+}

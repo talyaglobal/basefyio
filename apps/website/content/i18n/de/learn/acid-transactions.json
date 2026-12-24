@@ -1,0 +1,7 @@
+{
+  "term": "ACID-Transaktionen",
+  "definition": "ACID-Transaktionen garantieren, dass eine Gruppe von Datenbankoperationen atomar, konsistent, isoliert und dauerhaft ist — zusammengehörige Änderungen gelingen also entweder alle oder scheitern gemeinsam.",
+  "body.0": "ACID macht relationale Datenbanken verlässlich. Atomarität sorgt für Alles-oder-nichts-Änderungen, Konsistenz hält Daten gültig, Isolation verhindert, dass sich gleichzeitige Transaktionen stören, und Dauerhaftigkeit übersteht Abstürze.",
+  "body.1": "Transaktionen sind entscheidend für Vorgänge wie den Checkout, bei dem eine Bestellung und ihre Positionen gemeinsam festgeschrieben werden müssen — eine Garantie, die Dokumentdatenbanken oft nicht geben können.",
+  "body.2": "SQL-Datenbanken bieten vollständige ACID-Konformität; deshalb vertraut man ihnen bei Finanz-, E-Commerce- und anderen korrektheitskritischen Anwendungen."
+}

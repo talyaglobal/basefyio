@@ -1,0 +1,35 @@
+---
+title: "Fungsi: pemrosesan gambar"
+heading: "Pemrosesan gambar"
+description: "Buat thumbnail dari foto yang diunggah di Fungsi basefyio dan simpan ke bucket. Batas memori dan CPU per paket, dan kapan sebaiknya mengubah ukuran di perangkat."
+nav: "Pemrosesan gambar"
+icon: "code"
+keywords: ["fungsi","gambar","thumbnail","jpeg","ubah ukuran","penyimpanan","memori","cpu"]
+appliesTo: "Hosted"
+---
+
+Sebuah fungsi dapat mengubah foto yang diunggah menjadi thumbnail dan menyimpannya ke bucket [penyimpanan](/docs/storage). Templat di bawah bekerja pada gambar JPEG dan hanya memakai JavaScript, sehingga tidak memerlukan pustaka native.
+
+## Fungsinya \{#the-function\}
+
+<FunctionTemplate id="image-thumbnail" />
+
+Panggil dengan byte JPEG sebagai body dan lebar dari 32 hingga 1024 pada query: `?width=512`. Tanpa tambahan lain, fungsi menjawab dengan thumbnail sebagai body `image/jpeg`. Tambahkan `&store=<bucket>/<path>.jpg` untuk menyimpan thumbnail ke bucket dengan service key; jawabannya kemudian `{ stored, width, height, bytes }`.
+
+## Memori dan CPU \{#memory-and-cpu\}
+
+Mendekode foto memerlukan memori dan CPU, dan keduanya dibatasi per panggilan: sebuah fungsi memiliki memori 128 MB dan waktu CPU 1 dtk per panggilan pada Free, serta 256 MB dan 2 dtk pada paket berbayar ([tabel batas](/docs/functions-acceptable-use#limits-per-plan) memuat selebihnya).
+
+Foto 4 megapiksel memerlukan memori sekitar 100 MB dan waktu CPU lebih dari 1 dtk per panggilan yang diberikan paket Free. Panggilan yang melampaui salah satu batas dihentikan dengan 502 `function_crashed`. Untuk foto besar, gunakan paket berbayar, atau **ubah ukurannya di perangkat terlebih dahulu**: setiap ponsel dan browser dapat mengecilkan gambar sebelum mengunggah, yang lebih murah dan lebih cepat daripada mengirim foto utuh. Body request dan response dibatasi 10 MB.
+
+## Panggil dari aplikasi Anda \{#call-it-from-your-app\}
+
+```ts
+const { data, error } = await bf.functions.invoke('image-thumbnail', {
+  body: file, // a Blob or File with the JPEG bytes
+  headers: { 'Content-Type': 'image/jpeg' },
+  query: { width: 512, store: 'thumbs/ada.jpg' },
+})
+```
+
+Klien lain mengirim byte dengan cara yang sama: data byte bertipe di Dart, `.data(bytes, contentType: "image/jpeg")` di Swift. Lihat [quickstart](/docs/functions-quickstart).

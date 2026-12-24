@@ -1,0 +1,255 @@
+---
+title: "安全与行级安全"
+heading: "安全与行级安全"
+description: "basefyio 安全模型：API 密钥、JWT 身份认证、行级安全（RLS）策略与最佳实践。"
+nav: "安全与 RLS"
+icon: "shield"
+keywords: ["行级安全","策略","认证","权限","rls","api 密钥"]
+appliesTo: "Hosted and self-hosted"
+---
+
+basefyio 采用分层安全模型：API 密钥认证请求，JWT 令牌识别用户，数据库的行级安全（RLS）策略在数据库层面控制数据访问。
+
+## 认证流程 \{#authentication-flow\}
+
+```text
+Client → API Key (apikey header) → Platform API
+  │
+  ├── Anonymous access (anon key, no JWT)
+  │   └── database role: anon
+  │
+  └── Authenticated access (anon key + JWT Bearer)
+      └── database role: authenticated
+          └── RLS policies filter rows based on auth.uid()
+
+Server → Service Key (apikey header)
+  └── database role: service_role (bypasses RLS)
+```
+
+## API 密钥 \{#api-keys\}
+
+| 密钥 | 使用位置 | RLS | 访问级别 |
+| --- | --- | --- | --- |
+| **anon 密钥** | 客户端（浏览器、移动端） | 强制执行 | 仅 RLS 策略允许的行 |
+| **服务密钥** | 仅限服务器端 | 跳过 | 对全部数据的完全访问权限 |
+
+**切勿在客户端代码、公开代码仓库或浏览器 DevTools 中暴露你的服务密钥**。
+
+## 公开的 anon 密钥可以运行哪些 SQL \{#anon-sql\}
+
+anon 密钥会随你的网页或应用一起分发，因此应视为所有人都知道它。除 REST API 外，它还可以向 `POST /api/sql/execute` 发送 SQL 文本；`bf.sql()` 和 SDK 的查询构建器使用该路由。**在这里保护你数据的是行级安全和你的授权，而不是密钥，也不是允许的语句清单**。如果某个表 `anon` 可以读取且未启用行级安全，任何人都能读取其中的每一行。
+
+语句在你项目自己的数据库中以 `anon` 角色运行；当请求还携带有效的用户令牌时，则以 `authenticated` 角色运行。
+
+| | 使用 anon 密钥时（无论是否登录） |
+| --- | --- |
+| **允许的语句** | `SELECT`、`WITH`、`INSERT`、`UPDATE`、`DELETE`、`VALUES`、`TABLE` 和 `EXPLAIN`，范围以该角色的授权和策略为准。启用自动授权时，`anon` 只能读取新表，`authenticated` 可以读写。文档集合同时授予两者读写权限，并且默认启用行级安全，因此完全由你的策略决定 |
+| **拒绝：schema 与访问权限** | 以其他词开头的一切：`CREATE`、`ALTER`、`DROP`、`TRUNCATE`、`GRANT`、`REVOKE`、`COPY`、`DO`、`CALL`、`SET`、`RESET`、`BEGIN`、`COMMIT` 等 |
+| **拒绝：冒充他人** | 更改角色或已登录用户（`SET ROLE`、`SET LOCAL ROLE`、`set_config()`、`request.jwt.*`）。`auth.uid()` 来自服务器验证过的令牌 |
+| **拒绝：旁门左道** | 运行以文本给出的 SQL 的函数（`query_to_xml()`、`ts_stat()`、`crosstab()`、`dblink()`）、服务器文件、大对象、`pg_sleep()` 和 `pg_settings` |
+| **拒绝：`SECURITY DEFINER` 函数** | 对 `anon`，引用此类函数的语句返回 `403`，除非你有意将该函数开放给 `anon` |
+| **其他项目** | 一个密钥只对其所属项目有效；使用其他项目的 id 返回 `403` |
+
+### 除了你的数据行之外，密钥还能看到什么 \{#what-the-key-can-see-besides-your-rows\}
+
+PostgreSQL 允许每个角色读取其系统目录，basefyio 不会隐藏它们，因为常见的驱动和工具依赖它们。因此，任何持有你 anon 密钥的人都可以列出：
+
+- **你自己数据库的结构**：表、列和函数的名称，策略的文本，以及函数和视图的源代码。行级安全不适用于这些内容。切勿把密码、API 密钥或其他机密写进函数、视图、策略或注释中。
+- **共享集群中数据库和角色的名称**：`pg_database` 和 `pg_roles` 属于整个 PostgreSQL 服务器，因此它们也会列出其他项目和平台的数据库与角色，而你的也会出现在他们那里。项目数据库使用生成的名称（`kb_` 加随机字符），不含项目或客户的名称；你自行命名的额外角色会显示你选择的名称。
+
+**这些名称不会赋予任何数据访问权限**。一个连接只能访问一个数据库。项目的角色可以连接该项目的数据库，但不能连接任何其他项目的数据库，也不能连接平台自身的数据库；`dblink` 和外部服务器会被拒绝；密码哈希（`pg_authid`、`pg_shadow`）无法读取。
+
+### 检查清单 \{#checklist\}
+
+1. 为 `anon` 或 `authenticated` 能访问的每个表启用行级安全，并为每种访问方式编写策略。[优化建议](/docs/advisors)会列出未启用它的表。
+2. 如果希望新表在你授权之前保持封闭，请在[数据访问设置](#data-access)中关闭**自动向新表授予 API 访问权限**。
+3. 创建视图时使用 `security_invoker = true`；否则视图会绕过其底层表的策略进行读取（见[数据访问设置](#data-access)下的说明）。
+4. 以外部人员身份测试：仅用 anon 密钥发送 `SELECT * FROM your_table`，检查返回了什么。
+5. 任何需要更高权限的操作，请在你的服务器上用服务密钥或直接数据库连接执行。
+
+通过该路由到达数据库的每条语句都会记录在项目的 SQL 审计日志中。确切的清单见 [SQL API 参考](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md)。
+
+## JWT 令牌 \{#jwt-tokens\}
+
+用户登录时，basefyio 会签发一个包含用户 ID、邮箱和角色的 JWT。该 JWT 使用 RS256 签名，并根据项目认证域的 JWKS 端点验证；若要在其他服务中校验这些令牌，见[在其他服务中验证令牌](/docs/auth#jwks)。声明通过辅助函数提供给 RLS 策略。
+
+| 函数 | 返回 | 使用示例 |
+| --- | --- | --- |
+| `auth.uid()` | 当前用户 ID（来自 JWT 的 `sub`） | `WHERE user_id = auth.uid()` |
+| `auth.jwt()` | 以 JSON 表示的完整 JWT 声明 | `WHERE auth.jwt()->>'email' = email` |
+| `auth.role()` | 当前角色名称 | `WHERE auth.role() = 'authenticated'` |
+| `auth.email()` | 当前用户邮箱 | `WHERE owner_email = auth.email()` |
+
+## 行级安全（RLS） \{#row-level-security-rls\}
+
+每个项目数据库都预装了三个角色，RLS 策略就是针对这些角色编写的。RLS 本身需要逐表启用：新表通过**设置 → 数据访问**中的**在新表上启用行级安全**开关启用，其他表使用[在表上启用 RLS](#enable-rls-on-a-table)一节中的语句启用。这三个角色是：
+
+- `anon`——未认证用户（公开访问）
+- `authenticated`——已登录用户（JWT 已验证）
+- `service_role`——服务器端数据访问（读写每一行，跳过所有 RLS）
+
+API 会根据请求的认证上下文，在事务内使用 `SET LOCAL ROLE` 自动切换到正确的角色。
+
+这三个角色都是**数据**角色：它们拥有表和函数权限，没有 schema 权限。它们——包括 `service_role`——都不能运行 `CREATE TABLE` 或 `CREATE VIEW` 之类的 DDL，因此项目密钥即使泄露也无法更改你的 schema。schema 变更属于数据库所有者；见[schema 迁移](/docs#schema-migrations)。
+
+### 编写 RLS 策略 \{#writing-rls-policies\}
+
+在控制台的 SQL 编辑器中创建策略：
+
+```sql
+-- Users can only read their own data
+CREATE POLICY "Users read own data" ON profiles
+  FOR SELECT
+  TO authenticated
+  USING (user_id = auth.uid());
+
+-- Users can insert their own profile
+CREATE POLICY "Users insert own profile" ON profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (user_id = auth.uid());
+
+-- Users can update their own profile
+CREATE POLICY "Users update own data" ON profiles
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+-- Public data readable by everyone
+CREATE POLICY "Public posts readable" ON posts
+  FOR SELECT
+  TO anon, authenticated
+  USING (published = true);
+
+-- Only authors can edit their posts
+CREATE POLICY "Authors edit own posts" ON posts
+  FOR UPDATE
+  TO authenticated
+  USING (author_id = auth.uid());
+```
+
+### 在表上启用 RLS \{#enable-rls-on-a-table\}
+
+```sql
+-- Enable RLS (required before policies take effect)
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+
+-- Force RLS for table owner too (recommended)
+ALTER TABLE profiles FORCE ROW LEVEL SECURITY;
+```
+
+### 向启用 FORCE ROW LEVEL SECURITY 的表写入初始数据 \{#seeding-forced-rls\}
+
+强制启用的表会把策略也应用于所有者，因此从 SQL 编辑器执行的 `INSERT` 会被拒绝。请在同一次运行的开头加上 `SET LOCAL ROLE service_role;`：它会跳过 RLS，并随本次运行结束而失效。（不带 `LOCAL` 的 `SET ROLE` 会被拒绝。）
+
+```sql
+SET LOCAL ROLE service_role;
+INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
+```
+
+## 数据访问设置 \{#data-access\}
+
+**设置 → 数据访问**中有三个开关，决定项目密钥如何访问你的表。每个开关单独保存，并适用于**此后**创建的表；已存在的表保留其现有的授权和行级安全设置。
+
+| 开关 | 作用 |
+| --- | --- |
+| **启用数据 API** | `public` schema 的表通过项目密钥以 REST 方式提供。关闭时：REST 端点返回 `403`；控制台、SQL 编辑器、认证和存储照常工作。 |
+| **自动向新表授予 API 访问权限** | `public` 中的新表会授权给 `anon`（只读）和 `authenticated`（读写），其序列授权给 `authenticated`，使密钥可以访问。具体是哪些行仍由行级安全决定。 |
+| **在新表上启用行级安全** | `public` 中的每个新表默认启用行级安全，因此在你添加策略之前，无法通过密钥读取任何行。 |
+
+在这些开关出现之前就已存在的项目，Data API 和自动授权处于开启状态，新表的行级安全处于关闭状态。**新建项目**对话框显示你的服务器上新项目的初始值；basefyio 建议关闭自动授权，自行管理授权。开关下方的**收紧表授权**会从 `anon` 和 `authenticated` 上收回行级安全无法管控的权限（清空表、references、触发器），对现有和新建的表都生效；行的读写仍然正常。
+
+<Callout tone="warning" label="视图与自动授权">
+
+自动授权是对 `public` 中新*表和视图*的默认权限，但行级安全开关只适用于表。视图以其所有者的权限运行，因此除非带有 `security_invoker = true`，否则它读取底层表时不受这些表策略的约束。所以在开启自动授权时，不带该选项的新视图可以被 `anon` 用 anon 密钥读取，并返回你的策略本应隐藏的行。请用该选项创建视图，或从 API 角色中收回它们：
+
+```sql
+CREATE VIEW public.open_orders WITH (security_invoker = true) AS
+  SELECT * FROM public.orders WHERE status = 'open';
+
+-- an existing view
+ALTER VIEW public.open_orders SET (security_invoker = true);
+-- or
+REVOKE ALL ON public.open_orders FROM anon, authenticated;
+```
+
+`security_invoker` 需要 PostgreSQL 15 或更高版本。[优化建议](/docs/advisors)页面会列出这项检查（`security_definer_view`）以及针对旧版本服务器的修复办法。
+
+</Callout>
+
+通过 API，`PATCH /api/projects/:id/data-access` 接受 `{ dataApi?, autoGrantNewTables?, rlsOnNewTables? }`，`POST /api/projects/:id/data-access/tighten` 收紧授权（需要控制台会话或带 `settings:write` 的令牌）。
+
+## 检查清单：从 Supabase 导入 schema \{#importing-schemas\}
+
+- 在 2026 年 12 月以来创建的项目中，**`auth.uid()` 返回 uuid**，因此 uuid 列上的 `DEFAULT auth.uid()` 和 `user_id = auth.uid()` 无需改动即可使用。较早的项目返回文本：此时 uuid 列上的 `user_id = auth.uid()` 会以 `operator does not exist: uuid = text` 失败。在尚无任何内容使用它时，打开“数据库 → 策略”并选择*切换为 uuid*；否则请用 `user_id::text = auth.uid()` 进行比较。用 `select pg_typeof(auth.uid())` 检查。从 Supabase 导入的项目已经是 uuid 版本。文本列在两种情况下都用 `owner_id = auth.uid()::text` 比较。
+- **`auth.email()`**、`auth.jwt()` 和 `auth.role()` 均存在，读取已登录用户的令牌。
+- **没有 `auth.users` 表**。用户保存在项目的认证服务中，因此请去掉 `REFERENCES auth.users(id)`，保留 `user_id uuid NOT NULL DEFAULT auth.uid()`。需要的姓名或邮箱请保存在你自己的 `profiles` 表中。
+- **`CREATE EXTENSION`**：在“数据库 → 扩展”中开启扩展。之后针对同一扩展的 `CREATE EXTENSION IF NOT EXISTS` 行会带提示跳过，因此脚本可原样运行；其他写法仍会被拒绝。
+- **`GRANT`、`REVOKE`、`ALTER DEFAULT PRIVILEGES`** 在 SQL 编辑器中会被拒绝。“设置 → 数据访问”会把新表授权给 `anon` 和 `authenticated`；若需要自定义授权，请以项目所有者身份，通过直接数据库连接用 psql 运行迁移。
+- **`SET ROLE service_role`**：请使用 `SET LOCAL ROLE service_role;`（见上文）。
+- **迁移文件**：SQL 编辑器中的*打开 .sql 文件*会把最大 2 MB 的文件载入一个新标签页。在你点击“运行”之前不会执行，因此可以先应用上述修正。更大的转储文件请通过直接数据库连接用 psql 处理。
+
+## 直接数据库连接的网络访问 \{#network-access\}
+
+项目可以限制哪些地址可以建立直接数据库连接（即“连接”页面上的主机，供 `psql`、pgAdmin 及类似工具使用）。加密是另一回事：在托管服务上，每个项目都始终强制使用 TLS。控制台、REST API 和平台自身的访问永远不会被这些规则阻止。
+
+打开项目的**设置 → 网络访问**，开启**仅允许列出的地址**，输入最多 50 个 IPv4 或 IPv6 地址或地址段（CIDR，每行一个），然后保存。空列表表示允许所有地址。保存不包含你自己地址的列表时，会先要求确认。同样的设置也可以通过项目的 `network-restrictions` API 路由完成。
+
+- **托管服务上始终强制使用 TLS**。数据库连接池对每个项目都拒绝未加密连接（错误信息会说明需要加密连接），因此该卡片显示 **TLS：强制**，并且没有开关。请在连接字符串中添加 `sslmode=require`。在自托管安装上，**要求 TLS** 开关仍可按项目使用，因为运维方可能让连接池以接受明文的模式运行。
+- **地址列表默认关闭**。没有列表的项目，凭正确的密码可从任何地方连接（通过 TLS）。
+- **已保存不代表一定生效**。只有当平台运营者在安装环境中开启了数据库网关（它位于连接池之前，读取真实的客户端地址）时，地址列表才会生效。在此之前地址列表**未被强制执行**：你可以保存它，但它不会阻止任何人。设置卡片会把该开关标记为**尚未强制执行**，并说明地址列表已保存但未应用，或者尚无法区分客户端。不要把它当作安全控制手段依赖；始终开启的保护是 TLS。
+- **自托管**：运营者设置为 `PGBOUNCER_NETWORK_RESTRICTIONS`（连接池自身的规则，针对直接连到它的客户端）和 `PGBOUNCER_GATE_RULES`（网关）。详情：[docs/ops/network-restrictions.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md)。
+
+被拒绝的客户端会收到一个标准 SQL 连接错误（`28000`），其中指明被拒绝的地址。
+
+## 验证数据库服务器 \{#database-tls\}
+
+仅有加密并不能让客户端知道对端是谁。每个项目都有自己的证书颁发机构（CA），只为该项目创建，并且只对该项目自己的数据库地址（`<project-id>.db.basefyio.com`）有效。有了它，以 `sslmode=verify-full` 连接的客户端会拒绝不是你项目数据库的服务器，因此中间人无法获取密码（连接池是在加密连接内部索要密码的）。
+
+- **下载**：CA 证书是公开的。“连接”页面和**设置 → 数据库 TLS** 中有**下载 CA 证书**，`GET /api/public/projects/<project-id>/database-ca.crt` 无需登录即可返回它，供 CI 和服务器使用。CA 的私钥从不离开平台。
+- **指纹与有效期**：“数据库 TLS”卡片显示 CA 的 SHA-256 指纹、CA 的到期时间以及服务器证书的到期时间。服务器证书会在同一 CA 下自动续期，因此持有该 CA 的客户端可以持续正常工作。
+- **适用的连接**：在托管服务上，连接池（端口 `6432`）和到数据库的直接非池化会话（端口 `5432`）都可以在项目自己的地址上用项目的 CA 进行验证。较早的共享地址 `db.basefyio.com:6432` 仍然加密，但出示的是所有项目共享的证书，因此无法验证。直接连接按项目限额（“连接”页面显示数量；按 API 副本计数，并且还有平台级上限），适用于迁移、`LISTEN`/`NOTIFY` 和咨询锁。
+- **就绪前不显示**：只有当你的项目获得证书且可验证的地址上线后，该卡片、连接字符串和下载才会出现。无论如何，旧的连接字符串都继续可用。
+- **客户端设置**：psql、node-postgres、postgres.js、Prisma、psycopg、pgx 和 JDBC 的确切字符串见[外部数据库访问](/docs/connect#verify-full)。Prisma 需要与其他客户端不同的格式，postgres.js 需要把 CA 作为选项传入。
+
+## 自定义域名 \{#custom-domains\}
+
+当部署环境开启该功能时，项目可以在自己的主机名上提供 API，例如 `api.example.com`，并使用自己的 TLS 证书。该功能**在平台运营者启用之前处于关闭状态**：关闭时，项目设置中不会出现**自定义域名**卡片，因此在托管服务或你的安装环境中它可能不可用。它是一项需要为你的团队启用的附加功能；在此之前，该卡片会说明如何申请。
+
+1. 在**设置 → 自定义域名**中添加主机名。控制台会显示两条 DNS 记录：一条指向所指定目标的 `CNAME`，一条证明你控制该主机名的 `TXT` 记录。
+2. 设置好记录后选择**验证**。在两条记录都被找到之前不会申请证书。
+3. 证书签发后，域名变为**有效**。状态依次从验证中到签发中再到有效；如果七天内未找到记录，则变为失败（再次“验证”会重新开始等待）。
+
+项目 API 密钥只在其所属项目的自定义域名上有效：另一个项目的密钥会以 `403` 拒绝。平台自身域名下的名称不能被认领。运营者设置和集群步骤：[docs/ops/custom-domains.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/custom-domains.md)。
+
+## 最佳实践 \{#best-practices\}
+
+- 对存储用户数据的表**始终启用 RLS**。没有 RLS，`anon` 角色可以读取一切。
+- **客户端使用 anon 密钥**。服务密钥只应用于服务器端代码（后端 API、定时任务、管理脚本）。
+- **充分测试策略**。使用 SQL 编辑器以不同角色验证访问权限。
+- **避免在数据库中存储机密**。API 密钥、令牌和密码请使用环境变量。
+- 在项目设置中**轮换已泄露的密钥**。如果怀疑泄露，请重新生成 anon 密钥或服务密钥。
+- **使用 HTTPS**。basefyio 在生产环境中通过 Traefik 强制使用 HTTPS，并自动申请 Let's Encrypt 证书。
+
+## 控制台两步验证 \{#dashboard-two-factor-authentication\}
+
+两步验证是可选的，由每个用户为自己的账户决定。在“账户”下开启身份验证器应用；之后登录控制台时，输入密码后会要求输入 6 位验证码。你可以在同一位置用密码和验证码将其关闭。组织无法强制成员启用它。
+
+## Data Engine 安全 \{#data-engine-security\}
+
+Data Engine 以不同于 RLS 的方式实现租户隔离：
+
+- 每个查询都在服务器端注入 `_projectId` 作为强制过滤条件
+- 调用方无法省略或覆盖此过滤条件
+- 项目 A 的文档对项目 B 不可见，即使处于共享存储中
+- Data Engine 使用与 REST API 相同的 JWT/API 密钥认证
+
+## 审计日志记录 \{#audit-logging\}
+
+basefyio 记录与安全相关的事件：
+
+- **SQL 审计日志**——执行的每条 SQL 查询，含用户、耗时和结果行数
+- **项目活动日志**——表/列/行的变更、认证配置变更、导入、导出
+- **Data Engine Outbox**——每次文档创建/更新/删除事件
+- **Root 审计日志**——平台级操作（用户管理、团队变更、计费）

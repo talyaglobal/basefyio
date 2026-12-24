@@ -3,8 +3,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { splitLocalePrefix } from "@/lib/i18n/href";
-import { englishText, type EnglishText } from "@/lib/i18n/text-language";
-import { isTranslatedPath } from "@/lib/i18n/translations";
 
 export interface SiteLocaleValue {
   locale: string;
@@ -32,10 +30,4 @@ export function useSiteLocale(): SiteLocaleValue {
 /** usePathname() without a language prefix, if it has one: compare it with the English paths of the navigation. */
 export function useSitePathname(): string {
   return splitLocalePrefix(usePathname() ?? "/").path;
-}
-
-/** recordLanguage() of lib/i18n/server.ts for the browser: attributes for another page's title, by its app path. */
-export function useRecordLanguage(): (path: string) => EnglishText {
-  const { locale } = useSiteLocale();
-  return (path) => (isTranslatedPath(path, locale) ? {} : englishText(locale));
 }

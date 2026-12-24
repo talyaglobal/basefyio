@@ -1,0 +1,21 @@
+{
+  "title": "Données en temps réel dans un backend orienté SQL",
+  "description": "Comment pousser des événements INSERT, UPDATE et DELETE en direct d’un backend SQL vers votre application, et que décider avant d’activer le temps réel sur une table.",
+  "answer": "Dans un backend orienté SQL, le temps réel signifie que votre application reçoit un événement chaque fois qu’une ligne est insérée, mise à jour ou supprimée, au lieu d’interroger en boucle. Dans basefyio, vous activez le temps réel par table ou par collection, puis vous vous abonnez avec le SDK ou une simple connexion EventSource.",
+  "sections.0.heading": "Décider quoi diffuser",
+  "sections.0.paragraphs.0": "Rien n’est diffusé par défaut dans basefyio. Vous activez le temps réel pour chaque table ou collection depuis la page « Temps réel » du projet. C’est un choix explicite et volontaire : les événements de modification contiennent les données complètes de la ligne et sont remis aux clients qui détiennent une clé d’API du projet ; n’activez donc que les tables pour lesquelles c’est acceptable.",
+  "sections.1.heading": "S’abonner depuis le client",
+  "sections.1.bullets.0": "Avec le SDK : abonnez-vous à une table ou à une collection et filtrez par type d’événement (INSERT, UPDATE, DELETE, ou tous). Le SDK se reconnecte automatiquement avec un délai exponentiel.",
+  "sections.1.bullets.1": "Sans le SDK : ouvrez une connexion EventSource vers le flux temps réel. Utilisez la clé anon ; une clé de service est refusée dans la chaîne de requête.",
+  "sections.1.bullets.2": "Chaque événement porte un type, l’entité, la nouvelle ligne et, pour les mises à jour et les suppressions, les anciennes valeurs, ainsi que l’horodatage de validation (commit).",
+  "sections.2.heading": "Au-delà des événements de modification",
+  "sections.2.paragraphs.0": "Le même flux transporte aussi la présence (qui se trouve sur un canal) et la diffusion de client à client : une seule connexion peut donc servir les données en direct, l’indication de qui est en ligne et une messagerie simple.",
+  "faqs.0.question": "Le temps réel fonctionne-t-il sur toutes les tables ?",
+  "faqs.0.answer": "Uniquement sur les tables et les collections que vous activez. Rien n’est diffusé par défaut.",
+  "faqs.1.question": "Ai-je besoin du SDK ?",
+  "faqs.1.answer": "Non. Le flux peut être consommé avec un simple EventSource, en passant la clé anon en paramètre de requête.",
+  "faqs.2.question": "Est-ce de l’interrogation en boucle (polling) ?",
+  "faqs.2.answer": "Non. Les événements sont poussés vers les clients connectés au moment où la modification se produit.",
+  "related.0.0": "Documentation du temps réel",
+  "related.1.0": "SDK JavaScript"
+}

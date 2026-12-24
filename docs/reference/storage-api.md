@@ -62,7 +62,7 @@ The plan's storage quota (402 `Storage limit exceeded`) counts every upload thro
 is stored (dashboard, REST, resumable sessions, copies; a replaced object counts only what it grew by), so
 the organization cannot pass the limit between two storage measurements. The measured total (every six
 hours, and when a project's Overview card is older than ten minutes) then replaces the running figure.
-Projects in the trash or deactivated do not count toward it.
+Projects in the trash do not count toward it; sleeping and deactivated projects do, because their files are kept.
 
 ```bash
 curl -s -X PATCH "$API/buckets/avatars" -H "apikey: $SERVICE_KEY" -H "Content-Type: application/json" \

@@ -1,0 +1,420 @@
+---
+title: "Kimlik doğrulama"
+heading: "Kimlik doğrulama"
+description: "basefyio ile uygulamanıza kimlik doğrulama ekleyin: e-posta ve parola, e-posta doğrulama, parola sıfırlama, sihirli bağlantı ve Google/GitHub ile giriş; SDK veya REST API ile."
+nav: "Kimlik doğrulama"
+icon: "key"
+keywords: ["kayıt","giriş","giriş yapma","parola","oauth","google","github","sihirli bağlantı","e-posta doğrulama","parola sıfırlama","kullanıcılar","oturum"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Her basefyio projesi kendi kimlik doğrulama hizmetiyle gelir: **uygulamanızın son kullanıcıları** için ayrı, yalıtılmış bir kullanıcı dizini. Bunlar basefyio panel hesabınızla aynı şey *değildir*: müşterileriniz *sizin* uygulamanıza kaydolur ve giriş yapar; basefyio da onlara verilerinizi [satır düzeyinde güvenlik](/docs/security) ile korumak için kullanabileceğiniz JSON Web Token'ları (JWT) verir.
+
+E-posta ve parola, e-posta doğrulama, parola sıfırlama, sihirli bağlantı, sosyal giriş (Google, GitHub) ve geçiş anahtarları, SDK veya REST API üzerinden hazır gelir.
+
+## Kurulum \{#setup\}
+
+SDK'yı yükleyin ve proje kimliğiniz ile **anon anahtarınızla** bir istemci oluşturun ([panelde]({{APP_URL}}) **Bağlantı → API anahtarları** altında bulunur). Anon anahtarını tarayıcıda dağıtmak güvenlidir; veri erişimini yine RLS politikalarınız belirler.
+
+```bash
+npm install basefyio-js
+```
+
+```ts
+import { createClient } from 'basefyio-js'
+
+const bf = createClient({
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
+})
+```
+
+Tüm kimlik doğrulama metotları `bf.auth` altındadır.
+
+## E-posta ve parola \{#email-password\}
+
+Yeni bir kullanıcıyı kaydedin, ardından girişini yapın. SDK oturumu saklar ve kendiliğinden yeniler.
+
+```ts
+// Sign up
+const { data, error } = await bf.auth.signUp({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
+})
+
+// Sign in
+const { data, error } = await bf.auth.signIn({
+  email: 'jane@example.com',
+  password: 'a-strong-password',
+})
+
+// The signed-in user
+const { data: user } = await bf.auth.getUser()
+
+// Sign out: ends the session on the server and clears it locally (basefyio-js 2.5.0)
+await bf.auth.signOut()
+// Sign out every other device, or every session
+await bf.auth.signOut({ scope: 'others' })
+await bf.auth.signOut({ scope: 'global' })
+```
+
+Her metot `{ data, error }` döndürür; `data` değerini kullanmadan önce `error` değerini kontrol edin. Her projede e-posta başına tek hesap zorunludur, bu yüzden yinelenen bir `signUp` hata döndürür.
+
+## Oturumlar ve token'lar \{#sessions-and-tokens\}
+
+Girişten sonra SDK oturumu bellekte tutar ve süresi dolmadan access token'ı yeniler. Oturumu istediğiniz zaman okuyun, kendi backend çağrılarınıza bir token ekleyin veya kimlik doğrulama değişikliklerine tepki verin:
+
+**Tek kullanımlık refresh token'lar.** Kimlik doğrulama > Politikalar altında her refresh token'ın yalnızca bir kez çalışmasını sağlayabilirsiniz: daha önce kullanılmış bir token reddedilir, böylece çalınan bir token bir sonraki yenilemeden sonra çalışmaz. Kullanılmış bir token'ı yeniden sunmak, önceki yenilemenin döndürdüğü token'lar dahil o oturumu da sonlandırır ve kullanıcı yeniden giriş yapar; yalnızca o yenileme sürerken veya ondan sonraki 2 saniye içinde gelen bir tekrar aynı yeni token'ları alır (iki sekmenin aynı anda yenilemesi). 5.4.6 sürümünden itibaren oluşturulan projeler bu ayar açık başlar; kaba kuvvet koruması ve 8 karakterlik en az parola uzunluğu da öyle. Eski projelerde siz açana kadar kapalı kalır. Açıkken yenilemeyi tek bir yerden yapın; basefyio-js 2.4.0 ve sonrası aynı anda yapılan çağrılar arasında tek bir yenilemeyi paylaşır ve ağ hatasında oturumu korur.
+
+```ts
+const session = bf.auth.getSession()
+const token = bf.auth.getAccessToken()   // send as: Authorization: Bearer <token>
+
+// React to sign-in / sign-out / token refresh
+const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
+  // event: 'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'EMAIL_VERIFIED' | ...
+})
+```
+
+## E-posta doğrulama \{#email-verification\}
+
+**Kayıtta e-posta doğrulama kodu gönder** açıksa (proje → **Kimlik doğrulama → Ayarlar**), SDK veya API üzerinden kaydolan kullanıcılar e-postayla bir kod alır. Barındırılan giriş sayfasında (kimlik sunucusunun kendi Register formu) kaydolan kullanıcılar bunu otomatik olarak almaz: `resendVerification` ile gönderin. Adres onaylanana kadar girişi bekleten bir ayar yoktur: kullanıcılar doğrulamadan önce `emailVerified: false` ile giriş yapabilir. Girdikleri kodu onaylayın. Adres onaylanana kadar o kullanıcının token'ı verileriniz açısından anon anahtarı sayılır: REST veri rotaları, SQL, Gerçek zamanlı akış biletleri ve `user` modundaki fonksiyonlar çağıranı `anon` olarak değerlendirir; bu yüzden `auth.uid()` null olur ve giriş yapmış kullanıcılar için yazılmış satır politikaları hiçbir şeyle eşleşmez. Token `/auth/...` rotalarında çalışmaya devam eder; böylece kişi kodu onaylayabilir, yenisini isteyebilir veya çıkış yapabilir. `verifyEmail` sonrasında normal bir giriş token'ı almak için yeniden giriş yapın:
+
+```ts
+const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
+
+const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
+
+// The code expired or never arrived: mail a new one (same answer for any address)
+await bf.auth.resendVerification('ada@example.com')
+```
+
+`resendVerification`, adresin bir hesabı olsun olmasın aynı yanıtı verir; dolayısıyla kimin kaydolduğunu öğrenmek için kullanılamaz. Bir adres için bir saat içinde üç istekten sonra 429 yanıtı verir.
+
+## Parola sıfırlama \{#password-reset\}
+
+Kullanıcının e-postasına bir sıfırlama kodu gönderin, ardından bu kodla yeni bir parola belirleyin:
+
+```ts
+// 1. Email the user a reset code
+await bf.auth.forgotPassword('jane@example.com')
+
+// 2. User enters the code; set the new password
+await bf.auth.resetPassword('482917', 'a-new-strong-password', { email: 'jane@example.com' })
+```
+
+Kodun gönderildiği adresi verin (basefyio-js 2.6.0). Kod bu durumda yalnızca o hesap için çalışır ve beş yanlış koddan sonra kullanıcının yeni bir kod istemesi gerekir.
+
+## Çıkış yapma \{#sign-out\}
+
+`signOut()` oturumu sunucuda da sonlandırır: refresh token iptal edilir, böylece yeni token üretemez. `{ scope: 'others' }` diğer tüm cihazlardan, `{ scope: 'global' }` bu oturum dahil tüm oturumlardan çıkış yapar. Sona eren oturumların access token'ları yalnızca süreleri dolduğunda değil, hemen REST API ve gerçek zamanlı tarafından reddedilir. Sunucuya ulaşılamasa bile yerel oturum temizlenir.
+
+```ts
+await bf.auth.signOut()
+await bf.auth.signOut({ scope: 'others' })
+```
+
+## Anonim kullanıcılar \{#anonymous-users\}
+
+Ziyaretçinin hesap oluşturmadan uygulamanızı kullanmasına izin verin. Kimlik doğrulama > Ayarlar altında açın (“Anonim girişe izin ver”); o zamana kadar çağrı 403 ile reddedilir. Her giriş `anon_<random>` adlı bir kullanıcı oluşturur; token'lar `is_anonymous` talebini taşır, böylece bir politika bu kullanıcıları ayırt edebilir. Girişler istemci IP'si başına ve proje başına günlük hız limitine tabidir (429).
+
+```ts
+const { data, error } = await bf.auth.signInAnonymously()
+bf.auth.isAnonymous()   // true
+
+// Later: keep the same user id and data, add an email and password
+await bf.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' })
+```
+
+Anonim kullanıcıları salt okunur tutan bir politika: `coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false`.
+
+## Sihirli bağlantılar (parolasız) \{#magic-links-passwordless\}
+
+E-postayla tek kullanımlık bir giriş kodu gönderin, ardından onu bir oturumla değiştirin:
+
+```ts
+await bf.auth.sendMagicLink('jane@example.com')
+const { data } = await bf.auth.verifyMagicLink('482917', { email: 'jane@example.com' })
+```
+
+Kodla birlikte adresi de gönderin: yanıt `userId` ve `email` alanlarını yalnızca o zaman içerir. E-postadaki bağlantı tek kullanımlık bir token taşır, API anahtarı taşımaz. Yanlış kodlar IP adresi başına ve proje başına sınırlanır; çok fazlası `Retry-After` ile `429` yanıtı alır.
+
+## Sosyal giriş (Google ve GitHub) \{#social-login-google-github\}
+
+Projeniz için bir sağlayıcı etkinleştirildikten sonra (aşağıya bakın) akışı `signInWithProvider` ile başlatın. Tarayıcı sağlayıcıya yönlendirilir ve uygulamanıza geri döner:
+
+```ts
+// Kicks off the redirect to Google / GitHub
+await bf.auth.signInWithProvider('google', {
+  redirectTo: '/dashboard',   // a path in YOUR app
+})
+
+// On the page the user lands back on, finish the flow:
+const tokens = bf.auth.handleProviderCallback()  // reads the URL, stores the session
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()  // { error: 'access_denied' | 'missing_profile' | ... }
+}
+```
+
+Seçenekler: `prompt` (yeniden giriş için `login`, hesap seçici için `select_account`, `consent` veya `none`: sayfa gösterilmez, oturum yoksa `login_required`) ve `state`, geri çağrıda döndürülen kendi değeriniz (en fazla 512 karakter, `A-Z a-z 0-9 - . _ ~`). `redirectTo`'nun sorgu dizesi korunur.
+
+```ts
+await bf.auth.signInWithProvider('github', {
+  redirectTo: 'https://app.example.com/auth/callback?next=/billing',
+  prompt: 'select_account',
+  state: csrfToken,
+})
+```
+
+Kullanıcılarınız hiçbir zaman bir kimlik sunucusu sayfası görmez: ad ve soyad isteğe bağlıdır ve sağlayıcıda varsa oradan doldurulur. Bir giriş tamamlanamadığında tarayıcı yine `redirectTo` adresine, token yerine bir hata koduyla döner. Google ve GitHub adresleri doğrulanmış sayılır (`email_verified: true`); bunu Sağlayıcılar panelinde sağlayıcı bazında kapatabilirsiniz (“Google kaynaklı e-posta adresine güven”; GitHub için de aynı şekilde).
+
+### Tarayıcı oturumundan çıkış \{#signing-out-of-the-browser-session\}
+
+Sosyal girişten sonra tarayıcı bir de giriş oturumu tutar. Onu da sonlandırmak için `redirectTo` (kayıtlı bir yönlendirme URL'si) verin; onay sayfası gösterilmez:
+
+```ts
+await bf.auth.signOut({ redirectTo: 'https://app.example.com/' })
+```
+
+### Bir sağlayıcıyı etkinleştirme \{#enabling-a-provider\}
+
+[Panelde]({{APP_URL}}) projenizi açın → **Kimlik doğrulama → Sağlayıcılar**, Google veya GitHub'ı seçin, sağlayıcının geliştirici konsolundaki **İstemci kimliği** ve **İstemci secret'ı** değerlerini yapıştırın ve sağlayıcıyı etkinleştirin.
+
+<Callout tone="warning" label="Önemli: yönlendirme URI'si">
+
+Google Cloud Console / GitHub OAuth uygulamanızda **Authorized redirect URI**, Sağlayıcılar panelinde gösterilen URL ile tam olarak aynı olmalıdır. basefyio girişi kendi kimlik doğrulama hizmeti üzerinden yürütür; bu yüzden URL şuna benzer:
+
+```text
+https://auth.basefyio.com/realms/<your-realm>/broker/google/endpoint
+```
+
+URL'yi doğrudan Sağlayıcılar panelinden kopyalayın (kopyalama düğmesi vardır); buradaki bir uyuşmazlık, sosyal girişin `redirect_uri_mismatch` ile başarısız olmasının bir numaralı nedenidir.
+
+</Callout>
+
+## Çok faktörlü kimlik doğrulama (doğrulama uygulamaları) \{#mfa\}
+
+Bir kullanıcı, girişte ikinci adım olarak bir doğrulama uygulaması (TOTP) ekleyebilir. Hesapta bir tane varsa `signIn` oturum döndürmez: `data` null olur, `error.code` değeri `mfa_required` olur ve `mfa` sorgulamayı (challenge) taşır. Uygulamadaki kodla veya tek kullanımlık bir kurtarma koduyla tamamlayın.
+
+```ts
+const { data, error, mfa } = await bf.auth.signIn({ email, password })
+if (mfa) {
+  // mfa: { challengeId, methods: ['totp', 'recovery'], expiresIn, enrollmentRequired }
+  await bf.auth.verifyMfa(mfa.challengeId, '123456')
+  // or, with a recovery code:
+  await bf.auth.verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await bf.auth.enrollMfa()
+const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
+// done.recoveryCodes: shown once, each works a single time instead of an app code
+```
+
+Doğrulama uygulamasını onaylamak, kullanıcının diğer tüm yerlerdeki oturumlarını kapatır: diğer oturumları yeni faktörden hiç geçmediği için sona erer, kaydı yapan oturum ise kalır. Onları korumak için `verifyMfaEnrollment` fonksiyonuna `{ signOutOtherSessions: false }` verin.
+
+Sosyal giriş ve geçiş anahtarları da kodu ister. Doğrulama uygulaması olan bir hesapta tarayıcı `redirectTo` adresinize oturumsuz döner; `providerCallbackError()` aynı `mfa` sorgulamasıyla `error: 'mfa_required'` yanıtı verir:
+
+```ts
+const failed = bf.auth.providerCallbackError()
+if (failed?.error === 'mfa_required' && failed.mfa) {
+  await bf.auth.verifyMfa(failed.mfa.challengeId, '123456')
+}
+```
+
+SDK olmadan URL parçası (fragment) `error=mfa_required`, `mfa_challenge_id`, `mfa_methods`, `mfa_expires_in` ve `mfa_enrollment_required` taşır; `POST /api/rest/v1/auth/mfa/challenge` ile tamamlayın.
+
+Sonrasında üç çağrıyla daha yönetin. Hepsi giriş yapmış kullanıcı üzerinde çalışır:
+
+```ts
+// Is an authenticator set up, and how many recovery codes are left?
+const { data: status } = await bf.auth.getMfaStatus()
+// { enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }
+
+// Turn it off. Needs a current app code, or a recovery code with { recovery: true }
+await bf.auth.disableMfa('123456')
+await bf.auth.disableMfa('a1b2c3d4', { recovery: true })   // answers { enabled: false }
+
+// Make new recovery codes. The old ones stop working. Needs a current app code
+const { data: fresh } = await bf.auth.regenerateRecoveryCodes('123456')
+// { recoveryCodes: [...] }   shown once
+```
+
+REST rotaları anon anahtarı ve kullanıcının access token'ıyla `GET /api/rest/v1/auth/mfa`, `POST …/mfa/disable` ve `POST …/mfa/recovery-codes` şeklindedir. Yanlış kod `code: "invalid_code"` ile `401` yanıtıdır. Bu çağrılardaki yanlış kodlar kullanıcı başına sayılır: 15 dakikada 10'dan fazla deneme `code: "too_many_attempts"` ile `403` yanıtı alır. Çok fazla yanlış kod alan bir giriş sorgulaması `401` ve aynı kodla sona erer ve kullanıcı yeniden giriş yapar. Servis anahtarıyla `{ userId }` içeren `POST …/mfa/disable`, bir kullanıcı için kod olmadan kapatır (örneğin uygulamayı ve kurtarma kodlarını kaybettiğinde).
+
+Bir kullanıcıdan kayıt yapmasını da isteyebilir (panelde Kimlik doğrulama → MFA) ve kaydı giriş için şart koşabilirsiniz (Kimlik doğrulama → Ayarlar → **Girişte MFA kaydını zorunlu kıl**). Bu olmadan giriş yanıtı, uygulamanızın ona göre davranması için `mfaEnrollmentRequired` taşır.
+
+## Barındırılan giriş sayfası ve geçiş anahtarları \{#hosted-login\}
+
+Sosyal giriş, geçiş anahtarları ve doğrulama uygulaması kurulumu, projenizin basefyio tarafından sunulan **barındırılan giriş sayfasında** çalışır. Adresi panelde Kimlik doğrulama → Ayarlar → **Barındırılan giriş sayfası** altında bir kopyalama düğmesiyle gösterilir. Uygulamanız hiçbir zaman sabit bir sayfaya bağlantı vermez: her giriş SDK tarafından (veya `{ url }` döndüren, anon anahtarıyla yapılan `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…` ile) başlatılır ve tarayıcı, Sağlayıcılar → Yönlendirme URL'leri altında listelenmiş olması gereken `redirect_to` adresine döner.
+
+Geçiş anahtarları varsayılan olarak kapalıdır. Kimlik doğrulama → Ayarlar → **Geçiş anahtarları** altında açın; parola ve sosyal giriş çalışmaya devam eder. Bir geçiş anahtarı barındırılan giriş sayfasının alan adına aittir; bu yüzden orada kullanılır, kendi alan adınızdaki bir formda asla.
+
+```ts
+// sign in with a passkey (navigates to the hosted login page)
+await bf.auth.signInWithPasskey({ redirectTo: 'https://app.example.com/auth/callback' })
+
+// on the callback page, exactly as after a social sign-in
+const tokens = bf.auth.handleProviderCallback()
+
+// a signed-in user adds a passkey (signs in once more on the hosted page)
+await bf.auth.registerPasskey({ redirectTo: 'https://app.example.com/settings' })
+
+// list and remove the signed-in user's passkeys
+const { data: keys } = await bf.auth.listPasskeys()
+await bf.auth.removePasskey(keys[0].id)
+```
+
+REST: `GET /api/rest/v1/auth/signin/passkey` (geçiş anahtarları kapalıyken 400), `POST /api/rest/v1/auth/passkey/register`, `GET /api/rest/v1/auth/passkeys` ve `DELETE /api/rest/v1/auth/passkeys/:id`; son üçü kullanıcının access token'ıyla. Barındırılan sayfada kurulan doğrulama uygulamaları Kimlik doğrulama → MFA'da “Barındırılan giriş” olarak görünür.
+
+## Bot koruması (CAPTCHA) \{#captcha\}
+
+Her proje, **Cloudflare Turnstile** veya **hCaptcha** kullanarak kendi son kullanıcılarından CAPTCHA isteyebilir. **Varsayılan olarak kapalıdır** ve kendi sağlayıcı hesabınızı kullanır.
+
+1. Sağlayıcıda bir widget oluşturun ve **site anahtarı** ile **gizli anahtarını** not edin.
+2. Projeyi açın → **Kimlik doğrulama → Ayarlar → Bot koruması**, **CAPTCHA zorunlu kıl** ayarını açın, sağlayıcıyı seçin ve iki anahtarı da kaydedin. Gizli anahtar şifreli saklanır ve bir daha gösterilmez; onu kaldırmak korumayı kapatır.
+3. Sağlayıcının widget'ını uygulamanızda site anahtarıyla gösterin ve döndürdüğü token'ı her istekle gönderin.
+
+```ts
+// token comes from the Turnstile / hCaptcha widget; it is single-use
+await bf.auth.signUp({ email, password, captchaToken: token })
+await bf.auth.signIn({ email, password, captchaToken: token })
+await bf.auth.forgotPassword(email, { captchaToken: token })
+await bf.auth.sendMagicLink(email, { captchaToken: token })
+await bf.auth.resendVerification(email, { captchaToken: token })
+```
+
+REST API'de token, `signup`, `signin`, `signin/anonymous`, `magic-link`, `forgot-password` ve `verify-email/resend` için JSON gövdesinde `captchaToken` olarak gönderilir. Eksik, reddedilmiş veya süresi dolmuş bir token `code: "captcha_failed"` ile `400` yanıtı alır. Sağlayıcıya beş saniye içinde ulaşılamazsa istek de reddedilir; böylece kontrol, bir kesinti beklenerek atlatılamaz.
+
+## Token'ları başka bir hizmette doğrulama \{#jwks\}
+
+Access token'lar, projenizin kendi kimlik doğrulama realm'ı tarafından **RS256** ile imzalanan JWT'lerdir. Herhangi bir hizmet, projenin herkese açık imzalama anahtarlarını kullanarak basefyio'yu çağırmadan onları kontrol edebilir. Bunlar her projede çalışır:
+
+```text
+# The realm's own OpenID Connect discovery document (issuer, jwks_uri, algorithms)
+https://auth.basefyio.com/realms/<your-realm>/.well-known/openid-configuration
+
+# Its signing keys (public parts only)
+https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs
+```
+
+Proje için Supabase uyumlu API'yi açtıysanız aynı anahtarlar `/api/auth/v1/.well-known/jwks.json` adresinde de sunulur (anon anahtarını `apikey` olarak gönderin). Bu ayar olmadan adres 404 yanıtı verir; bu yüzden yukarıdaki realm adresini tercih edin.
+
+Realm adı, **Kimlik doğrulama → Sağlayıcılar** altında gösterilen yönlendirme URI'sindeki addır. İmzayı, `kid` değeri token başlığıyla eşleşen anahtarla kontrol edin, `RS256` zorunlu tutun, `iss` değerinin realm URL'sine eşit olduğunu ve token'ın süresinin dolmadığını kontrol edin. Anahtarlar yenilendiğinde anahtar kümesi değişir; bu yüzden onu sonsuza dek sabitlemek yerine bilinmeyen bir `kid` ile karşılaştığınızda yeniden çekin.
+
+```ts
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const jwks = createRemoteJWKSet(
+  new URL('https://auth.basefyio.com/realms/<your-realm>/protocol/openid-connect/certs'),
+)
+const { payload } = await jwtVerify(token, jwks, {
+  issuer: 'https://auth.basefyio.com/realms/<your-realm>',
+  algorithms: ['RS256'],
+})
+// payload.sub is the user id; payload.role is 'authenticated'
+```
+
+## Parola politikası ve giriş kilidi \{#password-policy\}
+
+Son kullanıcılarınızın parola kurallarını ve tekrarlanan yanlış parolalardan sonra ne olacağını belirlemek için panelde **Kimlik doğrulama → Politikalar** sayfasını açın.
+
+| Ayar | Anlamı |
+| --- | --- |
+| En az uzunluk | 6 ile 128 karakter arası. 5.4.6 sürümünden itibaren oluşturulan projeler **8** ile başlar; eski projeler kendi değerini korur (değiştirilmediyse 6). Aynı alt sınır Kimlik doğrulama → Ayarlar → Parola politikası altında gösterilir. |
+| Büyük harf, küçük harf, rakam, özel karakter zorunlu | Siz açana kadar her biri kapalıdır. |
+| Parola geçmişi | Kullanıcının yeniden kullanamayacağı 0 ile 24 arası eski parola. |
+| Geçerlilik süresi (gün) | 0, parolaların süresinin hiç dolmadığı anlamına gelir. |
+| Kaba kuvvet koruması | Tekrarlanan başarısız denemelerden sonra hesabı bir süre kilitler. Yeni projelerde açıktır: 10 başarısız deneme (`Max login failures`), 60 saniyelik bekleme artışı ve 900 saniyelik en uzun bekleme; hepsi düzenlenebilir, isteğe bağlı kalıcı kilitleme de vardır. |
+| Tek kullanımlık refresh token'lar | [Oturumlar ve token'lar](#sessions-and-tokens) bölümüne bakın. |
+
+Politikanın kayıt sırasında reddettiği bir parola, `code: "weak_password"` ve başarısız olan kuralla `400` yanıtıdır; örneğin `Password must be at least 8 characters`. Alt sınırın altında bir parolayla yapılan parola sıfırlama veya anonim yükseltme de `400` yanıtıdır; mesajı içerir ama o kodu içermez. `/api/auth/v1` altındaki Supabase uyumlu API'de ret `422 weak_password` olur.
+
+**Giriş kilidi.** Kaba kuvvet koruması hesabı kilitlediğinde `signin`, `code: "too_many_attempts"`, `Too many failed sign-in attempts. Try again in N seconds.` mesajı ve projenin bekleme artışını (varsayılan 60 saniye) içeren bir `Retry-After` başlığıyla `429` yanıtı verir. Kilit sürerken doğru parola için de yanıt aynıdır; hesabı olmayan bir adres de aynı sayıda başarısız denemeden sonra bu yanıtı alır, dolayısıyla hangi adreslerin hesabı olduğu belli olmaz. Bekleme süresini kullanıcıya gösterin ve süre dolunca yeniden deneyin:
+
+```ts
+const { error } = await bf.auth.signIn({ email, password })
+if (error?.status === 429 && error.code === 'too_many_attempts') {
+  // wait, then let the user try again
+}
+```
+
+Aynı `too_many_attempts` kodu tek kullanımlık kod limitleri için de kullanılır (adres başına saatte üç doğrulama, parola sıfırlama veya sihirli bağlantı e-postası; istemci IP'si başına saatte her birinden yirmi; adres başına beş yanlış kod). E-posta limitleri, adresin hesabı olsun olmasın onu sayar; dolayısıyla 429 kimin kaydolduğunu göstermez. [Hatalar](/docs/errors#too-many-attempts) sayfasına bakın.
+
+## Panelde oturumlar \{#sessions-dashboard\}
+
+**Kimlik doğrulama → Oturumlar**, projenin son kullanıcılarının tüm etkin oturumlarını listeler: kullanıcı, IP adresi, konum, oturumu kullanan istemciler, ne zaman başladığı ve son ne zaman kullanıldığı. **İptal et** tek bir oturumu sonlandırır: refresh token'ı hemen çalışmayı durdurur (bir sonraki yenileme `401` yanıtı alır) ve access token'ları REST API ile gerçek zamanlı tarafından hemen reddedilir. **Kimlik doğrulama → Kullanıcılar** altındaki kullanıcı ayrıntı paneli, o kullanıcının aynı oturumlarını aynı İptal et düğmesiyle listeler. Oturumu iptal edilen kullanıcı yeni bir oturum için yeniden giriş yapar.
+
+## Kullanıcıları panelden yönetme \{#managing-users-from-the-dashboard\}
+
+Proje → **Kimlik doğrulama → Kullanıcılar**, kaydolan herkesi listeler. Elle kullanıcı ekleyebilir (**Kullanıcı ekle**), parolasını sıfırlayabilir, profilini düzenleyebilir veya kullanıcıyı kaldırabilirsiniz. Zaten var olan bir e-postayla kullanıcı eklemek reddedilir.
+
+## Supabase'den içe aktarılan kullanıcılar \{#imported-users\}
+
+Bir proje Supabase'den içe aktarıldığında kullanıcıları, oradaki kullanıcı kimlikleriyle birlikte gelir. `auth.users` tablosuna başvuran satırlar ve `auth.uid()` ile karşılaştırma yapan politikalar aynı kişilerle eşleşmeye devam eder; böylece giriş yapan kullanıcı tam olarak önceden gördüğü veriyi görür.
+
+İçe aktarmaya Supabase **veritabanı parolanızı** verirseniz (Supabase → Settings → Database) parolalar da gelir: kullanıcılar halihazırda kullandıkları e-posta ve parolayla giriş yapar; sıfırlama gerekmez ve sizden e-posta gitmez. İlk başarılı `bf.auth.signIn`, parolayı Supabase'de saklanana karşı kontrol eder ve o andan sonra parolayı burada tutar. Veritabanı parolası olmadan hesaplar ve kimlikler yine gelir, ancak her kullanıcının giriş yapmadan önce parolasını sıfırlaması gerekir.
+
+- E-posta onayı, yasaklamalar ve kayıt tarihleri aktarılır. E-posta adresi olmayan kullanıcılar (yalnızca telefonlu veya anonim) içe aktarılmaz.
+- Supabase'de Google veya başka bir sağlayıcıyla giriş yapan bir kullanıcı, sağlayıcı proje için etkinleştirildikten sonra burada da aynı şekilde giriş yapar.
+- Projenin parola kuralları Supabase'inkinden daha katıysa, eski parolası yetersiz kalan bir kullanıcı `password_reset_required` hata kodunu alır ve [parola sıfırlama](#password-reset) akışıyla yeni bir parola seçebilir.
+- Sonradan çalışan bir eşitleme, içe aktarmadan bu yana Supabase'de oluşturulan kullanıcıları ekler ve burada henüz giriş yapmamış kullanıcıların orada değişen parolalarını getirir.
+
+## auth.users tablosu \{#auth-users-table\}
+
+Kullanıcılarınız projenin kimlik doğrulama hizmetinde durur; bu yüzden yeni bir projede `auth.users` tablosu yoktur. Şemanızın yabancı anahtar veya kayıt tetikleyicisi için böyle bir tabloya ihtiyacı varsa projenizde **Kimlik doğrulama → Ayarlar → auth.users tablosu** bölümünü açın, ayarı açıp kaydedin. basefyio tabloyu oluşturur, kullanıcılarınızı içine kopyalar ve güncel tutar. Varsayılan olarak kapalıdır.
+
+- Salt okunur olarak değerlendirin: kullanıcıları panelden veya SDK üzerinden oluşturun, düzenleyin ve silin.
+- `anon` ve `authenticated` rolleri okuyamaz; `service_role` okuyabilir.
+- Kapatmak güncellemeleri durdurur, tabloyu ve satırlarını korur.
+- Bir kullanıcı için başarısız olan bir kayıt tetikleyiciniz veya kısıtınız yalnızca o kullanıcıyı dışarıda bırakır; diğerleri yine kopyalanır ve o kullanıcı her saat yeniden denenir. Veritabanınız her kullanıcıyı reddediyorsa açma işlemi nedeniyle yanıtlanır.
+
+Aynı anahtar REST API'de, servis anahtarınızla:
+
+```http
+PUT /api/projects/<project-id>/auth/users-table
+{ "enabled": true }
+```
+
+## REST API \{#rest-api\}
+
+JavaScript kullanmıyor musunuz? Her metot `/api/rest/v1/auth/` altında bir REST endpoint’ine karşılık gelir. Anon anahtarınızı `apikey` başlığı olarak gönderin. Anahtarları URL'lere koymayın: sorgu dizeleri günlüklere ve referrer bilgisine geçer.
+
+| Metot ve yol | Gövde | Amaç |
+| --- | --- | --- |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | Kullanıcı oluşturup oturum başlatır; `verificationRequired: true` ise adres henüz onaylanmamıştır |
+| `POST /api/rest/v1/auth/signin` | `{ email, password }` | Giriş yapar, token döndürür |
+| `POST /api/rest/v1/auth/verify-email` | `{ otp }` | E-posta kodunu onaylar |
+| `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | Yeni bir doğrulama kodu gönderir |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | Sıfırlama kodu gönderir; bir saatte adres başına üçten (veya IP başına yirmiden) sonra 429 |
+| `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | Yeni parola belirler |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | Sihirli bağlantı kodu gönderir; bir saatte adres başına üçten (veya IP başına yirmiden) sonra 429 |
+| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp, email }` | Kodu token ile değiştirir |
+| `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | Access token'ı yeniler |
+| `GET /api/rest/v1/auth/me` | — | Geçerli kullanıcı (Bearer token), `provider` ve `providers` ile |
+| `GET /api/rest/v1/auth/signin/:provider` | `?redirect_to=&prompt=&state=` | Sosyal giriş yönlendirmesini başlatır |
+| `POST /api/rest/v1/auth/signout` | `{ refreshToken }` veya `{ scope: "others" \| "global" }` | Sunucuda bir oturumu sonlandırır (204) |
+| `POST /api/rest/v1/auth/signin/anonymous` | `{ captchaToken? }` | Hesapsız oturum (proje izin vermedikçe kapalı) |
+| `POST /api/rest/v1/auth/anonymous/upgrade` | `{ email, password, firstName?, lastName? }` | Anonim kullanıcıyı e-posta/parola hesabına dönüştürür (Bearer token) |
+| `POST /api/rest/v1/auth/mfa/enroll` | `{ challengeId? }` | Doğrulama uygulaması kaydını başlatır |
+| `POST /api/rest/v1/auth/mfa/verify-enrollment` | `{ code, challengeId? }` | İlk kodu onaylar; kurtarma kodlarını döndürür |
+| `POST /api/rest/v1/auth/mfa/challenge` | `{ challengeId, code }` | İkinci faktör isteyen bir girişi tamamlar |
+| `GET /api/rest/v1/auth/mfa` | — | Giriş yapmış kullanıcının ikinci faktör durumu (Bearer token) |
+| `POST /api/rest/v1/auth/mfa/disable` | `{ code }` veya `{ recoveryCode }` | Doğrulama uygulamasını kapatır (Bearer token) |
+| `POST /api/rest/v1/auth/mfa/recovery-codes` | `{ code }` | Kurtarma kodlarını yeniler (Bearer token) |
+| `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | Tarayıcı oturumunu sonlandıran URL |
+
+```bash
+curl -X POST "{{API_URL}}/api/rest/v1/auth/signin" \
+  -H "apikey: <anon-key>" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jane@example.com","password":"a-strong-password"}'
+```
+
+## Verileri korumak için token'ı kullanma \{#using-the-token-to-protect-data\}
+
+Veri isteklerinizle birlikte kullanıcının access token'ını gönderin; basefyio [satır düzeyinde güvenlik](/docs/security) politikalarınızı o kullanıcı olarak değerlendirir. Böylece insanlar yalnızca izin verilen satırları okur ve yazar. Kullanıcı giriş yaptıktan sonra SDK token'ı kendiliğinden ekler.

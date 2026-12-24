@@ -1,0 +1,57 @@
+---
+title: "Fungsi: batas dan penggunaan yang diperbolehkan"
+heading: "Fungsi: batas dan penggunaan yang diperbolehkan"
+description: "Untuk apa Fungsi basefyio boleh dan tidak boleh dipakai, batas tiap paket, apa yang terjadi saat batas tercapai (panggilan berhenti, tidak ada yang ditagih), dan bagaimana penyalahgunaan ditangani."
+nav: "Penggunaan & batas"
+icon: "shield"
+keywords: ["fungsi","edge function","serverless","batas","kuota","penggunaan yang diperbolehkan","penyalahgunaan","paket free","ditangguhkan","egress","mining"]
+appliesTo: "Hosted"
+---
+
+Fungsi menjalankan TypeScript Anda sendiri di samping proyek Anda di `/functions/v1/<name>`; mulailah dari [ringkasan](/docs/functions). Fungsi dibuka proyek demi proyek; di tempat fitur ini aktif, aturan di halaman ini berlaku. Setiap paket, termasuk Free, mencakup Fungsi hingga batas di bawah.
+
+## Batas per paket \{#limits-per-plan\}
+
+| Batas | Free | Pro | Enterprise |
+| --- | --- | --- | --- |
+| Panggilan per proyek per bulan | 100.000 | 2.000.000 | 50.000.000 |
+| Fungsi per proyek | 10 | 50 | 100 |
+| Waktu per panggilan (waktu nyata berjalan, termasuk body) | 30 dtk | 150 dtk | 150 dtk |
+| Waktu CPU per panggilan | 1 dtk | 2 dtk | 2 dtk |
+| Memori per fungsi | 128 MB | 256 MB | 256 MB |
+| Panggilan yang sedang berjalan per proyek | 2 | 10 | 30 |
+| Body request dan response | 10 MB | 10 MB | 10 MB |
+| Interval jadwal terpendek | 5 mnt | 1 mnt | 1 mnt |
+
+Paket Legacy yang dipertahankan memiliki batas Pro. Kolom Enterprise menampilkan nilai bawaan, yang dapat disepakati berbeda per organisasi. Batas yang sama di setiap paket (ukuran body, deploy, arsip, secret, retensi log, jadwal) ada di [Fungsi: batas](/docs/functions-limits). Halaman pengaturan proyek dan halaman Pemakaian menampilkan batas yang berlaku untuk proyek Anda, dan keduanya yang benar bila berbeda dari tabel ini.
+
+**Pada paket Free**, Fungsi dapat aktif di 2 proyek per akun, dihitung di seluruh organisasi Free yang dimiliki akun tersebut. Proyek Free juga berbagi sebagian kapasitas platform: saat bagian itu sibuk, panggilan ditolak dengan HTTP 429 `rate_limited` dan dapat dicoba lagi sesaat kemudian.
+
+## Apa yang terjadi saat batas tercapai \{#what-happens-at-a-limit\}
+
+Batas-batas ini adalah penghentian tegas. Tidak ada yang ditagih untuk Fungsi dan tidak ada biaya kelebihan pemakaian.
+
+- **Panggilan bulanan.** Saat proyek mencapai jumlah panggilan bulanannya, panggilan berikutnya ditolak dengan HTTP 429 dan kode `quota_exceeded` sampai penghitung direset pada tanggal 1 setiap bulan (UTC), atau sampai organisasi pindah ke paket yang lebih besar. Pemilik organisasi menerima email pada 80% dan 100%.
+- **Waktu, CPU, dan memori.** Panggilan yang melampaui batas waktu, CPU, atau memorinya dihentikan dan dijawab dengan error relay (`function_timeout` atau `function_crashed`). Fungsi lain tetap menjawab.
+- **Panggilan yang sedang berjalan.** Setelah melewati jumlah panggilan yang boleh berjalan sekaligus pada satu proyek, panggilan baru mendapat HTTP 429 `rate_limited`.
+
+## Penggunaan yang diperbolehkan \{#acceptable-use\}
+
+Fungsi ditujukan untuk backend aplikasi Anda sendiri: webhook, pembayaran dan langganan, notifikasi push, panggilan ke penyedia model dan email, pembersihan terjadwal, pemrosesan gambar, serta pekerjaan serupa untuk pengguna Anda.
+
+Tidak diperbolehkan:
+
+- Menambang mata uang kripto, atau pekerjaan apa pun yang tujuannya menghabiskan komputasi (benchmark terhadap platform, pembangkitan beban terhadap pihak ketiga).
+- Memindai, menyelidiki, atau menyerang host atau jaringan lain, termasuk pemindaian port, credential stuffing, dan lalu lintas denial-of-service.
+- Mengirim spam atau pesan massal yang tidak diminta, atau menjalankan proxy terbuka, relay, atau endpoint VPN.
+- Meng-hosting halaman phishing, malware, atau konten yang ilegal atau melanggar hak orang lain.
+- Mengakali batas, misalnya dengan menyebar satu beban kerja ke banyak akun atau organisasi Free.
+- Mencoba menjangkau sistem milik platform sendiri atau proyek pelanggan lain dari sebuah fungsi.
+
+[Ketentuan](/terms) umum juga berlaku.
+
+## Bagaimana penyalahgunaan ditangani \{#how-abuse-is-handled\}
+
+Lalu lintas keluar melewati proxy yang mengizinkan host publik pada port 80 dan 443, dan port database serta cache lain hanya ke host dan port persis yang telah diberikan sebuah proyek. Port email (25, 465, 587, 2525) tidak pernah dapat dijangkau: kirim email lewat API email berbasis HTTPS. Proxy mencatat nama host serta jumlah request dan koneksi per proyek. Path, header, dan body tidak pernah dicatat. Proxy, jumlah panggilan, panggilan yang ditolak, dan aktivitas deploy dipantau untuk mencari tanda penyalahgunaan.
+
+Bila sebuah proyek melanggar aturan ini, Fungsinya dapat **ditangguhkan**: setiap panggilan, jadwal, dan deploy proyek langsung ditolak, kode, versi, dan secret proyek tetap disimpan, dan halaman pengaturan proyek menampilkan alasannya. Bagian proyek lainnya (database, autentikasi, penyimpanan) tetap berfungsi. Hubungi [support@basefyio.com](mailto:support@basefyio.com?subject=basefyio%20Functions%20suspension) untuk menyelesaikan penangguhan.

@@ -1,0 +1,62 @@
+---
+title: "関数：互換性"
+heading: "関数：互換性"
+description: "basefyioの関数で動くものと動かないもの：Deno 2ランタイム、npm・jsr・nodeのインポート、deno.json、ロックファイル、静的ファイルと共有コード、そして関数にできないこと。"
+nav: "互換性"
+icon: "code"
+keywords: ["関数","Deno","ランタイム","npm","jsr","node","インポート","deno.json","deno.lock","ロックファイル","http2","TCP","データベースドライバー","WebSocket","互換性"]
+appliesTo: "Hosted"
+---
+
+関数は**Deno 2**で実行されます：TypeScriptとJavaScriptに、標準のWeb API（`fetch`、`Request`、`Response`、`crypto.subtle`、`URL`、ストリーム）と、サンドボックスが許可するDeno APIが使えます。`fetch`形式のハンドラー向けに書かれたサーバーコードのほとんどは、そのまま動きます。このページでは、何が動き、何が動かないかを正確に説明します。
+
+## 動くもの \{#what-works\}
+
+- **TypeScriptとJavaScript**のエントリーポイント：関数のルートにある`index.ts`、`index.js`、`index.mjs`、`index.tsx`、`index.jsx`。JSXは、`deno.json`のコンパイラーオプションでコンパイルされます。
+- `npm:`と`jsr:`パッケージ（`import { z } from 'npm:zod@3'`）と、ランタイムが提供する`node:`モジュールの**インポート**。パッケージは呼び出しのたびではなく、**デプロイ時**に解決してバンドルするため、呼び出しがインストールを待つことはありません。`https:`インポートは、任意のホストからではなく、ビルドが到達できるパッケージレジストリー（`deno.land`や`esm.sh`など）からのみ動作します。`npm:`と`jsr:`を推奨します。`file:` URLと絶対パスは拒否されます。
+- `deno.json`または`deno.jsonc`（コメントと末尾のカンマが使えます。両方のファイルは不可）の**インポートマップ**。読み込まれるのは、インポートマップ（`imports`、`scopes`）、JSXのコンパイラーオプション、`minimumDependencyAge`だけで、他のキーは無視されます。レジストリーの依存関係を持つ`package.json`も読み込まれます。
+- **ロックファイル**：関数のルートにある`deno.lock`（バージョン4または5）は**固定**して使われます。ビルドは固定されたバージョンを正確にインストールし、ロックファイルとインポートが一致しない場合は`deno.lock does not match the function's imports`で失敗します。手元のマシンで`deno install --entrypoint index.ts`を使って更新して再デプロイするか、ファイルを削除してください。ロックファイルに指定できるのはパッケージレジストリーだけです。
+- **依存関係の経過期間**：`deno.json`でより長い期間（例：`P3D`）を指定しない限り、ビルドは`minimumDependencyAge`を1日（`P1D`）にします。直近1日に公開されたパッケージのバージョンは取り込まれません。依存関係のライフサイクルスクリプトは実行されません。
+- **静的ファイル**：関数のコードでないファイル（JSON、テキスト、HTML、画像、`.wasm`）はすべて、**読み取り専用**でバンドルと一緒に配置されます。`new URL('./file.json', import.meta.url)`を使い、エントリーポイントからの相対パスで読み取ってください。
+- **共有コード**：複数の関数で使うコードは`functions/_shared/`に置き、`../_shared/<file>`としてインポートします。`basefyio functions deploy`がアーカイブにまとめるため、各デプロイはそれぞれのコピーを持ちます。インポートで参照できるのは、関数自身のファイルと`_shared`だけです。
+- **ハンドラー**：`export default { fetch(req, env, ctx) }`、デフォルトエクスポートした関数、または`Deno.serve(handler)`。`Deno.serve`は横取りされ、ポートは開きません。
+- server-sent eventsを含む**ストリーミング**レスポンス。
+
+デプロイする前に、プラットフォームと同じエンジンで手元のマシンで関数を実行できます：`basefyio functions serve`（Deno 2のインストールが必要です）。
+
+## 動かないもの \{#what-does-not-work\}
+
+| 利用できないもの | 代わりの方法 |
+| --- | --- |
+| UDPソケットと、プロジェクトが許可していないホストとポートへのTCP | TCPクライアントとデータベースドライバー（Postgres、MySQL、Redisのクライアント）は、`node:net`、`node:tls`、`node:http2`のいずれをインポートしても、TLSで送信プロキシを経由します。80と443以外のポートは、サーバーが提供する場合に正確な`host:port`の許可が必要です。それ以外は、プロジェクトのHTTPS上のRESTとSQL API、または`basefyio-js`を使ってください。 |
+| サブプロセス（`Deno.Command`、`child_process`） | コード内で処理するか、HTTPSでサービスを呼び出してください。 |
+| FFIとネイティブアドオン | JavaScriptまたはWebAssemblyで書かれたパッケージを使ってください。 |
+| `Deno.resolveDns`などの名前解決 | サンドボックス内では名前解決はできません。プラットフォームの送信プロキシが解決するため、ホスト名への`fetch`は動作します。 |
+| プライベート、ループバック、リンクローカルのアドレス | 公開アドレス経由でサービスに接続してください。 |
+| 受信WebSocket | 関数はHTTP呼び出しに応答します。リアルタイムには[リアルタイム](/docs/realtime)を使ってください。 |
+| コードの隣への書き込み | コードは読み取り専用です。作業ディレクトリーは呼び出しの間に破棄される可能性がある一時領域なので、状態をディスクに保存しないでください。 |
+| SMTPなどのメール用ポート | メールプロバイダーのHTTPS APIを使ってください。[メール送信](/docs/functions-send-mail)を参照してください。 |
+
+## レスポンス後の処理 \{#work-after-the-response\}
+
+`ctx.waitUntil(promise)`は、レスポンスの送信後もPromiseを実行し続けます。これには**制限**があります：関数のプロセスはいつでも停止される可能性があり、呼び出し外の処理に使えるCPUはわずかで、呼び出しの時間とCPUの上限も引き続き適用されます。ログの書き込みのような、短いベストエフォートの処理に使ってください。必ず実行すべきことは、応答する前に完了させるか、記録して[定期実行ジョブ](/docs/functions-scheduled-jobs)か2回目の呼び出しに任せてください。
+
+## 呼び出し間の状態 \{#state-between-calls\}
+
+関数は呼び出しの間しばらくロードされたままになり、呼び出しのない期間が続くとアンロードされます。モジュールレベルの変数は呼び出しをまたいで残ることがあり、プッシュ通知のテンプレートはこれを使ってトークンを再利用しますが、当てにはできません。新しい呼び出しが新しいプロセスに当たることもあり、関数は同時に複数のプロセスで実行されることもあります。永続的な状態はデータベースに保存してください。
+
+## 共有APIホスト上のレスポンス \{#responses-on-the-shared-api-host\}
+
+共有APIホストでは、関数がプラットフォーム自身のオリジン上のページのように振る舞えないようにする必要があります。そのため：
+
+- 関数の`Set-Cookie`は破棄され、`Cookie`リクエストヘッダーは転送されません。
+- ブラウザーが描画または実行する型（`text/html`、XHTML、SVG、XML、JavaScript、XSL）のレスポンスは、`text/plain`として配信されます。
+- すべてのレスポンスに`Content-Security-Policy: sandbox; default-src 'none'`と`X-Content-Type-Options: nosniff`が付きます。
+- オリジン全体に作用するヘッダー（`Strict-Transport-Security`、`Alt-Svc`、`Clear-Site-Data`、`Refresh`、`Link`など）は破棄されます。
+- `Location`ヘッダーは同じホスト上のパスの場合にのみ残り、別のサイトは残りません。
+
+プロジェクトのカスタムドメインでは、`Set-Cookie`と`Cookie`はそのまま通過します。関数からはJSONかバイナリーデータを返し、ページはご自身のドメインから配信してください。
+
+## 環境 \{#environment\}
+
+Denoのバージョンは2.xです。手元のバージョンがプラットフォームと異なる場合、`basefyio functions serve`は警告します。関数が常に受け取る環境変数は、[概要](/docs/functions#environment-variables-and-secrets)に一覧があります。
