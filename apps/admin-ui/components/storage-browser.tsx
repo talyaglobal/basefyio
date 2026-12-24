@@ -40,7 +40,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 import { newBucketName } from '@/lib/bucket-name';
 import { checkRename, type RenameCheck } from '@/lib/storage-rename';
 import {
@@ -71,10 +71,6 @@ function formatBytes(bytes: number): string {
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-}
-
-function formatDate(d: string): string {
-  return formatDateTime(d);
 }
 
 function copyToClipboard(text: string, done: string) {
@@ -367,7 +363,7 @@ function BucketList({
                 {formatBytes(bucket.totalSize)}
               </span>
               <span className="w-40 text-right text-muted-foreground">
-                {formatDate(bucket.createdAt)}
+                {formatDateTime(bucket.createdAt)}
               </span>
 
               <Button
@@ -586,7 +582,7 @@ function BucketSettings({
           </div>
           <div className="flex items-center justify-between px-4 py-3">
             <span className="text-sm text-muted-foreground">{t('settings.created')}</span>
-            <span className="text-sm font-medium">{formatDate(bucketInfo.createdAt)}</span>
+            <span className="text-sm font-medium">{formatDateTime(bucketInfo.createdAt)}</span>
           </div>
         </div>
       </section>
@@ -1545,18 +1541,18 @@ function ObjectBrowser({
       </div>
 
       {/* File list */}
-      <div className="rounded-md border" data-tour="project-storage-files">
+      <div className="rounded-md border [container-type:inline-size]" data-tour="project-storage-files">
         <div className={`items-center gap-3 border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground ${viewMode === 'grid' ? 'hidden' : 'flex'}`}>
           <input
             type="checkbox"
-            className="h-3.5 w-3.5 rounded"
+            className="h-3.5 w-3.5 shrink-0 rounded"
             checked={selectableKeys.length > 0 && selected.size === selectableKeys.length}
             onChange={toggleSelectAll}
           />
           <span className="flex-1">{t('files.name')}</span>
-          <span className="w-24 text-right">{t('files.size')}</span>
-          <span className="w-44 text-right">{t('files.modified')}</span>
-          <span className="w-36" />
+          <span className="hidden w-24 text-right wide:block">{t('files.size')}</span>
+          <span className="hidden w-44 text-right wide:block">{t('files.modified')}</span>
+          <span className="hidden w-36 wide:block" />
         </div>
 
         {loading ? (
@@ -1645,26 +1641,26 @@ function ObjectBrowser({
                 onDragOver={(e) => { e.preventDefault(); setDragOver(folder.prefix!); }}
                 onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(null); }}
                 onDrop={(e) => { e.preventDefault(); handleDropMove(folder.prefix!); }}
-                className={`flex w-full items-center gap-3 border-b px-4 py-2.5 text-sm transition-colors ${dragOver === folder.prefix ? 'bg-selected ring-1 ring-inset ring-primary' : folderChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
+                className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-sm transition-colors wide:flex-nowrap ${dragOver === folder.prefix ? 'bg-selected ring-1 ring-inset ring-primary' : folderChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
               >
                 <input
                   type="checkbox"
-                  className="h-3.5 w-3.5 rounded"
+                  className="h-3.5 w-3.5 shrink-0 rounded"
                   checked={folderChecked}
                   onChange={() => toggleSelect(folder.prefix!)}
                 />
                 <button
                   onClick={() => setPrefix(folder.prefix!)}
-                  className="flex flex-1 items-center gap-3 text-left"
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
                 >
-                  <Folder className="h-4 w-4 text-muted-foreground" />
-                  <span className="flex-1 font-medium">
+                  <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate font-medium">
                     {folder.prefix!.replace(prefix, '').replace(/\/$/, '')}
                   </span>
                 </button>
-                <span className="w-24 text-right text-muted-foreground">—</span>
-                <span className="w-44 text-right text-muted-foreground">—</span>
-                <div className="flex w-36 justify-end gap-1">
+                <span className="hidden w-24 text-right text-muted-foreground wide:block">—</span>
+                <span className="hidden w-44 text-right text-muted-foreground wide:block">—</span>
+                <div className="flex justify-end gap-1 wide:w-36">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -1698,59 +1694,63 @@ function ObjectBrowser({
                   key={file.name}
                   draggable
                   onDragStart={() => startDrag(file.name)}
-                  className={`flex items-center gap-3 border-b px-4 py-2.5 text-sm transition-colors ${isChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
+                  className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-sm transition-colors wide:flex-nowrap ${isChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
                 >
                   <input
                     type="checkbox"
-                    className="h-3.5 w-3.5 rounded"
+                    className="h-3.5 w-3.5 shrink-0 rounded"
                     checked={isChecked}
                     onChange={() => toggleSelect(file.name)}
                   />
                   <FileIcon name={fileName} />
-                  <button type="button" className="flex-1 truncate text-left hover:underline" title={t('preview')} onClick={() => setPreviewFile(file)}>
+                  <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" title={t('preview')} onClick={() => setPreviewFile(file)}>
                     {fileName}
                   </button>
-                  <span className="w-24 text-right text-muted-foreground">{formatBytes(file.size)}</span>
-                  <span className="w-44 text-right text-muted-foreground">{formatDate(file.lastModified)}</span>
-                  <div className="flex w-36 justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      title={t('copyUrl')}
-                      disabled={urlLoading === file.name}
-                      onClick={() => handleCopyUrl(file.name)}
-                    >
-                      {urlLoading === file.name ? (
-                        <div className="h-3 w-3 animate-spin rounded-full border border-muted-foreground border-t-transparent" />
-                      ) : (
-                        <Link2 className="h-3.5 w-3.5" />
-                      )}
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" title={t('rename')} aria-label={t('files.renameAria', { name: fileName })} onClick={() => startRename(file.name)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" title={t('download')} onClick={() => handleDownload(file.name)}>
-                      <Download className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-destructive hover:text-destructive"
-                      title={t('delete')}
-                      onClick={async () => {
-                        if (!(await confirmDialog({ title: t('files.deleteFileTitle'), description: t('files.deleteFileConfirm', { name: fileName }), destructive: true }))) return;
-                        try {
-                          await api.storage.deleteObjects(projectId, bucketName, [file.name]);
-                          toast.success(t('files.fileDeleted', { name: fileName }));
-                          await load();
-                        } catch (err: any) {
-                          toast.error(failure(err));
-                        }
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                  {/* Without room for the columns, size, date and actions are a second line under the name. */}
+                  <div className="flex w-full items-center justify-between gap-3 pl-6 wide:contents">
+                    <span className="text-xs text-muted-foreground wide:hidden">{formatBytes(file.size)} · {formatDate(file.lastModified)}</span>
+                    <span className="hidden w-24 text-right text-muted-foreground wide:block">{formatBytes(file.size)}</span>
+                    <span className="hidden w-44 text-right text-muted-foreground wide:block">{formatDateTime(file.lastModified)}</span>
+                    <div className="flex shrink-0 justify-end gap-1 wide:w-36">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        title={t('copyUrl')}
+                        disabled={urlLoading === file.name}
+                        onClick={() => handleCopyUrl(file.name)}
+                      >
+                        {urlLoading === file.name ? (
+                          <div className="h-3 w-3 animate-spin rounded-full border border-muted-foreground border-t-transparent" />
+                        ) : (
+                          <Link2 className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title={t('rename')} aria-label={t('files.renameAria', { name: fileName })} onClick={() => startRename(file.name)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title={t('download')} onClick={() => handleDownload(file.name)}>
+                        <Download className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:text-destructive"
+                        title={t('delete')}
+                        onClick={async () => {
+                          if (!(await confirmDialog({ title: t('files.deleteFileTitle'), description: t('files.deleteFileConfirm', { name: fileName }), destructive: true }))) return;
+                          try {
+                            await api.storage.deleteObjects(projectId, bucketName, [file.name]);
+                            toast.success(t('files.fileDeleted', { name: fileName }));
+                            await load();
+                          } catch (err: any) {
+                            toast.error(failure(err));
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               );
@@ -2027,5 +2027,5 @@ function FileIcon({ name }: { name: string }) {
   else if (codeExts.includes(ext)) color = 'text-warning-text';
   else if (ext === 'pdf') color = 'text-danger-text';
 
-  return <File className={`h-4 w-4 ${color}`} />;
+  return <File className={`h-4 w-4 shrink-0 ${color}`} />;
 }
