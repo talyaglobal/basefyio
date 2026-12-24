@@ -1,21 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { formatLimitBytes, formatPlanUsd, planLimitRows } from './plan-display';
+import { formatLimitBytes, planLimitRows } from './plan-display';
 
 describe('plan display', () => {
-  it('shows cents as dollars, not as a bigger number', () => {
-    expect(formatPlanUsd(2000)).toBe('$20');
-    expect(formatPlanUsd(45000)).toBe('$450');
-    expect(formatPlanUsd(2050)).toBe('$20.50');
-  });
-
-  it('formats sizes and missing caps', () => {
+  it('formats sizes, and leaves a missing cap to the caller', () => {
     expect(formatLimitBytes(String(30 * 1024 ** 3))).toBe('30 GB');
-    expect(formatLimitBytes(null)).toBe('No limit');
+    expect(formatLimitBytes(1.5 * 1024 ** 3)).toBe('1.5 GB');
+    expect(formatLimitBytes(500 * 1024 ** 2)).toBe('500 MB');
+    expect(formatLimitBytes(null)).toBeNull();
   });
 
   it('lists the same six limits, bandwidth included', () => {
-    const rows = planLimitRows({ name: 'pro', displayName: 'Pro', priceMonthly: 2000, maxProjects: 10, maxBandwidthBytes: String(50 * 1024 ** 3) });
-    expect(rows.map((r) => r[0])).toEqual(['Projects', 'Database size', 'File storage', 'API requests per month', 'Bandwidth per month', 'Monthly active users']);
-    expect(rows[4][1]).toBe('50 GB');
+    const rows = planLimitRows({ name: 'pro', displayName: 'Pro', priceMonthly: 2000, maxProjects: 10, maxApiRequests: 1_000_000, maxBandwidthBytes: String(50 * 1024 ** 3) });
+    expect(rows).toEqual([['projects', '10'], ['database', null], ['storage', null], ['requests', '1,000,000'], ['bandwidth', '50 GB'], ['mau', null]]);
   });
 });

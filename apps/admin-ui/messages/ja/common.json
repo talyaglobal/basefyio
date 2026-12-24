@@ -30,7 +30,16 @@
     "regularStartingPrice": "通常の開始価格",
     "perMonth": "/月",
     "regularPrice": "通常価格：月額{price}",
-    "needMore": "この上限では足りませんか？価格は必要な分に応じて上がります。<link>アセスメントを依頼</link>"
+    "needMore": "この上限では足りませんか？価格は必要な分に応じて上がります。<link>アセスメントを依頼</link>",
+    "limit": {
+      "projects": "プロジェクト",
+      "database": "データベースサイズ",
+      "storage": "ファイルストレージ",
+      "mau": "月間アクティブユーザー",
+      "none": "制限なし",
+      "requests": "月間APIリクエスト",
+      "bandwidth": "月間帯域幅"
+    }
   },
   "sessions": {
     "othersNotEnded": "ほかの端末をログアウトできませんでした。「すべての端末からログアウト」を使用してください。"

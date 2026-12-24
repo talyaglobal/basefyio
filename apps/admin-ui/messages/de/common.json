@@ -30,7 +30,16 @@
     "regularStartingPrice": "Regulärer Einstiegspreis",
     "perMonth": "pro Monat",
     "regularPrice": "Regulärer Preis {price} pro Monat",
-    "needMore": "Brauchen Sie mehr als diese Limits? Der Preis wächst mit Ihrem Bedarf. <link>Bedarfsanalyse anfragen</link>"
+    "needMore": "Brauchen Sie mehr als diese Limits? Der Preis wächst mit Ihrem Bedarf. <link>Bedarfsanalyse anfragen</link>",
+    "limit": {
+      "projects": "Projekte",
+      "database": "Datenbankgröße",
+      "storage": "Dateispeicher",
+      "mau": "Monatlich aktive Nutzer",
+      "none": "Kein Limit",
+      "requests": "API-Anfragen pro Monat",
+      "bandwidth": "Bandbreite pro Monat"
+    }
   },
   "sessions": {
     "othersNotEnded": "Ihre anderen Geräte konnten nicht abgemeldet werden. Verwenden Sie „Auf allen Geräten abmelden“."

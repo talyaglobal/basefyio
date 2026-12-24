@@ -30,7 +30,16 @@
     "regularStartingPrice": "Prix de départ normal",
     "perMonth": "par mois",
     "regularPrice": "Prix normal : {price} par mois",
-    "needMore": "Besoin de dépasser ces limites ? Le prix évolue avec vos besoins. <link>Demander une étude</link>"
+    "needMore": "Besoin de dépasser ces limites ? Le prix évolue avec vos besoins. <link>Demander une étude</link>",
+    "limit": {
+      "projects": "Projets",
+      "database": "Taille de la base",
+      "storage": "Stockage de fichiers",
+      "mau": "Utilisateurs actifs mensuels",
+      "none": "Aucune limite",
+      "requests": "Requêtes API par mois",
+      "bandwidth": "Bande passante par mois"
+    }
   },
   "sessions": {
     "othersNotEnded": "Nous n’avons pas pu déconnecter vos autres appareils. Utilisez « Se déconnecter de tous les appareils »."

@@ -30,7 +30,16 @@
     "regularStartingPrice": "Precio inicial normal",
     "perMonth": "al mes",
     "regularPrice": "Precio normal: {price} al mes",
-    "needMore": "¿Necesitas más que estos límites? El precio crece según lo que necesites. <link>Solicitar evaluación</link>"
+    "needMore": "¿Necesitas más que estos límites? El precio crece según lo que necesites. <link>Solicitar evaluación</link>",
+    "limit": {
+      "projects": "Proyectos",
+      "database": "Tamaño de la base de datos",
+      "storage": "Almacenamiento de archivos",
+      "mau": "Usuarios activos mensuales",
+      "none": "Sin límite",
+      "requests": "Solicitudes a la API al mes",
+      "bandwidth": "Ancho de banda al mes"
+    }
   },
   "sessions": {
     "othersNotEnded": "No hemos podido cerrar la sesión en tus otros dispositivos. Usa «Cerrar sesión en todos los dispositivos»."
