@@ -780,7 +780,7 @@ function UploadStep(props: {
       }}
       onDragLeave={() => setDrag(false)}
       onDrop={onDrop}
-      className={`flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed p-12 text-center transition-colors ${
+      className={`flex flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed p-6 text-center sm:p-12 transition-colors ${
         drag ? 'border-primary bg-selected' : 'border-muted-foreground/30'
       }`}
     >
@@ -795,7 +795,7 @@ function UploadStep(props: {
           {t('hint')}
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <label className="cursor-pointer">
           <input
             type="file"
