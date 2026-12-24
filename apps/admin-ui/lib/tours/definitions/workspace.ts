@@ -101,6 +101,12 @@ export const DEFINITIONS: TourDef[] = [
         title: 'Key numbers',
         text: 'Each card shows a count; select one to open the related page.',
       },
+      // Only with projects, and for a role that sees usage.
+      {
+        anchor: 'overview-usage',
+        title: 'Usage',
+        text: 'Requests, traffic and sizes over time: select a figure to see it on the chart.',
+      },
       // Holds the "Create first project" empty state on a new account.
       {
         anchor: 'overview-recent',

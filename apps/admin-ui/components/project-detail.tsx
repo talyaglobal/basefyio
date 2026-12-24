@@ -45,6 +45,7 @@ import {
 import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import { ProjectAdvisorSection } from '@/components/project-advisor-section';
 import { ProjectResourcesCard } from '@/components/project-resources-card';
+import { ProjectUsage } from '@/components/usage/project-usage';
 import { ProjectImportLogCard } from '@/components/project-import-log-card';
 import { useProject } from '@/contexts/project-context';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -439,6 +440,8 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
       />
 
       <ProjectResourcesCard projectId={project.id} host={project.dbHost} port={project.dbPort} />
+
+      <ProjectUsage projectId={project.id} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-md border bg-card p-4" data-tour="project-overview-database">

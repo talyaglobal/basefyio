@@ -41,6 +41,56 @@
       "none": "No projects last month"
     }
   },
+  "listFailed": "Your projects did not load.",
+  "retry": "Try again",
+  "attention": {
+    "title": "Needs attention",
+    "loading": "Checking your projects",
+    "none": "Nothing needs your attention.",
+    "failed": "This check did not load.",
+    "setup_failed": "The setup of <b>{project}</b> failed",
+    "backup_failed": "The last automatic backup of <b>{project}</b> failed",
+    "backup_check_failed": "The last backup of <b>{project}</b> did not pass its check",
+    "import_failed": "The last import into <b>{project}</b> failed",
+    "advisor_errors": "The advisors found {count, plural, one {# error} other {# errors}} in <b>{project}</b>",
+    "trash": "<b>{project}</b> is in the trash and will be deleted for good",
+    "nearLimit": "{metric}: <b>{name}</b> has used {percent}% of the limit",
+    "atLimit": "{metric}: <b>{name}</b> has reached the limit",
+    "all": "Show all {count}",
+    "fewer": "Show fewer",
+    "listed": "The first {shown} of {count} are listed."
+  },
+  "plan": {
+    "title": "Plan usage",
+    "loading": "Loading plan limits",
+    "ofPlan": "This month, against the limits of the {plan} plan",
+    "ofPlans": "{org, select, organization {The closest limit of each organization, this month} other {The closest limit of each team, this month}}",
+    "noLimit": "No limits",
+    "resets": "Monthly counters start again on {date} (UTC).",
+    "billing": "Billing",
+    "usage": "All limits",
+    "failed": "Plan limits did not load.",
+    "all": "Show all {count}",
+    "fewer": "Show fewer",
+    "metric": {
+      "api_requests": "API requests",
+      "bandwidth": "Bandwidth",
+      "database": "Database size",
+      "storage": "File storage",
+      "mau": "Monthly active users"
+    }
+  },
+  "busiest": {
+    "title": "Busiest projects",
+    "largest": "Largest projects"
+  },
+  "activity": {
+    "title": "Recent activity",
+    "description": "Changes across your projects",
+    "loading": "Loading recent activity",
+    "none": "No changes in the last 30 days.",
+    "failed": "Recent activity did not load."
+  },
   "creation": {
     "title": "Project Creation",
     "description": "Last 6 months",

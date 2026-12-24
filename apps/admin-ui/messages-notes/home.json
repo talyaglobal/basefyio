@@ -12,5 +12,21 @@
   "creation.clear": "Button that takes the choice of a month back. Verb.",
   "status.projects": "Name of the numbers in a chart.",
   "status.name": "Names of project statuses under the bars of a chart. One word each.",
-  "recent.description": "Under “Recent Projects”: the list is sorted by the last change."
+  "recent.description": "Under “Recent Projects”: the list is sorted by the last change.",
+  "attention": "A list of problems, one line each; the time follows the text. <b> marks a project or organization name.",
+  "attention.none": "The whole section when there is no problem.",
+  "attention.nearLimit": "{metric} is one of plan.metric, e.g. “API requests: Acme has used 85% of the limit”.",
+  "attention.atLimit": "{metric} is one of plan.metric.",
+  "attention.listed": "Shown when the list was cut: “The first 50 of 120 are listed.”",
+  "attention.all": "Button that shows the rest of the list.",
+  "plan.title": "Section with this month's use of each plan limit.",
+  "plan.ofPlan": "{plan} is the name of a plan, e.g. Pro.",
+  "plan.billing": "Link to the Billing page: use the name of that page.",
+  "plan.usage": "Link to the page with every plan limit.",
+  "plan.noLimit": "Under an organization whose plan has no limits.",
+  "busiest.title": "Ranking of projects by requests, traffic or function calls.",
+  "busiest.largest": "The same ranking by database or file storage size.",
+  "activity.description": "Changes made by people and by the platform.",
+  "listFailed": "Shown in place of the list of projects.",
+  "retry": "Button."
 }

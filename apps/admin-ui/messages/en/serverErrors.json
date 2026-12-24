@@ -175,6 +175,7 @@
   "FUNCTIONS_NOT_ENABLED": "Functions are not enabled for this project.",
   "FUNCTIONS_PLAN_REQUIRED": "Functions are not included in this team's plan.",
   "INVALID_RANGE": "range must be 1h, 24h, 7d or 14d.",
+  "USAGE_RANGE_INVALID": "range must be 7d, 30d, 90d or 12m.",
   "FUNCTION_LOG_SEARCH_TOO_LONG": "q is at most {max, number} characters",
   "FUNCTION_MEMBER_REQUIRED": "A signed-in team member is required.",
   "FUNCTION_ROLE": "Your role cannot change this project's functions or secrets (it needs the \"Reset database password\" permission).",

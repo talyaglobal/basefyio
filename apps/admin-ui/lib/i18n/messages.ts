@@ -96,6 +96,7 @@ import team from '../../messages/en/team.json';
 import tours from '../../messages/en/tours.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
+import usageChart from '../../messages/en/usageChart.json';
 import usageMeter from '../../messages/en/usageMeter.json';
 
 /**
@@ -199,6 +200,7 @@ const ENGLISH = {
   tours,
   trash,
   usage,
+  usageChart,
   usageMeter,
 };
 

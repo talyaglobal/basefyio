@@ -1,0 +1,19 @@
+{
+  "title": "Section with a chart of use over time.",
+  "perDay": "Under the title: one bar per day, days end at midnight UTC.",
+  "range": "Choice of how far back the chart goes; very little room.",
+  "metric": "Choices of what the chart shows, one or two words. Requests are API requests; Database and Storage are sizes; Functions are calls of functions.",
+  "month": "{value} is a number or a size, e.g. “12,400 this month”.",
+  "latest": "Under a size: it is the newest measurement.",
+  "compared": "{change} is a signed percentage such as +12%, {period} a range of dates.",
+  "comparedSize": "{change} is a signed percentage such as +12%.",
+  "few": "{count} is 3 or more.",
+  "none": "Shown instead of a chart when every figure is zero.",
+  "soFar": "In a chart's tooltip, for the day or month that is not over.",
+  "others": "In a chart's tooltip: the sum of the projects that are not named.",
+  "asTable": "Button.",
+  "asChart": "Button.",
+  "day": "Table column.",
+  "monthColumn": "Table column.",
+  "retry": "Button."
+}

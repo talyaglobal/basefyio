@@ -1,0 +1,39 @@
+{
+  "title": "Usage",
+  "perDay": "Per day (UTC)",
+  "perMonth": "Per month (UTC)",
+  "loading": "Loading usage",
+  "rangeLabel": "Period",
+  "range": {
+    "7d": "7 days",
+    "30d": "30 days",
+    "90d": "90 days",
+    "12m": "12 months"
+  },
+  "metricLabel": "Figure to show",
+  "metric": {
+    "requests": "Requests",
+    "traffic": "Traffic",
+    "database": "Database",
+    "storage": "Storage",
+    "functions": "Functions"
+  },
+  "month": "{value} this month",
+  "latest": "Latest size",
+  "unknown": "Not measured yet",
+  "compared": "{change} compared with {period}. Today is not counted.",
+  "comparedMonths": "{change} compared with {period}. The running month is not counted.",
+  "comparedSize": "{change} since {date}.",
+  "since": "Daily figures are kept since {date}.",
+  "few": "{unit, select, month {The chart appears once there are {count} months of figures.} other {The chart appears once there are {count} days of figures.}}",
+  "none": "Nothing in this period.",
+  "hidden": "{org, select, organization {{count, plural, one {# organization is} other {# organizations are}} not included, because your role there does not show usage.} other {{count, plural, one {# team is} other {# teams are}} not included, because your role there does not show usage.}}",
+  "soFar": "{date}, so far",
+  "others": "Other projects",
+  "asTable": "Show as table",
+  "asChart": "Show as chart",
+  "day": "Day (UTC)",
+  "monthColumn": "Month (UTC)",
+  "failed": "Usage did not load.",
+  "retry": "Try again"
+}

@@ -268,6 +268,13 @@ export interface ProjectActivityItem {
   actorName?: string;
 }
 
+/** A row of `GET /overview/activity`: the newest changes across projects. */
+export interface OverviewActivityItem extends Pick<ProjectActivityItem, 'id' | 'kind' | 'title' | 'titleCode' | 'createdAt' | 'userId'> {
+  projectId: string;
+  projectName: string;
+  actorName: string | null;
+}
+
 export interface ProjectFolder {
   id: string;
   name: string;

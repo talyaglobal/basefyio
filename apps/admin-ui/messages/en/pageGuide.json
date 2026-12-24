@@ -21,20 +21,23 @@
       "summary": "A summary of your projects and team activity, with shortcuts to the places that need attention.",
       "items": {
         "1": "Totals for projects, active projects, team members and projects created this month",
-        "2": "Project Creation chart for the last 6 months and a By Status chart",
-        "3": "Recent Projects, ordered by last update",
-        "4": "A search box that finds projects across all your teams",
-        "5": "New Project and Sheet to App buttons"
+        "2": "Needs attention: failed backups, imports and set-ups, advisor errors, plan limits at 80% or more, and projects about to be deleted",
+        "3": "Usage over 7, 30 or 90 days or 12 months: requests, traffic, database, storage and function calls, with your busiest projects",
+        "4": "This month's use of each plan limit, and the latest changes across your projects",
+        "5": "Recent Projects, a Project Creation chart for the last 6 months and a By Status chart",
+        "6": "A search box for projects in all your teams, and the New Project and Sheet to App buttons"
       },
       "tips": {
         "1": "Every stat card is a link: open it to see the matching projects.",
         "2": "Click a bar in the By Status chart to open the project list filtered to that status.",
-        "3": "Use the team menu to switch between one team and all of them."
+        "3": "Use the team menu to switch between one team and all of them.",
+        "4": "Select a figure above the usage chart to draw it; point at a bar to see which projects it came from."
       },
       "details": {
-        "1": "Overview is the first page after sign-in. It answers two questions quickly: how many projects you have and in which state, and what changed recently.",
+        "1": "Overview is the first page after sign-in. It answers three questions quickly: does anything need your attention, how much do your projects use, and what changed recently.",
         "2": "The numbers follow the team chosen in the menu at the top of the page. With \"All\" selected they add up every team you belong to.",
-        "3": "Nothing on this page changes data. New Project opens the project creation dialog; everything else navigates to the page that holds the details."
+        "3": "Nothing on this page changes data. New Project opens the project creation dialog; everything else navigates to the page that holds the details.",
+        "4": "Usage is counted in UTC days. Days before daily figures were kept are left out of the chart; closed months are under 12 months. A role without access to billing sees the page without the usage and plan sections."
       }
     },
     "projects": {
@@ -138,7 +141,8 @@
         "2": "Last backup, last import, linked integrations and a data snapshot",
         "3": "Resources: plan, region, compute, database size and file storage",
         "4": "Database host, auth realm and anon key, each with a copy button",
-        "5": "Advisor suggestions for the next useful step"
+        "5": "Advisor suggestions for the next useful step",
+        "6": "Usage of this project over 7, 30 or 90 days or 12 months"
       },
       "tips": {
         "1": "Click the project name to rename it.",
