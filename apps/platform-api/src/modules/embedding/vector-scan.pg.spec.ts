@@ -74,7 +74,10 @@ d('similarity search through the HNSW index', () => {
   it('returns as many rows as asked for, nearest first', async () => {
     const out = await tenant().search('p1', { query: 'q', limit: 100, threshold: 2 });
     expect(out).toHaveLength(100);
-    expect(out.map((r) => r.distance)).toEqual([...out.map((r) => r.distance)].sort((a, b) => a - b));
+    // The index orders by single-precision distances, the answer carries double ones: two rows closer to each
+    // other than that (seen: 7e-9 apart) may change places.
+    const stepsBack = out.map((r, i) => (i ? out[i - 1].distance - r.distance : 0)).filter((d) => d > 1e-6);
+    expect(stepsBack).toEqual([]);
     expect(out[0].score).toBeCloseTo(1 - out[0].distance);
   });
 
