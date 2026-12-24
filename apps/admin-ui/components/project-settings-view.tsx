@@ -269,11 +269,15 @@ export function ProjectSettingsView() {
         )}
         <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-general">
           <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Settings2} tone="brand" size="sm" />{t('general.title')}</h2>
+          {project.canAdminister === false && (
+            <p className="text-sm text-muted-foreground">{t('general.needsRole')}</p>
+          )}
           <div className="space-y-2">
             <Label htmlFor="project-name">{t('general.name')}</Label>
             <Input
               id="project-name"
               value={name}
+              disabled={project.canAdminister === false}
               onChange={(e) => {
                 setName(e.target.value);
                 if (nameError) setNameError(null);
@@ -293,6 +297,7 @@ export function ProjectSettingsView() {
             <Textarea
               id="project-description"
               value={description}
+              disabled={project.canAdminister === false}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
               placeholder={t('general.optional')}

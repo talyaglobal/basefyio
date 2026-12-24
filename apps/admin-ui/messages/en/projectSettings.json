@@ -78,6 +78,7 @@
     "title": "General",
     "name": "Project name",
     "description": "Description",
+    "needsRole": "Changing the name or description needs the Owner or Admin role, or being the project creator.",
     "optional": "Optional"
   },
   "organization": {

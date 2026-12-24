@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, PayloadTooLargeException, UnauthorizedException } from '@nestjs/common';
+import { SUPABASE_COMPAT_DISABLED } from '../../common/guards/supabase-compat.guard';
 import { StorageFacadeError, SupabaseStorageExceptionFilter, toStorageError } from './storage-facade.errors';
 
 describe('toStorageError', () => {
@@ -8,6 +9,13 @@ describe('toStorageError', () => {
       body: { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' },
     });
     expect(toStorageError(StorageFacadeError.payloadTooLarge()).status).toBe(413);
+  });
+
+  it('keeps the message of a project without the compatible API, not "Object not found" (#261)', () => {
+    expect(toStorageError(new NotFoundException(SUPABASE_COMPAT_DISABLED))).toEqual({
+      status: 400,
+      body: { statusCode: '404', error: 'not_found', message: SUPABASE_COMPAT_DISABLED },
+    });
   });
 
   it('maps Nest exceptions to Supabase\'s names and HTTP 400', () => {

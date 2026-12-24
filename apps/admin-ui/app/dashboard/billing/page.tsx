@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { loadStripe } from '@stripe/stripe-js/pure';
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { toast } from 'sonner';
-import { billingAccountForm, billingIncomplete } from '@/lib/billing-page';
+import { billingAccountForm, billingForbidden, billingIncomplete } from '@/lib/billing-page';
 import { latestRequest } from '@/lib/latest-request';
 import { api, type DowngradePreview, type PlanLimitFinding, type SavedCards } from '@/lib/api';
 import { FunctionsUsageCard } from '@/components/functions/functions-usage-card';
@@ -495,6 +495,7 @@ function OrganizationBillingPage() {
   const [studentResult, setStudentResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [accountForm, setAccountForm] = useState(() => billingAccountForm(null));
   const [loadFailed, setLoadFailed] = useState(false);
+  const [noAccess, setNoAccess] = useState(false);
 
   // An answer for the organization shown before must never appear under this one, and a slow
   // price preview must never stand beside the button that buys another plan.
@@ -521,6 +522,7 @@ function OrganizationBillingPage() {
       ]);
 
       if (!isNewest()) return;
+      setNoAccess(billingForbidden(results[1]));
       setLoadFailed(billingIncomplete(results, [0, 1, 5]));
 
       const val = <T,>(r: PromiseSettledResult<T>, fallback: T): T =>
@@ -971,6 +973,17 @@ function OrganizationBillingPage() {
         <div className="space-y-4">
           <div className="h-8 bg-muted rounded w-48" />
           <div className="h-64 bg-muted rounded" />
+        </div>
+      </div>
+    );
+  }
+
+  if (noAccess) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('title')} description={t('description')} />
+        <div role="status" className="rounded-lg border border-warning-border bg-warning-subtle p-4 text-sm text-warning-text">
+          {t('noAccess')}
         </div>
       </div>
     );

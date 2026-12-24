@@ -486,7 +486,10 @@ export default function ProjectExportPage() {
             </label>
           ))}
         </div>
-        <Button onClick={handleStartExport} disabled={starting} data-tour="project-backup-start-export">
+        {project?.canAdminister === false && (
+          <p className="text-sm text-muted-foreground">{t('export.needsRole')}</p>
+        )}
+        <Button onClick={handleStartExport} disabled={starting || project?.canAdminister === false} data-tour="project-backup-start-export">
           {starting ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (

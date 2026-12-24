@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
+import { RESUMABLE_THRESHOLD } from '@/lib/upload-limits';
 import { errorText } from '@/lib/i18n/error-text';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { copyText } from '@/lib/copy-text';
@@ -58,8 +59,6 @@ import { FormSelect } from '@/components/ui/form-select';
 
 // ── helpers ──────────────────────────────────────────────
 
-/** Files at or above this size go up in chunks through a resumable session. */
-const RESUMABLE_THRESHOLD = 64 * 1024 * 1024;
 
 type PolicyChoice = 'default' | StoragePolicyMode;
 
