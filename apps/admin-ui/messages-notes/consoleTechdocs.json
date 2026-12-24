@@ -1,0 +1,5 @@
+{
+  "empty": "techdocs sync is the operator's script that uploads the pages; Run is a verb.",
+  "updated": "{ago} is an English phrase such as \"5 min ago\".",
+  "fromCommit": "The git commit the page was written from; follows the update date after a dot."
+}

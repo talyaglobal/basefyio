@@ -1,0 +1,94 @@
+{
+  "title": "Functions",
+  "description": "Every plan includes Functions with its limits; at a limit calls stop (hard stop, nothing billed). Signals inform; nothing here acts on its own.",
+  "loadFailed": "Could not load Functions",
+  "columns": {
+    "project": "Project",
+    "action": "Action"
+  },
+  "severity": {
+    "high": "high",
+    "warning": "warning",
+    "info": "info"
+  },
+  "decision": {
+    "allow": "allow",
+    "deny": "deny"
+  },
+  "stats": {
+    "server": "Server and kill switch",
+    "open": "Open",
+    "closed": "Closed",
+    "enabledProjects": "Projects with Functions on",
+    "inflight": "In flight (this replica)",
+    "inflightFree": "Free plans: {free} / {max}",
+    "suspended": "Suspended"
+  },
+  "suspend": {
+    "title": "Suspend Functions of {name}?",
+    "description": "Every call, schedule and deploy of this project is refused from the next request on; its sandbox is stopped. The owner sees the reason and cannot turn it back on.",
+    "placeholder": "Reason shown to the owner",
+    "action": "Suspend",
+    "done": "Suspended; sandbox stopped",
+    "doneLater": "Suspended; the sandbox will be stopped by the next sweep",
+    "failed": "Could not suspend"
+  },
+  "lift": {
+    "title": "Lift the suspension?",
+    "description": "Functions answers again if the project switch is on.",
+    "action": "Lift",
+    "done": "Suspension lifted",
+    "failed": "Could not lift the suspension"
+  },
+  "newProjects": {
+    "title": "New projects",
+    "summary": "Free accounts may have Functions on in {count, plural, one {# projects} other {# projects}} across their Free teams (pool-fill rule).",
+    "label": "Start new projects with Functions on",
+    "onTitle": "Start new projects with Functions on?",
+    "offTitle": "Start new projects with Functions off?",
+    "onDescription": "Only at the GA gate (roadmap Stage 21). Existing projects are not changed; they are backfilled in batches by scripts/ops/functions-enable-projects.mjs.",
+    "offDescription": "Projects created from now on start with Functions off. Existing projects keep their switch.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "failed": "Could not change the default"
+  },
+  "signals": {
+    "title": "Abuse signals",
+    "description": "Quota, refused and failing calls (24 h), deploy churn, egress refusals, switch-on bursts, Free accounts over the cap.",
+    "empty": "No signals.",
+    "severity": "Severity",
+    "signal": "Signal",
+    "subject": "Project or account",
+    "detail": "Detail",
+    "platform": "platform"
+  },
+  "consumers": {
+    "title": "Top consumers this month",
+    "description": "Calls (refused ones included) against the plan's monthly calls per project.",
+    "empty": "No calls this month.",
+    "plan": "Plan",
+    "calls": "Calls",
+    "ofLimit": "Of limit",
+    "compute": "Compute",
+    "freeShare": "(free share)"
+  },
+  "suspended": {
+    "title": "Suspended projects",
+    "empty": "None.",
+    "since": "Since",
+    "reason": "Reason"
+  },
+  "egress": {
+    "title": "Egress host log",
+    "description": "Outbound hosts per project from the egress proxy (host names and counts only).",
+    "loadFailed": "Could not load the egress host log",
+    "today": "Today",
+    "sevenDays": "7 days",
+    "empty": "No reports. The proxy reports only when FN_EGRESS_REPORT_URL is set.",
+    "host": "Host",
+    "port": "Port",
+    "decision": "Decision",
+    "count": "Count",
+    "noToken": "no token"
+  }
+}

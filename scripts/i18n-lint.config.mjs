@@ -196,6 +196,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/functions/function-detail.tsx', 'apps/admin-ui/components/functions/code-tab.tsx', 'apps/admin-ui/components/functions/schedules-tab.tsx', 'apps/admin-ui/components/functions/triggers-tab.tsx', 'apps/admin-ui/lib/function-files.ts', 'apps/admin-ui/lib/use-leave-guard.ts',
   // Guided tours and the small shared pieces.
   'apps/admin-ui/components/tour/tour-provider.tsx', 'apps/admin-ui/components/tour/tour-button.tsx', 'apps/admin-ui/lib/tours/runner.ts', 'apps/admin-ui/lib/tours/text.ts', 'apps/admin-ui/components/export-progress-toast.tsx', 'apps/admin-ui/lib/progress-toast.ts', 'apps/admin-ui/components/project-activity-timeline.tsx', 'apps/admin-ui/components/db-tls-notice.tsx',
+  // Operator console: reliability, functions, storage, tests, techdocs and costs pages.
+  'apps/admin-ui/app/console/reliability/**', 'apps/admin-ui/app/console/functions/**', 'apps/admin-ui/app/console/storage/**', 'apps/admin-ui/app/console/tests/**', 'apps/admin-ui/app/console/techdocs/**', 'apps/admin-ui/app/console/costs/**',
   // The dashboard's proxy routes: their sentences are shown by code.
   'apps/admin-ui/app/api/proxy/**',
 ];

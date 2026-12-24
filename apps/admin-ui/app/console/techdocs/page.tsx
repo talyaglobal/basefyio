@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { BookOpen, ChevronRight, Search } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
@@ -16,6 +17,7 @@ import { cn } from '@/lib/utils';
  * a link to a page can be shared between root users.
  */
 export default function TechDocsPage() {
+  const t = useTranslations('consoleTechdocs');
   const [pages, setPages] = useState<TechDocSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
@@ -34,11 +36,11 @@ export default function TechDocsPage() {
         const first = list.find((p) => p.slug === wanted) ?? list[0];
         if (first) setSlug(first.slug);
       })
-      .catch((err: any) => !cancelled && setError(err?.message || 'Could not load the technical docs'));
+      .catch((err: any) => !cancelled && setError(err?.message || t('loadFailed')));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   const open = useCallback(
     async (next: string) => {
@@ -52,12 +54,12 @@ export default function TechDocsPage() {
         const page = await api.console.techDoc(next);
         setBodies((b) => ({ ...b, [next]: page }));
       } catch (err: any) {
-        setError(err?.message || 'Could not load the page');
+        setError(err?.message || t('pageFailed'));
       } finally {
         setLoadingBody(false);
       }
     },
-    [bodies],
+    [bodies, t],
   );
 
   useEffect(() => {
@@ -91,14 +93,14 @@ export default function TechDocsPage() {
   return (
     <div>
       <PageHeader
-        title="Technical docs"
-        description="How basefyio is built and run: hosts and URLs, backend, frontend, data stores, deploy flow, environment, observability, runbooks. Updated with every shipped change."
+        title={t('title')}
+        description={t('description')}
       />
 
       {pages.length === 0 ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
           <BookOpen className="mx-auto mb-2 h-6 w-6" />
-          No pages yet. Run the techdocs sync to publish them.
+          {t('empty')}
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -108,12 +110,12 @@ export default function TechDocsPage() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search pages"
+                placeholder={t('search')}
                 className="h-9 w-full rounded-md border bg-background pl-8 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary"
               />
             </label>
             <nav className="mt-3 space-y-4 lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto">
-              {sections.length === 0 && <p className="text-xs text-muted-foreground">Nothing matches.</p>}
+              {sections.length === 0 && <p className="text-xs text-muted-foreground">{t('noMatch')}</p>}
               {sections.map(([section, list]) => (
                 <div key={section}>
                   <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{section}</p>
@@ -147,8 +149,8 @@ export default function TechDocsPage() {
                 <h2 className="text-xl font-semibold">{currentMeta.title}</h2>
                 {currentMeta.summary && <p className="mt-1 text-sm text-muted-foreground">{currentMeta.summary}</p>}
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Updated {formatDate(currentMeta.updatedAt)} ({timeAgo(currentMeta.updatedAt)})
-                  {currentMeta.sourceCommit && <> · from commit {currentMeta.sourceCommit}</>} · {(currentMeta.bytes / 1024).toFixed(1)} KB
+                  {t('updated', { date: formatDate(currentMeta.updatedAt), ago: timeAgo(currentMeta.updatedAt) })}
+                  {currentMeta.sourceCommit && <> · {t('fromCommit', { commit: currentMeta.sourceCommit })}</>} · {(currentMeta.bytes / 1024).toFixed(1)} KB
                 </p>
               </div>
             )}

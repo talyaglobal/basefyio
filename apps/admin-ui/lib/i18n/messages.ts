@@ -16,6 +16,12 @@ import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import connectPage from '../../messages/en/connectPage.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
+import consoleCostsPage from '../../messages/en/consoleCostsPage.json';
+import consoleFunctions from '../../messages/en/consoleFunctions.json';
+import consoleReliability from '../../messages/en/consoleReliability.json';
+import consoleStorage from '../../messages/en/consoleStorage.json';
+import consoleTechdocs from '../../messages/en/consoleTechdocs.json';
+import consoleTests from '../../messages/en/consoleTests.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import dataAccess from '../../messages/en/dataAccess.json';
@@ -90,6 +96,12 @@ const ENGLISH = {
   common,
   connectPage,
   consoleAlerts,
+  consoleCostsPage,
+  consoleFunctions,
+  consoleReliability,
+  consoleStorage,
+  consoleTechdocs,
+  consoleTests,
   consoleGuide,
   contextHelp,
   dataAccess,

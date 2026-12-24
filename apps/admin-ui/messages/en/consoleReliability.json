@@ -1,0 +1,131 @@
+{
+  "title": "Reliability",
+  "description": "Availability as the probes see it, the error budget per indicator and the incident timeline the status page publishes.",
+  "loadFailed": "Could not load the reliability data",
+  "updateFailed": "Could not update",
+  "announceMaintenance": "Announce maintenance",
+  "openIncident": "Open incident",
+  "state": {
+    "operational": "operational",
+    "degraded": "degraded",
+    "down": "down",
+    "unknown": "unknown"
+  },
+  "status": {
+    "INVESTIGATING": "investigating",
+    "IDENTIFIED": "identified",
+    "MONITORING": "monitoring",
+    "RESOLVED": "resolved"
+  },
+  "impact": {
+    "NONE": "none",
+    "MINOR": "minor",
+    "MAJOR": "major",
+    "CRITICAL": "critical"
+  },
+  "newIncident": {
+    "maintenanceTitle": "Announce maintenance",
+    "incidentTitle": "Open an incident",
+    "maintenanceDescription": "Its minutes will not count against the SLO. Announce it at least 48 hours ahead.",
+    "incidentDescription": "What is happening, in one line. You can add updates as you learn more.",
+    "announce": "Announce",
+    "open": "Open",
+    "announced": "Maintenance announced",
+    "opened": "Incident opened",
+    "saveFailed": "Could not save"
+  },
+  "advance": {
+    "resolveTitle": "Resolve the incident",
+    "markTitle": {
+      "IDENTIFIED": "Mark as identified",
+      "MONITORING": "Mark as monitoring",
+      "INVESTIGATING": "Mark as investigating"
+    },
+    "note": "A note for the status page (optional).",
+    "resolve": "Resolve",
+    "update": "Update",
+    "resolved": "Incident resolved",
+    "updated": "Incident updated"
+  },
+  "maintenance": {
+    "countTitle": "Count this against the SLO?",
+    "markTitle": "Mark as maintenance?",
+    "countDescription": "Its minutes will count as downtime again.",
+    "markDescription": "Its minutes will be excluded from the availability figures. Only for maintenance announced ahead.",
+    "countConfirm": "Count it",
+    "markConfirm": "Mark as maintenance"
+  },
+  "incomplete": {
+    "title": "Measurement is not complete",
+    "proberOff": "The internal prober is off (PLATFORM_STATUS_ENABLED). Nothing is being measured from inside.",
+    "noMonitorToken": "No external monitor token (PLATFORM_STATUS_PROBE_TOKEN): only internal samples can arrive, which cannot see a dead host."
+  },
+  "canary": {
+    "missing": "No canary project yet: the keyed REST, database, storage and realtime probes are skipped.",
+    "confirmTitle": "Create the canary project?",
+    "confirmDescription": "A real project named slo-canary in your personal organization (it uses one project slot) with one table and one public object. The probes target it from the next tick on.",
+    "confirm": "Create canary",
+    "created": "Canary project created",
+    "failed": "Could not create the canary",
+    "creating": "Creating…",
+    "createNow": "Create it now"
+  },
+  "stats": {
+    "overall": "Overall",
+    "stale": "stale",
+    "updated": "updated {ago}",
+    "noProbe": "no probe in the last 5 minutes",
+    "worst": "Worst indicator this month",
+    "worstHint": "lowest availability across the six",
+    "latency": "API p95 latency",
+    "latencyHint": "target under 300 ms (today)",
+    "errorRate": "Error rate",
+    "errorRateHint": "5xx share, last 5 minutes, target under 0.1 %"
+  },
+  "subscribers": "Status page subscribers: <b>{confirmed}</b> confirmed{hasPending, select, yes { · {pending} awaiting confirmation} other {}}. Every incident you open, update or resolve here is mailed to them.",
+  "indicators": {
+    "title": "Indicators",
+    "description": "Calendar month against the target; budget in minutes; burn rate 1 = spending the month's budget evenly.",
+    "indicator": "Indicator",
+    "now": "Now",
+    "month": "Month",
+    "budgetLeft": "Budget left",
+    "burn": "Burn 1h / 6h / 24h",
+    "days90": "90 days",
+    "last90Days": "Last 90 days",
+    "target": "target {pct} %",
+    "downObserved": "{down} min down / {observed} observed",
+    "budget": "{remaining} / {budget} min",
+    "noData": "no data"
+  },
+  "incidents": {
+    "title": "Incidents",
+    "summary": "{open} open · {maintenance} maintenance announced",
+    "empty": "Nothing open and nothing in the last 30 days.",
+    "auto": "auto",
+    "maintenance": "maintenance",
+    "ongoing": "ongoing",
+    "toggleMaintenance": "Toggle maintenance (excluded from the SLO)"
+  },
+  "timeline": {
+    "title": "Timeline",
+    "description": "Deploys and the host's own events, so a blip has its explanation next to it.",
+    "empty": "No deploy markers or events yet.",
+    "deploy": "Deploy {tag}",
+    "deployNote": "Deploy {tag} — {note}"
+  },
+  "probes": {
+    "title": "Probe detail",
+    "description": "Latest samples per indicator and vantage point ({vantages}).",
+    "noVantage": "none yet",
+    "when": "When",
+    "vantage": "Vantage",
+    "result": "Result",
+    "latency": "Latency",
+    "detail": "Detail",
+    "empty": "No samples yet.",
+    "ok": "ok",
+    "fail": "fail",
+    "failCode": "fail {code}"
+  }
+}

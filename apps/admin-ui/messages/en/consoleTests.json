@@ -1,0 +1,49 @@
+{
+  "title": "Tests",
+  "description": "Planned checks by sprint and every recorded test run. Refreshes every 30 seconds.",
+  "refresh": "Refresh",
+  "loadFailed": "Could not load the test results",
+  "status": {
+    "passed": "Passed",
+    "fixed": "Fixed",
+    "failed": "Failed",
+    "running": "Running",
+    "blocked": "Blocked",
+    "planned": "Planned"
+  },
+  "stats": {
+    "lastRun": "Last run",
+    "noneYet": "None yet",
+    "skipped": "{count} skipped",
+    "version": "Version {version}",
+    "plannedDone": "Planned checks done",
+    "sprints": "{count, plural, one {# sprints} other {# sprints}}"
+  },
+  "runs": {
+    "title": "Runs",
+    "description": "Newest first. Open a run to see its suites and failures.",
+    "empty": "No run has been recorded yet.",
+    "caption": "Test runs",
+    "loadFailed": "Could not load this run"
+  },
+  "columns": {
+    "run": "Run",
+    "result": "Result",
+    "where": "Where",
+    "passed": "Passed",
+    "failed": "Failed",
+    "skipped": "Skipped",
+    "took": "Took",
+    "started": "Started",
+    "check": "Check",
+    "area": "Area",
+    "proves": "What it proves",
+    "status": "Status"
+  },
+  "sprint": {
+    "progress": "{done} of {total} done",
+    "progressFailed": "{done} of {total} done, {failed} failed"
+  },
+  "suiteSummary": "{passed} passed, {failed} failed, {skipped} skipped · {duration}",
+  "flaky": "Passed on the second try: {name}"
+}
