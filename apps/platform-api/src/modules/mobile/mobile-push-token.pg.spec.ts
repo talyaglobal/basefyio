@@ -52,6 +52,20 @@ const CONSTRAINT = 'devices_live_push_token_excl';
     expect(await holders()).toHaveLength(1);
   });
 
+  it('two devices that swap their tokens at once: neither fails', async () => {
+    const [a, b] = [await device(), await device()];
+    const other = `other-${userId}`;
+    const tokenOf = async (id: string) => (await prisma.device.findUnique({ where: { id } }))?.pushToken;
+    let [ofA, ofB] = [token, other];
+    await service.setPushToken(userId, a, { pushToken: ofA });
+    await service.setPushToken(userId, b, { pushToken: ofB });
+    for (let i = 0; i < 40; i++) {
+      [ofA, ofB] = [ofB, ofA];
+      await Promise.all([service.setPushToken(userId, a, { pushToken: ofA }), service.setPushToken(userId, b, { pushToken: ofB })]);
+      expect([await tokenOf(a), await tokenOf(b)]).toEqual([ofA, ofB]);
+    }
+  });
+
   it('a device that is signed out takes it from nobody', async () => {
     const [a, gone] = [await device(holding), await device({ revokedAt: new Date() })];
     await expect(service.setPushToken(userId, gone, { pushToken: token })).rejects.toMatchObject({ status: 404 });

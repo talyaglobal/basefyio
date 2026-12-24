@@ -130,6 +130,8 @@ export class MobileDevicesService {
       // two registrations of one token follow each other instead of one of them failing.
       if (pushTokenHash) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${pushTokenHash}, 0))`;
+        // Every row this touches, in one order: two devices that swap their tokens would each hold the row the other needs.
+        await tx.$executeRaw`SELECT id FROM devices WHERE push_token_hash = ${pushTokenHash} OR (id = ${id} AND user_id = ${userId}) ORDER BY id FOR UPDATE`;
         await tx.device.updateMany({ where: { pushTokenHash, id: { not: id } }, data: NO_PUSH });
       }
       const { count } = await tx.device.updateMany({
