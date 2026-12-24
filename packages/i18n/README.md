@@ -25,6 +25,10 @@ A country is mapped only where one of our languages clearly dominates its softwa
 
 `I18N_SITE_LOCALES`, `I18N_AUTH_LOCALES` (the dashboard's sign-in pages), `I18N_APP_LOCALES`, `I18N_CONSOLE_LOCALES` and `I18N_EMAIL_LOCALES` are comma-separated runtime lists, `en` by default: `enabledLocales('site', process.env)`. No list opens another surface.
 
+## The cookie and the account
+
+`bf_locale` holds explicit choices only and is shared by every basefyio host; the language menus of the site and of the dashboard both write it with `serializeLocaleCookie`. The dashboard also keeps the choice on the account (`User.locale`), for other devices and for the mails. The choice made last wins: after sign-in the dashboard saves a cookie that changed since the two last agreed, and otherwise writes the account's language into the cookie. The rules are in `apps/admin-ui/lib/i18n/profile-sync.ts`.
+
 ## The language the website hands over
 
 The website knows the visitor's country, the dashboard's hosts do not. So that a Turkish page does not lead to an English sign-in page, the website writes `bf_site_locale` when the reader follows a link to the dashboard, and the dashboard passes it to `negotiate` as `siteLocale` (`source: 'site'`).
