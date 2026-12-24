@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useImportProgress } from '@/lib/import-progress-context';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import {
   Database,
   CheckCircle2,
@@ -14,7 +16,9 @@ import {
 } from 'lucide-react';
 
 export function ImportProgressToast() {
+  const t = useTranslations('common.importToast');
   const { activeImport, dismiss, modalShowingImport, setModalShowingImport, onReopenModal } = useImportProgress();
+  const serverTexts = useServerTexts(!!activeImport);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [minimized, setMinimized] = useState(false);
 
@@ -100,9 +104,9 @@ export function ImportProgressToast() {
               )}
               {isFailed && <AlertTriangle className="h-4 w-4 text-danger-text shrink-0" />}
               <span className="text-sm font-medium truncate">
-                {isRunning && 'Importing...'}
-                {isCompleted && (completedWithIssues ? 'Finished with issues' : 'Import Complete')}
-                {isFailed && 'Import Failed'}
+                {isRunning && t('running')}
+                {isCompleted && (completedWithIssues ? t('finishedWithIssues') : t('complete'))}
+                {isFailed && t('failed')}
               </span>
             </div>
             <div className="flex items-center gap-1">
@@ -110,7 +114,7 @@ export function ImportProgressToast() {
                 <button
                   onClick={(e) => { e.stopPropagation(); handleOpenModal(); }}
                   className="text-muted-foreground hover:text-foreground transition-colors shrink-0 p-0.5"
-                  title="Open import details"
+                  title={t('open')}
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
                 </button>
@@ -119,7 +123,7 @@ export function ImportProgressToast() {
                 <button
                   onClick={(e) => { e.stopPropagation(); setMinimized(true); }}
                   className="text-muted-foreground hover:text-foreground transition-colors shrink-0 p-0.5"
-                  title="Minimize"
+                  title={t('minimize')}
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
@@ -128,7 +132,7 @@ export function ImportProgressToast() {
                 <button
                   onClick={(e) => { e.stopPropagation(); dismiss(); }}
                   className="text-muted-foreground hover:text-foreground transition-colors shrink-0 p-0.5"
-                  title="Dismiss"
+                  title={t('dismiss')}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -147,7 +151,7 @@ export function ImportProgressToast() {
             <>
               <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
                 <p className="text-xs text-muted-foreground truncate transition-opacity duration-500">
-                  {activeImport.detail}
+                  {serverTexts.text(activeImport.detail, activeImport.detailCode)}
                 </p>
                 {activeImport.strategy && (
                   <span
@@ -166,7 +170,7 @@ export function ImportProgressToast() {
               </div>
               {onReopenModal && (
                 <p className="text-xs text-muted-foreground mt-1.5 text-center">
-                  Click to open details
+                  {t('clickToOpen')}
                 </p>
               )}
             </>
@@ -175,34 +179,34 @@ export function ImportProgressToast() {
           {isCompleted && activeImport.result && (
             <>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-success-text">
-                <span>{activeImport.result.database.tables} tables</span>
+                <span>{t('tables', { count: activeImport.result.database.tables })}</span>
                 <span>
-                  {activeImport.result.auth.users} users added
+                  {t('usersAdded', { count: activeImport.result.auth.users })}
                   {activeImport.result.auth.passwords
-                    ? ` · ${activeImport.result.auth.passwords} passwords kept`
+                    ? t('passwordsKept', { count: activeImport.result.auth.passwords })
                     : ''}
                 </span>
-                <span>{activeImport.result.storage.objects} files</span>
+                <span>{t('files', { count: activeImport.result.storage.objects })}</span>
               </div>
               {(() => {
                 const differing =
-                  activeImport.result.tables?.filter((t) => t.rowCountMismatch).length ?? 0;
+                  activeImport.result.tables?.filter((row) => row.rowCountMismatch).length ?? 0;
                 return differing > 0 ? (
                   <p className="mt-1 text-xs text-warning-text">
-                    {differing} table(s) differ from the source
+                    {t('differ', { count: differing })}
                   </p>
                 ) : null;
               })()}
               {activeImport.result.warnings.length > 0 && (
                 <div className="mt-2 rounded-md border border-warning-border bg-warning-subtle/90 p-2">
                   <p className="text-xs font-medium text-warning-text">
-                    Errors &amp; warnings ({activeImport.result.warnings.length})
+                    {t('warnings', { count: activeImport.result.warnings.length })}
                   </p>
                   <ul
                     className="mt-1 max-h-32 space-y-1 overflow-y-auto text-xs text-warning-text"
-                    aria-label="Import warnings"
+                    aria-label={t('warningsLabel')}
                   >
-                    {activeImport.result.warnings.map((line, i) => (
+                    {serverTexts.report(activeImport.result).warnings.map((line, i) => (
                       <li key={i} className="flex gap-1.5 break-words border-b border-warning-border pb-1 last:border-0">
                         <span className="shrink-0 font-mono text-xs opacity-70">
                           {i + 1}.
@@ -219,13 +223,12 @@ export function ImportProgressToast() {
                   <p className="mt-2 text-xs text-warning-text">
                     {activeImport.result.database.failedTables.length > 0 && (
                       <span className="block">
-                        Tables not fully imported:{' '}
-                        {activeImport.result.database.failedTables.join(', ')}
+                        {t('tablesNotImported', { tables: activeImport.result.database.failedTables.join(', ') })}
                       </span>
                     )}
                     {activeImport.result.auth.skipped > 0 && (
                       <span className="mt-1 block">
-                        Auth: {activeImport.result.auth.skipped} user(s) skipped.
+                        {t('usersSkipped', { count: activeImport.result.auth.skipped })}
                       </span>
                     )}
                   </p>
@@ -235,7 +238,7 @@ export function ImportProgressToast() {
 
           {isFailed && (
             <p className="text-xs text-danger-text mt-1.5 line-clamp-2">
-              {activeImport.error}
+              {serverTexts.text(activeImport.error ?? '', activeImport.errorCode)}
             </p>
           )}
         </div>

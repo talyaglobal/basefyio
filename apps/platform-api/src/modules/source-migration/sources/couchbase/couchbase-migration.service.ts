@@ -26,6 +26,7 @@ import { ProjectsService } from '../../../projects/projects.service';
 import { ProjectActivityKind, ProjectActivityService } from '../../../projects/project-activity.service';
 import { RealtimeDataService } from '../../../realtime-data/realtime-data.service';
 import { migrationFeatureGate } from '../../features';
+import { enqueueMigration } from '../../job/enqueue';
 import { importCancelKey } from '../../job/cancel-flags';
 import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
 import { MIGRATIONS_UNAVAILABLE, SourceProbeClient, usesRemoteProbe } from '../../job/remote-probe';
@@ -77,6 +78,8 @@ import {
   type CouchbasePage,
   type CouchbaseSession,
 } from './couchbase-source';
+import { coded } from '../../../../common/errors/coded';
+import { migrationRefusal } from '../../migration-error-codes';
 
 export { COUCHBASE_JOB_NAME };
 
@@ -250,7 +253,7 @@ export class CouchbaseMigrationService {
   /** The probe client when source checks run in the migration worker (MIGRATION_WORKER=off); null in this process. */
   private remoteProbe(): SourceProbeClient | null {
     if (!usesRemoteProbe()) return null;
-    if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+    if (!this.probe) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
     return this.probe;
   }
 
@@ -273,11 +276,11 @@ export class CouchbaseMigrationService {
 
   private async assertMember(teamId: string, userId: string): Promise<void> {
     const member = await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
-    if (!member) throw new NotFoundException('Team not found');
+    if (!member) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
   }
 
   private redisClient(): RedisLike {
-    if (!this.redis) throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+    if (!this.redis) throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     return this.redis.getClient() as unknown as RedisLike;
   }
 
@@ -286,7 +289,7 @@ export class CouchbaseMigrationService {
     try {
       return Number(await this.redisClient().eval(COUNT_HIT, 1, key, String(windowS)));
     } catch {
-      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
     }
   }
 
@@ -302,18 +305,18 @@ export class CouchbaseMigrationService {
         String(CouchbaseMigrationService.TARGET_TEAM_MAX),
       );
     } catch {
-      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
     }
-    if (Number(ok) !== 1) throw new HttpException(CouchbaseMigrationService.TARGETS_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+    if (Number(ok) !== 1) throw new HttpException(migrationRefusal(CouchbaseMigrationService.TARGETS_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
   }
 
   /** A source session slot: at most one per team and MAX_CONCURRENT_SESSIONS in all, in this process. */
   private takeSessionSlot(teamId: string, message: string): () => void {
     if (CouchbaseMigrationService.teamsInFlight.has(teamId)) {
-      throw new HttpException(CouchbaseMigrationService.TEAM_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(migrationRefusal(CouchbaseMigrationService.TEAM_BUSY), HttpStatus.TOO_MANY_REQUESTS);
     }
     if (CouchbaseMigrationService.sessionsInFlight >= CouchbaseMigrationService.MAX_CONCURRENT_SESSIONS) {
-      throw new ServiceUnavailableException(message);
+      throw new ServiceUnavailableException(migrationRefusal(message));
     }
     CouchbaseMigrationService.sessionsInFlight++;
     CouchbaseMigrationService.teamsInFlight.add(teamId);
@@ -351,7 +354,7 @@ export class CouchbaseMigrationService {
     try {
       return couchbaseCredentialsFromInput(dto, opts);
     } catch (err) {
-      if (err instanceof CouchbaseCredentialsError) throw new BadRequestException(err.message);
+      if (err instanceof CouchbaseCredentialsError) throw new BadRequestException(migrationRefusal(err.message));
       throw err;
     }
   }
@@ -384,18 +387,18 @@ export class CouchbaseMigrationService {
   // ── Validate ─────────────────────────────────────────────
 
   async validate(dto: ValidateCouchbaseDto, userId: string) {
-    if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_CHECK_MEMBER_ONLY', 'A connection can only be checked by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/couchbase/validate');
     // No bucket: the answer lists the buckets this login can see (chooseDatabase), nothing of a bucket is read.
     const creds = this.parseCredentials(dto, { allowNoBucket: true });
     const users = CouchbaseMigrationService.validatingUsers;
-    if (users.has(userId)) throw new HttpException(CouchbaseMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+    if (users.has(userId)) throw new HttpException(migrationRefusal(CouchbaseMigrationService.VALIDATE_BUSY), HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
     users.add(userId);
     try {
       if ((await this.count(`rl:couchbase-validate:user:${userId}`, CouchbaseMigrationService.VALIDATE_WINDOW_S)) > CouchbaseMigrationService.VALIDATE_USER_MAX) {
-        throw new HttpException(CouchbaseMigrationService.VALIDATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(migrationRefusal(CouchbaseMigrationService.VALIDATE_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
       const probe = this.remoteProbe();
@@ -437,7 +440,7 @@ export class CouchbaseMigrationService {
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         timedOut = true;
-        reject(new HttpException(CouchbaseMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT));
+        reject(new HttpException(migrationRefusal(CouchbaseMigrationService.VALIDATE_TOO_SLOW), HttpStatus.GATEWAY_TIMEOUT));
       }, deadlineMs);
     });
     const work = (async () => {
@@ -449,7 +452,7 @@ export class CouchbaseMigrationService {
     work.catch(() => undefined);
     try {
       const got = await Promise.race([work, deadline]);
-      if (!got) throw new HttpException(CouchbaseMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT);
+      if (!got) throw new HttpException(migrationRefusal(CouchbaseMigrationService.VALIDATE_TOO_SLOW), HttpStatus.GATEWAY_TIMEOUT);
       return databaseListAnswer({
         host: `${creds.hosts.join(', ')}:${creds.port}`,
         user: creds.username,
@@ -461,7 +464,7 @@ export class CouchbaseMigrationService {
     } catch (err) {
       this.logFailure(`Couchbase bucket list for ${describeCouchbaseCredentials(creds)}`, err, [creds.password]);
       if (err instanceof HttpException) throw err;
-      throw new BadRequestException(this.userMessage(err));
+      throw new BadRequestException(migrationRefusal(this.userMessage(err)));
     } finally {
       if (timer !== undefined) clearTimeout(timer);
       const close = () => (session as CouchbaseSession | null)?.close().catch(() => undefined);
@@ -477,7 +480,7 @@ export class CouchbaseMigrationService {
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         timedOut = true;
-        reject(new HttpException(CouchbaseMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT));
+        reject(new HttpException(migrationRefusal(CouchbaseMigrationService.VALIDATE_TOO_SLOW), HttpStatus.GATEWAY_TIMEOUT));
       }, deadlineMs);
     });
     const work = (async () => {
@@ -493,7 +496,7 @@ export class CouchbaseMigrationService {
     work.catch(() => undefined);
     try {
       const got = await Promise.race([work, deadline]);
-      if (!got) throw new HttpException(CouchbaseMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT);
+      if (!got) throw new HttpException(migrationRefusal(CouchbaseMigrationService.VALIDATE_TOO_SLOW), HttpStatus.GATEWAY_TIMEOUT);
       const { summary, catalog, proposal, maxSourceBytes } = got;
       const warnings = this.sourceWarnings(creds);
       if (!catalog.units.length) {
@@ -531,7 +534,7 @@ export class CouchbaseMigrationService {
     } catch (err) {
       this.logFailure(`Couchbase validate for ${describeCouchbaseCredentials(creds)}`, err, [creds.password]);
       if (err instanceof HttpException) throw err;
-      throw new BadRequestException(this.userMessage(err));
+      throw new BadRequestException(migrationRefusal(this.userMessage(err)));
     } finally {
       if (timer !== undefined) clearTimeout(timer);
       const close = () => (session as CouchbaseSession | null)?.close().catch(() => undefined);
@@ -554,13 +557,13 @@ export class CouchbaseMigrationService {
     try {
       return parseApprovedDocumentProposal(raw, couchbaseProposalRules(bucket));
     } catch (err) {
-      if (err instanceof ProposalError) throw new BadRequestException(err.message);
+      if (err instanceof ProposalError) throw new BadRequestException(migrationRefusal(err.message));
       throw err;
     }
   }
 
   async start(dto: StartCouchbaseDto, userId: string) {
-    if (!userId) throw new ForbiddenException('A migration can only be started by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_START_MEMBER_ONLY', 'A migration can only be started by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/couchbase');
     const creds = this.parseCredentials(dto);
@@ -569,7 +572,7 @@ export class CouchbaseMigrationService {
     try {
       if ((await this.count(`rl:couchbase-start:user:${userId}`, CouchbaseMigrationService.START_WINDOW_S)) > CouchbaseMigrationService.START_USER_MAX
         || (await this.count(`rl:couchbase-start:team:${dto.teamId}`, CouchbaseMigrationService.START_WINDOW_S)) > CouchbaseMigrationService.START_TEAM_MAX) {
-        throw new HttpException(CouchbaseMigrationService.START_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(migrationRefusal(CouchbaseMigrationService.START_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
       // The team lock common to every source (job/team-lock.ts).
@@ -587,7 +590,7 @@ export class CouchbaseMigrationService {
 
   /** One migration per team, as the other sources do it: SET NX, a stale lock taken over. */
   private async acquireTeamLock(teamId: string): Promise<string> {
-    const busy = () => new ConflictException(MIGRATION_TEAM_BUSY);
+    const busy = () => new ConflictException(migrationRefusal(MIGRATION_TEAM_BUSY));
     const client = this.redisClient();
     const key = migrationTeamLockKey(teamId);
     const token = randomUUID();
@@ -608,7 +611,7 @@ export class CouchbaseMigrationService {
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     }
     throw busy();
   }
@@ -634,12 +637,12 @@ export class CouchbaseMigrationService {
     const byName = new Map(units.map((u) => [u.name, u]));
     const missing = proposal.units.filter((u) => !byName.has(u.source));
     if (missing.length === proposal.units.length) {
-      throw new BadRequestException('None of the approved collections can be read at the source any more. Test the connection again.');
+      throw new BadRequestException(coded('MIGRATION_COLLECTIONS_UNREADABLE', 'None of the approved collections can be read at the source any more. Test the connection again.'));
     }
     const bytes = proposal.units.reduce((n, u) => n + (byName.get(u.source)?.estimatedBytes ?? 0), 0);
     if (maxSourceBytes !== null && bytes > maxSourceBytes) {
       throw new BadRequestException(
-        `The approved collections hold about ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Untick collections, or move to a larger plan.`,
+        coded('MIGRATION_APPROVED_TOO_LARGE', `The approved collections hold about ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Untick collections, or move to a larger plan.`, { size: formatBytes(bytes), max: formatBytes(maxSourceBytes) }),
       );
     }
 
@@ -662,11 +665,7 @@ export class CouchbaseMigrationService {
       maxSourceBytes,
       lockToken,
     };
-    const job = await this.queue.add(COUCHBASE_JOB_NAME, data, {
-      attempts: 1,
-      removeOnComplete: { age: 3600 },
-      removeOnFail: { age: 7200 },
-    });
+    const job = await enqueueMigration(this.queue, COUCHBASE_JOB_NAME, data, () => this.projectsService.forceDelete(project.id));
     let named: unknown;
     try {
       named = await this.redisClient().eval(
@@ -685,7 +684,7 @@ export class CouchbaseMigrationService {
       await this.projectsService.forceDelete(project.id).catch((err: any) => {
         this.logger.error(`Could not remove project ${project.id} after its Couchbase start lost the team lock: ${err?.message}`);
       });
-      throw new ConflictException('The migration could not hold its team lock, so it was not started. Start it again.');
+      throw new ConflictException(coded('MIGRATION_LOCK_FAILED', 'The migration could not hold its team lock, so it was not started. Start it again.'));
     }
     this.logger.log(`Couchbase migration job ${job.id} enqueued for project ${project.id} (${proposal.units.length} collection(s))`);
     return { jobId: job.id, project: { id: project.id, name: project.name, slug: project.slug }, reimport: false };
@@ -701,7 +700,7 @@ export class CouchbaseMigrationService {
     } catch (err) {
       this.logFailure(`Couchbase start for ${describeCouchbaseCredentials(creds)}`, err, [creds.password]);
       if (err instanceof HttpException) throw err;
-      throw new BadRequestException(err instanceof SourceError ? err.message : COUCHBASE_ERROR_MESSAGES.unreachable);
+      throw new BadRequestException(migrationRefusal(err instanceof SourceError ? err.message : COUCHBASE_ERROR_MESSAGES.unreachable));
     } finally {
       await session?.close().catch(() => undefined);
     }

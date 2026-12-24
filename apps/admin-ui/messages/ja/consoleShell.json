@@ -1,0 +1,88 @@
+{
+  "brandSubtitle": "管理",
+  "nav": {
+    "groups": {
+      "platform": "プラットフォーム",
+      "operations": "運用",
+      "growth": "グロース"
+    },
+    "overview": "概要",
+    "projects": "プロジェクト",
+    "storage": "ストレージ",
+    "costs": "インフラコスト",
+    "manage": "ユーザーと請求",
+    "reliability": "信頼性",
+    "capacity": "容量",
+    "functions": "関数",
+    "tests": "テスト",
+    "techdocs": "技術ドキュメント",
+    "marketingStrategy": "マーケティング戦略",
+    "goToMarket": "Go-to-Market",
+    "productPresentation": "製品プレゼン",
+    "investorPresentation": "投資家向けプレゼン",
+    "seo": "SEO管理",
+    "marketingAgency": "マーケティング代行",
+    "gamification": "ゲーミフィケーション",
+    "careers": "採用"
+  },
+  "newApplications": "{count, plural, other {新着の応募{count}件}}",
+  "openApp": "アプリを開く",
+  "signOut": "ログアウト",
+  "load": {
+    "loading": "コンソールを読み込み中",
+    "failed": "コンソールを読み込めませんでした。",
+    "profileFailed": "コンソールでプロフィールを読み込めませんでした。",
+    "stillSignedIn": "ログインしたままです。",
+    "retry": "再試行",
+    "signInAgain": "もう一度ログイン"
+  },
+  "alertBar": {
+    "count": "{count, plural, other {アラート{count}件}}",
+    "acknowledge": "確認済みにする",
+    "acknowledgeAll": "すべて確認済みにする",
+    "acknowledgeFailed": "確認済みにできませんでした：{reason}",
+    "tryAgainReason": "もう一度お試しください",
+    "hide": "隠す",
+    "details": "詳細",
+    "now": "発生中",
+    "source": {
+      "storageAutopilot": "ストレージ自動拡張",
+      "platform": "プラットフォーム"
+    }
+  },
+  "status": {
+    "active": "稼働中",
+    "deactivated": "無効",
+    "deleted": "削除済み",
+    "pastDue": "支払い遅延",
+    "canceled": "キャンセル済み",
+    "trialing": "トライアル中"
+  },
+  "tryAgain": "もう一度試す",
+  "refreshFailed": "更新できませんでした。以下の数値は最後に正常に読み込んだときのものです。{message}",
+  "time": {
+    "never": "なし",
+    "justNow": "たった今",
+    "minutesAgo": "{count, plural, other {{count}分前}}",
+    "hoursAgo": "{count, plural, other {{count}時間前}}",
+    "daysAgo": "{count, plural, other {{count}日前}}"
+  },
+  "title": {
+    "suffix": "basefyioコンソール",
+    "manage": {
+      "users": "ユーザー",
+      "plans": "料金プラン",
+      "organizations": "組織",
+      "rootAlerts": "Rootアラート",
+      "audit": "監査ログ",
+      "permissions": "権限",
+      "deletionReasons": "プロジェクト削除理由",
+      "searchConsole": "Search Console",
+      "analytics": "アナリティクス",
+      "stripe": "Stripe",
+      "quickbooks": "QuickBooks",
+      "emailReports": "メールレポート",
+      "infraCosts": "インフラコスト"
+    }
+  }
+}

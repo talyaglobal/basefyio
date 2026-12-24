@@ -1,0 +1,99 @@
+# Chinese, Simplified (zh-Hans)
+
+- Register: neutral and concise; "你" where a pronoun is needed, usually none. Mainland vocabulary: "数据库", "文件", "用户", "登录".
+- Buttons: bare verb or verb plus object: "保存", "删除表", "创建项目".
+- Full-width punctuation in Chinese text (，。：？！（）), half-width inside code, numbers and Latin text. No full stop on buttons, labels and headings.
+- Quotation marks: “…”.
+- One space between Chinese and Latin words or digits: "创建 3 个项目". Use measure words (个, 张, 条).
+- Only the ICU `other` branch exists.
+- Numbers `1,234.5`. A typed figure that shares a page block, list, table or form with code-printed figures uses digits (`10,000,000`); 万 / 亿 only in free-standing prose. Dates `2027年1月5日`.
+
+## Terms
+
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. "你" for the reader, mostly omitted. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: 认证, 存储, 实时, 优化建议, 流程, 函数.
+
+- project → 项目
+- table, row, column → 表, 行, 列
+- database → 数据库
+- schema → schema (developers say it in English; “模式” is ambiguous)
+- query → 查询
+- backup, restore → 备份, 恢复
+- restore point → 恢复点
+- branch → 分支; preview branch → 预览分支
+- deploy → 部署
+- release, changelog → 版本 (verb: 发布), 更新日志
+- dashboard → 控制台 (what mainland cloud products say; not “仪表板”, which is a chart board)
+- team, organization → 团队, 组织 (never swap them: limits are per organization); company → 公司
+- team member → 团队成员
+- plan, limit → 套餐 (not “计划”), 限额 (the cap); “限制” for limitation in general
+- usage → 用量
+- billing, invoice, quote → 计费, 账单/发票, 报价
+- price, pricing → 价格, 定价 (“定价” as page and menu name)
+- launch price, launch special price, regular price → 首发优惠价, 首发特惠价, 标准价
+- sign in, sign up → 登录, 注册
+- authentication → 身份认证; Auth/sign-in as a feature → 认证 / 登录
+- session → 会话
+- OAuth provider → OAuth 提供商
+- magic link, passkey → 魔法链接, 通行密钥 (passkey)
+- API key, anon key, token → API 密钥, anon 密钥, 令牌
+- function, edge function → 函数, 边缘函数
+- vector search, embeddings → 向量搜索, 向量嵌入 (“嵌入” where context is clear)
+- realtime (generic) → 实时功能 as a noun (in lists too); 实时 as a modifier (实时事件)
+- module names in dashboard menus and pictures are translated like ordinary entries
+- broadcast, presence → 广播, 在线状态 (presence)
+- storage (generic), file storage → 存储, 文件存储
+- storage bucket → 存储桶
+- signed URL → 签名 URL
+- row level security → 行级安全 (RLS stays)
+- document store, JSON document → 文档存储, JSON 文档
+- docs, documentation → 文档
+- self-host, self-hosting → 自托管
+- hosted → 托管
+- open source → 开源
+- backend, REST API, SDK, CLI, webhook → 后端; the rest unchanged
+- endpoint → 端点
+- migration (schema), moving data → 迁移
+- uptime, availability → 可用性 (ratio), 正常运行时间
+- incident → 事件 (故障事件 where “事件” alone would read as “event”)
+- outage, disruption → 服务中断
+- degraded → 性能下降
+- impact minor / major / critical → 轻微 / 重大 / 严重影响
+- enforce (a limit) → 执行限额; the two settings keep warn / enforce as “仅提醒” / “执行”, never “处罚”
+- registry (package) → 包仓库
+- maintenance → 维护
+- status, status page → 状态, 状态页
+- probe, vantage point → 探测器 (探测), 监测点
+- bandwidth, egress → 带宽, 出站流量
+- careers, role, apply, application (job) → 招聘, 职位, 申请, 申请
+- application (software), app → 应用
+- use case → 应用场景
+- integration, guide, glossary → 集成, 指南, 术语表
+- AI, coding agent → AI, 编码智能体
+- AI agent (MCP, API tokens) → AI 智能体 (代理 is a network proxy); service key → 服务密钥; anon key → anon 密钥
+- e-mail, link → 邮件/邮箱 (address: 邮箱), 链接
+- min, h, s (time) → 分钟, 小时, 秒
+- sign out, sign out of all devices → 退出登录, 退出所有设备
+- password reset, reset link → 重置密码 (密码重置 before a noun), 重置链接
+- account → 账户
+- verification code → 验证码; authenticator code → 身份验证器验证码; reference (of a request) → 参考编号
+- two-factor authentication, authenticator app → 两步验证, 身份验证器应用
+- human check → 人机验证; captcha (the sum on the sign-in page) → 验证题 (never “验证码”, which is the e-mailed code)
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → 使用条款, 隐私政策, 数据声明（KVKK）
+- invite, invitation → 邀请
+- unsubscribe, subscribe, email preferences → 退订, 订阅, 邮件偏好设置
+- alert, alert threshold → 告警, 告警阈值
+- deactivate, activate (project) → 停用, 启用; trash → 回收站; freeze (organization) → 冻结; grace → 宽限
+- scheduled run, schedule → 定时运行, 定时任务
+- feedback states → 待处理, 处理中, 等待回复, 已完成, 已关闭
+- incident states → 调查中, 已定位, 观察中, 已解决
+- mails and website: the translated label of the dashboard, exactly as in the catalog, without the English name
+- e-mail greeting → “{name}，你好！” (“你好！” without a name); no closing formula
+- alert (dashboard) → 告警; operator console → 管理控制台 ("Admin" menu → 管理); audit log → 审计日志
+- role, permission → 角色, 权限; owner, admin, member → 所有者, 管理员, 成员
+- folder, tag, trash, delete permanently → 文件夹, 标签, 回收站, 永久删除
+- project status → 运行中 (active), 已停用 (deactivated), 已暂停 (paused), 开通中 (provisioning), 设置失败 (setup failed)
+- feedback kinds → 问题 (issue), 建议 (idea)
+- guided tour, page guide → 功能导览, 页面指南; blueprint → 蓝图; Advisors card in running text → advisor
+- transfer ownership, leave (a team) → 转让所有权, 退出; compute, region → 计算资源, 区域
+- token secret, roll a secret → 密钥, 轮换; scope → 权限范围; agent → 智能体
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/zh-Hans/`

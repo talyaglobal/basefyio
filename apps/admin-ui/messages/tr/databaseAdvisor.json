@@ -1,0 +1,105 @@
+{
+  "questions": {
+    "building": {
+      "prompt": "Ne geliştiriyorsunuz?",
+      "options": {
+        "crm": "CRM / satış takibi",
+        "inventory": "Envanter / stok sistemi",
+        "erp": "ERP / muhasebe / İK",
+        "marketplace": "Pazar yeri / e-ticaret",
+        "saas": "SaaS uygulaması",
+        "cms": "İçerik yönetimi (CMS)",
+        "ai": "Yapay zekâ uygulaması / bilgi tabanı",
+        "analytics": "Analitik / panel",
+        "files": "Dosya / belge kütüphanesi",
+        "other": "Başka bir şey"
+      }
+    },
+    "users": {
+      "prompt": "Kimler kullanacak?",
+      "options": {
+        "me": "Yalnızca ben",
+        "smallTeam": "Küçük bir ekip",
+        "department": "Bütün bir departman",
+        "company": "Tüm şirket",
+        "customers": "Müşterilerim / son kullanıcılar"
+      }
+    },
+    "structure": {
+      "prompt": "Verilerinizi en iyi hangisi anlatıyor?",
+      "options": {
+        "tables": "Çoğunlukla tablolar ve hesap tabloları",
+        "flexible": "Esnek / değişen alanlı formlar",
+        "connected": "Birbirine bağlı çok sayıda ilişki",
+        "files": "Büyük dosyalar ve belgeler",
+        "timeSeries": "Zaman serisi / ölçümler",
+        "mix": "Bunların karışımı"
+      }
+    },
+    "priority": {
+      "prompt": "En önemlisi nedir?",
+      "options": {
+        "reliable": "Güvenilir kayıtlar, işlemler ve tutarlılık",
+        "iteration": "Hızlı yineleme ve esnek şema",
+        "reporting": "Raporlama, paneller ve toplulaştırma",
+        "search": "İçerikte arama",
+        "files": "Dosya saklama ve paylaşma",
+        "collaboration": "İş birliği"
+      }
+    },
+    "scale": {
+      "prompt": "Ne kadar veri bekliyorsunuz?",
+      "options": {
+        "under10k": "10.000 kayıttan az",
+        "upTo1m": "10.000 – 1 milyon",
+        "upTo100m": "1 – 100 milyon",
+        "over100m": "100 milyondan fazla"
+      }
+    }
+  },
+  "templates": {
+    "CRM": "CRM başlangıç şablonu",
+    "Inventory": "Envanter başlangıç şablonu",
+    "ERP": "ERP başlangıç şablonu",
+    "Marketplace": "Pazar yeri başlangıç şablonu",
+    "SaaS": "SaaS başlangıç şablonu",
+    "CMS": "CMS başlangıç şablonu",
+    "AI": "Yapay zekâ bilgi tabanı şablonu",
+    "Analytics": "Analitik başlangıç şablonu",
+    "Files": "Dosya kütüphanesi şablonu",
+    "General": "Genel başlangıç şablonu"
+  },
+  "recommendation": {
+    "relationalTitle": "İlişkisel veritabanı",
+    "documentTitle": "Belge veritabanı",
+    "describedTables": "Verilerinizi “{answer}” olarak tanımladınız; bu, iyi tanımlanmış tablolara uyar.",
+    "stableShape": "Yanıtlarınız yapısı sabit kayıtlara işaret ediyor; bunlar iyi tanımlanmış tablolara uyar.",
+    "transactions": "Güvenilir kayıtlara ve tutarlılığa ihtiyacınız var; bu modelin güçlü yanı budur.",
+    "connected": "Kayıtlarınız birbirine sıkı bağlı; ilişkili tablolar bu bağlantıları temiz biçimde ifade eder.",
+    "reporting": "Raporlama veya zaman serisi verisi sizin için önemli; bunlar yapılandırılmış tablolarda verimli çalışır.",
+    "describedChanging": "Verilerinizi “{answer}” olarak tanımladınız; dolayısıyla alanlar zamanla değişecek.",
+    "variableShape": "{count, select, 0 {Yanıtlarınız yapısı değişebilen kayıtlara işaret ediyor; bunlar belgelere uygundur.} 1 {“{first}” yanıtınız yapısı değişebilen kayıtlara işaret ediyor; bunlar belgelere uygundur.} 2 {“{first}” ve “{second}” yanıtlarınız yapısı değişebilen kayıtlara işaret ediyor; bunlar belgelere uygundur.} 3 {“{first}”, “{second}” ve “{third}” yanıtlarınız yapısı değişebilen kayıtlara işaret ediyor; bunlar belgelere uygundur.} other {“{first}”, “{second}”, “{third}” ve “{fourth}” yanıtlarınız yapısı değişebilen kayıtlara işaret ediyor; bunlar belgelere uygundur.}}",
+    "flexible": "Esnek belge modeli, yapıyı migration olmadan geliştirmenizi sağlar.",
+    "search": "İçerikte arama istiyorsunuz: proje oluşturulduktan sonra anlamsal arama için yapay zekâ embedding’lerini (pgvector) etkinleştirin.",
+    "scaleLarge": "Her projenin kendi veritabanı vardır. Bu hacimde indeksleri, bölümlemeyi veya arşivlemeyi planlayın ve planınızın depolama limitlerini kontrol edin.",
+    "scaleMedium": "Bu hacmi, doğru indekslerle projenizin kendi veritabanı rahatlıkla karşılar.",
+    "scaleSmall": "Bu hacim tek bir proje için fazlasıyla uygundur; başlangıçta özel bir ölçeklendirme gerekmez.",
+    "filesNote": "Dikkat: büyük dosyalar (PDF, görsel, video) projenizin Depolama alanında durmalı, veritabanı ise dosya bilgilerini ve bağlantılarını tutmalıdır.",
+    "documentAlternative": "Belge modeli: alanlarınız sık değişecekse veya her kayıt farklı görünebiliyorsa.",
+    "relationalAlternative": "İlişkisel model: verileriniz sabit bir yapıya oturuyorsa ve join’lere veya katı kurallara ihtiyacınız varsa."
+  },
+  "view": {
+    "recommends": "basefyio’nun önerisi",
+    "suggestedTemplate": "Önerilen şablon",
+    "starterTables": "Başlangıç tabloları:",
+    "starterCollections": "Başlangıç koleksiyonları:",
+    "scale": "<label>Ölçek:</label> {text}",
+    "alternative": "<label>Alternatif:</label> {text}",
+    "startOver": "Baştan başla",
+    "use": "Bunu kullan ve devam et",
+    "back": "Geri",
+    "advisor": "basefyio danışmanı",
+    "progress": "{step} / {total}",
+    "footer": "Veritabanı jargonu yok; size uyanı seçmeniz yeterli. Her şeyi daha sonra değiştirebilirsiniz."
+  }
+}

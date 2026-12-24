@@ -1,0 +1,77 @@
+{
+  "title": "Genel bakış",
+  "description": "Ekibinizin etkinliğine tek bakışta göz atın.",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "Bir Excel veya CSV dosyasını bir projenin veritabanı tablolarına dönüştürün",
+  "newProject": "Yeni proje",
+  "teamSwitched": "Başka bir ekibe geçildi; önceki ekibe erişilemiyordu.",
+  "scope": {
+    "all": "{org, select, organization {Tüm organizasyonlar} other {Tüm ekipler}}",
+    "select": "{org, select, organization {Organizasyon seçin} other {Ekip seçin}}",
+    "none": "{org, select, organization {Organizasyon bulunamadı.} other {Ekip bulunamadı.}}"
+  },
+  "search": {
+    "placeholder": "Tüm ekiplerinizdeki projelerde arayın...",
+    "clear": "Aramayı temizle",
+    "loading": "Projeler yükleniyor…",
+    "noMatch": "Bu ada uyan proje yok.",
+    "none": "Ekiplerinizde henüz proje yok."
+  },
+  "loading": "Projeler yükleniyor",
+  "stats": {
+    "total": "Toplam proje",
+    "byStatus": {
+      "ACTIVE": "{count, plural, one {# etkin} other {# etkin}}",
+      "PAUSED": "{count, plural, one {# devre dışı} other {# devre dışı}}",
+      "DEACTIVATED": "{count, plural, one {# devre dışı} other {# devre dışı}}",
+      "DELETED": "{count, plural, one {# silinmiş} other {# silinmiş}}",
+      "PROVISIONING": "{count, plural, one {# hazırlanıyor} other {# hazırlanıyor}}",
+      "FAILED": "{count, plural, one {# başarısız} other {# başarısız}}"
+    },
+    "active": "Etkin projeler",
+    "activeShare": "toplam içinde %{percent}",
+    "members": "Ekip üyeleri",
+    "owners": "{count, plural, one {# sahip} other {# sahip}} · etkin ekip",
+    "activeTeam": "etkin ekip",
+    "thisMonth": "Bu ay",
+    "trend": {
+      "more": "↑ geçen aydan fazla",
+      "less": "↓ geçen aydan az",
+      "same": "Geçen ayla aynı",
+      "none": "Geçen ay proje yok"
+    }
+  },
+  "creation": {
+    "title": "Proje oluşturma",
+    "description": "Son 6 ay",
+    "projects": "Projeler",
+    "month": "{month}: {count, plural, one {# proje} other {# proje}}",
+    "createdIn": "{month} ayında oluşturulan",
+    "clear": "Temizle",
+    "none": "{month} ayında hiç proje oluşturulmadı."
+  },
+  "status": {
+    "title": "Duruma göre",
+    "description": "Güncel dağılım",
+    "none": "Henüz proje yok",
+    "projects": "Projeler",
+    "name": {
+      "ACTIVE": "Etkin",
+      "DEACTIVATED": "Devre dışı",
+      "DELETED": "Silinmiş"
+    },
+    "view": {
+      "ACTIVE": "Etkin projeleri gör",
+      "DEACTIVATED": "Devre dışı projeleri gör",
+      "DELETED": "Silinmiş projeleri gör"
+    }
+  },
+  "recent": {
+    "title": "Son projeler",
+    "description": "Son güncellenenler",
+    "viewAll": "Tümünü gör",
+    "none": "Henüz proje yok",
+    "createFirst": "İlk projeyi oluştur",
+    "updated": "Güncellenme: {date}"
+  }
+}

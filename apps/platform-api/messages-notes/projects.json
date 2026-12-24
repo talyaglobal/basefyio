@@ -1,0 +1,15 @@
+{
+  "sleepWarning": "The project had no traffic for a while and will be stopped.",
+  "sleepWarning.deadline": "Heading; the number of days follows below it.",
+  "sleepWarning.daysLeft": "Stands alone under the heading “If nothing changes, it is deactivated in”.",
+  "sleepWarning.open": "Button.",
+  "asleep.activate": "Button.",
+  "purge.deadline": "Heading; the number of hours follows below it.",
+  "purge.hoursLeft": "Stands alone under the heading “Permanent deletion in about”.",
+  "purge.open": "Button.",
+  "functionAlert": "Alerts about serverless functions, written for developers. {function} is the name of a function.",
+  "functionAlert.subject": "{title} is one of the titles of this group.",
+  "functionAlert.errorRate.title": "{rate} is a percentage such as 12.5%.",
+  "functionAlert.scheduleFailed.figure": "{schedule} is a cron expression with its time zone; {error} is an English error text.",
+  "functionAlert.quota.next100": "quota_exceeded is an error code: do not translate it."
+}

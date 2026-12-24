@@ -1,0 +1,76 @@
+{
+  "title": "Conseils",
+  "intro": "Vérifie le schéma de votre base de données pour détecter les problèmes de sécurité et de performance. L’analyse ne lit que le catalogue ; chaque constat est accompagné de SQL que vous pouvez examiner et exécuter vous-même dans l’éditeur SQL.",
+  "lastScanned": "Dernière analyse : {time}",
+  "refresh": "Actualiser",
+  "findingsLabel": "Constats des conseils",
+  "documentDatabase": "Les conseils analysent les bases relationnelles. Ce projet utilise une base de documents.",
+  "scanning": "Analyse de la base de données…",
+  "scanFailed": "Impossible d’analyser la base de données",
+  "tryAgain": "Réessayer",
+  "noIssues": "Aucun problème trouvé",
+  "noIssuesHint": "Votre schéma passe toutes les vérifications de sécurité et de performance.",
+  "filterPlaceholder": "Filtrer par table, index ou texte",
+  "filterLabel": "Filtrer les constats",
+  "noCategoryIssues": "{category, select, security {Aucun problème de sécurité trouvé.} other {Aucun problème de performance trouvé.}}",
+  "skipped": "Certaines vérifications n’ont pas pu s’exécuter : {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (délai dépassé)} other {{check} ({reason})}}",
+  "category": {
+    "security": "Sécurité",
+    "performance": "Performance"
+  },
+  "severity": {
+    "error": "Erreur",
+    "warn": "Avertissement",
+    "info": "Info"
+  },
+  "storageRule": {
+    "owner-only": "Propriétaire uniquement",
+    "authenticated-read": "Utilisateurs connectés uniquement",
+    "owner-write": "Lecture connectée, écriture propriétaire"
+  },
+  "finding": {
+    "applyTitle": "Appliquer ce correctif ?",
+    "applyDescription": "Exécute {sql} dans la base du projet. Les lecteurs de la vue ne voient alors que les lignes autorisées par les politiques des tables.",
+    "setRuleTitle": "Définir « {rule} » sur {bucket} ?",
+    "ownerOnlyDescription": "Chaque fichier ne pourra être lu, remplacé et supprimé que par l’utilisateur connecté qui l’a envoyé. Les fichiers envoyés avec une simple clé n’ont pas de propriétaire et ne sont alors accessibles qu’avec la clé de service.",
+    "sharedDescription": "Les fichiers restent partagés entre les utilisateurs connectés ; la clé publique seule est refusée.",
+    "sqlCopied": "SQL du correctif copié",
+    "setRule": "Définir une règle d’accès :",
+    "suggested": "Correctif suggéré (à vérifier avant exécution)",
+    "apply": "Appliquer le correctif",
+    "copy": "Copier",
+    "ruleSet": "Règle d’accès définie sur {bucket}",
+    "fixed": "{entity} corrigé",
+    "notRun": "Le correctif n’a pas été exécuté"
+  },
+  "group": {
+    "copiedAll": "{count, plural, one {SQL de correction copié pour # constat} many {SQL de correction copié pour # de constats} other {SQL de correction copié pour # constats}}",
+    "shownOf": "{shown} sur {total}",
+    "capped": "Seuls les {limit} premiers constats de cette vérification sont affichés ; votre base peut en contenir davantage. Corrigez-les et actualisez pour voir la suite.",
+    "copyAll": "Copier tout le SQL de correction ({count})"
+  },
+  "slow": {
+    "title": "Requêtes lentes",
+    "intro": "Les instructions au temps d’exécution moyen le plus élevé dans cette base, d’après pg_stat_statements.",
+    "read": "Lu : {time}",
+    "since": " · statistiques collectées depuis {time}",
+    "hidden": " · {count} instruction(s) de la plateforme masquée(s)",
+    "showPlatform": "Afficher les instructions de la plateforme (préparation de session, lectures du catalogue par le tableau de bord et l’API)",
+    "refresh": "Actualiser",
+    "loading": "Lecture des statistiques de requêtes…",
+    "loadFailed": "Impossible de lire les statistiques de requêtes",
+    "runInEditor": "Exécuter dans l’éditeur SQL",
+    "sqlCopied": "SQL copié",
+    "copy": "Copier",
+    "unavailable": "{reason, select, not_preloaded {Le serveur de base de données ne charge pas pg_stat_statements. Ajoutez-le à shared_preload_libraries et redémarrez Postgres, puis activez l’extension.} not_installed {Activez pg_stat_statements dans Base de données > Extensions (ou exécutez : {sql} en tant qu’admin), puis rechargez.} other {{hint}}}",
+    "empty": "Aucune instruction enregistrée pour le moment. Exécutez quelques requêtes puis actualisez.",
+    "avg": "moy. {time}",
+    "max": "max {time}",
+    "total": "total {time}",
+    "calls": "{count, plural, one {# appel} many {# d’appels} other {# appels}}",
+    "rows": "{count, plural, one {# ligne} many {# de lignes} other {# lignes}}",
+    "queryCopied": "Requête copiée",
+    "copyQuery": "Copier la requête"
+  }
+}

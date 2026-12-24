@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { ProjectSupabaseImportLog } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ImportReconciliationTable } from '@/components/import-reconciliation-table';
-import { RepairPrimaryKeysDialog } from '@/components/repair-primary-keys-dialog';
+import { onDemand } from '@/components/on-demand';
 import {
   buildSupabaseImportIssuePrompt,
   dispatchbasefyioAiMessage,
@@ -22,6 +23,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
+
+// Opened from the row counts: its code and its texts come when it is first opened.
+const RepairPrimaryKeysDialog = onDemand({
+  load: () => import('@/components/repair-primary-keys-dialog').then((m) => m.RepairPrimaryKeysDialog),
+  messages: { tableKeys: (locale) => import(`../messages/${locale}/tableKeys.json`) },
+});
 
 export interface ProjectImportLogCardProps {
   importLog: ProjectSupabaseImportLog;
@@ -48,6 +56,7 @@ function AiFixButton({
   prompt: string;
   className?: string;
 }) {
+  const t = useTranslations('importReport.card');
   return (
     <Button
       type="button"
@@ -57,15 +66,15 @@ function AiFixButton({
         'h-7 shrink-0 gap-1 border-warning-border bg-background/80 text-xs hover:bg-warning-subtle/80',
         className,
       )}
-      title="Open AI assistant with context for likely causes and fixes"
+      title={t('aiTitle')}
       onClick={() => {
         dispatchbasefyioAiMessage({ message: prompt, mode: 'ask', send: false });
-        toast.message('AI assistant', { description: 'Your import issue is in the message box. Review it and press send.' });
+        toast.message(t('aiToast'), { description: t('aiToastDescription') });
       }}
     >
       <Sparkles className="h-3 w-3 text-primary" />
-      <span className="hidden sm:inline">Potential fixes (AI)</span>
-      <span className="sm:hidden">AI</span>
+      <span className="hidden sm:inline">{t('aiButton')}</span>
+      <span className="sm:hidden">{t('aiButtonShort')}</span>
     </Button>
   );
 }
@@ -81,6 +90,8 @@ export function ProjectImportLogCard({
   className,
   onRepaired,
 }: ProjectImportLogCardProps) {
+  const serverTexts = useServerTexts();
+  const t = useTranslations('importReport.card');
   const hasIssues =
     importLog.warnings.length > 0 ||
     importLog.database.failedTables.length > 0 ||
@@ -92,7 +103,7 @@ export function ProjectImportLogCard({
   const showSync =
     !!sync?.tables?.length &&
     (!importLog.tables?.length || (sync.completedAt ?? '') > (importLog.completedAt ?? ''));
-  const reconciliation = showSync ? sync!.tables! : importLog.tables ?? [];
+  const reconciliation = serverTexts.report(showSync ? sync! : importLog).tables ?? [];
   const [repairOpen, setRepairOpen] = useState(false);
 
   /** Dedicated logs page: cap height to viewport; embedded overview: compact scroll. */
@@ -119,33 +130,32 @@ export function ProjectImportLogCard({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <ScrollText className="h-4 w-4 shrink-0" />
-            Supabase Import Log
+            {t('title')}
           </div>
           {importLog.completedAt && (
             <p className="mt-1 text-xs text-muted-foreground">
-              Completed {formatDateTime(importLog.completedAt)}
+              {t('completed', { date: formatDateTime(importLog.completedAt) })}
             </p>
           )}
           {importLogFromBrowser && (
             <p className="mt-1 text-xs text-warning-text">
-              Showing summary saved in this browser. Re-import or redeploy the API to persist logs on
-              the server.
+              {t('fromBrowser')}
             </p>
           )}
         </div>
         <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
           <Badge variant="secondary" className="font-normal" href={`/dashboard/projects/${projectId}/tables`}>
             <Database className="mr-1 h-3 w-3" />
-            {importLog.database.tables} tables
+            {t('tables', { count: importLog.database.tables })}
           </Badge>
           <Badge variant="secondary" className="font-normal" href={`/dashboard/projects/${projectId}/auth`}>
             <Shield className="mr-1 h-3 w-3" />
-            {importLog.auth.users} users added
-            {importLog.auth.passwords ? ` · ${importLog.auth.passwords} passwords kept` : ''}
+            {t('usersAdded', { count: importLog.auth.users })}
+            {importLog.auth.passwords ? t('passwordsKept', { count: importLog.auth.passwords }) : ''}
           </Badge>
           <Badge variant="secondary" className="font-normal" href={`/dashboard/projects/${projectId}/storage`}>
             <HardDrive className="mr-1 h-3 w-3" />
-            {importLog.storage.objects} files
+            {t('files', { count: importLog.storage.objects })}
           </Badge>
           <Button
             type="button"
@@ -155,18 +165,17 @@ export function ProjectImportLogCard({
             onClick={onReimport}
           >
             <RotateCcw className="mr-1.5 h-3 w-3" />
-            Re-import
+            {t('reimport')}
           </Button>
         </div>
       </div>
 
       <p className="shrink-0 text-xs text-muted-foreground">
-        {importLog.database.rows.toLocaleString('en-US')} rows copied &middot; {importLog.storage.buckets}{' '}
-        storage bucket(s)
+        {t('rowsCopied', { count: importLog.database.rows })} &middot; {t('buckets', { count: importLog.storage.buckets })}
         {importLog.auth.skipped > 0 && (
           <>
             {' '}
-            &middot; {importLog.auth.skipped} auth user(s) skipped
+            &middot; {t('authSkipped', { count: importLog.auth.skipped })}
           </>
         )}
       </p>
@@ -174,10 +183,9 @@ export function ProjectImportLogCard({
       {reconciliation.length > 0 && (
         <div className="shrink-0 space-y-1.5">
           <p className="text-xs font-medium text-muted-foreground">
-            Row counts against the source
             {showSync && sync?.completedAt
-              ? ` — last sync, ${formatDateTime(sync.completedAt)}`
-              : ''}
+              ? t('rowCountsLastSync', { date: formatDateTime(sync.completedAt) })
+              : t('rowCounts')}
           </p>
           <ImportReconciliationTable
             tables={reconciliation}
@@ -216,10 +224,10 @@ export function ProjectImportLogCard({
               {importLog.warnings.length > 0 ? (
                 <span className="inline-flex items-center gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  Errors &amp; warnings ({importLog.warnings.length})
+                  {t('warnings', { count: importLog.warnings.length })}
                 </span>
               ) : (
-                'Import notes'
+                t('notes')
               )}
             </p>
           </div>
@@ -227,13 +235,14 @@ export function ProjectImportLogCard({
           {importLog.warnings.length === 0 && importLog.auth.skipped > 0 && (
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/60 pb-3">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-                Auth: {importLog.auth.skipped} user(s) were not imported.
+                {t('authNotImported', { count: importLog.auth.skipped })}
               </p>
               <AiFixButton
                 prompt={buildSupabaseImportIssuePrompt({
                   projectName,
                   projectId,
                   kind: 'auth_skipped',
+                  // i18n-lint-disable-next-line -- part of the prompt sent to the AI model, not interface text
                   detail: `${importLog.auth.skipped} auth user(s) were skipped during Supabase import (already present in this project or without an email).`,
                 })}
               />
@@ -243,7 +252,7 @@ export function ProjectImportLogCard({
           {importLog.warnings.length === 0 && importLog.database.failedTables.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">
-                Database: could not import {importLog.database.failedTables.length} table(s):
+                {t('failedTables', { count: importLog.database.failedTables.length })}
               </p>
               <ul className="space-y-2 text-xs">
                 {importLog.database.failedTables.map((table) => (
@@ -272,7 +281,7 @@ export function ProjectImportLogCard({
                 'min-w-0 space-y-0 text-xs text-warning-text',
                 listScroll,
               )}
-              aria-label="Import log messages"
+              aria-label={t('messagesLabel')}
             >
               {importLog.warnings.map((line, i) => (
                 <li
@@ -284,7 +293,7 @@ export function ProjectImportLogCard({
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                     <span className="min-w-0 max-w-full break-words leading-relaxed [overflow-wrap:anywhere]">
-                      {line}
+                      {serverTexts.line(line, importLog.textCodes)}
                     </span>
                     <AiFixButton
                       className="self-start sm:shrink-0"

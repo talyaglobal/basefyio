@@ -1,0 +1,130 @@
+{
+  "title": "Übersicht",
+  "description": "{days, plural, one {Kalendermonat {month} · noch {days} Tag · aktualisiert {updated}} other {Kalendermonat {month} · noch {days} Tage · aktualisiert {updated}}}",
+  "refresh": "Aktualisieren",
+  "loadFailed": "Übersicht konnte nicht geladen werden",
+  "stats": {
+    "mrr": {
+      "label": "Vertraglicher MRR",
+      "hint": "Nur Kundenorganisationen · Listenpreis der Tarife, nicht eingezogen · {teams, plural, one {{paying} zahlend von {teams} Organisation (ACTIVE, TRIALING oder PAST_DUE in einem Tarif mit Preis)} other {{paying} zahlend von {teams} Organisationen (ACTIVE, TRIALING oder PAST_DUE in einem Tarif mit Preis)}}",
+      "pastDue": "{count, plural, one {{count} überfällig} other {{count} überfällig}}",
+      "pastDueWithAmount": "{count, plural, one {{count} überfällig, davon {amount}} other {{count} überfällig, davon {amount}}}",
+      "billedNote": "was abgerechnet wurde, zeigt der Zahlungsanbieter"
+    },
+    "bill": {
+      "label": "Infrastrukturrechnung",
+      "hint": "Davon entfallen diesen Monat {amount} auf Projekte (ihr Anteil, nie über der Rechnung)"
+    },
+    "margin": {
+      "label": "Marge ggü. Rechnung",
+      "hint": "Vertraglicher MRR (Listenpreis) abzüglich der monatlichen Infrastrukturrechnung"
+    },
+    "priced": {
+      "label": "Nutzung zum Preis",
+      "hint": "Wert der Nutzung bei Aufschlag {markup}×, hochgerechnet"
+    },
+    "users": {
+      "label": "Nutzer",
+      "hint": "Alle registrierten Nutzer · +{recent} in 30 Tagen · {active} in den letzten 30 Tagen angemeldet"
+    },
+    "projects": {
+      "label": "Aktive Projekte",
+      "hint": "Nur echte Projekte, keine Previews · {deactivated} deaktiviert · {deleted} im Papierkorb · {gone} endgültig gelöscht"
+    },
+    "databases": {
+      "label": "Datenbanken",
+      "hint": "ACTIVE- und PAUSED-Projekte · {requests} API-Anfragen in diesem Kalendermonat (dieselben Projekte)"
+    },
+    "storage": {
+      "label": "Dateispeicher",
+      "hint": "{bucketCount, plural, one {Der einzige Bucket ({buckets}):} other {Alle {buckets} Buckets:}} {live} aktive und deaktivierte Projekte, {deleted} gelöschte Projekte, {backups} Backups, {platform} Plattform, {orphan} ohne Eigentümer · {egress} Egress"
+    }
+  },
+  "internalLine": "Intern (nicht in KPIs): {teams, plural, one {{teams} Organisation} other {{teams} Organisationen}} · {projects, plural, one {{projects} Projekt} other {{projects} Projekte}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} Abonnement mit Preis} other {{subscriptions} Abonnements mit Preis}}} other {}}. Die Zahlen zu Geld, Organisationen, Projekten, Datenbanken und Nutzung oben umfassen nur Kundenorganisationen.",
+  "growth": {
+    "title": "Wachstum",
+    "description": "Neue Nutzer und neue Projekte pro Monat",
+    "newUsers": "Neue Nutzer",
+    "newProjects": "Neue Projekte"
+  },
+  "fileStorage": {
+    "title": "Wohin der Dateispeicher geht",
+    "measured": "Alle Buckets, gemessen {when}",
+    "notMeasured": "Noch nicht gemessen",
+    "bucketsLink": "Buckets",
+    "categories": {
+      "project": "Aktive und deaktivierte Projekte",
+      "deleted_project": "Gelöschte Projekte",
+      "backups": "Backups und WAL-Archiv",
+      "platform": "Plattform-Buckets",
+      "orphan": "Ohne zugehöriges Projekt"
+    },
+    "reclaimable": "{size} liegen in Buckets gelöschter Projekte oder in Buckets ohne Projekt und können wahrscheinlich zurückgewonnen werden. Deaktivierte Projekte, Plattform-Buckets und Backups sind nicht mitgezählt.",
+    "empty": "Das Bucket-Verzeichnis füllt sich nach dem nächsten Speicherdurchlauf. Starten Sie einen unter „Speicher“."
+  },
+  "top": {
+    "costTitle": "Teuerste Projekte",
+    "costDescription": "Unsere Rohkosten, bis Monatsende hochgerechnet",
+    "sizeTitle": "Größte Projekte",
+    "sizeDescription": "Datenbank plus Dateispeicher",
+    "ourCost": "Unsere Kosten",
+    "priced": "Zum Preis",
+    "total": "Gesamt",
+    "database": "Datenbank",
+    "project": "Projekt",
+    "empty": "Noch keine abrechenbaren Projekte."
+  },
+  "plans": {
+    "title": "Tarifmix",
+    "description": "Klicken Sie auf einen Tarif, um seine Organisationen zu sehen",
+    "plan": "Tarif",
+    "price": "Preis",
+    "teams": "Organisationen",
+    "paying": "Zahlend",
+    "revenue": "Monatsumsatz"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, one {{count} Organisation} other {{count} Organisationen}}",
+    "description": "{paying, plural, one {{price} pro Monat · {paying} zahlend · ihre Projekte kosten uns diesen Monat hochgerechnet {cost}} other {{price} pro Monat · {paying} zahlend · ihre Projekte kosten uns diesen Monat hochgerechnet {cost}}}",
+    "team": "Organisation",
+    "owner": "Eigentümer",
+    "status": "Status",
+    "projects": "Projekte",
+    "members": "Mitglieder",
+    "footprint": "Speicherbedarf",
+    "ourCost": "Unsere Kosten",
+    "since": "Im Tarif seit",
+    "renews": "Verlängert",
+    "showProjects": "Projekte dieser Organisation anzeigen",
+    "lapsedHint": "Der Abrechnungszeitraum ist beendet und wurde nicht verlängert",
+    "lapsed": "Abgelaufen {date}"
+  },
+  "disk": {
+    "title": "Serverfestplatte",
+    "overLine": "Über der Warnschwelle",
+    "filling": "Wird voll",
+    "measuredLive": "Live auf dem Host gemessen",
+    "guard": "Live gemessen · der Guard bereinigt {schedule} Build-Cache und alte Images und warnt bei {percent} %",
+    "guardWithBreakdown": "Live gemessen · der Guard bereinigt {schedule} Build-Cache und alte Images und warnt bei {percent} % · Aufschlüsselung {when}",
+    "alertAt": "Warnung bei {percent} %",
+    "used": "{used} von {total} belegt",
+    "free": "{size} frei",
+    "notMeasured": "Nicht gemessen",
+    "refresh": "Aktualisieren",
+    "reading": "Dateisysteme werden gelesen…",
+    "readFailed": "Festplattenbelegung konnte nicht gelesen werden",
+    "fills": "Was das Datenvolume füllt",
+    "loading": "Wird geladen…",
+    "pending": "Belegung des Volumes wird gemessen… beim ersten Mal dauert das einige Sekunden.",
+    "other": {
+      "label": "Alles Übrige",
+      "hintDocker": "{volumes, plural, one {{volumes} Docker-Volume} other {{volumes} Docker-Volumes}} nicht einzeln gemessen ({dedicated, plural, one {{dedicated} dediziertes Datenbank-Volume} other {{dedicated} dedizierte Datenbank-Volumes}}), MongoDB, Redis, Postgres-WAL, Logs",
+      "hint": "Volumes, WAL, Logs"
+    },
+    "objectStorageS3": "Objektspeicher (S3-kompatibel, nicht auf diesem Volume) · {size}",
+    "objectStorageMinio": "Objektspeicher (MinIO, nicht auf diesem Volume) · {size}",
+    "unreadable": "Nicht lesbar: {items}.",
+    "unreadableNoDocker": "In diesem Deployment nicht gemessen (kein Docker-Host): {items}.",
+    "everyHours": "{hours, plural, one {stündlich} other {alle # Stunden}}"
+  }
+}

@@ -1,15 +1,10 @@
-"use client";
+import { useLocale, useTranslations } from "next-intl";
+import { frameText } from "@/lib/i18n/text-language";
+import { CookieSettingsButtonClient } from "./cookie-settings-button-client";
 
-import { OPEN_SETTINGS_EVENT } from "@/lib/consent";
-import { TextButton } from "@/ui/text-button";
-
+/** Opens the cookie banner again: the footer, the privacy policy and the KVKK notice. */
 export function CookieSettingsButton({ className }: { className?: string }) {
-  return (
-    <TextButton
-      className={className}
-      onClick={() => window.dispatchEvent(new Event(OPEN_SETTINGS_EVENT))}
-    >
-      Cookie settings
-    </TextButton>
-  );
+  const t = useTranslations("shell.footer");
+  // Also inside the English privacy policy, where the label stays in the reader's language.
+  return <CookieSettingsButtonClient label={t("cookieSettings")} language={frameText(useLocale())} className={className} />;
 }

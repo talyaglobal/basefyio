@@ -1,0 +1,125 @@
+{
+  "title": "Capacité",
+  "description": "Ce que porte la plateforme, ce qui peut encore y tenir avec le profil d’usage actuel et ce qu’apporterait une autre plateforme.",
+  "loadFailed": "Impossible de charger les données de capacité",
+  "warning": {
+    "seed": "Non mesuré : valeurs initiales",
+    "incomplete": "La mesure est incomplète",
+    "samplerOff": "L’échantillonneur est désactivé (CAPACITY_SAMPLER_ENABLED). Les chiffres ci-dessous sont les valeurs initiales du dernier relevé manuel, pas des mesures.",
+    "stale": "Aucun échantillon depuis 3 minutes ; l’instance leader est peut-être en cours de redémarrage.",
+    "filling": "Moins de 24 heures d’échantillons : le profil par projet repose encore sur les valeurs initiales ; les chiffres se précisent à mesure que la journée se remplit.",
+    "noBenchmark": "Pas encore de benchmark : le plafond de débit de l’API est une valeur prudente provisoire ({rps} req/s par réplica)."
+  },
+  "stats": {
+    "projectsServed": "Projets servis",
+    "awake": "ACTIVE {active} · PAUSED + DEACTIVATED {asleep} (non supprimés, prévisualisations incluses)",
+    "documentProjects": "{count, plural, one {# projet avec base de documents} many {# projets avec base de documents} other {# projets avec base de documents}}",
+    "sampled": "échantillonné {when}",
+    "organizations": "Organisations",
+    "organizationsHint": "Toutes les organisations · {paying} payantes (offre tarifée, ACTIVE, TRIALING ou PAST_DUE) · échantillonné {when}",
+    "maxProjects": "Projets max. au profil actuel",
+    "allAwake": "{count} si tous se réveillaient",
+    "headroom": "Marge",
+    "headroomValue": "{count, plural, one {{projects} projet} many {{projects} projets} other {{projects} projets}}",
+    "headroomHint": "{estimate, select, yes {estimation non mesurée · } other {}}{percent} % · goulot d’étranglement : {resource}"
+  },
+  "meta": {
+    "data": "Données {when}",
+    "confidence": "Fiabilité du modèle : {percent} % des plafonds mesurés",
+    "benchmark": "Benchmark {detail}",
+    "benchmarkNone": "Benchmark : aucun",
+    "hostView": "Vue de l’hôte : {source}"
+  },
+  "utilization": {
+    "title": "Utilisation",
+    "description": "Valeur actuelle par rapport au plafond ; le repère est la cible. La part de chaque projet éveillé est le coût unitaire mesuré.",
+    "resource": "Ressource",
+    "now": "Actuel",
+    "utilization": "Utilisation",
+    "perProject": "Par projet éveillé",
+    "day": "24 h",
+    "ceiling": "plafond {value}",
+    "assumed": "(estimé)",
+    "percentTarget": "{percent} % · cible {target} %",
+    "fullAt": "plein vers ~{count}",
+    "last24h": "{resource}, dernières 24 heures",
+    "noHistory": "pas encore d’historique"
+  },
+  "services": {
+    "host": "Hôte",
+    "memory": "{used} / {total} MB · charge {load}",
+    "notRead": "non lu",
+    "postgresHint": "{active} actives · {idle} inactives · cache {cache} %",
+    "pooler": "Pooler",
+    "pools": "{count, plural, one {{count} pool} many {{count} pools} other {{count} pools}}",
+    "poolerHint": "{clients} clients · {servers} connexions serveur",
+    "redisHint": "{keyCount, plural, one {{keys} clé} many {{keys} clés} other {{keys} clés}} · {evicted} évincées"
+  },
+  "recommendations": {
+    "title": "Recommandations",
+    "description": "Générées à partir du modèle ; chacune désigne la ressource et l’étape suivante."
+  },
+  "benchmarks": {
+    "title": "Benchmarks",
+    "description": "Tests de charge envoyés par le runner k6 ; le dernier test rest-read réussi fixe le plafond de débit.",
+    "when": "Quand",
+    "scenario": "Scénario",
+    "target": "Cible",
+    "errors": "Erreurs",
+    "empty": "Aucun test pour l’instant. Voir tools/loadtest dans le dépôt."
+  },
+  "simulation": {
+    "title": "Simulation",
+    "description": "Déplacez les curseurs ; chaque barre est recalculée à partir de la base mesurée et des coûts par projet. La ressource saturante est celle qui cède en premier.",
+    "save": "Enregistrer le scénario",
+    "dialog": {
+      "title": "Enregistrer le scénario",
+      "description": "Un nom court ; il apparaîtra sous forme de pastille la prochaine fois.",
+      "confirm": "Enregistrer"
+    },
+    "saved": "Scénario enregistré",
+    "saveFailed": "Impossible d’enregistrer",
+    "failed": "Échec de la simulation",
+    "savedScenario": "Scénario enregistré",
+    "presets": {
+      "today": "Aujourd’hui",
+      "everyone_awake": "Tous éveillés",
+      "customers_100": "100 clients",
+      "customers_500": "500 clients",
+      "customers_1000": "1 000 clients",
+      "customers_5000": "5 000 clients"
+    },
+    "fields": {
+      "projects": "Projets",
+      "awakeShare": "Part éveillée",
+      "rpsPerProject": "Requêtes / s par projet éveillé",
+      "dbConnectionsPerProject": "Connexions BD par projet éveillé",
+      "dbGbPerProject": "Base de données (GB) par projet",
+      "storageGbPerProject": "Stockage (GB) par projet",
+      "sseClientsPerProject": "Clients temps réel par projet éveillé",
+      "apiReplicas": "Réplicas d’API"
+    },
+    "numberField": "{label} (nombre)",
+    "pgOverride": "Postgres max_connections (forcer, vide = mesuré)",
+    "fits": "Respecte toutes les cibles",
+    "over": "Au-delà de la cible",
+    "first": "1re",
+    "fullAt": "plein vers ~{projects, plural, one {{count} projet} many {{count} projets} other {{count} projets}}"
+  },
+  "trend": {
+    "title": "Autonomie",
+    "description": "Capacité à la part éveillée actuelle comparée aux projets servis. L’écart est l’autonomie ; la courbe baisse quand le plafond d’une ressource ou le coût par projet change.",
+    "chart": "Graphique",
+    "table": "Tableau",
+    "empty": "Le modèle est enregistré toutes les heures ; la tendance apparaît après quelques heures d’échantillonnage.",
+    "when": "Quand",
+    "projects": "Projets",
+    "capacity": "Capacité",
+    "capacityAllAwake": "Capacité, tous éveillés",
+    "legend": "Légende",
+    "legendCapacity": "Capacité à la part éveillée actuelle"
+  },
+  "units": {
+    "cores": "{value} cœurs"
+  }
+}

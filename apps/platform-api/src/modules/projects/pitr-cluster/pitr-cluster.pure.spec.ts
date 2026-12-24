@@ -181,9 +181,9 @@ describe('recovery window from the barman archive', () => {
   it('explains a target outside the window', () => {
     const w = { earliest: '2026-12-01T02:12:00.000Z', latest: '2026-12-03T11:58:00.000Z' } as any;
     expect(targetOutsideWindow(w, d('2026-12-02T00:00:00Z'))).toBeNull();
-    expect(targetOutsideWindow(w, d('2026-11-30T00:00:00Z'))).toMatch(/before the earliest/);
-    expect(targetOutsideWindow(w, d('2026-12-03T11:59:00Z'))).toMatch(/after the latest/);
-    expect(targetOutsideWindow({ earliest: null, latest: null } as any, d('2026-12-02T00:00:00Z'))).toMatch(/no completed base/);
+    expect(targetOutsideWindow(w, d('2026-11-30T00:00:00Z'))).toMatchObject({ code: 'PITR_TARGET_TOO_EARLY', message: expect.stringMatching(/before the earliest/), details: { earliest: w.earliest } });
+    expect(targetOutsideWindow(w, d('2026-12-03T11:59:00Z'))).toMatchObject({ code: 'PITR_TARGET_TOO_LATE', message: expect.stringMatching(/after the latest/) });
+    expect(targetOutsideWindow({ earliest: null, latest: null } as any, d('2026-12-02T00:00:00Z'))).toMatchObject({ code: 'PITR_NO_PLATFORM_BACKUP', message: expect.stringMatching(/no completed base/) });
   });
 });
 

@@ -1,9 +1,11 @@
-import { Controller, Post, Body, Get, Param, Query, Res, UseGuards, Req, Put, Patch, UploadedFile, UseInterceptors, BadRequestException, Delete, HttpCode, HttpStatus, Inject } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Query, Res, UseGuards, Req, Put, Patch, UploadedFile, UseInterceptors, BadRequestException, Delete, HttpCode, HttpStatus, Inject, Optional } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
 import { isKeycloakSsoResetState } from './keycloak-sso-reset.service';
+import { MobileLoginService, isMobileLoginTripState } from './mobile-login.service';
+import { RefreshLimitInterceptor } from './refresh-limit.interceptor';
 import { TurnstileService } from './turnstile.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { LoginDto } from './dto/login.dto';
@@ -37,6 +39,7 @@ export class AuthController {
     private readonly observability: ObservabilityService,
     private readonly tourPreferences: TourPreferencesService,
     private readonly turnstile: TurnstileService,
+    @Optional() private readonly mobileLogin?: MobileLoginService,
   ) {}
 
   @Post('signup')
@@ -88,8 +91,7 @@ export class AuthController {
   }
 
   @Post('refresh')
-  @UseGuards(RateLimitGuard)
-  @RateLimit(30, 60) // 30 refresh requests per minute per IP
+  @UseInterceptors(RefreshLimitInterceptor)
   async refresh(@Body('refreshToken') refreshToken: string) {
     return this.authService.refresh(refreshToken);
   }
@@ -694,6 +696,11 @@ export class AuthController {
       } catch {
         return res.redirect(`${baseAppUrl}/login?error=${encodeURIComponent('OAuth authentication failed')}`);
       }
+    }
+
+    // A phone's sign-in through Google or GitHub (MobileLoginService): always ends at /mobile-callback.
+    if (this.mobileLogin?.enabled && isMobileLoginTripState(state)) {
+      return res.redirect(await this.mobileLogin.finishRoundTrip(state, error ? undefined : code));
     }
 
     if (error || !code) {

@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { feedbackErrorText } from '@/lib/feedback-error-text';
 import { formatBytes } from '@/lib/format';
 import {
   CAPTURE_TIMEOUT_MS,
@@ -38,6 +40,9 @@ const MAX_FILES = MAX_FEEDBACK_FILES;
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime';
 
 export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
+  const t = useTranslations('feedbackComposer');
+  const tFile = useTranslations('feedbackComposer.file');
+  const tErrors = useTranslations('errors');
   const [step, setStep] = useState<ModalStep>('choose');
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
@@ -56,9 +61,9 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
   // Closing (Esc, outside click, Cancel) must not silently drop a typed draft.
   async function requestOpenChange(next: boolean) {
     if (!next && description.trim() && !loading && !(await confirmDialog({
-      title: 'Discard your feedback?',
-      description: 'What you typed has not been sent yet.',
-      confirmText: 'Discard',
+      title: t('discard.title'),
+      description: t('discard.description'),
+      confirmText: t('discard.confirm'),
       destructive: true,
     }))) return;
     onOpenChange(next);
@@ -99,7 +104,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
     for (const f of Array.from(list)) {
       const problem = feedbackFileProblem(f);
       if (problem) {
-        toast.error(problem);
+        toast.error(tFile(problem.key, { name: problem.name }));
         continue;
       }
       if (next.length >= MAX_FILES) {
@@ -108,7 +113,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
       }
       next.push(f);
     }
-    if (skippedForLimit) toast.message(`At most ${MAX_FILES} files`);
+    if (skippedForLimit) toast.message(tFile('skipped', { max: MAX_FILES }));
     setFiles(next);
   }
 
@@ -118,7 +123,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
     addFilesFromList(items);
     const added = Math.min(items.filter((f) => !feedbackFileProblem(f)).length, MAX_FILES - before);
     if (added > 0) {
-      toast.success(`${added} media pasted`);
+      toast.success(tFile('pasted', { count: added }));
       return true;
     }
     return false;
@@ -142,7 +147,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
 
   async function takeScreenshot() {
     if (files.length >= MAX_FILES) {
-      toast.error(`Maximum ${MAX_FILES} files allowed`);
+      toast.error(tFile('limit', { max: MAX_FILES }));
       return;
     }
     setTakingScreenshot(true);
@@ -161,7 +166,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
         {
           timeoutMs: CAPTURE_TIMEOUT_MS,
           signal: controller.signal,
-          discardLate: (late) => late.getTracks().forEach((t) => t.stop()),
+          discardLate: (late) => late.getTracks().forEach((track) => track.stop()),
         },
       );
       const track = stream.getVideoTracks()[0];
@@ -185,23 +190,23 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
       const file = new File([blob], `screenshot-${timestamp}.png`, { type: 'image/png' });
       const problem = feedbackFileProblem(file);
       if (problem) {
-        toast.error(problem);
+        toast.error(tFile(problem.key, { name: problem.name }));
       } else {
         setFiles((prev) => [...prev, file]);
-        toast.success('Screenshot captured!');
+        toast.success(t('screenshot.captured'));
       }
     } catch (err: any) {
       // Cancelled, timed out, blocked, or the API is not available
       if (err?.name === 'CaptureCancelledError') {
         // The user pressed Cancel: nothing to report.
       } else if (err?.name === 'CaptureTimeoutError') {
-        toast.error('Screenshot not captured: no response from the screen picker. Use Add image or video, or paste with Ctrl+V.');
+        toast.error(t('screenshot.timedOut'));
       } else if (err?.name === 'NotAllowedError') {
-        toast.error('Screen capture was blocked or cancelled. Allow screen sharing for this site, or use Add image or video instead.');
+        toast.error(t('screenshot.blocked'));
       } else if (err?.name === 'NotFoundError' || err?.name === 'AbortError') {
-        toast.error('No screen to capture was available. Use Add image or video, or paste with Ctrl+V.');
+        toast.error(t('screenshot.noScreen'));
       } else {
-        toast.error('Failed to capture screenshot');
+        toast.error(t('screenshot.failed'));
       }
     } finally {
       captureAbortRef.current = null;
@@ -216,7 +221,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
     setLoading(true);
     try {
       const attachments = await uploadFeedbackFiles(files, api.feedback.uploadAttachment, (done, total) =>
-        setUploadStatus(`Uploading ${done + 1} of ${total}…`),
+        setUploadStatus(t('uploading', { current: done + 1, total })),
       );
 
       const feedbackType = step === 'idea' ? 'FEATURE' : 'BUG';
@@ -230,25 +235,17 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
         attachments: attachments.length ? attachments : undefined,
         appVersion: appVersion || undefined,
       });
-      toast.success(step === 'idea' ? 'Idea submitted — thank you!' : 'Issue reported — thank you!');
+      toast.success(t(step === 'idea' ? 'idea.sent' : 'issue.sent'));
       onOpenChange(false);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to send feedback');
+    } catch (err) {
+      toast.error(feedbackErrorText(err, tFile, tErrors, t('failed')));
     } finally {
       setLoading(false);
       setUploadStatus('');
     }
   }
 
-  const isIssue = step === 'issue';
-  const formTitle = isIssue ? 'Report an Issue' : 'Share an Idea';
-  const formDescription = isIssue
-    ? `Describe the problem you encountered. You can attach up to ${MAX_FILES} images or short videos.`
-    : `Suggest a feature or improvement for basefyio. You can attach up to ${MAX_FILES} images or short videos.`;
-  const placeholder = isIssue
-    ? 'Describe the issue you encountered...'
-    : 'My idea for improving basefyio is...';
-  const submitLabel = isIssue ? 'Send Report' : 'Send Idea';
+  const kind = step === 'issue' ? 'issue' : 'idea';
 
   // ── Shared form for both Issue and Idea ──
   function renderForm() {
@@ -256,12 +253,12 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
       <DialogContent className="sm:max-w-2xl max-h-[min(90dvh,720px)] flex flex-col overflow-hidden">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <button onClick={() => setStep('choose')} aria-label="Back" className="rounded p-1 hover:bg-accent">
+            <button onClick={() => setStep('choose')} aria-label={t('back')} className="rounded p-1 hover:bg-accent">
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <DialogTitle>{formTitle}</DialogTitle>
+            <DialogTitle>{t(`${kind}.title`)}</DialogTitle>
           </div>
-          <DialogDescription>{formDescription}</DialogDescription>
+          <DialogDescription>{t(`${kind}.description`, { max: MAX_FILES })}</DialogDescription>
         </DialogHeader>
 
         <form
@@ -271,17 +268,17 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
         >
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
             <div className="space-y-2 shrink-0">
-              <Label className="text-xs text-muted-foreground">Page</Label>
+              <Label className="text-xs text-muted-foreground">{t('page')}</Label>
               <Input value={pageUrl} onChange={(e) => setPageUrl(e.target.value)} maxLength={2000} className="text-xs" />
             </div>
 
             <div className="space-y-2 shrink-0">
               <Label htmlFor="fb-desc">
-                Description <span className="text-destructive">*</span>
+                {t.rich('description', { required: (star) => <span className="text-destructive">{star}</span> })}
               </Label>
               <Textarea
                 id="fb-desc"
-                placeholder={placeholder}
+                placeholder={t(`${kind}.placeholder`)}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={5}
@@ -292,7 +289,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
             </div>
 
             <div className="space-y-2 shrink-0">
-              <Label>Attachments</Label>
+              <Label>{t('attachments')}</Label>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -314,7 +311,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
                   disabled={loading || files.length >= MAX_FILES || takingScreenshot}
                 >
                   <Paperclip className="mr-1.5 h-3.5 w-3.5" />
-                  Add image or video
+                  {t('addFile')}
                 </Button>
                 <Button
                   type="button"
@@ -325,9 +322,9 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
                   disabled={loading || files.length >= MAX_FILES || takingScreenshot}
                 >
                   {takingScreenshot ? (
-                    <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />Capturing...</>
+                    <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />{t('capturing')}</>
                   ) : (
-                    <><Camera className="mr-1.5 h-3.5 w-3.5" />Take Screenshot</>
+                    <><Camera className="mr-1.5 h-3.5 w-3.5" />{t('takeScreenshot')}</>
                   )}
                 </Button>
                 {takingScreenshot && (
@@ -338,11 +335,11 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
                     className="h-8"
                     onClick={() => captureAbortRef.current?.abort()}
                   >
-                    Cancel
+                    {t('cancel')}
                   </Button>
                 )}
                 <span className="text-xs text-muted-foreground">{files.length}/{MAX_FILES}</span>
-                <span className="text-xs text-muted-foreground">Tip: paste with Ctrl+V</span>
+                <span className="text-xs text-muted-foreground">{t('pasteTip')}</span>
               </div>
               {files.length > 0 && (
                 <ul className="flex flex-col gap-2 max-h-[140px] overflow-y-auto rounded-md border p-2">
@@ -359,7 +356,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
                       <button
                         type="button"
                         onClick={() => removeFile(i)}
-                        aria-label={`Remove ${f.name}`}
+                        aria-label={t('removeFile', { name: f.name })}
                         className="shrink-0 rounded p-0.5 hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -373,10 +370,10 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
 
           <DialogFooter className="shrink-0 border-t pt-3 mt-3 gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => requestOpenChange(false)} disabled={loading}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={loading || !description.trim()}>
-              {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{uploadStatus || 'Sending…'}</> : submitLabel}
+              {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{uploadStatus || t('sending')}</> : t(`${kind}.submit`)}
             </Button>
           </DialogFooter>
         </form>
@@ -389,7 +386,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
       {step === 'choose' && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>What would you like to share?</DialogTitle>
+            <DialogTitle>{t('choose.title')}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 py-2">
             <button
@@ -397,16 +394,16 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
               className="flex flex-col items-center gap-2 rounded-md border p-6 transition-colors hover:bg-accent hover:border-primary/30"
             >
               <AlertTriangle className="h-8 w-8 text-warning-text" />
-              <span className="text-sm font-semibold">Issue</span>
-              <span className="text-xs text-muted-foreground">with my project</span>
+              <span className="text-sm font-semibold">{t('choose.issue')}</span>
+              <span className="text-xs text-muted-foreground">{t('choose.issueHint')}</span>
             </button>
             <button
               onClick={() => setStep('idea')}
               className="flex flex-col items-center gap-2 rounded-md border p-6 transition-colors hover:bg-accent hover:border-primary/30"
             >
               <Lightbulb className="h-8 w-8 text-warning-text" />
-              <span className="text-sm font-semibold">Idea</span>
-              <span className="text-xs text-muted-foreground">to improve basefyio</span>
+              <span className="text-sm font-semibold">{t('choose.idea')}</span>
+              <span className="text-xs text-muted-foreground">{t('choose.ideaHint')}</span>
             </button>
           </div>
         </DialogContent>
@@ -418,7 +415,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
       <Dialog open={previewIndex !== null} onOpenChange={(next) => { if (!next) setPreviewIndex(null); }}>
         <DialogContent aria-describedby={undefined} className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle className="truncate">{previewFile?.name || 'Attachment preview'}</DialogTitle>
+            <DialogTitle className="truncate">{previewFile?.name || t('preview.title')}</DialogTitle>
           </DialogHeader>
           <div className="max-h-[70vh] overflow-auto rounded-md border bg-black/5 p-2">
             {previewFile && previewUrl && previewFile.type.startsWith('image/') ? (
@@ -426,7 +423,7 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
             ) : previewFile && previewUrl && previewFile.type.startsWith('video/') ? (
               <video src={previewUrl} controls className="mx-auto h-auto max-h-[66vh] w-full rounded bg-black" />
             ) : (
-              <p className="text-sm text-muted-foreground">Preview is not available for this file type.</p>
+              <p className="text-sm text-muted-foreground">{t('preview.unavailable')}</p>
             )}
           </div>
         </DialogContent>

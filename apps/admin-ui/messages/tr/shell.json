@@ -1,0 +1,193 @@
+{
+  "skipToContent": "İçeriğe geç",
+  "unreachable": {
+    "title": "Sunucuya ulaşılamıyor",
+    "description": "Çalışma alanınız yüklenemedi. Bu genellikle geçicidir; lütfen biraz sonra tekrar deneyin. Oturumunuz hâlâ açık.",
+    "retry": "Tekrar dene"
+  },
+  "sessionEnded": {
+    "message": "Oturumunuz sona erdi. Kaydetmek için yeniden giriş yapın; buraya yazdıklarınız o zamana kadar korunur.",
+    "signIn": "Giriş yap"
+  },
+  "accountSuspended": "Hesabınız askıya alındı. Bu sayfaya erişmek için lütfen ödeme yönteminizi güncelleyin.",
+  "billingBanner": {
+    "suspended": "<plan>{planName}</plan> planı: Ödeme alınamadığı için hesap askıya alındı. Lütfen ödeme yönteminizi güncelleyin.",
+    "pastDue": "<plan>{planName}</plan> planı: Ödeme başarısız oldu. Hizmet kesintisi yaşamamak için lütfen ödeme yönteminizi güncelleyin.",
+    "noCard": "<plan>{planName}</plan> planı: Aboneliğinizin etkin kalması için bir ödeme yöntemi ekleyin.",
+    "action": {
+      "suspended": "Ödemeyi tekrar dene",
+      "pastDue": "Kartı güncelle",
+      "noCard": "Ödeme yöntemi ekle"
+    },
+    "dismiss": "Kapat"
+  },
+  "cardRequired": {
+    "title": "Ödeme kartı gerekli",
+    "titleFor": "{organization} için ödeme kartı gerekli",
+    "description": "Free dışındaki her plan için kayıtlı bir kart gerekir. Kart eklenene kadar panel bu organizasyon için faturalandırma sayfasında kalır. Projeleriniz ve API’leriniz çalışmaya devam eder.",
+    "descriptionAskOwner": "Free dışındaki her plan için kayıtlı bir kart gerekir. Kart eklenene kadar panel bu organizasyon için faturalandırma sayfasında kalır. Projeleriniz ve API’leriniz çalışmaya devam eder. Organizasyon sahibinden bir kart eklemesini isteyin.",
+    "add": "Kart ekle"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · Proje | basefyio",
+    "page": {
+      "overview": "Genel bakış",
+      "projects": "Projeler",
+      "team": "Ekip",
+      "billing": "Faturalandırma",
+      "usage": "Kullanım",
+      "account": "Hesap",
+      "feedback": "Geri bildirim",
+      "whatsNew": "Yenilikler",
+      "blueprints": "Blueprints",
+      "admin": "Yönetim",
+      "members": "Üyeler",
+      "settings": "Ayarlar",
+      "advisors": "Öneriler",
+      "apiExplorer": "API gezgini",
+      "auth": "Kimlik doğrulama",
+      "backup": "Yedekleme",
+      "branches": "Branch’ler",
+      "collections": "Koleksiyonlar",
+      "connect": "Bağlan",
+      "data": "Veri",
+      "database": "Veritabanı",
+      "embeddings": "Embedding’ler",
+      "export": "Dışa aktarma",
+      "flows": "Akışlar",
+      "functions": "Fonksiyonlar",
+      "integrations": "Entegrasyonlar",
+      "logs": "Günlükler",
+      "realtime": "Gerçek zamanlı",
+      "sqlEditor": "SQL editörü",
+      "storage": "Depolama",
+      "tables": "Tablolar",
+      "newOrganization": "Yeni organizasyon",
+      "organization": "Organizasyon",
+      "projectOverview": "Proje genel bakışı"
+    }
+  },
+  "header": {
+    "home": "basefyio paneli",
+    "breadcrumb": "Organizasyon ve proje",
+    "allOrgs": "{org, select, organization {Tüm organizasyonlar} other {Tüm ekipler}}",
+    "selectOrg": "{org, select, organization {Organizasyon seçin} other {Ekip seçin}}",
+    "searchOrgs": "{org, select, organization {Organizasyon ara...} other {Ekip ara...}}",
+    "allOrgsHint": "{org, select, organization {Tüm organizasyonlardaki projeleri görüntüle} other {Tüm ekiplerdeki projeleri görüntüle}}",
+    "noOrgs": "{org, select, organization {Organizasyon bulunamadı.} other {Ekip bulunamadı.}}",
+    "owner": "Sahip",
+    "orgCounts": "{members, plural, one {# üye} other {# üye}} · {projects, plural, one {# proje} other {# proje}}",
+    "orgOverview": "Organizasyon genel bakışı",
+    "orgSettings": "Organizasyon ayarları",
+    "createOrg": "Organizasyon oluştur",
+    "teamSettings": "Ekip ayarları",
+    "newTeam": {
+      "open": "Yeni ekip",
+      "name": "Ekip adı...",
+      "create": "Oluştur",
+      "creating": "Oluşturuluyor...",
+      "cancel": "İptal",
+      "created": "“{name}” ekibi oluşturuldu",
+      "failed": "Ekip oluşturulamadı"
+    },
+    "selectProject": "Proje seçin",
+    "projectsAcross": "{org, select, organization {Tüm organizasyonlardaki projeler} other {Tüm ekiplerdeki projeler}}",
+    "projectsIn": "{name} projeleri",
+    "projectsInUnnamed": "{org, select, organization {Organizasyondaki projeler} other {Ekipteki projeler}}",
+    "searchProjects": "Proje ara...",
+    "loading": "Yükleniyor…",
+    "noProjects": "Proje bulunamadı.",
+    "allProjects": "Tüm projeler",
+    "branches": "Branch’ler",
+    "preview": "ÖNİZLEME",
+    "production": "CANLI",
+    "connect": "Bağlan",
+    "connectTo": "{project} projesine bağlan",
+    "openMenu": "Menüyü aç",
+    "invites": "{count, plural, one {# davet} other {# davet}}",
+    "feedback": "Geri bildirim gönder",
+    "currentOrg": "{org, select, organization {Organizasyon: {name}} other {Ekip: {name}}}",
+    "currentUser": "Kullanıcı: {name}",
+    "signOut": "Çıkış yap",
+    "accountMenu": "Hesap menüsü: {name}",
+    "accountSettings": "Hesap ayarları",
+    "unknownUser": "Kullanıcı"
+  },
+  "nav": {
+    "label": "Panel",
+    "sections": "Panel bölümleri",
+    "overview": "Genel bakış",
+    "dashboard": "Panel",
+    "projects": "Projeler",
+    "team": "{org, select, organization {Organizasyon} other {Ekip}}",
+    "usage": "Kullanım",
+    "integrations": "Entegrasyonlar",
+    "billing": "Faturalandırma",
+    "account": "Hesap",
+    "apiTokens": "API token’ları",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "Geri bildirimleriniz",
+    "feedbacks": "Geri bildirimler",
+    "changelog": "Sürüm notları",
+    "docs": "Dokümanlar",
+    "admin": "Yönetim",
+    "updates": "{count, plural, one {# güncelleme} other {# güncelleme}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, one {# geri bildiriminiz yanıtınızı bekliyor} other {# geri bildiriminiz yanıtınızı bekliyor}}. Bu, Açık durumdaki geri bildirimlerin sayısı değildir.",
+      "changed": "{changed, plural, one {# geri bildiriminizin son baktığınızdan beri yeni bir durumu veya yanıtı var} other {# geri bildiriminizin son baktığınızdan beri yeni bir durumu veya yanıtı var}}. Bu, Açık durumdaki geri bildirimlerin sayısı değildir.",
+      "both": "{awaiting, plural, one {# geri bildiriminiz yanıtınızı bekliyor} other {# geri bildiriminiz yanıtınızı bekliyor}}; {changed, plural, one {# geri bildiriminizin son baktığınızdan beri yeni bir durumu veya yanıtı var} other {# geri bildiriminizin son baktığınızdan beri yeni bir durumu veya yanıtı var}}. Bu, Açık durumdaki geri bildirimlerin sayısı değildir."
+    }
+  },
+  "sidebar": {
+    "label": "Kenar çubuğu denetimi",
+    "open": "Geniş",
+    "collapsed": "Dar",
+    "auto": "Üzerine gelince genişlet"
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "alertsOn": "Tarayıcı uyarıları açık",
+    "alertsOff": "Tarayıcı uyarıları kapalı",
+    "enable": "Tarayıcı bildirimlerini aç",
+    "empty": "Henüz bildirim yok.",
+    "markAllRead": "Tümünü okundu say",
+    "clear": "Temizle"
+  },
+  "changelog": {
+    "heading": "Yenilikler",
+    "dismiss": "Kapat",
+    "readMore": "Devamını oku →",
+    "kind": {
+      "feature": "Yeni özellik",
+      "bugfix": "Hata düzeltmesi",
+      "improvement": "İyileştirme",
+      "breaking": "Geriye uyumsuz değişiklik"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {Organizasyon: <name>{team}</name>} other {Ekip: <name>{team}</name>}}",
+    "all": "{org, select, organization {Organizasyon: <name>{team}</name> — bu sayfa tek seferde bir organizasyonu gösterir. Üst çubuktaki organizasyon menüsünden başka birini seçin.} other {Ekip: <name>{team}</name> — bu sayfa tek seferde bir ekibi gösterir. Üst çubuktaki ekip menüsünden başka birini seçin.}}"
+  },
+  "guide": {
+    "rail": "Rehber",
+    "title": "Sayfa rehberi",
+    "show": "Sayfa rehberini göster",
+    "hide": "Sayfa rehberini gizle",
+    "resize": "Sayfa rehberini yeniden boyutlandırmak için sürükleyin",
+    "resizeHint": "Boyutlandırmak için sürükleyin"
+  },
+  "sidePanel": {
+    "close": "Yan paneli kapat",
+    "ai": "Yapay zekâ"
+  },
+  "tour": {
+    "page": "Bu sayfanın turu",
+    "navigation": "Gezinme turu",
+    "loadFailed": "Tur yüklenemedi. Tekrar deneyin.",
+    "stillLoading": "Bu sayfa hâlâ yükleniyor. Birazdan tekrar deneyin.",
+    "nothing": "Bu sayfada henüz gösterilecek bir şey yok."
+  }
+}

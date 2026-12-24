@@ -1,0 +1,5 @@
+{
+  "title": "Funções",
+  "description": "Chamadas deste mês por projeto. {calls, plural, one {Seu plano permite # chamada por projeto por mês} many {Seu plano permite # de chamadas por projeto por mês} other {Seu plano permite # chamadas por projeto por mês}} e {functions, plural, one {# função por projeto} many {# de funções por projeto} other {# funções por projeto}}. No limite, as chamadas são recusadas (HTTP 429) até o dia 1 do mês seguinte (UTC) ou até você subir de plano. As funções estão incluídas no plano; nada é cobrado por elas e não há cobrança por excedente.",
+  "suspendedProject": "{name} (suspenso)"
+}

@@ -1,0 +1,871 @@
+{
+  "ui": {
+    "optOut": "Jangan tampilkan lagi",
+    "optOutHint": "Mematikan tur otomatis di setiap halaman. Anda bisa mengaktifkannya lagi di Pengaturan Akun.",
+    "progress": "{index} dari {total}",
+    "next": "Berikutnya",
+    "back": "Kembali",
+    "done": "Selesai",
+    "close": "Tutup tur"
+  },
+  "steps": {
+    "shell": {
+      "shell-team-switcher": {
+        "title": "Tim atau organisasi",
+        "text": "Ganti tim atau organisasi tempat Anda bekerja."
+      },
+      "shell-projects-switcher": {
+        "title": "Pengalih proyek",
+        "text": "Langsung ke proyek aktif mana pun, dengan pencarian nama."
+      },
+      "shell-sidebar": {
+        "title": "Navigasi",
+        "text": "Berpindah antara halaman ringkasan, proyek, anggota, penagihan, akun, token API, dan masukan."
+      },
+      "shell-ai": {
+        "title": "basefyio AI",
+        "text": "Tanyakan proyek dan data Anda kepada asisten bawaan."
+      },
+      "shell-notifications": {
+        "title": "Notifikasi",
+        "text": "Impor yang selesai, jawaban AI, dan balasan atas masukan Anda muncul di sini."
+      },
+      "shell-user-menu": {
+        "title": "Akun Anda",
+        "text": "Buka pengaturan akun atau logout."
+      },
+      "shell-tour-button": {
+        "title": "Tur",
+        "text": "Putar ulang tur terpandu halaman ini kapan saja."
+      },
+      "shell-feedback": {
+        "title": "Masukan",
+        "text": "Laporkan masalah atau bagikan ide ke tim basefyio."
+      },
+      "shell-menu": {
+        "title": "Menu",
+        "text": "Jangkau setiap halaman, docs, dan masukan dari menu ini di layar kecil."
+      }
+    },
+    "project-shell": {
+      "project-shell-nav": {
+        "title": "Menu proyek",
+        "text": "Semua alat proyek ini, dari data sampai pengaturan, dibuka dari menu ini."
+      },
+      "project-shell-nav-tables": {
+        "title": "Data",
+        "text": "Jelajahi dan edit tabel, koleksi, dan entitas di satu tempat."
+      },
+      "project-shell-nav-sql": {
+        "title": "Query",
+        "text": "Tulis dan jalankan query pada database proyek ini."
+      },
+      "project-shell-nav-storage": {
+        "title": "Penyimpanan",
+        "text": "Unggah file dan atur dalam bucket."
+      },
+      "project-shell-nav-auth": {
+        "title": "Autentikasi",
+        "text": "Kelola orang yang masuk ke aplikasi Anda dan cara mereka masuk."
+      },
+      "project-shell-nav-connect": {
+        "title": "Koneksi",
+        "text": "Dapatkan alamat dan key yang dibutuhkan aplikasi untuk terhubung ke proyek ini."
+      },
+      "project-shell-api-keys": {
+        "title": "API Key",
+        "text": "Menampilkan anon key publik Anda; tombol salin menaruhnya di clipboard."
+      },
+      "project-shell-nav-logs": {
+        "title": "Log proyek",
+        "text": "Lihat linimasa semua yang terjadi di proyek ini."
+      }
+    },
+    "projects": {
+      "projects-folders-toggle": {
+        "title": "Folder",
+        "text": "Buka panel berisi folder, tag, Sampah, dan daftar Nonaktif."
+      },
+      "projects-search": {
+        "title": "Cari proyek",
+        "text": "Ketik untuk mempersempit daftar ke proyek yang cocok."
+      },
+      "projects-view-toggle": {
+        "title": "Grid atau daftar",
+        "text": "Beralih antara kartu proyek dan daftar ringkas."
+      },
+      "projects-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Ubah file Excel atau CSV menjadi tabel database untuk proyek."
+      },
+      "projects-new": {
+        "title": "Proyek Baru",
+        "text": "Buat proyek baru dengan database sendiri."
+      },
+      "projects-sidebar": {
+        "title": "Folder dan tag",
+        "text": "Atur proyek ke folder dan tag, atau buka Sampah untuk memulihkan yang dihapus."
+      },
+      "projects-card": {
+        "title": "Proyek",
+        "text": "Buka proyek untuk bekerja dengan data, API, dan pengaturannya."
+      },
+      "projects-card-actions": {
+        "title": "Tindakan lainnya",
+        "text": "Ganti nama, pindahkan, beri tag, nonaktifkan, atau hapus proyek ini."
+      },
+      "projects-empty": {
+        "title": "Belum ada proyek",
+        "text": "Proyek Anda muncul di sini setelah Anda membuat yang pertama."
+      }
+    },
+    "overview": {
+      "overview-create-first": {
+        "title": "Buat proyek pertama Anda",
+        "text": "Mulai di sini: proyek memberi Anda database, autentikasi, penyimpanan, dan API key."
+      },
+      "overview-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Ubah file Excel atau CSV menjadi tabel database untuk proyek."
+      },
+      "overview-new-project": {
+        "title": "Proyek Baru",
+        "text": "Buat proyek baru dengan database sendiri."
+      },
+      "overview-scope": {
+        "title": "Cakupan proyek",
+        "text": "Pilih proyek dan angka milik siapa yang ditampilkan halaman ini, atau lihat semuanya."
+      },
+      "overview-search": {
+        "title": "Cari proyek",
+        "text": "Temukan proyek berdasarkan nama di semua yang Anda ikuti."
+      },
+      "overview-stats": {
+        "title": "Angka utama",
+        "text": "Tiap kartu menampilkan jumlah; pilih satu untuk membuka halaman terkait."
+      },
+      "overview-recent": {
+        "title": "Proyek Terbaru",
+        "text": "Proyek yang terakhir diperbarui tercantum di sini untuk akses cepat."
+      }
+    },
+    "blueprints": {
+      "blueprints-template": {
+        "title": "Templat awal",
+        "text": "Unduh contoh file Excel yang menunjukkan cara menata data Anda."
+      },
+      "blueprints-new": {
+        "title": "Baru dari Excel",
+        "text": "Pilih file Excel atau CSV, lalu pilih Analisis untuk menyusun draf tabelnya."
+      },
+      "blueprints-list": {
+        "title": "Blueprint Anda",
+        "text": "Setiap file yang dianalisis disimpan di sini sebagai blueprint, draf tabelnya."
+      }
+    },
+    "blueprint-detail": {
+      "blueprint-detail-sync": {
+        "title": "Sinkronkan dari Excel",
+        "text": "Unggah versi file yang lebih baru untuk memperbarui model data ini."
+      },
+      "blueprint-detail-edit": {
+        "title": "Edit",
+        "text": "Ganti nama, tambah atau hapus kolom, ubah tipe, dan pilih primary key serta relasinya."
+      },
+      "blueprint-detail-table": {
+        "title": "Model data",
+        "text": "Tabel dan kolom yang disimpulkan basefyio dari file Anda."
+      },
+      "blueprint-detail-approve": {
+        "title": "Setujui",
+        "text": "Konfirmasi model data agar tabelnya bisa dibuat."
+      },
+      "blueprint-detail-target": {
+        "title": "Proyek tujuan",
+        "text": "Pilih proyek yang databasenya akan menerima tabel."
+      },
+      "blueprint-detail-generate": {
+        "title": "Buat tabel",
+        "text": "Buat tabel-tabel ini di database proyek terpilih."
+      },
+      "blueprint-detail-plan": {
+        "title": "Rencanakan perubahan",
+        "text": "Daftar perbedaan antara model ini dan tabel yang sudah dibuat."
+      }
+    },
+    "account": {
+      "account-photo": {
+        "title": "Foto profil",
+        "text": "Pilih foto untuk mewakili akun Anda."
+      },
+      "account-name": {
+        "title": "Nama",
+        "text": "Atur nama yang ditampilkan untuk Anda di seluruh dashboard."
+      },
+      "account-save": {
+        "title": "Simpan perubahan",
+        "text": "Menyimpan foto, nama, dan email Anda jika bisa diubah."
+      },
+      "account-signin-emails": {
+        "title": "Email login",
+        "text": "Pilih kapan basefyio mengirim email tentang proses masuk ke akun Anda."
+      },
+      "account-browser-alerts": {
+        "title": "Notifikasi browser",
+        "text": "Aktifkan peringatan keamanan di browser ini dan kirim uji ke diri sendiri."
+      },
+      "account-save-notifications": {
+        "title": "Simpan preferensi notifikasi",
+        "text": "Menyimpan pilihan notifikasi email dan browser di atas."
+      },
+      "account-tours": {
+        "title": "Tur terpandu",
+        "text": "Aktifkan atau matikan tur otomatis, atau tampilkan lagi semua tur."
+      },
+      "account-password": {
+        "title": "Ubah kata sandi",
+        "text": "Atur kata sandi baru untuk masuk ke basefyio."
+      }
+    },
+    "api-tokens": {
+      "api-tokens-create": {
+        "title": "Buat Token",
+        "text": "Buat token dan pilih persis izin apa yang dimilikinya."
+      },
+      "api-tokens-status-filter": {
+        "title": "Filter status",
+        "text": "Tampilkan semua token, atau hanya yang aktif atau dicabut."
+      },
+      "api-tokens-table": {
+        "title": "Token Anda",
+        "text": "Setiap token dengan izin, pemakaian terakhir, masa berlaku, dan statusnya."
+      },
+      "api-tokens-row-actions": {
+        "title": "Aksi token",
+        "text": "Edit token, ganti secret-nya, atau cabut."
+      }
+    },
+    "mcp": {
+      "mcp-create": {
+        "title": "Buat token agen",
+        "text": "Pilih hanya baca atau baca-tulis, lalu buat token untuk agen AI Anda."
+      },
+      "mcp-copy-prompt": {
+        "title": "Salin prompt",
+        "text": "Tempel ini ke agen AI Anda dan ia menghubungkan diri ke proyek Anda."
+      }
+    },
+    "api-token-form": {
+      "api-token-form-name": {
+        "title": "Nama token",
+        "text": "Beri token nama yang menunjukkan tempat pemakaiannya."
+      },
+      "api-token-form-preset": {
+        "title": "MCP (hanya baca)",
+        "text": "Isi izin hanya-baca yang dibutuhkan agen AI dalam satu langkah."
+      },
+      "api-token-form-all": {
+        "title": "Semua izin",
+        "text": "Aktifkan atau matikan semua izin sekaligus."
+      },
+      "api-token-form-group": {
+        "title": "Grup izin",
+        "text": "Aktifkan hanya izin yang dibutuhkan, satu per satu atau per grup."
+      },
+      "api-token-form-expiry": {
+        "title": "Kedaluwarsa (opsional)",
+        "text": "Pilih tanggal token berhenti berfungsi, atau kosongkan."
+      },
+      "api-token-form-save": {
+        "title": "Simpan token",
+        "text": "Menyimpan token dengan nama, izin, dan masa berlaku di atas."
+      }
+    },
+    "team": {
+      "team-my-invites": {
+        "title": "Undangan Tertunda",
+        "text": "Terima atau tolak undangan yang dikirim orang lain kepada Anda."
+      },
+      "team-invite": {
+        "title": "Undang",
+        "text": "Undang seseorang lewat email untuk bekerja bersama Anda di sini."
+      },
+      "team-name": {
+        "title": "Nama",
+        "text": "Ganti namanya; semua anggotanya melihat nama baru."
+      },
+      "team-members": {
+        "title": "Anggota",
+        "text": "Daftar semua yang punya akses, perannya, dan undangan yang masih menunggu."
+      },
+      "team-member-role": {
+        "title": "Peran",
+        "text": "Ubah orang ini antara Admin dan Anggota."
+      },
+      "team-permissions": {
+        "title": "Izin Peran",
+        "text": "Tentukan yang boleh dilakukan Admin dan Anggota, lalu simpan perubahan."
+      },
+      "team-integrations": {
+        "title": "Integrasi",
+        "text": "Hubungkan GitHub dan Vercel sekali agar semua proyek di sini bisa memakainya."
+      }
+    },
+    "org-overview": {
+      "org-overview-header": {
+        "title": "Organisasi",
+        "text": "Organisasi yang Anda lihat, dengan tipe, paket, dan alamat yang bisa dibagikan."
+      },
+      "org-overview-tabs": {
+        "title": "Bagian",
+        "text": "Berpindah antara proyek, anggota, penagihan, dan pengaturan organisasi ini."
+      },
+      "org-overview-stats": {
+        "title": "Sekilas",
+        "text": "Tiap kartu menampilkan jumlah dan membuka bagian terkait."
+      },
+      "org-overview-open-projects": {
+        "title": "Buka proyek",
+        "text": "Ke daftar proyek untuk membuka atau membuat proyek."
+      },
+      "org-overview-invite": {
+        "title": "Undang anggota",
+        "text": "Membuka bagian Anggota, tempat Anda bisa mengirim undangan."
+      }
+    },
+    "org-projects": {
+      "org-projects-list": {
+        "title": "Proyek",
+        "text": "Semua proyek organisasi ini tercantum di sini beserta statusnya."
+      },
+      "org-projects-open": {
+        "title": "Buka proyek",
+        "text": "Pilih nama proyek untuk membukanya."
+      },
+      "org-projects-create": {
+        "title": "Buat proyek pertama",
+        "text": "Ke daftar proyek untuk membuat proyek pertama organisasi ini."
+      }
+    },
+    "org-settings": {
+      "org-settings-profile": {
+        "title": "Profil",
+        "text": "Nama, tipe, dan deskripsi yang dilihat anggota dan orang yang diundang."
+      },
+      "org-settings-save": {
+        "title": "Simpan perubahan",
+        "text": "Menyimpan perubahan pada profil di atas."
+      },
+      "org-settings-address": {
+        "title": "Alamat",
+        "text": "Salin tautan permanen organisasi ini untuk dibagikan ke anggota."
+      }
+    },
+    "org-new": {
+      "org-new-steps": {
+        "title": "Langkah",
+        "text": "Membuat organisasi hanya tiga langkah singkat: nama, tipe, dan paket."
+      },
+      "org-new-name": {
+        "title": "Nama",
+        "text": "Beri nama organisasi; bisa diubah nanti."
+      },
+      "org-new-next": {
+        "title": "Berikutnya",
+        "text": "Lanjutkan untuk memilih tipe dan paket sebelum apa pun dibuat."
+      }
+    },
+    "feedbacks": {
+      "feedbacks-status-filter": {
+        "title": "Filter status",
+        "text": "Tampilkan hanya masukan berstatus terpilih, atau semuanya."
+      },
+      "feedbacks-search": {
+        "title": "Cari",
+        "text": "Ketik untuk mempersempit daftar ke masukan yang cocok."
+      },
+      "feedbacks-list": {
+        "title": "Masukan Anda",
+        "text": "Masalah dan ide dari tombol Masukan dilacak di sini."
+      },
+      "feedbacks-dev-action": {
+        "title": "Tindakan developer",
+        "text": "Menunjukkan yang sedang dikerjakan tim basefyio, dan membuka riwayat lengkap."
+      },
+      "feedbacks-comment": {
+        "title": "Komentari",
+        "text": "Tambahkan komentar untuk tim basefyio, dengan gambar atau video bila perlu."
+      },
+      "feedbacks-mark-done": {
+        "title": "Tandai selesai",
+        "text": "Tandai item selesai setelah masalahnya teratasi bagi Anda."
+      }
+    },
+    "billing": {
+      "billing-plan": {
+        "title": "Paket Saat Ini",
+        "text": "Menampilkan paket yang sedang aktif."
+      },
+      "billing-add-card": {
+        "title": "Tambah kartu",
+        "text": "Simpan kartu pembayaran untuk paket berbayar dan tagihan."
+      },
+      "billing-details": {
+        "title": "Detail Penagihan",
+        "text": "Simpan data perusahaan, pajak, dan alamat untuk tagihan di sini."
+      },
+      "billing-usage": {
+        "title": "Pemakaian",
+        "text": "Lihat seberapa banyak paket Anda sudah terpakai."
+      },
+      "billing-project-costs": {
+        "title": "Biaya proyek",
+        "text": "Perkiraan berjalan total biaya tiap proyek pada periode tagihan ini."
+      },
+      "billing-plans": {
+        "title": "Paket",
+        "text": "Bandingkan paket yang tersedia dan beralih ke yang lain."
+      },
+      "billing-invoices": {
+        "title": "Tagihan",
+        "text": "Setiap biaya muncul di sini sebagai tagihan, bertanda lunas atau belum."
+      }
+    },
+    "project-overview": {
+      "project-overview-name": {
+        "title": "Nama proyek",
+        "text": "Pilih nama untuk mengganti nama proyek ini."
+      },
+      "project-overview-status": {
+        "title": "Status",
+        "text": "Menampilkan status proyek; pilih untuk mengubahnya."
+      },
+      "project-overview-summary": {
+        "title": "Ringkasan",
+        "text": "Sekilas status, impor terakhir, layanan tertaut, dan cuplikan data."
+      },
+      "project-overview-advisor": {
+        "title": "Saran",
+        "text": "Menyarankan langkah berikutnya dan menunjukkan hal yang perlu diperbaiki di proyek ini."
+      },
+      "project-overview-database": {
+        "title": "Database",
+        "text": "Nama dan alamat database Anda, masing-masing dengan tombol salin."
+      },
+      "project-overview-anon-key": {
+        "title": "Anon Key",
+        "text": "Key publik yang dikirim aplikasi bersama permintaan; salin dari sini."
+      }
+    },
+    "project-tables": {
+      "project-tables-empty": {
+        "title": "Belum ada objek data",
+        "text": "Tabel, koleksi, dan entitas Anda akan tercantum di sini setelah dibuat."
+      },
+      "project-tables-create-first": {
+        "title": "Buat Baru",
+        "text": "Membuat tabel, koleksi, atau entitas pertama Anda."
+      },
+      "project-tables-find": {
+        "title": "Cari dan filter",
+        "text": "Cari nama, atau tampilkan hanya tabel SQL, koleksi JSON, atau entitas."
+      },
+      "project-tables-list": {
+        "title": "Data Anda",
+        "text": "Pilih item untuk membukanya dan melihat baris atau dokumennya."
+      },
+      "project-tables-open-tabs": {
+        "title": "Tab terbuka",
+        "text": "Semua yang Anda buka tetap di sini agar mudah kembali."
+      },
+      "project-tables-import": {
+        "title": "Impor Data",
+        "text": "Memuat baris dari file CSV, Excel, atau JSON ke sebuah tabel."
+      },
+      "project-tables-new": {
+        "title": "Baru",
+        "text": "Membuat tabel, koleksi, atau entitas lain."
+      },
+      "project-tables-grid-toolbar": {
+        "title": "Alat tabel",
+        "text": "Filter baris, tambah kolom atau baris, atau ekspor tabel."
+      },
+      "project-tables-docs-toolbar": {
+        "title": "Alat dokumen",
+        "text": "Filter dokumen dengan query JSON, atau sisipkan dokumen baru."
+      },
+      "project-tables-entity-toolbar": {
+        "title": "Alat dokumen",
+        "text": "Filter dokumen dengan query JSON, atau sisipkan dokumen baru."
+      }
+    },
+    "project-sql": {
+      "project-sql-mode": {
+        "title": "Mode query",
+        "text": "Beralih antara query JS pada koleksi Anda dan SQL biasa."
+      },
+      "project-sql-tabs": {
+        "title": "Tab query",
+        "text": "Tiap tab menyimpan query sendiri; klik ganda nama tab untuk menggantinya."
+      },
+      "project-sql-new-tab": {
+        "title": "Tab baru",
+        "text": "Membuka tab query kosong lagi."
+      },
+      "project-sql-editor": {
+        "title": "Editor",
+        "text": "Ketik SQL di sini; tekan Ctrl+Enter untuk menjalankan."
+      },
+      "project-sql-run": {
+        "title": "Jalankan",
+        "text": "Menjalankan query; hasil muncul di bawah, siap disalin atau diunduh."
+      },
+      "project-sql-js-tabs": {
+        "title": "Tab query",
+        "text": "Tiap tab menyimpan query sendiri; klik ganda nama tab untuk menggantinya."
+      },
+      "project-sql-js-insert-name": {
+        "title": "Sisipkan nama",
+        "text": "Menambahkan query siap pakai untuk entitas atau koleksi yang Anda pilih."
+      },
+      "project-sql-js-reference": {
+        "title": "Referensi query",
+        "text": "Menampilkan contekan singkat sintaks query."
+      },
+      "project-sql-js-saved": {
+        "title": "Query tersimpan",
+        "text": "Membuka query yang pernah Anda simpan."
+      },
+      "project-sql-js-save": {
+        "title": "Simpan",
+        "text": "Menyimpan query saat ini dengan nama agar bisa dipakai lagi."
+      },
+      "project-sql-js-editor": {
+        "title": "Editor",
+        "text": "Ketik query di sini; tekan Ctrl+Enter untuk menjalankan."
+      },
+      "project-sql-js-run": {
+        "title": "Jalankan",
+        "text": "Menjalankan query dan menampilkan hasilnya di bawah sebagai tabel atau JSON."
+      }
+    },
+    "project-database": {
+      "project-database-tab-indexes": {
+        "title": "Indeks",
+        "text": "Indeks mempercepat pencarian di tabel besar."
+      },
+      "project-database-tab-triggers": {
+        "title": "Trigger",
+        "text": "Trigger menjalankan fungsi otomatis saat baris ditambah, diubah, atau dihapus."
+      },
+      "project-database-tab-functions": {
+        "title": "Fungsi database",
+        "text": "Fungsi database menyimpan logika yang bisa dipanggil aplikasi seperti API."
+      },
+      "project-database-tab-extensions": {
+        "title": "Extension",
+        "text": "Extension menambah fitur database opsional yang bisa diaktifkan atau dimatikan."
+      },
+      "project-database-tab-policies": {
+        "title": "Kebijakan",
+        "text": "Kebijakan menentukan baris mana yang boleh dibaca atau diubah tiap pengguna."
+      },
+      "project-database-new": {
+        "title": "Buat",
+        "text": "Membuat indeks, trigger, atau fungsi, sesuai tab yang dibuka."
+      }
+    },
+    "project-api-explorer": {
+      "project-api-explorer-table": {
+        "title": "Tabel",
+        "text": "Pilih tabel yang endpoint-nya ingin Anda lihat."
+      },
+      "project-api-explorer-base-url": {
+        "title": "Base URL",
+        "text": "Setiap permintaan REST proyek ini diawali alamat ini."
+      },
+      "project-api-explorer-security": {
+        "title": "Catatan keamanan",
+        "text": "Pakai anon key di aplikasi dan simpan service key di server Anda."
+      },
+      "project-api-explorer-endpoints": {
+        "title": "Endpoint",
+        "text": "Buka kartu untuk melihat permintaan dan menyalinnya sebagai curl atau fetch."
+      },
+      "project-api-explorer-filters": {
+        "title": "Referensi filter",
+        "text": "Menunjukkan cara memfilter, mengurutkan, dan paginasi dengan parameter query."
+      }
+    },
+    "project-logs": {
+      "project-logs-filter": {
+        "title": "Filter",
+        "text": "Cari peristiwa, atau persempit menurut jenis dan rentang tanggal."
+      },
+      "project-logs-export": {
+        "title": "Ekspor CSV",
+        "text": "Mengunduh peristiwa yang cocok dengan filter sebagai file CSV."
+      },
+      "project-logs-timeline": {
+        "title": "Aktivitas",
+        "text": "Linimasa kejadian di proyek ini, terbaru dulu."
+      },
+      "project-logs-pager": {
+        "title": "Halaman",
+        "text": "Pindah ke peristiwa lama atau baru."
+      },
+      "project-logs-import-detail": {
+        "title": "Detail impor",
+        "text": "Menampilkan yang disalin saat proyek diimpor, beserta peringatannya."
+      }
+    },
+    "project-realtime": {
+      "project-realtime-what-is-sent": {
+        "title": "Yang dikirim",
+        "text": "Perubahan REST, SDK, dan editor tabel dikirim; SQL mentah hanya untuk satu tulis dengan RETURNING."
+      },
+      "project-realtime-bulk": {
+        "title": "Pilih semua / Hapus semua",
+        "text": "Mengaktifkan atau mematikan pembaruan langsung untuk semua di daftar."
+      },
+      "project-realtime-list": {
+        "title": "Sakelar",
+        "text": "Tiap tabel atau koleksi punya sakelar pembaruan langsung."
+      }
+    },
+    "project-embeddings": {
+      "project-embeddings-toggle": {
+        "title": "Pencarian vektor",
+        "text": "Mengaktifkan pencarian vektor agar aplikasi menemukan konten lewat makna."
+      },
+      "project-embeddings-provider": {
+        "title": "Penyedia embedding",
+        "text": "Pilih layanan dan model yang mengubah teks Anda menjadi vektor."
+      },
+      "project-embeddings-api-key": {
+        "title": "API key",
+        "text": "Opsional: atur key penyedia milik proyek ini; tanpanya dipakai key platform."
+      },
+      "project-embeddings-data-flow": {
+        "title": "Ke mana data Anda pergi",
+        "text": "Menunjukkan penyedia yang menerima teks Anda; vektor tetap di database Anda."
+      },
+      "project-embeddings-api-reference": {
+        "title": "Referensi API",
+        "text": "Daftar endpoint dan contoh untuk menyimpan dan mencari embedding."
+      }
+    },
+    "project-auth": {
+      "project-auth-add-user": {
+        "title": "Tambah Pengguna",
+        "text": "Buat pengguna manual dengan nama, email, dan kata sandi."
+      },
+      "project-auth-stats": {
+        "title": "Ringkasan",
+        "text": "Menampilkan jumlah pengguna serta alamat daftar dan masuk aplikasi Anda."
+      },
+      "project-auth-tabs": {
+        "title": "Bagian",
+        "text": "Beralih antara pengguna, sesi, aturan keamanan, pengaturan masuk, penyedia, dan email."
+      },
+      "project-auth-tab-settings": {
+        "title": "Pengaturan",
+        "text": "Tentukan siapa yang bisa mendaftar dan apakah email harus diverifikasi dulu."
+      },
+      "project-auth-tab-providers": {
+        "title": "Penyedia",
+        "text": "Aktifkan masuk sosial seperti Google atau GitHub."
+      },
+      "project-auth-tab-email": {
+        "title": "Email",
+        "text": "Pilih cara email akun dikirim dan edit subjek serta teksnya."
+      },
+      "project-auth-search": {
+        "title": "Cari pengguna",
+        "text": "Cari pengguna lewat email, nama, atau username."
+      },
+      "project-auth-user-list": {
+        "title": "Pengguna",
+        "text": "Pilih pengguna untuk detail, atau pakai tombol baris untuk edit, reset, atau hapus."
+      }
+    },
+    "project-storage": {
+      "project-storage-new-bucket": {
+        "title": "Bucket baru",
+        "text": "Buat bucket, ruang file terpisah, publik atau privat."
+      },
+      "project-storage-bucket-list": {
+        "title": "Bucket",
+        "text": "Daftar bucket dengan akses, jumlah file, dan ukuran; pilih untuk membuka."
+      },
+      "project-storage-back": {
+        "title": "Kembali ke bucket",
+        "text": "Kembali ke daftar semua bucket."
+      },
+      "project-storage-tabs": {
+        "title": "File dan Pengaturan",
+        "text": "File menampilkan isi bucket; Pengaturan mengatur siapa yang bisa membacanya."
+      },
+      "project-storage-new-folder": {
+        "title": "Folder baru",
+        "text": "Buat folder di dalam folder yang sedang Anda lihat."
+      },
+      "project-storage-upload": {
+        "title": "Unggah",
+        "text": "Unggah satu atau beberapa file ke folder yang sedang dilihat."
+      },
+      "project-storage-path": {
+        "title": "Path",
+        "text": "Menunjukkan posisi Anda di bucket; pilih level untuk kembali."
+      },
+      "project-storage-files": {
+        "title": "File",
+        "text": "Daftar folder dan file; centang beberapa untuk dipindah atau dihapus sekaligus."
+      }
+    },
+    "project-connect": {
+      "project-connect-tabs": {
+        "title": "View",
+        "text": "Editor Raw memberi variabel siap pakai; Detail basefyio memuat semua alamat dan key."
+      },
+      "project-connect-framework": {
+        "title": "Framework dan format",
+        "text": "Pilih framework dan ENV atau JSON agar nama variabel sesuai aplikasi Anda."
+      },
+      "project-connect-copy": {
+        "title": "Salin variabel",
+        "text": "Menyalin semua variabel; secret diisi hanya jika Anda boleh melihatnya."
+      },
+      "project-connect-ai-prompt": {
+        "title": "Prompt AI untuk koneksi cepat",
+        "text": "Prompt siap pakai yang memberi tahu asisten AI cara terhubung ke proyek ini."
+      },
+      "project-connect-database": {
+        "title": "Akses Database Eksternal",
+        "text": "Detail koneksi untuk membuka database di klien database apa pun."
+      },
+      "project-connect-rest": {
+        "title": "REST API",
+        "text": "Alamat web yang dipanggil aplikasi untuk membaca dan menulis data."
+      },
+      "project-connect-api-keys": {
+        "title": "API Key",
+        "text": "Salin key Anda di sini; pengelola juga bisa menggantinya atau menambah secret key."
+      }
+    },
+    "project-integrations": {
+      "project-integrations-status": {
+        "title": "Koneksi",
+        "text": "Menunjukkan akun GitHub dan Vercel yang dihubungkan tim Anda."
+      },
+      "project-integrations-manage": {
+        "title": "Kelola",
+        "text": "Membuka halaman tim, tempat akun ini dihubungkan atau dihapus."
+      },
+      "project-integrations-github": {
+        "title": "GitHub",
+        "text": "Tautkan repository ke proyek ini dan lihat commit terbarunya."
+      },
+      "project-integrations-vercel": {
+        "title": "Vercel",
+        "text": "Tautkan proyek Vercel dan kirimi variabel environment proyek ini."
+      }
+    },
+    "project-flows": {
+      "project-flows-new": {
+        "title": "Alur baru",
+        "text": "Buat otomatisasi: satu trigger dan tindakan yang dijalankan berurutan."
+      },
+      "project-flows-list": {
+        "title": "Alur Anda",
+        "text": "Semua alur yang Anda buat tercantum di sini."
+      },
+      "project-flows-runs": {
+        "title": "Detail",
+        "text": "Menampilkan detail alur dan proses terbarunya."
+      },
+      "project-flows-enabled": {
+        "title": "Aktif",
+        "text": "Mengaktifkan atau mematikan alur tanpa menghapusnya."
+      },
+      "project-flows-run": {
+        "title": "Jalankan",
+        "text": "Memulai alur sekarang."
+      }
+    },
+    "project-branches": {
+      "project-branches-intro": {
+        "title": "Branch pratinjau",
+        "text": "Branch adalah salinan terpisah proyek ini untuk menguji perubahan dengan aman."
+      },
+      "project-branches-new": {
+        "title": "Branch baru",
+        "text": "Buat branch dari struktur proyek ini, dengan atau tanpa datanya."
+      },
+      "project-branches-unavailable": {
+        "title": "Tidak tersedia di sini",
+        "text": "Menjelaskan mengapa branch baru tidak bisa dibuat dari proyek ini."
+      },
+      "project-branches-list": {
+        "title": "Branch Anda",
+        "text": "Menampilkan tiap branch dan kesiapan salinannya; buka untuk bekerja di dalamnya."
+      }
+    },
+    "project-backup": {
+      "project-backup-pitr": {
+        "title": "Pemulihan point-in-time",
+        "text": "Memutar database kembali ke saat yang tepat, di platform yang menyimpan log perubahan berkelanjutan."
+      },
+      "project-backup-health": {
+        "title": "Kesehatan backup",
+        "text": "Menunjukkan tempat backup disimpan dan apakah yang terbaru sudah diuji."
+      },
+      "project-backup-verify": {
+        "title": "Verifikasi sekarang",
+        "text": "Menguji backup malam terbaru dengan memulihkannya ke database sementara."
+      },
+      "project-backup-export-options": {
+        "title": "Opsi ekspor",
+        "text": "Pilih bagian proyek yang masuk ke unduhan."
+      },
+      "project-backup-start-export": {
+        "title": "Mulai Ekspor",
+        "text": "Membuat ZIP bagian terpilih untuk Anda unduh."
+      },
+      "project-backup-cloud": {
+        "title": "Backup cloud",
+        "text": "Daftar backup tersimpan; pulihkan jadi proyek baru atau menimpa yang ini."
+      }
+    },
+    "project-settings": {
+      "project-settings-general": {
+        "title": "Umum",
+        "text": "Ubah nama dan deskripsi proyek."
+      },
+      "project-settings-organization": {
+        "title": "Organisasi",
+        "text": "Masukkan proyek ke folder dan beri tag agar cepat ditemukan."
+      },
+      "project-settings-save": {
+        "title": "Simpan perubahan",
+        "text": "Menyimpan nama, deskripsi, folder, dan tag di atas."
+      },
+      "project-settings-data-access": {
+        "title": "Akses data",
+        "text": "Mengatur cara API key menjangkau tabel baru; tiap perubahan langsung tersimpan."
+      },
+      "project-settings-rows": {
+        "title": "Ukuran halaman editor Data",
+        "text": "Mengatur jumlah baris yang dimuat editor Data per halaman."
+      },
+      "project-settings-team": {
+        "title": "Tim",
+        "text": "Memindahkan proyek, beserta data, autentikasi, dan penyimpanannya, ke tim Anda yang lain."
+      },
+      "project-settings-danger": {
+        "title": "Zona berbahaya",
+        "text": "Nonaktifkan proyek untuk membekukannya, atau hapus dengan memindahkannya ke sampah."
+      }
+    }
+  }
+}

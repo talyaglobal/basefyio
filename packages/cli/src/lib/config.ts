@@ -305,6 +305,19 @@ export async function writeEnvFile(
 }
 
 // Local .env management
+/** `KEY=value` lines. Quotes around a value (as Prisma writes DATABASE_URL) and a leading `export` are not part of it. */
+export function parseEnv(content: string): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const raw of content.split('\n')) {
+    const line = raw.trim().replace(/^export\s+/, '');
+    const eq = line.indexOf('=');
+    if (eq < 1 || line.startsWith('#')) continue;
+    const value = line.slice(eq + 1).trim();
+    env[line.slice(0, eq).trim()] = /^(["'])([^]*)\1(\s+#.*)?$/.exec(value)?.[2] ?? value;
+  }
+  return env;
+}
+
 export async function getLocalEnv(): Promise<Record<string, string>> {
   const projectRoot = await getProjectRoot();
   if (!projectRoot) return {};
@@ -313,25 +326,15 @@ export async function getLocalEnv(): Promise<Record<string, string>> {
   
   try {
     const content = await fs.readFile(envPath, 'utf-8');
-    const env: Record<string, string> = {};
-    
-    content.split('\n').forEach(line => {
-      line = line.trim();
-      if (!line || line.startsWith('#')) return;
-      
-      const [key, ...valueParts] = line.split('=');
-      if (key && valueParts.length > 0) {
-        env[key.trim()] = valueParts.join('=').trim();
-      }
-    });
-    
-    return env;
+    return parseEnv(content);
   } catch {
     return {};
   }
 }
 
 export async function setLocalEnv(key: string, value: string): Promise<void> {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new Error('A name has letters, digits and underscores, and does not start with a digit');
+  if (/[\r\n]/.test(value)) throw new Error('A value in .env is a single line');
   const projectRoot = await getProjectRoot();
   if (!projectRoot) {
     throw new Error('Not in a basefyio project directory');

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { purgeWarningMessage } from '../notifications/bell-message';
 
 /** How long a project stays in the trash before it is deleted for good. */
 export const TRASH_RETENTION_MS = 24 * 60 * 60 * 1000;
@@ -92,10 +93,7 @@ export class ProjectTrashNoticeService {
         data: [
           {
             userId: m.userId,
-            type: 'project.purge_warning',
-            title: 'Project in the trash will be deleted',
-            message: `"${name}" will be deleted permanently in about ${hours} ${hours === 1 ? 'hour' : 'hours'}. Restore it from the trash to keep it.`,
-            href: '/dashboard/projects?view=trash',
+            ...purgeWarningMessage(name, hours),
             dedupeKey,
           },
         ],
@@ -106,7 +104,7 @@ export class ProjectTrashNoticeService {
       const address = m.user?.email?.trim();
       if (!address) continue;
       try {
-        await this.email.sendProjectPurgeWarning(address, name, hours);
+        await this.email.sendProjectPurgeWarning(address, name, hours, { userId: m.userId });
       } catch (err: any) {
         this.logger.warn(`Purge warning e-mail for "${project.name}" to ${address} failed: ${err?.message ?? err}`);
       }

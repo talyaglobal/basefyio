@@ -7,11 +7,12 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsageService } from './usage.service';
 import { PLAN_SLOT_WHERE } from '../../common/project-hold';
+import { coded, codedBody, type CodedError } from '../../common/errors/coded';
 
 export class QuotaExceededException extends HttpException {
-  constructor(message: string, public readonly resource: string) {
+  constructor(message: string | CodedError, public readonly resource: string) {
     super(
-      { statusCode: HttpStatus.PAYMENT_REQUIRED, message, resource, error: 'Quota Exceeded' },
+      codedBody(message, { statusCode: HttpStatus.PAYMENT_REQUIRED, resource, error: 'Quota Exceeded' }),
       HttpStatus.PAYMENT_REQUIRED,
     );
   }
@@ -39,14 +40,14 @@ export class QuotaService {
         throw new ForbiddenException('Team has no subscription (free plan is not initialized)');
       }
 
-      sub = await this.prisma.subscription.create({
-        data: {
-          teamId,
-          planId: freePlan.id,
-          status: 'ACTIVE',
-        },
-        include: { plan: true },
+      // Two first requests of a team may arrive together: the second one takes the row of the first.
+      // (No `include` here: with one the upsert is a read and a write, and no longer safe against that.)
+      await this.prisma.subscription.upsert({
+        where: { teamId },
+        update: {},
+        create: { teamId, planId: freePlan.id, status: 'ACTIVE' },
       });
+      sub = await this.prisma.subscription.findUniqueOrThrow({ where: { teamId }, include: { plan: true } });
 
       await this.prisma.teamUsage.upsert({
         where: { teamId },
@@ -98,7 +99,7 @@ export class QuotaService {
     const count = await this.countPlanProjects(teamId, opts.excludeProjectId);
     if (count >= plan.maxProjects) {
       throw new QuotaExceededException(
-        `You have reached the maximum of ${plan.maxProjects} projects on the ${plan.displayName} plan. Please upgrade to create more projects.`,
+        coded('PLAN_PROJECT_LIMIT', `You have reached the maximum of ${plan.maxProjects} projects on the ${plan.displayName} plan. Please upgrade to create more projects.`, { max: plan.maxProjects, plan: plan.displayName }),
         'projects',
       );
     }
@@ -112,7 +113,7 @@ export class QuotaService {
       if (newTotal > plan.maxStorageBytes) {
         const limitMb = Number(plan.maxStorageBytes) / (1024 * 1024);
         throw new QuotaExceededException(
-          `Storage limit exceeded. Your ${plan.displayName} plan allows ${limitMb >= 1024 ? `${(limitMb / 1024).toFixed(0)} GB` : `${limitMb} MB`} of storage. Please upgrade for more storage.`,
+          coded('PLAN_STORAGE_LIMIT', `Storage limit exceeded. Your ${plan.displayName} plan allows ${limitMb >= 1024 ? `${(limitMb / 1024).toFixed(0)} GB` : `${limitMb} MB`} of storage. Please upgrade for more storage.`, { plan: plan.displayName, limit: limitMb >= 1024 ? `${(limitMb / 1024).toFixed(0)} GB` : `${limitMb} MB` }),
           'storage',
         );
       }
@@ -141,12 +142,33 @@ export class QuotaService {
     }
   }
 
-  async assertCanInviteMember(teamId: string): Promise<void> {
-    const { plan, usage } = await this.getTeamPlanAndUsage(teamId);
+  /**
+   * Members are counted from the memberships themselves. The cached `team_usage.memberCount` is recounted every six
+   * hours only: a member who deleted their account kept their seat until then, and a new invite was refused.
+   */
+  private async seats(teamId: string): Promise<{ full: boolean; max: number | null; planName: string }> {
+    const { plan } = await this.getTeamPlanAndUsage(teamId);
+    const max = plan.maxTeamMembers ?? null;
+    if (max === null) return { full: false, max, planName: plan.displayName };
+    return { full: (await this.prisma.teamMember.count({ where: { teamId } })) >= max, max, planName: plan.displayName };
+  }
 
-    if (plan.maxTeamMembers !== null && usage && usage.memberCount >= plan.maxTeamMembers) {
+  async assertCanInviteMember(teamId: string): Promise<void> {
+    const { full, max, planName } = await this.seats(teamId);
+    if (full) {
       throw new QuotaExceededException(
-        `You have reached the maximum of ${plan.maxTeamMembers} team members on the ${plan.displayName} plan. Please upgrade to invite more members.`,
+        coded('PLAN_MEMBER_LIMIT', `You have reached the maximum of ${max} team members on the ${planName} plan. Please upgrade to invite more members.`, { max, plan: planName }),
+        'team_members',
+      );
+    }
+  }
+
+  /** The same limit when an invite is accepted: several invites may have been sent while one seat was free. */
+  async assertCanJoinTeam(teamId: string): Promise<void> {
+    const { full, max } = await this.seats(teamId);
+    if (full) {
+      throw new QuotaExceededException(
+        coded('PLAN_MEMBER_LIMIT_ON_ACCEPT', `This organization already has the ${max} members its plan allows. Ask its owner to upgrade the plan or free a seat, then accept the invite again.`, { max }),
         'team_members',
       );
     }
@@ -157,7 +179,7 @@ export class QuotaService {
 
     if (plan.maxApiRequests !== null && usage && usage.apiRequestsMonth >= plan.maxApiRequests) {
       throw new QuotaExceededException(
-        `API request limit reached. Your ${plan.displayName} plan allows ${plan.maxApiRequests.toLocaleString()} requests per month. Please upgrade for higher limits.`,
+        coded('PLAN_API_REQUEST_LIMIT', `API request limit reached. Your ${plan.displayName} plan allows ${plan.maxApiRequests.toLocaleString()} requests per month. Please upgrade for higher limits.`, { plan: plan.displayName, max: plan.maxApiRequests }),
         'api_requests',
       );
     }
@@ -171,7 +193,7 @@ export class QuotaService {
       if (newTotal > plan.maxBandwidthBytes) {
         const limitGb = Number(plan.maxBandwidthBytes) / (1024 * 1024 * 1024);
         throw new QuotaExceededException(
-          `Bandwidth limit reached. Your ${plan.displayName} plan allows ${limitGb} GB per month. Please upgrade for more bandwidth.`,
+          coded('PLAN_BANDWIDTH_LIMIT', `Bandwidth limit reached. Your ${plan.displayName} plan allows ${limitGb} GB per month. Please upgrade for more bandwidth.`, { plan: plan.displayName, limitGb }),
           'bandwidth',
         );
       }

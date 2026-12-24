@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | basefyio Docs",
+    "documentation": "Documentação",
+    "description": "Documentação do basefyio: banco SQL próprio por projeto, data engine NoSQL, autenticação, armazenamento, API REST, SDK, CLI e guias de self-hosting."
+  },
+  "bar": {
+    "sections": "Seções da documentação"
+  },
+  "tree": {
+    "tabPages": "Páginas de {tab}",
+    "allPages": "Páginas da documentação"
+  },
+  "drawer": {
+    "open": "Páginas",
+    "label": "Menu da documentação",
+    "closeMenu": "Fechar menu da documentação",
+    "title": "Documentação",
+    "close": "Fechar"
+  },
+  "search": {
+    "open": "Buscar docs",
+    "closeSearch": "Fechar busca",
+    "title": "Buscar na documentação",
+    "placeholder": "Pesquise em toda a documentação",
+    "close": "Fechar",
+    "failed": "O índice de busca não carregou. Verifique a conexão e tente novamente.",
+    "loading": "Carregando o índice…",
+    "hint": "Digite uma palavra: um método, uma rota, uma mensagem de erro.",
+    "noMatch": "Nenhuma página menciona “{query}”.",
+    "corrected": "Nada para “{query}”. Mostrando resultados para “{corrected}”.",
+    "results": "Resultados",
+    "toMove": "{keys} para navegar",
+    "toOpen": "{keys} para abrir",
+    "toClose": "{keys} para fechar"
+  },
+  "copyMarkdown": {
+    "copy": "Copiar como Markdown",
+    "copied": "Copiado",
+    "failed": "Falha ao copiar",
+    "copiedStatus": "A página está na área de transferência em Markdown.",
+    "failedStatus": "Não foi possível copiar: abra a versão em Markdown e copie de lá."
+  },
+  "toc": {
+    "title": "Nesta página"
+  },
+  "page": {
+    "helpful": "Esta página foi útil? Conte o que faltou ou estava errado: <feedback></feedback>.",
+    "pager": "Página anterior e próxima",
+    "previous": "Anterior · {group}",
+    "next": "Próxima · {group}"
+  },
+  "heading": {
+    "link": "Link para esta seção: {title}"
+  },
+  "codeTabs": {
+    "label": "Linguagem"
+  },
+  "template": {
+    "secret": "Secret",
+    "required": "Obrigatório",
+    "purpose": "O que é",
+    "yes": "Sim",
+    "no": "Não",
+    "noSecrets": "Este template não precisa de secrets.",
+    "authMode": "Modo de autenticação: <code>{mode}</code>. Crie a partir do template, defina os secrets obrigatórios e faça o deploy:"
+  }
+}

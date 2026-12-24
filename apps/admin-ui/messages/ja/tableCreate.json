@@ -1,0 +1,89 @@
+{
+  "cancel": "キャンセル",
+  "creating": "作成中…",
+  "title": "新規作成",
+  "dataType": "データの種類",
+  "kind": {
+    "sql": {
+      "name": "SQLテーブル",
+      "short": "構造化されたカラムと型",
+      "description": "型付きカラム、制約、既定値を持つSQLテーブルです。"
+    },
+    "nosql": {
+      "name": "NoSQLコレクション",
+      "short": "スキーマが柔軟なJSONドキュメント",
+      "description": "スキーマが柔軟なJSONドキュメントのNoSQLコレクションです。"
+    },
+    "entity": {
+      "name": "エンティティ",
+      "short": "Data Engineのドキュメント",
+      "description": "スキーマで検証されるドキュメントを持つData Engineのエンティティです。"
+    }
+  },
+  "table": {
+    "name": "テーブル名",
+    "nameRequired": "テーブル名は必須です",
+    "issue": {
+      "characters": "英字、数字、アンダースコアのみを使い、数字で始めないでください。",
+      "tooLong": "Postgresの名前は{max}文字までです。",
+      "taken": "「{name}」という名前のテーブルはすでにあります。",
+      "reserved": "「{name}」はSQLの予約語です。生のSQLでは引用符で囲む必要があります。"
+    },
+    "unnamedColumn": "名前のないカラムに設定があります。名前を付けるか削除してください。",
+    "noColumns": "カラムが1つ以上必要です",
+    "columnTwice": "カラム「{name}」が2回指定されています",
+    "rlsFailed": "テーブルは作成されましたが、行レベルセキュリティを有効にできませんでした：{reason}",
+    "rls": "行レベルセキュリティ（RLS）を有効にする",
+    "rlsLocked": "このプロジェクトは、新しいテーブルすべてでRLSをオンにします（設定 → データアクセス）。",
+    "rlsHint": "RLSがオンでポリシーがない場合、公開キーやユーザートークンのリクエストには行が見えません。後で「セキュリティポリシー」からポリシーを追加してください。",
+    "columns": "カラム",
+    "addColumn": "カラムを追加",
+    "heading": {
+      "name": "名前",
+      "type": "種類",
+      "primaryKey": "PK",
+      "nullable": "NULL",
+      "unique": "一意",
+      "default": "既定値"
+    },
+    "primaryKeyTitle": "主キー",
+    "primaryKey": "主キー",
+    "nullableTitle": "NULL許可：? は空でもよいカラム、! は値が必須です",
+    "nullable": "NULL可",
+    "alreadyUnique": "主キーはもともと一意です",
+    "unique": "一意",
+    "uniqueLetter": "U",
+    "defaultPlaceholder": "既定値",
+    "removeColumn": "カラムを削除",
+    "submit": "テーブルを作成",
+    "created": "テーブル「{name}」を作成しました"
+  },
+  "collection": {
+    "name": "コレクション名",
+    "nameRequired": "コレクション名は必須です",
+    "nameInvalid": "英字、数字、_のみを使い、英字か_で始めてください（スペースやハイフンは不可）。",
+    "nameTooLong": "コレクション名は{max}文字までです。",
+    "created": "コレクション「{name}」を作成しました",
+    "placeholder": "例：posts、products、events",
+    "nameRule": "英字、数字、_のみで、英字か_で始め、{max}文字まで。",
+    "hint": "カラムの定義は不要です。ドキュメントは任意のJSON構造を持てます。作成後すぐにドキュメントを挿入できます。",
+    "submit": "コレクションを作成"
+  },
+  "entityIntro": "エンティティはData Engineが管理します。ドキュメントはバージョン付きスキーマで検証され、レコードAPIで提供されます。続けてエンティティを定義してください。",
+  "continue": "続行",
+  "entity": {
+    "title": "エンティティを作成",
+    "description": "アプリのデータ用の新しいエンティティ型を定義します。",
+    "nameRequired": "エンティティ名は必須です",
+    "displayNameRequired": "表示名は必須です",
+    "created": "エンティティ「{name}」を作成しました",
+    "name": "論理名",
+    "namePlaceholder": "例：patients、orders、tasks",
+    "displayName": "表示名",
+    "displayNamePlaceholder": "例：Patients、Orders、Tasks",
+    "displayNameHint": "必須：ダッシュボードに表示される名前です。",
+    "about": "説明（任意）",
+    "aboutPlaceholder": "このエンティティが保存する内容",
+    "submit": "作成"
+  }
+}

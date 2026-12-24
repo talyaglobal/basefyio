@@ -159,7 +159,8 @@ describe('DbCertificatesService while the feature is off', () => {
     const { svc, pooler } = make();
     svc.opensslOptions = { openssl: '/nonexistent/openssl' };
     expect(() => svc.issueInBackground(P1)).not.toThrow();
-    await new Promise((r) => setTimeout(r, 50));
+    // Joins the failing issue and waits for its end; a fixed wait let the next call join it on a slow machine.
+    await expect(svc.ensure(P1)).rejects.toThrow();
     expect(pooler.regenerateConfig).not.toHaveBeenCalled();
     svc.opensslOptions = {};
     svc.issueInBackground(P1);

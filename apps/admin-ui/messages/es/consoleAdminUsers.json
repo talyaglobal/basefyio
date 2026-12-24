@@ -1,0 +1,88 @@
+{
+  "export": {
+    "button": "Exportar usuarios de proyectos (CSV)",
+    "busy": "Exportando...",
+    "partial": "{count, plural, one {No se pudo leer {count} proyecto y falta en el archivo} many {No se pudieron leer {count} de proyectos y faltan en el archivo} other {No se pudieron leer {count} proyectos y faltan en el archivo}}",
+    "failed": "La exportación falló"
+  },
+  "password": {
+    "required": "Introduce una contraseña",
+    "done": "Contraseña restablecida para {email}",
+    "sessionsKept": "No se pudieron cerrar sus sesiones. Pídele que use «Cerrar sesión en todos los dispositivos» en la página de su cuenta.",
+    "failed": "No se pudo restablecer la contraseña",
+    "external": "No se puede restablecer la contraseña porque este usuario se registró con {provider}.",
+    "reset": "Restablecer contraseña",
+    "title": "Restablecer contraseña del usuario",
+    "placeholder": "Introduce la nueva contraseña",
+    "copy": "Copiar contraseña",
+    "nothingToCopy": "No hay contraseña que copiar",
+    "copied": "Contraseña copiada",
+    "copyFailed": "No se pudo copiar la contraseña",
+    "generate": "Generar contraseña",
+    "unknownSignIn": "No se puede restablecer la contraseña porque ahora mismo se desconoce cómo inicia sesión este usuario."
+  },
+  "title": "Usuarios",
+  "search": "Buscar por correo o nombre…",
+  "searchLabel": "Buscar usuarios",
+  "pager": "Página {page, number} / {pages, number}",
+  "pagerTotal": "Página {page, number} / {pages, number} · {total, number} en total",
+  "signInUnavailable": "{count, plural, one {Ahora mismo no se pudo leer el estado de inicio de sesión de {count} usuario; aparece como Desconocido. Recarga la página para volver a intentarlo.} many {Ahora mismo no se pudo leer el estado de inicio de sesión de {count} de usuarios; aparecen como Desconocido. Recarga la página para volver a intentarlo.} other {Ahora mismo no se pudo leer el estado de inicio de sesión de {count} usuarios; aparecen como Desconocido. Recarga la página para volver a intentarlo.}}",
+  "column": {
+    "name": "Nombre",
+    "email": "Correo",
+    "signIn": "Acceso con",
+    "organizations": "Organizaciones",
+    "package": "Plan",
+    "created": "Alta",
+    "role": "Rol",
+    "status": "Estado",
+    "password": "Contraseña"
+  },
+  "loadFailed": "No se pudieron cargar los usuarios. Recarga la página para volver a intentarlo.",
+  "empty": "No hay usuarios.",
+  "noMatch": "Ningún usuario coincide con «{search}».",
+  "signIn": {
+    "unknownHint": "Keycloak no respondió a tiempo para este usuario.",
+    "unknown": "Desconocido",
+    "password": "Contraseña"
+  },
+  "package": {
+    "label": "Plan de {email}",
+    "confirmTitle": "Cambiar plan",
+    "confirm": "Cambiar plan",
+    "confirmDescription": "¿Pasar a {email} al plan {plan}? Los límites y la facturación cambian de inmediato.",
+    "updated": "Plan de {email} actualizado",
+    "failed": "No se pudo actualizar el plan",
+    "select": "Selecciona un plan"
+  },
+  "role": {
+    "label": "Rol de {email}",
+    "confirmTitle": "Cambiar rol",
+    "confirm": "Cambiar rol",
+    "confirmDescription": "¿Cambiar a {email} de {from} a {to}?",
+    "updated": "Rol actualizado a {role}",
+    "failed": "No se pudo actualizar el rol"
+  },
+  "status": {
+    "unknown": "Desconocido",
+    "inactive": "Inactivo",
+    "active": "Activo",
+    "activateTitle": "Activar usuario",
+    "deactivateTitle": "Desactivar usuario",
+    "activateDescription": "¿Permitir que {email} vuelva a iniciar sesión?",
+    "deactivateDescription": "¿Desactivar a {email}? Ya no podrá iniciar sesión.",
+    "activate": "Activar",
+    "deactivate": "Desactivar",
+    "activated": "{email}: cuenta activada",
+    "deactivated": "{email}: cuenta desactivada",
+    "failed": "No se pudo actualizar el estado del usuario"
+  },
+  "lock": {
+    "hint": "Bloqueada por demasiados inicios de sesión fallidos hasta las {time}",
+    "locked": "Bloqueada",
+    "unlocked": "{email}: cuenta desbloqueada",
+    "failed": "No se pudo desbloquear al usuario",
+    "unlocking": "Desbloqueando…",
+    "unlock": "Desbloquear"
+  }
+}

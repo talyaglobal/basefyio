@@ -293,7 +293,7 @@ server caps. Call history is kept 14 days and logs 7 days, at most 100,000 log l
 | `REDIS_QUEUE_URL` | = `REDIS_URL` | `redis://redis-queue:6379` / same | Durable state: BullMQ job queues, the scheduled-job lease, usage counters. The compose files run it as a second instance with `maxmemory-policy noeviction` and an append-only log, because the cache instance's `allkeys-lru` may evict exactly these keys under memory pressure. Unset = everything on `REDIS_URL`, as before. |
 | `REDIS_PASSWORD` | unset | **required** / **required** | Password of the cache instance. The compose files start `redis` with `--requirepass` from it and refuse to start without it (`required variable REDIS_PASSWORD is missing a value`); the API fills it into `REDIS_URL` unless that URL already carries a password. Unset outside compose = no AUTH, as before. Use `openssl rand -hex 32`. |
 | `REDIS_QUEUE_PASSWORD` | unset | **required** / **required** | Password of `redis-queue`, filled into `REDIS_QUEUE_URL` the same way. When `REDIS_QUEUE_URL` is unset the durable state shares the cache instance and `REDIS_PASSWORD`. Never reuse the cache password. |
-| `TRUSTED_PROXY_HOPS` | `1` | `1` / `1` | Proxies between the client and the API (Traefik = 1; a load balancer in front of it = 2). Sets Express's `trust proxy`, which decides what `req.ip` means for rate limits, the sign-in audit and realtime connection keys. |
+| `TRUSTED_PROXY_HOPS` | `1` | `1` / `1` | Proxies between the client and the API (Traefik = 1; a load balancer in front of it = 2). Sets Express's `trust proxy`, which decides what `req.ip` means for rate limits, the sign-in audit and realtime connection keys. Cloudflare in front is not counted here: when the last hop is one of Cloudflare's published ranges, the API takes the visitor from `CF-Connecting-IP`. |
 | `SQL_QUERY_EMBEDDING` | `on` | `on` / `on` | `off` stops queueing an embedding job for every executed SQL statement (semantic search over past queries keeps what it already indexed). |
 | `IMPORT_STALE_AFTER_MS` | `1800000` | no / no | On boot, an import or export job still marked active after this long with no progress is failed as an orphan of a dead process; younger ones are left alone, since another replica may be running them. |
 | `MIGRATION_SAFE_DIAL` | `on` | no / no | How an import reaches the source database. `on`: every connection resolves the host, refuses it unless every address is public and outside `MIGRATION_DENY_CIDRS`, connects to the checked address, and verifies the server certificate against the host name (TLS always; a provider's own root CA is pinned where it signs with one). `off` is the kill switch back to the earlier route (host dialled by name, certificate not checked); use it only if verified connections start failing for working imports, and report it. |
@@ -365,6 +365,16 @@ server caps. Call history is kept 14 days and logs 7 days, at most 100,000 log l
 | `MESSAGE_BUS_URL` | unset | unset / `amqp://rabbitmq:5672` | The RabbitMQ connection the message bus uses (work queues with retries and dead-letter queues; WP-6 streams). Unset keeps the bus inert: producers answer that it is not configured, consumers stay idle, `GET /api/health` reports `checks.bus` as skipped. |
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | unset | **required** / **required** | Credentials of the `rabbitmq` compose service; the compose files no longer fall back to a published default and refuse to start without them. The API fills them into `MESSAGE_BUS_URL` when that URL names no credentials (a URL with credentials is used as written). RabbitMQ applies them only to an empty data volume: on an existing broker change the password with `rabbitmqctl change_password` first (docs/ops/internal-network-hardening.md). The management UI (15672) is reachable only on the internal network. |
 | `BUS_CONSUMERS` | `all` | `all` / `all` | Which work queues this process consumes: `all`, `none` (a pure HTTP replica), or a comma-separated list of queue names. |
+
+## Mobile apps
+
+The surface of the basefyio mobile apps, described in [mobile-api.md](mobile-api.md).
+
+| Variable | Default | In compose (dev / prod) | What it does |
+|---|---|---|---|
+| `MOBILE_API_ENABLED` | `false` | no / no | `true` turns on `/api/mobile/v1/*` and `/api/auth/mobile/*`. Anything else: every one of these routes answers 404. |
+| `MOBILE_MIN_VERSION_IOS` | `0.0.0` | no / no | Oldest iOS app version (`x.y.z`) the API still serves; an older one gets 426 `upgrade_required`. A value that is not a version is ignored. |
+| `MOBILE_MIN_VERSION_ANDROID` | `0.0.0` | no / no | The same for Android. |
 
 ## PgBouncer and per-project pooling
 
@@ -532,13 +542,13 @@ Details: [REALTIME_API.md](realtime-api.md).
 | `SMTP_USER`, `SMTP_PASSWORD` | unset | yes / yes | Login; no user means no authentication. |
 | `SMTP_SECURE` | `starttls` | yes / yes | `starttls` (upgrade required, usually 587), `tls` (implicit, 465), `none` (plain text; a trusted relay only). |
 | `SMTP_TLS_REJECT_UNAUTHORIZED` | `true` | yes / yes | `false` accepts a self-signed server certificate. |
-| `FEEDBACK_NOTIFY_EMAILS` | `support@talyasmart.com` | no / no | Comma-separated recipients of new-feedback notifications. |
-| `CAREERS_NOTIFY_EMAILS` | `support@talyasmart.com` | no / yes | Comma-separated recipients of the new-application mail (role, name, e-mail, location, links, reference, a console link; never the CV or any attachment). The public form refuses applications with `404` `careers_closed` until the runtime flag `features.careers` is on (the "Accepting applications" switch on the console Careers page); CVs are kept in the private bucket `bf-platform-careers`. |
+| `FEEDBACK_NOTIFY_EMAILS` | `support@basefyio.com` | no / no | Comma-separated recipients of new-feedback notifications. |
+| `CAREERS_NOTIFY_EMAILS` | `support@basefyio.com` | no / yes | Comma-separated recipients of the new-application mail (role, name, e-mail, location, links, reference, a console link; never the CV or any attachment). The public form refuses applications with `404` `careers_closed` until the runtime flag `features.careers` is on (the "Accepting applications" switch on the console Careers page); CVs are kept in the private bucket `bf-platform-careers`. |
 | `CAREERS_RETENTION_DAYS` | `180` | no / yes | Days a job application is kept when the applicant did not opt into the talent pool; sets `retain_until` at intake. Expired applications are deleted only when ROOT presses "Delete expired" in the console (`POST /api/admin/careers/applications/purge-expired`); there is no scheduled purge. |
 | `CAREERS_TALENT_POOL_DAYS` | `730` | no / yes | Days a job application is kept when the applicant consented to the talent pool. |
 | `CAREERS_IP_HASH_SECRET` | unset (derived from `DB_CRED_ENC_KEY`) | no / yes | HMAC key of the client-address hash stored with an application (the raw address is never stored). With neither set, no hash is stored. |
-| `ENTERPRISE_NOTIFY_EMAILS` | `support@talyasmart.com` | no / yes | Comma-separated recipients of the Enterprise inquiry mail sent by the public website form (`POST /api/enterprise/inquiries`: name, e-mail, company, what they are building, stack, sizing answers, compliance needs, reference). Nothing is stored; the request answers `502` `inquiry_not_delivered` when none of the recipients got the mail. The requester gets a copy with the reference only. |
-| `BILLING_SUMMARY_RECIPIENT` | `support@talyasmart.com` | no / no | Recipient of the scheduled billing summary mail. |
+| `ENTERPRISE_NOTIFY_EMAILS` | `support@basefyio.com` | no / yes | Comma-separated recipients of the Enterprise inquiry mail sent by the public website form (`POST /api/enterprise/inquiries`: name, e-mail, company, what they are building, stack, sizing answers, compliance needs, reference). Nothing is stored; the request answers `502` `inquiry_not_delivered` when none of the recipients got the mail. The requester gets a copy with the reference only. |
+| `BILLING_SUMMARY_RECIPIENT` | `support@basefyio.com` | no / no | Recipient of the scheduled billing summary mail. |
 
 Every platform mail is sent with an HTML part and a plain-text part made from it (links keep
 their address), from `RESEND_FROM_EMAIL` (or `MAIL_FROM`) with `RESEND_REPLY_TO` as Reply-To.
@@ -615,6 +625,7 @@ The dashboard's Stripe publishable key is a build argument of the UI image — s
 | `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | yes / yes | Longest array. |
 | `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | yes / yes | Most vectors one Data Engine vector search compares; above it the search answers `422 VECTOR_SCAN_LIMIT`. |
 | `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | yes / yes | Server-side time limit of one Data Engine vector search. |
+| `DATA_IMPORT_DOCUMENT_HEAP_MB` | `1024` | no / no | Memory limit in MB of the process that reads an Excel or JSON import. A file that needs more ends the import with the advice to use CSV; the API is not affected. |
 | `DATA_ENGINE_ENTITY_RENAME` | `off` | no / no | `on` enables `POST /entities/:entity/rename`; `off` answers `403 Entity rename is not enabled for this installation yet.` and writes nothing. Off by default because the rename re-keys documents and is not atomic on MongoDB and CouchDB. |
 
 The dev file starts the Couchbase `nosql` and `nosql-init` containers by default even though
@@ -845,6 +856,9 @@ the dashboard's server routes.
 | `NEXT_PUBLIC_BASEFYIO_REALTIME_DISABLE` | unset | no / no | `1` turns off the dashboard's live updates in the browser. |
 | `CSP_MODE` | enforce | yes / yes | Content-Security-Policy of the dashboard pages. By default it is enforced: scripts run only with the request's nonce, and the browser may call only this installation's own hosts and the payment providers. `report-only` stops blocking and only reports what would be blocked (`[csp-report]` lines in the dashboard's log); framing, plug-in and base-address rules stay enforced. Read at run time: restart the dashboard, no rebuild. |
 | `CSP_CONNECT_SRC` | unset | yes / yes | Further origins the dashboard pages may call, separated by spaces or commas, for example `https://s3.example.net`. Allowed without it: `api.`, `storage.` and `docs.` beside `app.<domain>`, every port of the same host on any other address (`localhost:3000`), and `NEXT_PUBLIC_API_URL`. Set it when `MINIO_PUBLIC_ENDPOINT` or `PUBLIC_API_URL` is on another domain: large file imports upload straight to the store, and the function tester calls the public API. |
+| `MOBILE_IOS_APP_ID` | unset | no / no | `<TeamID>.<bundle id>` of the iOS app. With it the dashboard serves `/.well-known/apple-app-site-association`; without it that address answers 404. Read at request time. |
+| `MOBILE_ANDROID_PACKAGE`, `MOBILE_ANDROID_CERT_SHA256` | unset | no / no | Package name of the Android app and the SHA-256 fingerprint of its signing certificate (several separated by commas, for example the Play signing key and an upload key). With both the dashboard serves `/.well-known/assetlinks.json`; otherwise 404. Read at request time. |
+| `MOBILE_CUSTOM_SCHEME_FALLBACK` | `false` | no / no | `true` shows an "Open the app" button on `/mobile-callback` that uses the `basefyio://` scheme. For simulators and local work only: any app can claim that scheme and take part in a sign-in ([why](mobile-api.md#what-protects-the-sign-in-and-what-does-not)). Read at request time. |
 | `SEO_AUDIT_SITE_URL` | `https://basefyio.com` | no / no | Site the operator's SEO audit page checks. |
 
 ## Website
@@ -854,7 +868,7 @@ the dashboard's server routes.
 | `NEXT_PUBLIC_SITE_URL` | build arg default `https://basefyio.com`; outside a production build `http://localhost:3002` | build arg + yes (`http://localhost:3002`) / no | Canonical URL for metadata, sitemap and Open Graph. |
 | `NEXT_PUBLIC_DOCS_URL` | `https://docs.<site host>` in a production build; unset on localhost (the docs stay under `/docs`) | no / no | Origin the docs are served from. The website's middleware maps `docs.<apex>` to the `/docs` pages and forwards `<apex>/docs/*` there permanently. |
 | `NEXT_PUBLIC_STATUS_URL` | `https://status.<site host>` in a production build; unset on localhost | no / no | Origin of the status page, mapped to `/status` the same way. |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` | `support@talyasmart.com` | no / no | Address behind "Report a problem" on the status page. |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | `support@basefyio.com` | no / no | Address behind "Report a problem" on the status page. |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | `G-99MKTVXWZV` (basefyio's own property) | build arg / no | Google Analytics tag. Set it to an empty value at build time to leave the tag out of your build. |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | unset | no / no | Search Console verification meta tag. |
 | `NEXT_PUBLIC_APP_URL` | `https://app.basefyio.com` | no / no | Dashboard link target (sign-up, sign-in). |
@@ -867,7 +881,7 @@ the dashboard's server routes.
 | Build argument | Default | Purpose |
 |---|---|---|
 | `BUILD_SHA` | a one-off `local-…` id | Becomes the Next.js build id and the `buildId` that the `/api/version` route of both Next apps returns. The image workflow passes the commit sha. Both apps compare it with the build an open tab runs and reload once on a mismatch. |
-| `PREVIOUS_IMAGE` | `no-previous-image` (empty history) | Image whose `/_next/static` files this image carries forward, so a tab still running an earlier release finds its chunks after a release. The workflow passes the current `:latest` pinned by digest. Retention: the last 5 builds or 7 days, whichever keeps more (`SKEW_KEEP_BUILDS`, `SKEW_KEEP_DAYS`, cap `SKEW_MAX_BUILDS`=40). See [docs/ops/next-skew-protection.md](../ops/next-skew-protection.md). |
+| `PREVIOUS_IMAGE` | `no-previous-image` (empty history) | Image whose `/_next/static` files this image carries forward, so a tab still running an earlier release finds its chunks after a release. The workflow passes the current `:latest` pinned by digest. Retention: the last 5 builds or 7 days, whichever keeps more (`SKEW_KEEP_BUILDS`, `SKEW_KEEP_DAYS`, cap `SKEW_MAX_BUILDS`=250). See [docs/ops/next-skew-protection.md](../ops/next-skew-protection.md). |
 
 Neither app uses server actions, so `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is not needed. If an action is ever added, that key must be the same for every release (a Secret, not generated per build).
 

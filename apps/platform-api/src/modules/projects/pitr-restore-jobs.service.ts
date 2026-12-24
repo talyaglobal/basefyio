@@ -21,6 +21,7 @@ import {
 } from './project-pitr.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { pitrDriver } from './pitr-cluster/pitr-cluster.config';
+import { coded } from '../../common/errors/coded';
 
 export type PitrRestoreStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
@@ -140,7 +141,7 @@ export class PitrRestoreJobsService implements OnApplicationShutdown {
     const project = await this.pitr.loadProjectForMember(projectId, userId);
     if (!limits.enabled) {
       throw new ServiceUnavailableException(
-        'Point-in-time recovery is paused by the platform team right now. Your database was not changed; please try again later or contact support.',
+        coded('PITR_PAUSED', 'Point-in-time recovery is paused by the platform team right now. Your database was not changed; please try again later or contact support.'),
       );
     }
     const target = await this.pitr.validateRestoreTarget(project, targetTime);
@@ -153,11 +154,11 @@ export class PitrRestoreJobsService implements OnApplicationShutdown {
         orderBy: { createdAt: 'desc' },
       });
       if (active) {
-        throw new ConflictException({
-          statusCode: HttpStatus.CONFLICT,
-          message: 'A point-in-time restore is already in progress for this project. Wait for it to finish.',
-          details: { jobId: active.id },
-        });
+        throw new ConflictException(
+          coded('PITR_ALREADY_RUNNING', 'A point-in-time restore is already in progress for this project. Wait for it to finish.', {
+            jobId: active.id,
+          }),
+        );
       }
 
       const recent = await tx.pitrRestoreJob.count({
@@ -165,10 +166,9 @@ export class PitrRestoreJobsService implements OnApplicationShutdown {
       });
       if (recent >= limits.maxPerHour) {
         throw new HttpException(
-          {
-            statusCode: HttpStatus.TOO_MANY_REQUESTS,
-            message: `A project can start at most ${limits.maxPerHour} point-in-time restores per hour. Try again later.`,
-          },
+          coded('PITR_HOURLY_LIMIT', `A project can start at most ${limits.maxPerHour} point-in-time restores per hour. Try again later.`, {
+            max: limits.maxPerHour,
+          }),
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
@@ -176,7 +176,7 @@ export class PitrRestoreJobsService implements OnApplicationShutdown {
       const queued = await tx.pitrRestoreJob.count({ where: { status: 'queued' } });
       if (queued >= limits.maxQueued) {
         throw new ServiceUnavailableException(
-          'Too many point-in-time restores are waiting right now. Your database was not changed; please try again in a few minutes.',
+          coded('PITR_QUEUE_FULL', 'Too many point-in-time restores are waiting right now. Your database was not changed; please try again in a few minutes.'),
         );
       }
 
@@ -202,7 +202,7 @@ export class PitrRestoreJobsService implements OnApplicationShutdown {
   async get(projectId: string, jobId: string, userId: string): Promise<PitrRestoreJobView> {
     await this.pitr.loadProjectForMember(projectId, userId);
     const job = await this.prisma.pitrRestoreJob.findFirst({ where: { id: jobId, projectId } });
-    if (!job) throw new NotFoundException('Restore job not found');
+    if (!job) throw new NotFoundException(coded('PITR_JOB_NOT_FOUND', 'Restore job not found'));
     return this.view(job, await this.queuePosition(job));
   }
 

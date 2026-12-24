@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { latestRequest } from '@/lib/latest-request';
 import { api } from '@/lib/api';
 import type { ColumnInfo } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -37,6 +40,8 @@ export function DuplicateCleanerDialog({
   columns,
   onCompleted,
 }: DuplicateCleanerDialogProps) {
+  const t = useTranslations('tableDedupe');
+  const tErrors = useTranslations('errors');
   const [selectedCols, setSelectedCols] = useState<Set<string>>(new Set());
   const [previewCount, setPreviewCount] = useState<number | null>(null);
   const [previewCapped, setPreviewCapped] = useState(false);
@@ -57,8 +62,19 @@ export function DuplicateCleanerDialog({
     return sortedColumns.filter((c) => c.name.toLowerCase().includes(q));
   }, [sortedColumns, colSearch]);
 
+  // The choice is made once per opening. A live refresh brings the columns again as a new list; it
+  // must not put back columns the person took out, or drop the preview they are reading.
+  const preparedFor = useRef<string | null>(null);
+  const [previews] = useState(latestRequest);
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      preparedFor.current = null;
+      return;
+    }
+    if (columns.length === 0 || preparedFor.current === tableName) return;
+    preparedFor.current = tableName;
+    previews.next();
+    setPreviewLoading(false);
     setPreviewCount(null);
     setPreviewCapped(false);
     setColSearch('');
@@ -66,7 +82,7 @@ export function DuplicateCleanerDialog({
     // Start from "every other column match": rows that differ only by their key.
     const nonPk = columns.filter((c) => !c.isPrimary).map((c) => c.name);
     setSelectedCols(new Set(nonPk.length > 0 ? nonPk : columns.map((c) => c.name)));
-  }, [open, tableName, columns]);
+  }, [open, tableName, columns, previews]);
 
   function toggleCol(name: string) {
     setSelectedCols((prev) => {
@@ -75,6 +91,9 @@ export function DuplicateCleanerDialog({
       else next.add(name);
       return next;
     });
+    // A count that is still on its way belongs to the columns chosen before.
+    previews.next();
+    setPreviewLoading(false);
     setPreviewCount(null);
     setPreviewCapped(false);
   }
@@ -83,9 +102,10 @@ export function DuplicateCleanerDialog({
 
   async function runPreview() {
     if (keyList.length === 0) {
-      toast.error('Select at least one column that defines a duplicate.');
+      toast.error(t('selectColumn'));
       return;
     }
+    const isNewest = previews.next();
     setPreviewLoading(true);
     setPreviewCount(null);
     setPreviewCapped(false);
@@ -96,27 +116,26 @@ export function DuplicateCleanerDialog({
         { keyColumns: keyList, preview: true },
         schema,
       );
+      if (!isNewest()) return;
       setPreviewCount(res.rowsToDelete ?? 0);
       setPreviewCapped(Boolean(res.previewCapped));
     } catch (err: any) {
-      toast.error(err.message || 'Preview failed');
+      if (isNewest()) toast.error(errorText(err, tErrors, { fallback: t('previewFailed') }));
     } finally {
-      setPreviewLoading(false);
+      if (isNewest()) setPreviewLoading(false);
     }
   }
 
   async function runDeduplicate() {
     if (keyList.length === 0) {
-      toast.error('Select at least one column that defines a duplicate.');
+      toast.error(t('selectColumn'));
       return;
     }
     if (
       !(await confirmDialog({
-        title: 'Remove duplicates',
-        description:
-          'This permanently deletes extra duplicate rows from the database. ' +
-          'One row is kept per duplicate group (largest internal row id). Continue?',
-        confirmText: 'Remove duplicates',
+        title: t('remove'),
+        description: t('confirm'),
+        confirmText: t('remove'),
         destructive: true,
       }))
     ) {
@@ -131,11 +150,11 @@ export function DuplicateCleanerDialog({
         schema,
       );
       const n = res.deleted ?? 0;
-      toast.success(n === 0 ? 'No duplicate rows to remove.' : `Removed ${n} duplicate ${n === 1 ? 'row' : 'rows'}.`);
+      toast.success(n === 0 ? t('none') : t('removed', { count: n }));
       onCompleted();
       onOpenChange(false);
     } catch (err: any) {
-      toast.error(err.message || 'Deduplicate failed');
+      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
     } finally {
       setRunLoading(false);
     }
@@ -145,30 +164,27 @@ export function DuplicateCleanerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg gap-0 overflow-hidden p-0 sm:max-w-lg">
         <DialogHeader className="border-b border-border px-6 py-4 text-left">
-          <DialogTitle>Clean duplicate rows</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription className="text-left leading-relaxed">
-            Choose which columns must match for two rows to count as duplicates (same logic as{' '}
-            <code className="rounded bg-muted px-1 py-0.5 text-xs">DISTINCT ON</code> keys). NULL
-            values match each other. One row per group is kept; extra rows are deleted. Works
-            without a primary key (uses Postgres internal row ids). If another table references
-            duplicate rows through a foreign key, the delete may fail until those references are
-            resolved.
-            On large tables, removal runs in batches (up to 16 million rows per click); if more
-            duplicates remain you will be asked to run again. Preview counts up to 100,000
-            matching rows; above that you will see a 100,000+ style message.
+            {t.rich('description', {
+              code: (chunks) => <code className="rounded bg-muted px-1 py-0.5 text-xs">{chunks}</code>,
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[min(52vh,22rem)] space-y-3 overflow-y-auto px-6 py-4">
           <p className="text-sm font-medium text-foreground">
-            Table <span className="font-mono text-primary">{tableName}</span>
+            {t.rich('table', {
+              name: tableName,
+              table: (chunks) => <span className="font-mono text-primary">{chunks}</span>,
+            })}
           </p>
           <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-medium text-muted-foreground">Key columns</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('keyColumns')}</p>
               {selectedCols.size > 0 ? (
                 <span className="text-xs text-muted-foreground">
-                  {selectedCols.size} selected
+                  {t('selected', { count: selectedCols.size })}
                 </span>
               ) : null}
             </div>
@@ -180,16 +196,16 @@ export function DuplicateCleanerDialog({
               <Input
                 value={colSearch}
                 onChange={(e) => setColSearch(e.target.value)}
-                placeholder="Search columns by name..."
+                placeholder={t('searchPlaceholder')}
                 className="h-8 bg-background pl-8 pr-8 text-sm"
-                aria-label="Search key columns"
+                aria-label={t('search')}
               />
               {colSearch.trim().length > 0 && (
                 <button
                   type="button"
                   onClick={() => setColSearch('')}
                   className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Clear column search"
+                  aria-label={t('clearSearch')}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -198,7 +214,7 @@ export function DuplicateCleanerDialog({
             <div className="flex flex-col gap-2">
               {filteredColumns.length === 0 ? (
                 <p className="px-2 py-3 text-xs text-muted-foreground">
-                  No columns match &quot;{colSearch}&quot;.
+                  {t('noMatch', { search: colSearch })}
                 </p>
               ) : (
                 filteredColumns.map((col) => (
@@ -229,27 +245,16 @@ export function DuplicateCleanerDialog({
         </div>
         {previewCount !== null ? (
           <p className="border-t border-border bg-muted/10 px-6 py-3 text-sm text-muted-foreground">
-            Preview:{' '}
-            {previewCapped ? (
-              <>
-                <span className="font-medium text-foreground">More than 100,000</span> duplicate
-                rows (exact count not computed for very large tables). Removal still runs in
-                batches.
-              </>
-            ) : (
-              <>
-                <span className="font-medium text-foreground">
-                  {previewCount.toLocaleString('en-US')}
-                </span>{' '}
-                row{previewCount === 1 ? '' : 's'} would be deleted.
-              </>
-            )}
+            {t.rich(previewCapped ? 'previewCapped' : 'previewCount', {
+              count: previewCount,
+              strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+            })}
           </p>
         ) : null}
 
         <DialogFooter className="flex flex-col gap-2 border-t border-border bg-muted/20 px-6 py-4 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button
             type="button"
@@ -260,10 +265,10 @@ export function DuplicateCleanerDialog({
             {previewLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Preview…
+                {t('previewing')}
               </>
             ) : (
-              'Preview count'
+              t('preview')
             )}
           </Button>
           <Button
@@ -275,10 +280,10 @@ export function DuplicateCleanerDialog({
             {runLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Removing…
+                {t('removing')}
               </>
             ) : (
-              'Remove duplicates'
+              t('remove')
             )}
           </Button>
         </DialogFooter>

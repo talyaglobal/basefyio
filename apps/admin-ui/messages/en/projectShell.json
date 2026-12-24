@@ -1,0 +1,70 @@
+{
+  "label": "Project",
+  "sections": "Project sections",
+  "nav": {
+    "overview": "Overview",
+    "data": "Data",
+    "sqlEditor": "SQL Editor",
+    "query": "Query",
+    "database": "Database",
+    "advisors": "Advisors",
+    "storage": "Storage",
+    "auth": "Auth",
+    "restApi": "REST API",
+    "realtime": "Realtime",
+    "connection": "Connection",
+    "backup": "Backup & Export",
+    "branches": "Branches",
+    "integrations": "Integrations",
+    "flows": "Flows",
+    "functions": "Functions",
+    "embeddings": "AI / Embeddings",
+    "settings": "Settings",
+    "logs": "Project logs",
+    "documentation": "Documentation"
+  },
+  "heading": "{page} · {project}",
+  "headingFallback": "Project",
+  "apiKeys": {
+    "title": "API Keys",
+    "copy": "Copy anon key",
+    "copied": "Anon key copied",
+    "copyFailed": "Could not copy to clipboard"
+  },
+  "menu": {
+    "open": "Open project menu",
+    "button": "Menu",
+    "resize": "Resize sidebar"
+  },
+  "refreshFailed": "Failed to refresh project",
+  "movedToTrash": "This project was moved to trash",
+  "missing": {
+    "title": "Project not found",
+    "description": "This project does not exist, or you do not have access to it."
+  },
+  "loadFailed": {
+    "title": "Could not load the project",
+    "description": "Something went wrong while loading this project. Try again in a moment."
+  },
+  "allProjects": "All projects",
+  "wake": {
+    "title": "This project is deactivated",
+    "byMember": "A team member deactivated \"{name}\". Its API, sign-in, storage and realtime answer nothing until it is activated. Nothing was deleted. Do you want to activate it now?",
+    "idle": "\"{name}\" had no requests for a while, so it was deactivated. Nothing was deleted. Do you want to activate it now?",
+    "confirm": "Yes, activate it",
+    "cancel": "No, not now",
+    "done": "Project is active again",
+    "failed": "Failed to activate the project"
+  },
+  "paused": {
+    "notice": "<strong>This project is deactivated.</strong> Its API, sign-in, storage and realtime do not answer. Team members can still open it here and run SQL from the dashboard.",
+    "activate": "Activate",
+    "activating": "Activating…"
+  },
+  "crashed": "Something went wrong loading this project.",
+  "dbTlsNotice": {
+    "title": "Turn on TLS for your database connection.",
+    "text": "Database connections to db.basefyio.com now require TLS. Apps that connect without encryption are refused. Add <code>sslmode=require</code> to your connection string; host, port, user and password stay the same.",
+    "guide": "Connection guide"
+  }
+}

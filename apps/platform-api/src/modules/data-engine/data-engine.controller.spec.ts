@@ -12,9 +12,10 @@ function build(col: Record<string, jest.Mock | undefined>, opts: { collectionErr
     }),
     getEntityDefinition: jest.fn(async () => ({ fields: [] })),
   };
-  const ctrl = new DataEngineController(svc as any, { afterWrite: jest.fn() } as any);
+  const afterWrite = jest.fn();
+  const ctrl = new DataEngineController(svc as any, { afterWrite } as any);
   const res = { setHeader: jest.fn() } as any;
-  return { ctrl, res, svc };
+  return { ctrl, res, svc, afterWrite };
 }
 
 describe('DataEngineController (#173)', () => {
@@ -230,6 +231,13 @@ describe('DataEngineController bulk insert and entity delete (#175)', () => {
     expect(res.status).toHaveBeenCalledWith(207);
     expect(out).toMatchObject({ inserted: 1, failedIndex: 1 });
     expect(insert).toHaveBeenCalledTimes(2);
+  });
+
+  it('queues the vector of every document a bulk insert wrote, and of no other', async () => {
+    const insert = jest.fn().mockResolvedValueOnce({ _id: 'a' }).mockResolvedValueOnce({ _id: 'b' }).mockRejectedValueOnce(new Error('boom'));
+    const { ctrl, afterWrite } = build({ insert });
+    await ctrl.createRecordsBulk('p', 'note', { documents: [{ n: 1 }, { n: 2 }, { n: 3 }] }, { status: jest.fn() } as any);
+    expect(afterWrite.mock.calls.map((c) => c.slice(0, 3))).toEqual([['p', 'note', 'a'], ['p', 'note', 'b']]);
   });
 
   it('refuses to delete an entity that still holds documents, and deletes an empty one', async () => {

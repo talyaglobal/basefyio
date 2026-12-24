@@ -30,7 +30,8 @@ function build() {
     findPlatformUserByEmail: jest.fn().mockResolvedValue({ id: 'kc-1', email: 'a@example.test' }),
     findUserByEmailInRealm: jest.fn().mockResolvedValue({ id: 'realm-user-1' }),
     resetUserPasswordInRealm: jest.fn().mockResolvedValue(undefined),
-    endPlatformUserSessions: jest.fn().mockResolvedValue({ keptCurrent: true }),
+    endPlatformUserSessions: jest.fn().mockResolvedValue({ keptCurrent: true, ended: [] }),
+    endPlatformOfflineSession: jest.fn().mockResolvedValue(true),
   };
   const prisma = {
     user: { findUnique: jest.fn().mockResolvedValue({ id: 'u-1', email: 'a@example.test' }) },
@@ -46,6 +47,7 @@ function build() {
       update: jest.fn().mockResolvedValue({}),
     },
     loginSecurityState: { upsert: jest.fn().mockResolvedValue({}), updateMany: jest.fn().mockResolvedValue({}) },
+    device: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
   };
   const svc: AuthService = new (AuthService as any)({ get: () => undefined }, {}, keycloak, prisma, {}, {}, {}, {});
   const logError = jest.spyOn((svc as any).logger, 'error').mockImplementation(() => undefined);
@@ -70,7 +72,7 @@ describe('password changes end the sessions (SEC-61)', () => {
 
   it('self-service change: when the asking session could not be kept, the page is told to sign out', async () => {
     const { svc, keycloak } = build();
-    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false });
+    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false, ended: [] });
     await expect(svc.changePassword('u-1', 'a@example.test', STRONG, false, undefined)).resolves.toMatchObject({
       sessionsRevoked: true,
       currentSessionEnded: true,
@@ -80,7 +82,7 @@ describe('password changes end the sessions (SEC-61)', () => {
 
   it('forced change ends every session, this one too', async () => {
     const { svc, keycloak } = build();
-    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false });
+    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false, ended: [] });
     const res = await svc.completeForcedPasswordChange('u-1', STRONG);
     expect(keycloak.endPlatformUserSessions).toHaveBeenCalledWith('u-1', { email: 'a@example.test', keepSessionId: undefined });
     expect(res).toMatchObject({ sessionsRevoked: true, currentSessionEnded: true });
@@ -89,7 +91,7 @@ describe('password changes end the sessions (SEC-61)', () => {
   it('e-mail reset ends every session before the automatic sign-in', async () => {
     const { svc, keycloak } = build();
     const login = jest.spyOn(svc, 'login').mockResolvedValue({ accessToken: 'x' } as any);
-    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false });
+    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false, ended: [] });
     const res: any = await svc.resetPassword('t', STRONG);
     expect(keycloak.endPlatformUserSessions).toHaveBeenCalledWith('kc-1', { email: 'a@example.test', keepSessionId: undefined });
     expect(keycloak.endPlatformUserSessions.mock.invocationCallOrder[0]).toBeLessThan(login.mock.invocationCallOrder[0]);
@@ -155,7 +157,7 @@ describe('password changes end the sessions (SEC-61)', () => {
 describe('sign out of all devices (SEC-61)', () => {
   it('ends every session, keeping none', async () => {
     const { svc, keycloak } = build();
-    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false });
+    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false, ended: [] });
     await expect(svc.signOutEverywhere('u-1', 'a@example.test')).resolves.toEqual({ message: 'Signed out of all devices' });
     expect(keycloak.endPlatformUserSessions).toHaveBeenCalledWith('u-1', { email: 'a@example.test', keepSessionId: undefined });
   });
@@ -187,5 +189,94 @@ describe('sign out of all devices (SEC-61)', () => {
       currentPassword: undefined,
       totp: undefined,
     });
+  });
+});
+
+describe('the phones of the account', () => {
+  const phone = (id: string, keycloakUserId = 'u-1') => ({ id, keycloakUserId, sessionId: `sid-${id}` });
+  const noPush = { pushToken: null, pushTokenHash: null, pushEnvironment: null };
+  const where = (rest: object, userId = 'u-1') => ({ OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null, ...rest });
+  const updates = (prisma: any) => prisma.device.updateMany.mock.calls.map(([q]: any[]) => q);
+  const retired = { revokedAt: expect.any(Date), ...noPush };
+
+  it('leave the device list and get no more notifications after a password change, a reset and a sign-out everywhere', async () => {
+    const { svc, keycloak, prisma } = build();
+    jest.spyOn(svc, 'login').mockResolvedValue({ accessToken: 'x' } as any);
+    prisma.device.findMany.mockResolvedValue([phone('a')]);
+    keycloak.endPlatformUserSessions.mockResolvedValue({ keptCurrent: false, ended: ['browser', 'sid-a'] });
+    await svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current');
+    await svc.resetPassword('t', STRONG);
+    await svc.signOutEverywhere('u-1', 'a@example.test');
+    const byIds = { sessionId: { in: ['browser', 'sid-a'] } };
+    expect(updates(prisma)).toEqual(['u-1', 'kc-1', 'u-1'].map((u) => ({ where: where(byIds, u), data: retired })));
+    expect(keycloak.endPlatformOfflineSession).not.toHaveBeenCalled();
+  });
+
+  it('a phone that signs in while the sessions are being ended stays: only ended sessions are retired', async () => {
+    const { svc, keycloak, prisma } = build();
+    prisma.device.findMany.mockResolvedValue([phone('a')]);
+    keycloak.endPlatformUserSessions.mockImplementation(async () => {
+      expect(prisma.device.findMany).toHaveBeenCalledTimes(1); // read before, never again
+      return { keptCurrent: false, ended: ['sid-a'] };
+    });
+    await svc.signOutEverywhere('u-1');
+    expect(prisma.device.findMany).toHaveBeenCalledTimes(1);
+    expect(updates(prisma)).toEqual([{ where: where({ sessionId: { in: ['sid-a'] } }), data: retired }]);
+  });
+
+  it('a phone under another Keycloak account of the same user is signed out by its own ids', async () => {
+    const { svc, keycloak, prisma } = build();
+    prisma.device.findMany.mockResolvedValue([phone('a'), phone('b', 'kc-google')]);
+    keycloak.endPlatformUserSessions.mockResolvedValue({ keptCurrent: false, ended: ['sid-a'] });
+    await svc.signOutEverywhere('u-1');
+    expect(keycloak.endPlatformOfflineSession.mock.calls).toEqual([['kc-google', 'sid-b']]);
+    expect(updates(prisma)[1]).toEqual({ where: where({ id: 'b', sessionId: 'sid-b' }), data: retired });
+  });
+
+  it('one whose session cannot be ended stays listed without its push token, and the caller is told', async () => {
+    const { svc, keycloak, prisma } = build();
+    prisma.device.findMany.mockResolvedValue([phone('b', 'kc-google'), phone('c', 'kc-google')]);
+    keycloak.endPlatformUserSessions.mockResolvedValueOnce({ keptCurrent: false, ended: [] });
+    keycloak.endPlatformOfflineSession.mockRejectedValueOnce(new Error('down'));
+    // Not an error: the browser that asks is signed out already.
+    await expect(svc.signOutEverywhere('u-1')).resolves.toMatchObject({ sessionsRevoked: false, currentSessionEnded: true });
+    expect(updates(prisma)).toEqual([
+      { where: where({ id: 'b', sessionId: 'sid-b' }), data: noPush },
+      { where: where({ id: 'c', sessionId: 'sid-c' }), data: retired },
+    ]);
+    keycloak.endPlatformOfflineSession.mockRejectedValueOnce(new Error('down'));
+    await expect(svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current')).resolves.toEqual({
+      message: 'Password changed successfully',
+      sessionsRevoked: false,
+      currentSessionEnded: false,
+    });
+  });
+
+  it('one whose session cannot be ended does not hide that the asking browser is signed out', async () => {
+    const { svc, keycloak, prisma } = build();
+    prisma.device.findMany.mockResolvedValue([phone('b', 'kc-google')]);
+    keycloak.endPlatformUserSessions.mockResolvedValue({ keptCurrent: false, ended: [] });
+    keycloak.endPlatformOfflineSession.mockRejectedValue(new Error('down'));
+    const told = { sessionsRevoked: false, currentSessionEnded: true };
+    await expect(svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current')).resolves.toMatchObject(told);
+    await expect(svc.completeForcedPasswordChange('u-1', STRONG)).resolves.toMatchObject(told);
+    expect(keycloak.endPlatformUserSessions).toHaveBeenCalledTimes(2); // they did not fail, so nothing is repeated
+  });
+
+  it('stay listed when the sessions of the account could not be ended', async () => {
+    const { svc, keycloak, prisma } = build();
+    prisma.device.findMany.mockResolvedValue([phone('a')]);
+    keycloak.endPlatformUserSessions.mockRejectedValue(new Error('down'));
+    await expect(svc.signOutEverywhere('u-1', 'a@example.test')).rejects.toThrow();
+    await svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid-current');
+    expect(prisma.device.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('a database error does not fail the sign-out: the sessions are ended', async () => {
+    const { svc, keycloak, prisma } = build();
+    prisma.device.findMany.mockRejectedValue(new Error('db'));
+    prisma.device.updateMany.mockRejectedValue(new Error('db'));
+    keycloak.endPlatformUserSessions.mockResolvedValue({ keptCurrent: false, ended: ['sid-a'] });
+    await expect(svc.signOutEverywhere('u-1', 'a@example.test')).resolves.toBeDefined();
   });
 });

@@ -13,6 +13,10 @@ import {
   TsmartsendTarget,
 } from './tsmartsend.client';
 import { MetricsService } from '../health/metrics.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { mailDateTime } from './i18n/mail-format';
+import { mailLocales, pickMailLocale, type MailRecipient } from './i18n/mail-locale';
+import { mailText } from './i18n/mail-text';
 import { welcomeTemplate } from './templates/welcome.template';
 import { signInTemplate } from './templates/signin.template';
 import { inviteTemplate } from './templates/invite.template';
@@ -31,12 +35,13 @@ import { projectMagicLinkTemplate } from './templates/project-magic-link.templat
 import { projectChangeEmailTemplate } from './templates/project-change-email.template';
 import { projectReauthTemplate } from './templates/project-reauth.template';
 import { signupVerifyEmailTemplate } from './templates/signup-verify-email.template';
-import { planUsageTemplate } from './templates/plan-usage.template';
+import { planUsageTemplate, type PlanUsageData } from './templates/plan-usage.template';
 import { accountFrozenTemplate, paymentFailedTemplate } from './templates/billing-payment.template';
-import { hoursText, projectPurgeWarningTemplate } from './templates/project-trash.template';
+import { projectPurgeWarningTemplate } from './templates/project-trash.template';
 import { socialAccountResetTemplate } from './templates/social-account-reset.template';
 import { accountExportCodeTemplate, accountExportReadyTemplate } from './templates/account-export.template';
-import { escapeHtml, htmlToText } from './html-to-text';
+import { describeChange, type FeedbackChange } from '../feedback/feedback-notify';
+import { htmlToText, subjectLine } from './html-to-text';
 import {
   jobApplicationNotificationTemplate,
   jobApplicationReceivedTemplate,
@@ -88,6 +93,7 @@ export class EmailService implements OnModuleInit {
   constructor(
     private readonly config: ConfigService,
     @Optional() private readonly metrics?: MetricsService,
+    @Optional() private readonly prisma?: PrismaService,
   ) {
     const transport = this.config.get<string>('mail.transport') || 'resend';
     if (transport === 'smtp') {
@@ -290,31 +296,68 @@ export class EmailService implements OnModuleInit {
     return this.deliverability;
   }
 
-  async sendSignupVerifyEmail(to: string, otp: string, firstName?: string) {
-    const html = signupVerifyEmailTemplate({ email: to, otp, firstName });
-    return this.send({ to, subject: 'Verify your email to join basefyio', html });
+  /**
+   * The one place that decides which language a mail is written in: the language the caller states,
+   * else the one saved on the recipient's account, else the one stored with the invitation,
+   * subscription or application, else English. A language that `I18N_EMAIL_LOCALES` does not list is
+   * passed over. Nothing is looked up when English is the only one, or the stated one can be used.
+   */
+  async languageFor(to: string, recipient: MailRecipient = {}): Promise<string> {
+    const enabled = mailLocales();
+    if (enabled.every((l) => l === 'en')) return 'en';
+    if (recipient.locale && enabled.includes(recipient.locale)) return recipient.locale;
+    const saved = recipient.userLocale === undefined ? await this.savedLocale(to, recipient.userId) : recipient.userLocale;
+    return pickMailLocale([saved, recipient.storedLocale], enabled);
   }
 
-  async sendStudentVerifyEmail(to: string, otp: string) {
-    const html = signupVerifyEmailTemplate({ email: to, otp });
+  /** `User.locale` of the recipient. A lookup that fails must not stop the mail. */
+  private async savedLocale(to: string, userId?: string | null): Promise<string | null> {
+    try {
+      const user = await this.prisma?.user.findFirst({
+        where: userId ? { id: userId } : { email: { in: [to, to.toLowerCase()] } },
+        select: { locale: true },
+      });
+      return user?.locale ?? null;
+    } catch (err: any) {
+      this.logger.warn(`[EMAIL] Could not read the language of a recipient, using English: ${err?.message ?? err}`);
+      return null;
+    }
+  }
+
+  /** A mail that its own module renders: `render` gets the recipient's language. */
+  async sendRendered(to: string, recipient: MailRecipient, render: (locale: string) => { subject: string; html: string }) {
+    return this.send({ to, ...render(await this.languageFor(to, recipient)) });
+  }
+
+  async sendSignupVerifyEmail(to: string, otp: string, firstName?: string, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
+    const html = signupVerifyEmailTemplate({ email: to, otp, firstName }, locale);
+    return this.send({ to, subject: mailText(locale, 'account.signupCode').text('subject'), html });
+  }
+
+  /** `userId`: the account that asked; the code goes to its student address, which is not the account's own. */
+  async sendStudentVerifyEmail(to: string, otp: string, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
+    const html = signupVerifyEmailTemplate({ email: to, otp }, locale);
     return this.send({
       to,
-      subject: 'Your basefyio student verification code',
+      subject: mailText(locale, 'account.studentCode').text('subject'),
       html,
     });
   }
 
-  async sendWelcome(to: string, displayName: string) {
+  async sendWelcome(to: string, displayName: string, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
     const html = welcomeTemplate({
       displayName,
       email: to,
       loginUrl: `${this.appUrl}/login`,
       dashboardUrl: `${this.appUrl}/dashboard`,
-    });
+    }, locale);
 
     return this.send({
       to,
-      subject: `Welcome to basefyio, ${displayName}! 🚀`,
+      subject: mailText(locale, 'account.welcome').text('subject', { name: displayName }),
       html,
     });
   }
@@ -323,21 +366,20 @@ export class EmailService implements OnModuleInit {
     to: string,
     displayName: string,
     meta?: { ipAddress?: string; userAgent?: string },
+    recipient: MailRecipient = {},
   ) {
+    const locale = await this.languageFor(to, recipient);
     const html = signInTemplate({
       displayName,
       ipAddress: meta?.ipAddress,
       userAgent: meta?.userAgent,
-      timestamp: new Date().toLocaleString('en-US', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
+      timestamp: mailDateTime(locale, new Date(), (d) => d.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })),
       dashboardUrl: `${this.appUrl}/dashboard`,
-    });
+    }, locale);
 
     return this.send({
       to,
-      subject: 'New sign-in to your basefyio account',
+      subject: mailText(locale, 'account.signIn').text('subject'),
       html,
     });
   }
@@ -348,24 +390,25 @@ export class EmailService implements OnModuleInit {
     inviterDisplay: string,
     teamName: string,
     isNewUser = false,
+    recipient: MailRecipient = {},
   ) {
+    const locale = await this.languageFor(to, recipient);
     const acceptUrl = isNewUser
       ? `${this.appUrl}/signup?email=${encodeURIComponent(to)}`
       : `${this.appUrl}/dashboard/team`;
 
-    // Names are chosen by users: escaped, so a name can never add markup or links to the mail.
     const html = inviteTemplate({
-      invitedUsername: escapeHtml(invitedDisplay),
-      inviterUsername: escapeHtml(inviterDisplay),
-      teamName: escapeHtml(teamName),
+      invitedUsername: invitedDisplay,
+      inviterUsername: inviterDisplay,
+      teamName,
       acceptUrl,
       dashboardUrl: `${this.appUrl}/dashboard/team`,
       isNewUser,
-    });
+    }, locale);
 
     return this.send({
       to,
-      subject: `${inviterDisplay} invited you to join ${teamName} on basefyio`,
+      subject: mailText(locale, 'team.invite').text('subject', { inviter: inviterDisplay, team: teamName }),
       html,
     });
   }
@@ -393,15 +436,17 @@ export class EmailService implements OnModuleInit {
 
   async sendFeedbackUpdate(
     to: string,
-    data: { feedbackId: string; title: string; lines: string[]; comment?: string },
+    data: { feedbackId: string; title: string; change: FeedbackChange },
+    recipient: MailRecipient = {},
   ) {
+    const locale = await this.languageFor(to, recipient);
     const html = feedbackUpdateTemplate({
       title: data.title,
-      lines: data.lines,
-      comment: data.comment,
+      lines: describeChange(data.change, locale),
+      comment: data.change.comments?.join('\n\n'),
       link: `${this.appUrl}/dashboard/feedbacks#feedback-${data.feedbackId}`,
-    });
-    return this.send({ to, subject: `Update on your feedback: ${data.title}`, html });
+    }, locale);
+    return this.send({ to, subject: mailText(locale, 'feedback.update').text('subject', { title: data.title }), html });
   }
 
   /**
@@ -417,11 +462,12 @@ export class EmailService implements OnModuleInit {
   }
 
   /** Careers: the applicant's copy. The address is not written to the logs, only the reference. */
-  async sendJobApplicationReceived(to: string, data: JobApplicationReceivedData) {
+  async sendJobApplicationReceived(to: string, data: JobApplicationReceivedData, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
     return this.send({
       to,
-      subject: `We received your application (${data.reference})`,
-      html: jobApplicationReceivedTemplate(data),
+      subject: mailText(locale, 'careers.received').text('subject', { reference: data.reference }),
+      html: jobApplicationReceivedTemplate(data, locale),
       logTo: `applicant ${data.reference}`,
     });
   }
@@ -439,11 +485,12 @@ export class EmailService implements OnModuleInit {
   }
 
   /** Enterprise inquiry: the requester's copy (reference only). The address stays out of the logs. */
-  async sendEnterpriseInquiryReceived(to: string, data: EnterpriseInquiryReceivedData) {
+  async sendEnterpriseInquiryReceived(to: string, data: EnterpriseInquiryReceivedData, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
     return this.send({
       to,
-      subject: `We received your Enterprise request (${data.reference})`,
-      html: enterpriseInquiryReceivedTemplate(data),
+      subject: mailText(locale, 'enterprise.received').text('subject', { reference: data.reference }),
+      html: enterpriseInquiryReceivedTemplate(data, locale),
       logTo: `requester ${data.reference}`,
     });
   }
@@ -453,19 +500,43 @@ export class EmailService implements OnModuleInit {
     displayName: string,
     resetToken: string,
     expiresInMinutes: number,
+    recipient: MailRecipient = {},
   ) {
+    const locale = await this.languageFor(to, recipient);
     const resetUrl = `${this.appUrl}/reset-password?token=${resetToken}`;
     const html = forgotPasswordTemplate({
       displayName,
       resetUrl,
       expiresInMinutes,
-    });
+    }, locale);
 
     return this.send({
       to,
-      subject: 'Reset your basefyio password',
+      subject: mailText(locale, 'account.passwordReset').text('subject'),
       html,
     });
+  }
+
+  /** "Download my data": the archive is ready. A link to the Account page, never an attachment. */
+  async sendAccountExportReady(
+    to: string,
+    data: { displayName: string; exportId: string; expiresAt: Date },
+    recipient: MailRecipient = {},
+  ) {
+    const locale = await this.languageFor(to, recipient);
+    const html = accountExportReadyTemplate({
+      displayName: data.displayName,
+      downloadUrl: `${this.appUrl}/dashboard/account?export=${encodeURIComponent(data.exportId)}#download-my-data`,
+      expiresAt: mailDateTime(locale, data.expiresAt, (d) => `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`),
+    }, locale);
+    return this.send({ to, subject: mailText(locale, 'account.exportReady').text('subject'), html });
+  }
+
+  /** The one-time code that confirms an export request of an account that has no password. */
+  async sendAccountExportCode(to: string, displayName: string, code: string, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
+    const html = accountExportCodeTemplate({ displayName, code }, locale);
+    return this.send({ to, subject: mailText(locale, 'account.exportCode').text('subject'), html });
   }
 
   /**
@@ -473,29 +544,14 @@ export class EmailService implements OnModuleInit {
    * password to reset, and nothing was sent at all, so the person waited for a mail that never
    * came. They now get one saying how they sign in.
    */
-  /** "Download my data": the archive is ready. A link to the Account page, never an attachment. */
-  async sendAccountExportReady(to: string, data: { displayName: string; exportId: string; expiresAt: Date }) {
-    const html = accountExportReadyTemplate({
-      displayName: escapeHtml(data.displayName),
-      downloadUrl: `${this.appUrl}/dashboard/account?export=${encodeURIComponent(data.exportId)}#download-my-data`,
-      expiresAt: `${data.expiresAt.toISOString().slice(0, 16).replace('T', ' ')} UTC`,
-    });
-    return this.send({ to, subject: 'Your basefyio data export is ready', html });
-  }
-
-  /** The one-time code that confirms an export request of an account that has no password. */
-  async sendAccountExportCode(to: string, displayName: string, code: string) {
-    const html = accountExportCodeTemplate({ displayName: escapeHtml(displayName), code: escapeHtml(code) });
-    return this.send({ to, subject: 'Your basefyio data export code', html });
-  }
-
-  async sendSocialAccountResetNotice(to: string, displayName: string, provider: 'google' | 'github') {
+  async sendSocialAccountResetNotice(to: string, displayName: string, provider: 'google' | 'github', recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
     const html = socialAccountResetTemplate({
-      displayName: escapeHtml(displayName),
+      displayName,
       providerName: provider === 'github' ? 'GitHub' : 'Google',
       loginUrl: `${this.appUrl}/login`,
-    });
-    return this.send({ to, subject: 'How you sign in to basefyio', html });
+    }, locale);
+    return this.send({ to, subject: mailText(locale, 'account.socialReset').text('subject'), html });
   }
 
   async sendImportedUserCredentials(
@@ -569,32 +625,36 @@ export class EmailService implements OnModuleInit {
     projectId: string,
     idleDays: number,
     daysLeft: number,
+    recipient: MailRecipient = {},
   ) {
+    const locale = await this.languageFor(to, recipient);
     const dashboardUrl = `${this.appUrl}/dashboard/projects/${projectId}`;
-    const html = projectSleepWarningTemplate({ projectName, idleDays, daysLeft, dashboardUrl });
+    const html = projectSleepWarningTemplate({ projectName, idleDays, daysLeft, dashboardUrl }, locale);
     return this.send({
       to,
-      subject: `${projectName} will be deactivated in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`,
+      subject: mailText(locale, 'projects.sleepWarning').text('subject', { project: projectName, days: daysLeft }),
       html,
     });
   }
 
   /** The last notice before a project in the trash is deleted permanently (#262). */
-  async sendProjectPurgeWarning(to: string, projectName: string, hoursLeft: number) {
+  async sendProjectPurgeWarning(to: string, projectName: string, hoursLeft: number, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
     const trashUrl = `${this.appUrl}/dashboard/projects?view=trash`;
-    const html = projectPurgeWarningTemplate({ projectName, hoursLeft, trashUrl });
+    const html = projectPurgeWarningTemplate({ projectName, hoursLeft, trashUrl }, locale);
     return this.send({
       to,
-      subject: `${projectName} will be deleted permanently in about ${hoursText(hoursLeft)}`,
+      subject: mailText(locale, 'projects.purge').text('subject', { project: projectName, hours: hoursLeft }),
       html,
     });
   }
 
   /** Tells the owner a quiet project has been deactivated, and how to activate it. */
-  async sendProjectAsleep(to: string, projectName: string, projectId: string, idleDays: number) {
+  async sendProjectAsleep(to: string, projectName: string, projectId: string, idleDays: number, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
     const dashboardUrl = `${this.appUrl}/dashboard/projects/${projectId}`;
-    const html = projectAsleepTemplate({ projectName, idleDays, dashboardUrl });
-    return this.send({ to, subject: `${projectName} has been deactivated — activate it any time`, html });
+    const html = projectAsleepTemplate({ projectName, idleDays, dashboardUrl }, locale);
+    return this.send({ to, subject: mailText(locale, 'projects.asleep').text('subject', { project: projectName }), html });
   }
 
   async sendProjectWelcome(to: string, projectName: string) {
@@ -623,39 +683,37 @@ export class EmailService implements OnModuleInit {
   }
 
   /** Tells an organization owner that an enforced plan limit is at 80% or 100%. */
-  async sendPlanUsageNotice(
-    to: string,
-    data: { teamName: string; planName: string; label: string; current: string; limit: string; threshold: 80 | 100; consequence: string },
-  ) {
-    const billingUrl = `${this.appUrl}/dashboard/billing`;
-    const html = planUsageTemplate({ ...data, billingUrl });
-    const subject =
-      data.threshold >= 100
-        ? `${data.teamName} has reached its ${data.label.toLowerCase()} limit`
-        : `${data.teamName} has used 80% of its ${data.label.toLowerCase()} limit`;
+  async sendPlanUsageNotice(to: string, data: PlanUsageData, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
+    const html = planUsageTemplate({ ...data, billingUrl: `${this.appUrl}/dashboard/billing` }, locale);
+    const subject = mailText(locale, `billing.planUsage.${data.metric}`).text(`subject${data.threshold}`, { team: data.teamName });
     return this.send({ to, subject, html });
   }
 
   /** A renewal payment failed (each failed attempt); `actionRequired` when the bank wants the cardholder to confirm it. */
   async sendPaymentFailed(
     to: string,
-    data: { teamName: string; planName: string; amount: string; actionRequired: boolean; freezeOn?: string },
+    data: { teamName: string; planName: string; amount: string; actionRequired: boolean; freezeOn?: string; firstUpgrade?: boolean },
+    recipient: MailRecipient = {},
   ) {
+    const locale = await this.languageFor(to, recipient);
     const billingUrl = `${this.appUrl}/dashboard/billing`;
-    const html = paymentFailedTemplate({ ...data, billingUrl });
-    const subject = data.actionRequired
-      ? `Action needed: confirm the payment for ${data.teamName}`
-      : `Payment failed for ${data.teamName}`;
+    const html = paymentFailedTemplate({ ...data, billingUrl }, locale);
+    const subject = mailText(locale, data.actionRequired ? 'billing.confirmPayment' : 'billing.paymentFailed').text('subject', {
+      team: data.teamName,
+    });
     return this.send({ to, subject, html });
   }
 
   /** The organization was frozen after its payment stayed unpaid through the grace period. */
-  async sendAccountFrozen(to: string, data: { teamName: string; planName: string }) {
+  async sendAccountFrozen(to: string, data: { teamName: string; planName: string }, recipient: MailRecipient = {}) {
+    const locale = await this.languageFor(to, recipient);
     const billingUrl = `${this.appUrl}/dashboard/billing`;
-    const html = accountFrozenTemplate({ ...data, billingUrl });
-    return this.send({ to, subject: `${data.teamName} is frozen: payment needed`, html });
+    const html = accountFrozenTemplate({ ...data, billingUrl }, locale);
+    return this.send({ to, subject: mailText(locale, 'billing.frozen').text('subject', { team: data.teamName }), html });
   }
 
+  /** Operator mail and the mail of a customer's own project: sent as given, never translated. */
   async sendRawHtml(to: string, subject: string, html: string) {
     return this.send({ to, subject, html });
   }
@@ -685,6 +743,8 @@ export class EmailService implements OnModuleInit {
     /** What the log lines show instead of the recipient (an applicant's address stays out of the logs). */
     logTo?: string;
   }) {
+    // Every mail passes here: names in a subject can hold a line break, which would start a new header.
+    params = { ...params, subject: subjectLine(params.subject) };
     if (this.relay && this.relayRouter && (await this.relayRouter.shouldRelay(params.to))) {
       const sent = await this.sendRelay(params);
       if (sent) return sent;

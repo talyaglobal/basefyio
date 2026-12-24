@@ -1,0 +1,169 @@
+{
+  "title": "AI / Embeddings",
+  "description": "Enable vector search on your project database to build semantic search, RAG, and AI-powered features.",
+  "loadFailedTitle": "The embedding settings could not be loaded.",
+  "loadFailed": "Failed to load embedding status",
+  "tryAgain": "Try again",
+  "retry": "Retry",
+  "cancel": "Cancel",
+  "toast": {
+    "enabled": "Vector extension enabled on your project database",
+    "toggleFailed": "Failed to toggle vector search",
+    "disabledDeleted": "Vector search disabled and stored embeddings deleted",
+    "disabled": "Vector search disabled",
+    "keySaved": "API key saved",
+    "keyCleared": "API key cleared",
+    "keyFailed": "Failed to save API key",
+    "providerSet": "Provider set to {model}",
+    "providerSetReembed": "{count, plural, one {Provider set to {model}; re-embedding {shown} vectors} other {Provider set to {model}; re-embedding {shown} vectors}}",
+    "oldKeyRemoved": "The project API key belonged to the previous provider and was removed.",
+    "switchFailed": "Failed to switch provider",
+    "reembedding": "{count, plural, one {Re-embedding {shown} vectors} other {Re-embedding {shown} vectors}}",
+    "nothing": "Nothing to re-embed",
+    "reembedFailed": "Failed to start the re-embed",
+    "anonCopied": "Anon key copied",
+    "snippetCopied": "Code snippet copied"
+  },
+  "purge": {
+    "title": "Delete the stored embeddings?",
+    "description": "The kb_embeddings and kb_embeddings_store tables and every vector in them will be deleted from your project database. This cannot be undone. Enabling vector search again creates empty tables.",
+    "confirm": "Disable and delete embeddings"
+  },
+  "switch": {
+    "title": "Re-embed existing vectors?",
+    "confirm": "Switch and re-embed"
+  },
+  "toggle": {
+    "title": "Vector search",
+    "help": "Turns on the managed embeddings store: the <code>kb_embeddings</code> tables and the <code>/rest/v1/embeddings</code> API. It also turns on the <code>vector</code> extension if it is not on yet. Turning <code>vector</code> on from Database → Extensions (or a <code>CREATE EXTENSION</code> line) is enough for your own vector columns and does not need this switch.",
+    "aria": "Enable vector search",
+    "enabled": "Enabled",
+    "since": "since {date}",
+    "count": "{count, plural, one {{shown} embedding} other {{shown} embeddings}}",
+    "disabling": "Disabling...",
+    "creating": "Creating extension and tables..."
+  },
+  "platformKey": {
+    "blocked": "Computing embeddings with the platform's key is available on the Pro plan and above. Upgrade your team plan under Billing, or add your own embedding provider key below; your own key works on every plan without a limit.",
+    "usage": "Platform key: {used} of {limit} embedding tokens used today; the limit resets at 00:00 UTC. Your own provider key is not limited."
+  },
+  "reembed": {
+    "failed": "{count, plural, one {Re-embed failed after {done} of {shown} vectors} other {Re-embed failed after {done} of {shown} vectors}}",
+    "queued": "{count, plural, one {Re-embed queued ({shown} vectors)} other {Re-embed queued ({shown} vectors)}}",
+    "running": "{count, plural, one {Re-embedding {done} / {shown} vectors with {model}} other {Re-embedding {done} / {shown} vectors with {model}}}",
+    "note": "Search relevance is reduced until every vector is rewritten with the new model."
+  },
+  "provider": {
+    "title": "Embedding provider",
+    "help": "Which service turns your text into vectors. Leave it on the platform default, or pick a provider and model for this project.",
+    "override": "Project override",
+    "platformDefault": "Platform default",
+    "platformDefaultWith": "Platform default ({provider} · {model})",
+    "label": "Provider",
+    "select": "Select a provider",
+    "model": "Model",
+    "platformModel": "platform model",
+    "defaultModel": "{model} (default)",
+    "endpoint": "Endpoint (optional)",
+    "selfHostedPlaceholder": "https://ollama.example.com — leave empty for the platform host",
+    "gatewayPlaceholder": "https://… an OpenAI-compatible gateway; leave empty for the provider",
+    "hosts": "Public https hosts only.",
+    "hostsPrivate": "Public https hosts only (private hosts are allowed on this server).",
+    "save": "Save provider",
+    "usesPlatformKey": "Uses the platform {name} key unless you set a project key below.",
+    "needsKey": "Needs a {name} API key — add one below.",
+    "noKey": "No API key needed.",
+    "unavailable": "Provider list unavailable.",
+    "changeNote": "{count, plural, one {Changing the model re-embeds the {shown} vectors this project already holds; you will be asked to confirm.} other {Changing the model re-embeds the {shown} vectors this project already holds; you will be asked to confirm.}}"
+  },
+  "key": {
+    "title": "{name} API key",
+    "placeholder": "{name} API key",
+    "required": "Per-project key for generating embeddings. If not set, the platform-level key is used.",
+    "optional": "Optional for a self-hosted provider — only needed when the host sits behind an authenticating proxy.",
+    "picked": "You picked {name} above. Type its key here, then press Save provider: the key is tried with {name} and saved with the switch. The current key belongs to {current} and is removed when the provider changes.",
+    "project": "Project key",
+    "platform": "Platform key",
+    "none": "No key needed",
+    "label": "API Key",
+    "hide": "Hide API key",
+    "show": "Show API key",
+    "save": "Save",
+    "clearHint": "Leave empty and click Save to clear the per-project key and fall back to the platform key."
+  },
+  "data": {
+    "title": "Where your data goes",
+    "help": "The text you store or search is sent to the provider below to be turned into vectors. The vectors stay in your project database.",
+    "selfHosted": "Self-hosted",
+    "provider": "Provider",
+    "model": "Model",
+    "dimensions": "Vector dimensions",
+    "padded": "{dimensions} (stored padded to {stored})",
+    "holds": "store holds {stored}",
+    "unknown": "not determined",
+    "region": "Data region",
+    "retention": "Retention at the provider",
+    "policy": "Data-usage policy",
+    "storage": "Vector storage",
+    "storageRegion": "· region {region}",
+    "failover": "Failover",
+    "differs": "— a different vector space; relevance drops while the fallback is in use",
+    "unavailable": "Disclosure unavailable."
+  },
+  "api": {
+    "title": "API Reference",
+    "help": "Use these endpoints from your application to store and search embeddings.",
+    "endpoints": "Endpoints",
+    "store": "Store an embedding",
+    "storeMany": "Store multiple embeddings",
+    "search": "Semantic search",
+    "delete": "Delete by IDs",
+    "status": "Check status",
+    "disclosure": "Provider, model and data region",
+    "keys": "Your API Keys",
+    "anonKey": "anon key",
+    "serviceKey": "service key",
+    "copyAnon": "Copy anon key",
+    "serviceNote": "Use a secret key from <strong>Connect → API Keys</strong>; server keys are not shown here.",
+    "quickStart": "Quick Start",
+    "copyCode": "Copy code",
+    "how": "How it works",
+    "convert": "Text is converted to a vector using {provider}'s <code>{model}</code> model",
+    "convertSized": "Text is converted to a {dimensions}-dimensional vector using {provider}'s <code>{model}</code> model",
+    "convertPadded": "Text is converted to a {dimensions}-dimensional vector using {provider}'s <code>{model}</code> model, stored zero-padded to {stored} dimensions",
+    "stored": "Vectors are stored in your project's SQL database with the vector extension and HNSW indexing",
+    "finds": "Search finds semantically similar content using cosine distance — no exact keyword match needed"
+  },
+  "disable": {
+    "title": "Disable vector search?",
+    "description": "Embedding and search requests for this project will be rejected while vector search is off. By default your stored embeddings are kept: the kb_embeddings and kb_embeddings_store tables stay in your database and come back when you enable vector search again.",
+    "alsoDelete": "Also delete stored embeddings",
+    "alsoDeleteHint": "Removes the kb_embeddings and kb_embeddings_store tables and all vectors in them. You will be asked to confirm once more.",
+    "confirmDelete": "Disable and delete embeddings",
+    "confirm": "Disable vector search"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (self-hosted)"
+    },
+    "region": {
+      "unspecified": "region not specified",
+      "platform": "Self-hosted on this server ({region})",
+      "customer": "Self-hosted at {host} (your own endpoint)",
+      "openrouter": "{region} (OpenRouter; the model vendor may process it elsewhere)"
+    },
+    "engine": {
+      "project": "PostgreSQL + pgvector in the project database",
+      "platform": "PostgreSQL + pgvector in the platform database"
+    },
+    "retention": {
+      "openai": "Text sent to the OpenAI API is not used to train OpenAI models. OpenAI may keep API inputs for up to 30 days for abuse monitoring, then deletes them.",
+      "ollama": "Text is embedded on the configured Ollama host and is not sent to any third party. No provider retains it.",
+      "cohere": "Text sent to the Cohere API is processed on Cohere infrastructure and is not used to train Cohere models unless you opt in.",
+      "openrouter": "Text is sent to OpenRouter, which routes it to the vendor that runs the model you chose (for example OpenAI or Google). That vendor processes the text under its own terms. OpenRouter states it does not store prompt content unless logging is enabled on the account.",
+      "google": "Text is processed by the Google Gemini API. Google states that content sent through paid API usage is not used to improve its products; on the free tier it may be. Use a billing-enabled key to be covered by the paid terms.",
+      "voyage": "Text sent to the Voyage AI API is processed on Voyage infrastructure. Voyage states that API data is not used to train its models unless you opt in.",
+      "mistral": "Text sent to the Mistral AI API is processed on Mistral infrastructure in the EU. Mistral states that API inputs are not used to train its models and are kept for a limited period for abuse monitoring."
+    }
+  }
+}

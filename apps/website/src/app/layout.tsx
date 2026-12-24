@@ -1,11 +1,20 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { getTranslations } from "next-intl/server";
+import { getLocale } from "@basefyio/i18n";
+import { getHeadTranslations } from "@/i18n/head-translations";
+import { AppHandover } from "@/components/i18n/app-handover";
+import { SiteLocaleProvider } from "@/components/i18n/locale-provider";
+import { RestoredLanguage } from "@/components/i18n/restored-language";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import { VersionSkewGuard } from "@/components/version-skew-guard";
-import { SITE } from "@/lib/seo/site";
-import { getSiteUrlFromRequest } from "@/lib/site-url";
+import { ADDRESS_MODE, localizeAbsoluteUrl } from "@/lib/i18n/href";
+import { getSiteLocale } from "@/lib/i18n/server";
+import { RSS_ALTERNATE } from "@/lib/seo/metadata";
+import { ogLocale } from "@/lib/seo/site";
+import { getAppPortalUrl, getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
 // The three families of the design system, from packages/ui (no network at build time, no
@@ -40,10 +49,6 @@ const SourceCodePro = localFont({
   fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
 });
 
-// One source for the default title and description: lib/seo/site.ts (also read by buildMetadata and the feed).
-const defaultTitle = SITE.defaultTitle;
-const defaultDescription = SITE.defaultDescription;
-
 /**
  * Search Console / Bing Webmaster verification tags, read from the server
  * environment at request time (the values are not secrets). A tag is rendered
@@ -67,6 +72,11 @@ function verificationMetadata(): Pick<Metadata, "verification"> {
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = await getSiteUrlFromRequest();
   const metadataBase = new URL(siteUrl);
+  const { contentLocale } = await getSiteLocale();
+  const t = await getHeadTranslations("meta");
+  // Also the defaults of buildMetadata.
+  const defaultTitle = t("defaultTitle");
+  const defaultDescription = t("defaultDescription");
 
   return {
     metadataBase,
@@ -76,11 +86,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: defaultDescription,
     applicationName: "basefyio",
-    alternates: {
-      types: {
-        "application/rss+xml": [{ url: "/feed.xml", title: "basefyio Blog" }],
-      },
-    },
+    alternates: { types: RSS_ALTERNATE },
     keywords: [
       "basefyio",
       "backend as a service",
@@ -101,9 +107,9 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: "basefyio",
     openGraph: {
       type: "website",
-      locale: "en_US",
+      locale: ogLocale(contentLocale),
       siteName: "basefyio",
-      url: siteUrl,
+      url: localizeAbsoluteUrl(siteUrl, contentLocale),
       title: defaultTitle,
       description: defaultDescription,
     },
@@ -124,26 +130,51 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [{ locale, source, enabled }, cookiesT, newVersionT] = await Promise.all([
+    getSiteLocale(),
+    getTranslations("shell.cookies"),
+    getTranslations("shell.newVersion"),
+  ]);
+
   return (
     // .bf-scope on <html>: every page uses the design tokens (packages/ui/tokens-scoped.css);
     // next-themes adds .dark to the same element, which the tokens read as `.bf-scope.dark`.
     <html
-      lang="en"
+      lang={locale}
+      dir={getLocale(locale)?.dir ?? "ltr"}
+      data-locale-source={source}
       suppressHydrationWarning
       className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <ThemeProvider>
-          <SiteJsonLd />
-          {children}
-          <VersionSkewGuard />
-          <CookieConsent />
-        </ThemeProvider>
+        {/* No message provider here: it would load the message formatter on every page. See
+            docs/ops/i18n-guards.md, "Client components". */}
+        <SiteLocaleProvider locale={locale} reload={source === "none"} multilingual={enabled.length > 1}>
+          {ADDRESS_MODE === "plain" && enabled.length > 1 ? <RestoredLanguage enabled={enabled} /> : null}
+          {enabled.length > 1 ? <AppHandover appUrl={getAppPortalUrl()} /> : null}
+          <ThemeProvider>
+            <SiteJsonLd />
+            {children}
+            <VersionSkewGuard text={{ message: newVersionT("message"), reload: newVersionT("reload"), dismiss: newVersionT("dismiss") }} />
+            <CookieConsent
+              text={{
+                label: cookiesT("label"),
+                body: cookiesT("body"),
+                gpc: cookiesT("gpc"),
+                policy: cookiesT("policy"),
+                kvkkNotice: cookiesT("kvkkNotice"),
+                accept: cookiesT("accept"),
+                reject: cookiesT("reject"),
+                close: cookiesT("close"),
+              }}
+            />
+          </ThemeProvider>
+        </SiteLocaleProvider>
       </body>
     </html>
   );

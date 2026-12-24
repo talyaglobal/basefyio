@@ -1,0 +1,83 @@
+{
+  "investor": {
+    "title": "Présentation investisseurs",
+    "description": "Confidentiel. Les valeurs en ambre sont des données du propriétaire à compléter. Export en PowerPoint, Word ou PDF.",
+    "emptyHint": "Aucune présentation investisseurs enregistrée. Utilisez « Modifier la source » pour charger le fichier initial (docs/internal/decks/investor.json dans le dépôt de l’opérateur)."
+  },
+  "product": {
+    "title": "Présentation produit",
+    "description": "Ce qu’est basefyio et ce qu’il fait, pour les clients et les partenaires. Export en PowerPoint, Word ou PDF."
+  },
+  "page": {
+    "loadFailed": "Impossible de charger la présentation",
+    "saved": "Présentation enregistrée",
+    "resetDialog": {
+      "title": "Revenir à la présentation intégrée ?",
+      "description": "La version enregistrée est remplacée par la présentation intégrée livrée avec la console. Cette action est irréversible.",
+      "confirm": "Réinitialiser"
+    },
+    "wasReset": "Retour à la présentation intégrée",
+    "resetFailed": "Échec de la réinitialisation",
+    "editSource": "Modifier la source",
+    "resetToBuiltIn": "Revenir à la version intégrée",
+    "refresh": "Actualiser",
+    "invalidShowingBuiltIn": "La présentation enregistrée ne peut pas être analysée ; la présentation intégrée est affichée à la place.",
+    "invalidShowingNothing": "La présentation enregistrée ne peut pas être analysée ; rien n’est affiché à la place.",
+    "showingBuiltIn": "Présentation intégrée affichée. Modifiez la source pour enregistrer votre propre version.",
+    "empty": "Aucune présentation enregistrée pour l’instant."
+  },
+  "editor": {
+    "saveFailed": "Échec de l’enregistrement",
+    "title": "Modifier la source de la présentation",
+    "description": "La présentation au format JSON. Collez-la ou chargez un fichier ; elle est vérifiée pendant la saisie. Seuls les utilisateurs Root peuvent ouvrir la présentation enregistrée.",
+    "loadFile": "Charger un fichier .json",
+    "valid": "Valide : {slides, plural, one {{slides} diapo} many {{slides} diapos} other {{slides} diapos}}.",
+    "validWithGaps": "Valide : {slides, plural, one {{slides} diapo} many {{slides} diapos} other {{slides} diapos}}, {gaps, plural, one {{gaps} donnée propriétaire} many {{gaps} données propriétaire} other {{gaps} données propriétaire}} à compléter.",
+    "cancel": "Annuler",
+    "saving": "Enregistrement...",
+    "save": "Enregistrer"
+  },
+  "viewer": {
+    "noFullscreen": "Le plein écran n’est pas disponible dans ce navigateur",
+    "exported": "{name} enregistré",
+    "exportFailed": "Échec de l’export : {message}",
+    "unknownError": "erreur inconnue",
+    "version": "Version {version} · faits vérifiés le {date}",
+    "openInputs": "{count, plural, one {{count} donnée propriétaire à compléter} many {{count} données propriétaire à compléter} other {{count} données propriétaire à compléter}}",
+    "hideNotes": "Masquer les notes",
+    "notes": "Notes",
+    "present": "Présenter",
+    "export": "Exporter",
+    "downloadAs": "Télécharger en",
+    "slide": "Diapo {number} : {title}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "speakerNotes": "Notes du présentateur",
+    "noNotes": "Aucune note pour cette diapo.",
+    "keys": "Les flèches font défiler les diapos, F lance la présentation en plein écran, N affiche les notes."
+  },
+  "managementDoc": {
+    "loadFailed": "Échec du chargement",
+    "back": "Console",
+    "refresh": "Actualiser",
+    "empty": "{doc, select, gamification {Le plan de ludification est vide.} go_to_market {Le plan de mise sur le marché est vide.} marketing_strategy {Le plan de stratégie marketing est vide.} other {Ce plan est vide.}}"
+  },
+  "invalid": {
+    "notJson": "JSON non valide : {message}",
+    "slide": "diapo {number}{hasId, select, yes { ({id})} other {}}",
+    "needs": "Une diapo « {kind} » nécessite {field}",
+    "cells": "La ligne a {cells} cellules, le tableau a {columns} colonnes",
+    "duplicateId": "ID de diapo en double « {id} »",
+    "idFormat": "Utilisez des lettres minuscules, des chiffres et des tirets",
+    "titleMissing": "Chaque diapo a besoin d’un titre",
+    "dateFormat": "Utilisez le format yyyy-mm-dd",
+    "type": "Saisie non valide : {expected} attendu, {received} reçu",
+    "value": "Saisie non valide : {value} attendu",
+    "option": "Option non valide : une des valeurs suivantes est attendue : {values}",
+    "tooSmall": "{exact, select, yes {{origin, select, string {Trop petit : la chaîne doit avoir exactement {limit} caractères} array {Trop petit : le tableau doit avoir exactement {limit} éléments} other {Trop petit : la valeur doit être exactement {limit}}}} other {{origin, select, string {Trop petit : la chaîne doit avoir >={limit} caractères} array {Trop petit : le tableau doit avoir >={limit} éléments} other {Trop petit : la valeur doit être >={limit}}}}}",
+    "tooBig": "{exact, select, yes {{origin, select, string {Trop grand : la chaîne doit avoir exactement {limit} caractères} array {Trop grand : le tableau doit avoir exactement {limit} éléments} other {Trop grand : la valeur doit être exactement {limit}}}} other {{origin, select, string {Trop grand : la chaîne doit avoir <={limit} caractères} array {Trop grand : le tableau doit avoir <={limit} éléments} other {Trop grand : la valeur doit être <={limit}}}}}",
+    "pattern": "Chaîne non valide : doit correspondre au motif {pattern}",
+    "unknownKeys": "{count, plural, one {Clé non reconnue : {keys}} many {Clés non reconnues : {keys}} other {Clés non reconnues : {keys}}}",
+    "other": "Saisie non valide"
+  }
+}

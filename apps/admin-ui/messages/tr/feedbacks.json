@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "Geri bildirim",
+    "totalRoot": "{count, plural, one {Toplam {count} geri bildirim} other {Toplam {count} geri bildirim}}",
+    "totalOwn": "Tüm geri bildirimlerinizi ve geliştirici işlemlerini takip edin ({count})",
+    "refresh": "Yenile",
+    "search": "Geri bildirim açıklaması, kullanıcı, e-posta ara...",
+    "empty": "Geri bildirim bulunamadı.",
+    "showMore": "Daha fazla göster",
+    "showMoreRemaining": "Daha fazla göster ({count} kaldı)",
+    "loadFailed": "Geri bildirimler yüklenemedi",
+    "loadMoreFailed": "Daha fazla geri bildirim yüklenemedi"
+  },
+  "filter": {
+    "all": "Tümü ({count})",
+    "allTypes": "Tüm türler",
+    "issues": "Sorunlar ({count})",
+    "ideas": "Fikirler ({count})",
+    "showDeleted": "Silinenleri göster ({count})",
+    "hideDeleted": "Silinenleri gizle ({count})",
+    "unread": "{count} okunmamış"
+  },
+  "status": {
+    "OPEN": "Açık",
+    "IN_PROGRESS": "Devam ediyor",
+    "AWAITING_REPLY": "Yanıt bekleniyor",
+    "DONE": "Tamamlandı",
+    "CLOSED": "Kapalı"
+  },
+  "type": {
+    "BUG": "Sorun",
+    "FEATURE": "Fikir",
+    "GENERAL": "Sorun"
+  },
+  "typeCounts": {
+    "every": "Sorunlar ve Fikirler sayıları her durumdaki geri bildirimleri sayar.",
+    "one": "{status, select, OPEN {Sorunlar ve Fikirler sayıları yalnızca durumu Açık olan geri bildirimleri sayar.} IN_PROGRESS {Sorunlar ve Fikirler sayıları yalnızca durumu Devam ediyor olan geri bildirimleri sayar.} AWAITING_REPLY {Sorunlar ve Fikirler sayıları yalnızca durumu Yanıt bekleniyor olan geri bildirimleri sayar.} DONE {Sorunlar ve Fikirler sayıları yalnızca durumu Tamamlandı olan geri bildirimleri sayar.} CLOSED {Sorunlar ve Fikirler sayıları yalnızca durumu Kapalı olan geri bildirimleri sayar.} other {Sorunlar ve Fikirler sayıları yalnızca şu durumdaki geri bildirimleri sayar: {status}.}}"
+  },
+  "card": {
+    "deleted": "Silindi",
+    "title": "Başlık",
+    "description": "Açıklama",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "showLess": "Daha az göster",
+    "showMore": "Daha fazla göster",
+    "page": "Sayfa",
+    "history": "Etkinlik geçmişini aç: {title}",
+    "developerAction": "Geliştirici işlemi:",
+    "statusLabel": "Durum: {title}",
+    "close": "Kaydı kapat",
+    "markDone": "Tamamlandı işaretle",
+    "edit": "Düzenle",
+    "more": "Diğer işlemler",
+    "moreFor": "Diğer işlemler: {title}",
+    "delete": "Sil",
+    "imagePreview": "Görsel ek önizlemesini aç",
+    "updated": "Geri bildirim güncellendi",
+    "updateFailed": "Güncellenemedi",
+    "statusUpdated": "Durum güncellendi",
+    "statusFailed": "Durum güncellenemedi",
+    "deleteTitle": "Geri bildirimi sil",
+    "deleteDescription": "Bu geri bildirimi silmek istediğinizden emin misiniz?",
+    "deletedToast": "Geri bildirim silindi",
+    "deleteFailed": "Silinemedi"
+  },
+  "developerState": {
+    "deleted": "Silindi",
+    "OPEN": "İnceleme bekliyor",
+    "IN_PROGRESS": "Geliştirici üzerinde çalışıyor",
+    "AWAITING_REPLY": "Yanıtınız bekleniyor",
+    "DONE": "Tamamlandı olarak işaretlendi",
+    "CLOSED": "Geliştirici tarafından kapatıldı"
+  },
+  "comment": {
+    "heading": "Yorumlar",
+    "edited": "düzenlendi",
+    "reply": "Yanıtla",
+    "replyLabel": "{author} adlı kişinin yorumunu yanıtla",
+    "edit": "Düzenle",
+    "editLabel": "{author} adlı kişinin yorumunu düzenle",
+    "delete": "Sil",
+    "deleteLabel": "{author} adlı kişinin yorumunu sil",
+    "replyTo": "<strong>{author}</strong> adlı kişiye yanıt",
+    "replyingTo": "<strong>{author}</strong> adlı kişiye yanıt yazılıyor",
+    "cancel": "İptal",
+    "save": "Kaydet",
+    "placeholder": "Bu görev için bir yorum yazın (Ctrl+V ile ekran görüntüsü yapıştırabilirsiniz)",
+    "addMedia": "Medya ekle",
+    "submit": "Yorum yap",
+    "filesSelected": "{count, plural, one {{count} dosya seçildi} other {{count} dosya seçildi}}",
+    "previewFile": "Dosyayı önizle",
+    "previewNamed": "{name} dosyasını önizle",
+    "removeFile": "{name} dosyasını kaldır",
+    "remove": "Kaldır",
+    "added": "Yorum eklendi",
+    "addFailed": "Yorum eklenemedi",
+    "updated": "Yorum güncellendi",
+    "updateFailed": "Yorum güncellenemedi",
+    "deleteTitle": "Yorumu sil",
+    "deleteDescription": "Bu yorumu silmek istediğinizden emin misiniz? Yorumun yanıtları korunur.",
+    "deleted": "Yorum silindi",
+    "deleteFailed": "Yorum silinemedi"
+  },
+  "preview": {
+    "title": "Ek önizlemesi",
+    "openTab": "Yeni sekmede aç",
+    "download": "İndir"
+  },
+  "history": {
+    "title": "Geri bildirim etkinlik geçmişi",
+    "empty": "Henüz etkinlik yok.",
+    "unknown": "Bilinmiyor",
+    "loadFailed": "Etkinlik geçmişi yüklenemedi"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "Açık",
+      "IN_PROGRESS": "Devam ediyor",
+      "AWAITING_REPLY": "Yanıt bekleniyor",
+      "DONE": "Tamamlandı",
+      "CLOSED": "Kapalı"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "Geri bildirim oluşturuldu",
+      "STATUS_CHANGED": "Durum değiştirildi",
+      "FEEDBACK_EDITED": "Geri bildirim düzenlendi",
+      "FEEDBACK_DELETED": "Geri bildirim silindi",
+      "COMMENT_ADDED": "Yorum eklendi",
+      "COMMENT_REPLIED": "Yorum yanıtlandı",
+      "COMMENT_EDITED": "Yorum düzenlendi",
+      "COMMENT_DELETED": "Yorum silindi"
+    }
+  }
+}

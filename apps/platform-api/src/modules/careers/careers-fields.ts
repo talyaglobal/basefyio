@@ -1,4 +1,6 @@
+import { normaliseUrl } from '../../common/utils/http-url';
 import { randomInt } from 'crypto';
+import { isLocale } from '@basefyio/i18n';
 
 /**
  * Pure rules of the careers intake and postings: field validation and normalisation of the
@@ -21,6 +23,7 @@ export interface RawApplication {
   heardFrom?: unknown;
   consentNotice?: unknown;
   talentPoolConsent?: unknown;
+  locale?: unknown;
 }
 
 export interface ApplicationInput {
@@ -37,6 +40,8 @@ export interface ApplicationInput {
   note: string | null;
   heardFrom: string | null;
   talentPoolConsent: boolean;
+  /** The language of the page; the confirmation mail is written in it. */
+  locale: string | null;
 }
 
 export const PROUD_OF_MIN = 100;
@@ -73,30 +78,6 @@ export function normaliseEmail(v: unknown): string | null {
   if (email.length < 6 || email.length > 320) return null;
   if (!/^[^\s@"<>(),;:\\[\]]+@[^\s@"<>(),;:\\[\]]+\.[^\s@"<>(),;:\\[\]]{2,}$/.test(email)) return null;
   return email;
-}
-
-/**
- * An http(s) URL, normalised: scheme added when missing, no credentials, a dotted host,
- * no fragment, at most 300 characters. `host` restricts the domain (github.com, linkedin.com).
- */
-export function normaliseUrl(raw: string, host?: string): string | null {
-  let s = raw.trim();
-  if (!s) return null;
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = `https://${s.replace(/^\/+/, '')}`;
-  let u: URL;
-  try {
-    u = new URL(s);
-  } catch {
-    return null;
-  }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-  if (u.username || u.password) return null;
-  const h = u.hostname.toLowerCase();
-  if (!h.includes('.') || h.endsWith('.')) return null;
-  if (host && h !== host && !h.endsWith(`.${host}`)) return null;
-  u.hash = '';
-  const out = u.toString();
-  return out.length <= 300 ? out : null;
 }
 
 const HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,98})(?:\/[A-Za-z0-9._-]{1,100})?\/?$/;
@@ -172,6 +153,9 @@ export function validateApplication(
   const heardFrom = singleLine(raw.heardFrom);
   if (len(heardFrom) > 80) errors.heardFrom = 'Use at most 80 characters.';
 
+  const locale = singleLine(raw.locale);
+  if (locale && !isLocale(locale)) errors.locale = 'Choose a supported language.';
+
   if (!truthy(raw.consentNotice)) errors.consentNotice = 'Confirm that you have read the applicant privacy notice.';
   if (!opts.hasCv) errors.cv = 'Attach your CV as a PDF or DOCX file.';
 
@@ -191,6 +175,7 @@ export function validateApplication(
       note: note || null,
       heardFrom: heardFrom || null,
       talentPoolConsent: truthy(raw.talentPoolConsent),
+      locale: locale || null,
     },
   };
 }

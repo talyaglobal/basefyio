@@ -107,6 +107,20 @@ describe('RealtimePresenceService — in-memory (single instance)', () => {
     jest.restoreAllMocks();
   });
 
+  it('announces a member that was lost although somebody else joined before the sweep', async () => {
+    const { svc, published, local } = build({ REALTIME_PRESENCE_TTL_SEC: '10' });
+    const t0 = 2_000_000;
+    jest.spyOn(Date, 'now').mockReturnValue(t0);
+    await svc.join(sub('s1', 'alice'));
+    jest.spyOn(Date, 'now').mockReturnValue(t0 + 11_000);
+    await svc.join(sub('s2', 'bob'));
+    expect(ev(local[local.length - 1]).members?.map((m) => m.key)).toEqual(['bob']);
+    await svc.sweep(t0 + 12_000);
+    await svc.sweep(t0 + 13_000);
+    expect(published.filter((m) => ev(m).type === 'leave').map((m) => ev(m).key)).toEqual(['alice']);
+    jest.restoreAllMocks();
+  });
+
   it('leave for an untracked subscription is a no-op', async () => {
     const { svc, published } = build();
     await svc.leave('nobody');
@@ -119,7 +133,6 @@ describe('RealtimePresenceService — Redis (several instances)', () => {
     const f = fanoutMock(true);
     const client = {
       zremrangebyscore: jest.fn().mockResolvedValue(0),
-      zrange: jest.fn().mockResolvedValue([]),
       zrangebyscore: jest.fn().mockResolvedValue([]),
       hgetall: jest.fn().mockResolvedValue({}),
       zadd: jest.fn().mockResolvedValue(1),
@@ -150,7 +163,7 @@ describe('RealtimePresenceService — Redis (several instances)', () => {
 
   it('does not announce a join when another connection of the same member is already listed', async () => {
     const { svc, client, published } = build();
-    client.zrange.mockResolvedValueOnce([`alice\u0001other`, '2999000']);
+    client.zrangebyscore.mockResolvedValueOnce([`alice\u0001other`, '2999000']);
     await svc.join(sub);
     expect(published).toHaveLength(0);
   });
@@ -159,14 +172,14 @@ describe('RealtimePresenceService — Redis (several instances)', () => {
     const { svc, client, published } = build();
     await svc.join(sub);
     published.length = 0;
-    client.zrange.mockResolvedValueOnce([`alice\u0001other`, '2999000']);
+    client.zrangebyscore.mockResolvedValueOnce([`alice\u0001other`, '2999000']);
     await svc.leave('s1');
     expect(client.zrem).toHaveBeenCalledWith('rt:presence:p1:broadcast:room', `alice\u0001s1`);
     expect(published).toHaveLength(0);
 
     await svc.join(sub);
     published.length = 0;
-    client.zrange.mockResolvedValueOnce([]);
+    client.zrangebyscore.mockResolvedValueOnce([]);
     await svc.leave('s1');
     expect(client.hdel).toHaveBeenCalledWith('rt:presence-meta:p1:broadcast:room', 'alice');
     expect(published.map((m) => ev(m).type)).toEqual(['leave']);
@@ -177,25 +190,27 @@ describe('RealtimePresenceService — Redis (several instances)', () => {
     await svc.join(sub);
     published.length = 0;
     client.zrangebyscore.mockResolvedValueOnce([`bob\u0001s9`]);
-    client.zrange.mockResolvedValueOnce([`alice\u0001s1`, '3000000']);
+    client.zrangebyscore.mockResolvedValueOnce([`alice\u0001s1`, '3000000']);
     await svc.sweep();
     expect(client.set).toHaveBeenCalledWith('rt:presence-left:p1:broadcast:room:bob', '1', 'EX', 60, 'NX');
     expect(published.map((m) => ev(m).key)).toEqual(['bob']);
+    expect(client.zremrangebyscore).toHaveBeenCalledWith('rt:presence:p1:broadcast:room', '-inf', expect.stringMatching(/^\(\d+$/));
 
     published.length = 0;
     client.zrangebyscore.mockResolvedValueOnce([`carol\u0001s7`]);
-    client.zrange.mockResolvedValueOnce([`alice\u0001s1`, '3000000']);
+    client.zrangebyscore.mockResolvedValueOnce([`alice\u0001s1`, '3000000']);
     client.set.mockResolvedValueOnce(null);
     await svc.sweep();
     expect(published).toHaveLength(0);
   });
 
-  it('members() purges stale rows and merges metadata', async () => {
+  it('members() reads the live rows only, leaves the stale ones to the sweep, and merges metadata', async () => {
     const { svc, client } = build();
-    client.zrange.mockResolvedValueOnce([`alice\u0001s1`, '100', `alice\u0001s2`, '200', `bob\u0001s3`, '150']);
+    client.zrangebyscore.mockResolvedValueOnce([`alice\u0001s1`, '100', `alice\u0001s2`, '200', `bob\u0001s3`, '150']);
     client.hgetall.mockResolvedValueOnce({ alice: JSON.stringify({ a: 1 }), bob: 'not json' });
     const { list, truncated } = await svc.members('p1', 'broadcast:room', 10_000);
-    expect(client.zremrangebyscore).toHaveBeenCalledWith('rt:presence:p1:broadcast:room', '-inf', `(${10_000 - 90_000}`);
+    expect(client.zrangebyscore).toHaveBeenCalledWith('rt:presence:p1:broadcast:room', 10_000 - 90_000, '+inf', 'WITHSCORES');
+    expect(client.zremrangebyscore).not.toHaveBeenCalled();
     expect(list).toEqual([
       { key: 'alice', meta: { a: 1 }, lastSeen: 200 },
       { key: 'bob', meta: undefined, lastSeen: 150 },

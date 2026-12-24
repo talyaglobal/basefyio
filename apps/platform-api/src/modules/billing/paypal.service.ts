@@ -45,6 +45,7 @@ export class PayPalService {
         'User-Agent': 'basefyio-platform-api',
       },
       body: 'grant_type=client_credentials',
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) throw new Error(`PayPal token request failed (${res.status})`);
     const json: any = await res.json();
@@ -63,6 +64,8 @@ export class PayPalService {
         ...(requestId ? { 'PayPal-Request-Id': requestId } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      // Long enough for a slow capture. One that finished after this is settled by the next try: its request id is fixed.
+      signal: AbortSignal.timeout(45_000),
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => '');

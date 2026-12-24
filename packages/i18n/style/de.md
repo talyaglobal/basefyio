@@ -1,0 +1,78 @@
+# German (de)
+
+- Register: "Sie" ("Erstellen Sie Ihr Projekt"), with capital Sie, Ihr, Ihnen.
+- Buttons: noun plus infinitive ("Projekt erstellen", "Speichern", "Löschen"). Instructions in text: "Geben Sie einen Namen ein."
+- Nouns keep their capital; everything else is sentence case. Compounds with English or product terms take hyphens: "SQL-Editor", "API-Schlüssel".
+- Quotation marks: „…“.
+- Text runs about 30% longer: choose the short word for buttons and tabs.
+- Numbers `1.234,5`, `20 %`. Dates `05.01.2027`, 24-hour time. The space between a figure and `%` or `$` is a non-breaking one (U+00A0), as the code prints it.
+
+## Terms
+
+Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Anmeldung, Speicher, Echtzeit, Empfehlungen, Abläufe, Funktionen.
+
+- project → Projekt
+- table, row, column → Tabelle, Zeile, Spalte
+- database, schema, query → Datenbank, Schema, Abfrage
+- backup, restore → Backup, wiederherstellen / Wiederherstellung ("Sicherung" reads as OS tooling)
+- branch → Branch
+- deploy → deployen (verb), Deployment (noun; "bereitstellen" is vaguer)
+- release, changelog → Release, Changelog
+- dashboard → Dashboard
+- team, organization → Team, Organisation (never swap: limits are per organization)
+- team member → Teammitglied
+- plan (pricing) → Tarif ("Free-Tarif", "Pro-Tarif"; "Plan" reads as a schedule)
+- limit, usage → Limit, Nutzung
+- billing, invoice, quote (noun / verb) → Abrechnung, Rechnung, Angebot / ein Angebot machen
+- pricing, price → Preise, Preis
+- launch price, regular price → Einführungspreis, regulärer Preis
+- sign in, sign up → anmelden, registrieren; sign-in as a feature → Anmeldung
+- authentication, session → Authentifizierung, Sitzung
+- API key, anon key, token → API-Schlüssel, anon-Schlüssel, Token
+- magic link, passkey → Magic Link, Passkey
+- function, edge function → Funktion, Edge Function
+- vector search, embeddings → Vektorsuche, Embeddings
+- realtime, storage, file storage → Echtzeit, Speicher, Dateispeicher
+- bucket, signed URL → Bucket, signierte URL
+- row level security → Row Level Security (developers say it in English; RLS stays)
+- document store → Dokumentspeicher
+- capability → Bereich (not "Funktion", which is kept for functions)
+- docs, documentation → Doku on controls, Dokumentation in running text
+- self-host, self-hosting, self-hosted, hosted → selbst hosten, Self-Hosting, selbst gehostet, gehostet
+- open source → Open Source
+- uptime, availability → Uptime, Verfügbarkeit
+- assessment (Enterprise) → Bedarfsanalyse ("Bewertung" reads as a rating)
+- human check (CAPTCHA) → Sicherheitsabfrage
+- contract (employment type) → Freie Mitarbeit
+- guide → Anleitung (not "Leitfaden")
+- incident, outage, disruption → Störung, Ausfall, Dienstunterbrechung
+- degraded, maintenance, status page → eingeschränkt, Wartung, Statusseite
+- careers, role, apply, application (job) → Karriere, Stelle, bewerben, Bewerbung
+- application (software) → Anwendung; "app" → App
+- use case, integration, guide, glossary → Anwendungsfall, Integration, Anleitung, Glossar
+- REST API, JavaScript SDK, CLI in compounds → REST-API, JavaScript-SDK, basefyio-CLI (hyphenated)
+- AI, coding agent → KI, Coding-Agent
+- e-mail → E-Mail
+- min, h, s → Min., Std., s
+- sign out, sign out of all devices → abmelden, auf allen Geräten abmelden
+- password reset → Passwort zurücksetzen (noun: Zurücksetzen des Passworts)
+- verification code, authenticator code / app → Bestätigungscode, Authenticator-Code / Authenticator-App
+- two-factor authentication → Zwei-Faktor-Authentifizierung
+- invitation → Einladung
+- account → Konto; user → Nutzer
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → AGB (as in the website footer; plural: „die AGB“), Datenschutzerklärung, Datenschutzhinweis (KVKK)
+- shared CLI session → gemeinsame Sitzung; "Action needed:" → "Aktion erforderlich:"; job applicant privacy notice → Datenschutzhinweis für Bewerber
+- unsubscribe → abbestellen (button), "Sie sind abgemeldet" (state); Abmeldelink
+- product news → Produktneuigkeiten
+- egress → Egress; grace (billing) → Kulanzfrist (days), Toleranz (percentage)
+- deactivate, activate, trash, frozen → deaktivieren, aktivieren, Papierkorb, eingefroren
+- reference (request number) → Referenz
+- e-mail greeting → "Hallo {name}," (no name: "Hallo,"); "this e-mail" → "diese E-Mail"
+- button (in e-mail text) → Schaltfläche
+- guided tour → geführte Tour (button „Tour“)
+- alert, mark as done → Warnung, als erledigt markieren; audit log → Audit-Log
+- issue (feedback type) → Problem; idea → Idee
+- tag, folder → Tag (der), Ordner
+- page guide (side panel) → Seitenanleitung; compute (plan) → Rechenleistung; owner (team, table, file) → Eigentümer, never „Besitzer“
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/de/`
+- Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

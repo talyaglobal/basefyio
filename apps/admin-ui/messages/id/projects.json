@@ -1,0 +1,269 @@
+{
+  "title": "Proyek",
+  "cancel": "Batal",
+  "save": "Simpan",
+  "saving": "Menyimpan…",
+  "create": "Buat",
+  "toolbar": {
+    "dashboard": "Dashboard",
+    "sidebar": "Folder, tag, dan Sampah",
+    "folders": "Folder",
+    "search": "Cari proyek",
+    "searchPlaceholder": "Cari proyek…",
+    "clearSearch": "Hapus pencarian",
+    "createdByMe": "Buatan saya",
+    "createdByMeHint": "Tampilkan hanya proyek yang saya buat",
+    "sort": "Urutkan proyek: {order}",
+    "sortBy": {
+      "newest": "Terbaru",
+      "oldest": "Terlama",
+      "name-asc": "Nama (A-Z)",
+      "name-desc": "Nama (Z-A)",
+      "size-desc": "Ukuran DB Terbesar",
+      "size-asc": "Ukuran DB Terkecil"
+    },
+    "refresh": "Segarkan proyek",
+    "gridView": "Tampilan grid",
+    "listView": "Tampilan daftar",
+    "sheetToApp": "Sheet to App",
+    "sheetToAppHint": "Ubah file Excel atau CSV menjadi tabel database untuk proyek",
+    "newProject": "Proyek Baru"
+  },
+  "selection": {
+    "selectAll": "Pilih semua proyek",
+    "count": "{selected, number} dari {total, number} dipilih",
+    "deactivate": "{count, plural, other {Nonaktifkan # Proyek}}",
+    "delete": "{count, plural, other {Hapus # Proyek}}",
+    "clear": "Batalkan pilihan",
+    "moveToFolder": "Pindahkan ke folder",
+    "noFolder": "Tanpa folder (keluarkan)",
+    "createFolder": "Buat folder baru",
+    "addTag": "Tambah tag",
+    "noTags": "Belum ada tag",
+    "createTag": "Buat tag baru"
+  },
+  "filters": {
+    "status": {
+      "ACTIVE": "Status: Aktif",
+      "PAUSED": "Status: Dijeda",
+      "DEACTIVATED": "Status: Nonaktif",
+      "DELETED": "Status: Dihapus",
+      "PROVISIONING": "Status: Disiapkan",
+      "FAILED": "Status: Gagal",
+      "unknown": "Status: {status}"
+    },
+    "removeStatus": "Hapus filter status",
+    "thisMonth": "Dibuat Bulan Ini",
+    "removeThisMonth": "Hapus filter dibuat bulan ini",
+    "removeTag": "Hapus filter tag {name}",
+    "clearAll": "Bersihkan semua"
+  },
+  "sidebar": {
+    "folders": "Folder",
+    "newFolder": "Folder baru",
+    "allProjects": "Semua Proyek",
+    "folder": "{count, plural, other {Folder {name}, # proyek}}",
+    "folderIn": "{count, plural, other {Folder {name} di {organization}, # proyek}}",
+    "editFolder": "Edit folder {name}",
+    "deleteFolder": "Hapus folder {name}",
+    "tags": "Tag",
+    "newTag": "Tag baru",
+    "noTags": "Belum ada tag",
+    "filterByTag": "Filter menurut tag {name}",
+    "clearTagFilter": "Hapus filter tag {name}",
+    "tagHint": "Klik untuk memfilter · Seret ke proyek untuk menetapkan",
+    "dropTag": "+tag",
+    "editTag": "Edit tag {name}",
+    "deleteTag": "Hapus tag {name}",
+    "trash": "Sampah",
+    "deactivated": "Nonaktif",
+    "menu": {
+      "folder": {
+        "edit": "Edit Folder",
+        "delete": "Hapus Folder"
+      },
+      "tag": {
+        "edit": "Edit Tag",
+        "delete": "Hapus Tag"
+      }
+    }
+  },
+  "list": {
+    "count": "{count, plural, other {# proyek}}",
+    "showMore": "Tampilkan {count, number} lagi ({left, number} tersisa)",
+    "noMatch": "Tidak ada proyek yang cocok",
+    "noMatchHint": "Coba ubah filter Anda.",
+    "none": "Belum ada proyek",
+    "noneHint": "Buat proyek pertama Anda untuk memulai.",
+    "newProject": "Proyek Baru"
+  },
+  "card": {
+    "summary": "Dibuat oleh {name} - {date} - Ukuran: {size}",
+    "summaryUnknown": "Pembuat tidak diketahui - {date} - Ukuran: {size}",
+    "createdBy": "Dibuat oleh {name}",
+    "createdByUnknown": "Pembuat tidak diketahui",
+    "size": "Ukuran: {size}",
+    "sizeUnknown": "N/A",
+    "branch": "Branch",
+    "branchHint": "Branch pratinjau dari proyek lain",
+    "branchHintNamed": "Branch pratinjau “{branch}” dari proyek lain",
+    "databaseType": "Jenis database",
+    "actions": "Tindakan untuk {name}",
+    "moreActions": "Tindakan lainnya"
+  },
+  "menu": {
+    "details": "Lihat Detail",
+    "edit": "Ganti Nama / Edit",
+    "moveTo": "Pindahkan ke",
+    "noFolder": "Tanpa folder",
+    "addTag": "Tambah tag",
+    "moveToTeam": "Pindahkan ke tim",
+    "activate": "Aktifkan proyek",
+    "deactivate": "Nonaktifkan",
+    "delete": "Hapus Proyek"
+  },
+  "trash": {
+    "title": "Proyek yang Dihapus",
+    "back": "Kembali ke proyek",
+    "policyLabel": "Kebijakan retensi sampah",
+    "policy": "Proyek berada di sampah selama <strong>24 jam</strong> sejak dihapus. Setelah itu proyek <strong>dihapus permanen</strong> (database, auth realm, dan catatannya). Pembersihan berjalan setiap jam, juga saat Anda membuka tampilan ini. Gunakan <strong>Pulihkan</strong> atau <strong>Hapus Permanen</strong> kapan saja sebelum itu.",
+    "none": "Sampah kosong",
+    "noneHint": "Proyek yang dihapus akan muncul di sini",
+    "deleted": "Dihapus",
+    "retentionEnded": "Dihapus {date} · Masa retensi berakhir — dihapus otomatis dalam 1 jam (atau saat disegarkan)",
+    "hoursLeft": "Dihapus {date} · {hours} jam {minutes} mnt lagi sampai dihapus",
+    "minutesLeft": "Dihapus {date} · {minutes} mnt lagi sampai dihapus",
+    "viewActivity": "Lihat aktivitas",
+    "restore": "Pulihkan",
+    "restoring": "Memulihkan...",
+    "deleteForever": "Hapus Permanen",
+    "notAllowed": "Hanya pemilik tim, admin, atau pembuat proyek yang dapat memulihkan atau menghapus ini."
+  },
+  "activity": {
+    "title": "Aktivitas {name}",
+    "description": "Siapa melakukan apa, terbaru dulu. Disimpan selama proyek ada di sampah.",
+    "loading": "Memuat…",
+    "none": "Tidak ada aktivitas tercatat.",
+    "system": "Sistem",
+    "failed": "Tidak dapat memuat aktivitas"
+  },
+  "deactivated": {
+    "title": "Proyek Nonaktif",
+    "policyLabel": "Kebijakan penonaktifan",
+    "policy": "Proyek nonaktif berhenti merespons request dan menutup login, dengan <strong>semua datanya tetap tersimpan</strong>. Proyek ini <strong>tidak pernah dihapus</strong>: aktifkan di sini, dari lencana statusnya, atau cukup kirim request dengan API key-nya.",
+    "none": "Tidak ada proyek nonaktif",
+    "noneHint": "Nonaktifkan proyek untuk menjedanya tanpa menghapus apa pun",
+    "badge": "Nonaktif",
+    "since": "Nonaktif sejak {date} · data tersimpan, aktifkan kapan saja",
+    "sinceUnknown": "Nonaktif · data tersimpan, aktifkan kapan saja",
+    "activate": "Aktifkan",
+    "activating": "Mengaktifkan…",
+    "delete": "Hapus",
+    "openHint": "Buka untuk detail"
+  },
+  "folderDialog": {
+    "new": "Folder Baru",
+    "edit": "Edit Folder",
+    "name": "Nama folder",
+    "quickTitle": "Folder baru"
+  },
+  "tagDialog": {
+    "new": "Tag Baru",
+    "edit": "Edit Tag",
+    "name": "Nama tag",
+    "quickTitle": "Tag baru"
+  },
+  "color": {
+    "label": "Warna",
+    "swatch": "Warna {value}",
+    "custom": "Warna kustom"
+  },
+  "editDialog": {
+    "title": "Edit Proyek",
+    "name": "Nama",
+    "namePlaceholder": "Nama proyek",
+    "description": "Deskripsi",
+    "descriptionPlaceholder": "Deskripsi proyek (opsional)"
+  },
+  "groupDelete": {
+    "folder": {
+      "title": "Hapus folder",
+      "text": "{count, plural, =0 {Folder ini tidak berisi proyek.} other {# proyek ada di folder ini. Proyek tetap disimpan; hanya foldernya yang dihapus.}}",
+      "confirm": "Hapus folder"
+    },
+    "tag": {
+      "title": "Hapus tag",
+      "text": "{count, plural, =0 {Tag ini tidak memiliki proyek.} other {# proyek memakai tag ini. Proyek tetap disimpan; hanya tagnya yang dihapus.}}",
+      "confirm": "Hapus tag"
+    }
+  },
+  "permanentDelete": {
+    "title": "Hapus Proyek Secara Permanen",
+    "text": "Tindakan ini akan memusnahkan proyek <strong>“{name}”</strong> secara permanen, termasuk database, pengguna, dan semua datanya.",
+    "warning": "Tindakan ini tidak dapat dibatalkan.",
+    "confirm": "Hapus Permanen",
+    "deleting": "Menghapus..."
+  },
+  "deactivateDialog": {
+    "title": "Nonaktifkan Proyek",
+    "lead": "Nonaktifkan:",
+    "text": "Proyek berhenti merespons request (REST, login, penyimpanan, dan realtime menjawab 423) dan koneksi realtime yang terbuka ditutup, tetapi <strong>tidak ada yang dihapus — kapan pun</strong>. Aktifkan kapan saja dari daftar ini atau lencana statusnya; request tidak mengaktifkannya.",
+    "confirm": "Nonaktifkan",
+    "deactivating": "Menonaktifkan…"
+  },
+  "bulkDeactivate": {
+    "title": "{count, plural, other {Nonaktifkan # proyek}}",
+    "lead": "{count, plural, other {Nonaktifkan # proyek yang dipilih.}}",
+    "text": "Proyek-proyek ini berhenti merespons request dan menutup login, dengan <strong>semua datanya tetap tersimpan — tidak ada yang pernah dihapus</strong>. Aktifkan salah satunya nanti dari daftar ini atau lencana statusnya.",
+    "confirm": "Nonaktifkan {count, number}"
+  },
+  "bulkDelete": {
+    "title": "Pindahkan ke Sampah",
+    "lead": "{count, plural, other {Pindahkan # proyek yang dipilih ke sampah.}}",
+    "reason": "Alasan penghapusan",
+    "details": "Detail tambahan (opsional)",
+    "detailsPlaceholder": "Beri tahu kami mengapa proyek-proyek ini dihapus...",
+    "retention": "Proyek-proyek ini berada di sampah selama <strong>24 jam</strong>. Pemilik tim dapat memulihkannya selama periode ini. Setelah 24 jam, proyek dihapus permanen.",
+    "typeWord": "Ketik <strong>{word}</strong> untuk mengonfirmasi.",
+    "typeWordFirst": "Ketik “{word}” untuk mengonfirmasi",
+    "confirm": "Pindahkan {count, number} ke Sampah",
+    "moving": "Memindahkan…"
+  },
+  "moveToTeam": {
+    "title": "Pindahkan Proyek ke Tim",
+    "lead": "Pindahkan <strong>“{name}”</strong> ke",
+    "note": "Proyek akan dikeluarkan dari tim saat ini dan penetapan foldernya akan dihapus.",
+    "confirm": "Pindahkan Proyek",
+    "moving": "Memindahkan…"
+  },
+  "toast": {
+    "folderNameMissing": "Masukkan nama folder.",
+    "folderCreated": "Folder dibuat",
+    "folderUpdated": "Folder diperbarui",
+    "folderDeleted": "Folder dihapus",
+    "folderCreateFailed": "Gagal membuat folder",
+    "tagNameMissing": "Masukkan nama tag.",
+    "tagCreated": "Tag dibuat",
+    "tagUpdated": "Tag diperbarui",
+    "tagDeleted": "Tag dihapus",
+    "tagCreateFailed": "Gagal membuat tag",
+    "projectUpdated": "Proyek diperbarui",
+    "movedToFolder": "{count, plural, other {# proyek dipindahkan}}",
+    "movedToTeam": "“{name}” dipindahkan ke “{team}”",
+    "moveToTeamFailed": "Gagal memindahkan proyek",
+    "restored": "Proyek dipulihkan",
+    "restoreFailed": "Gagal memulihkan proyek",
+    "permanentlyDeleted": "Proyek dihapus permanen",
+    "permanentDeleteFailed": "Gagal menghapus proyek",
+    "deactivated": "Proyek dinonaktifkan. API-nya menjawab 423 sampai anggota tim mengaktifkannya.",
+    "deactivateFailed": "Gagal menonaktifkan proyek",
+    "activated": "Proyek diaktifkan",
+    "activateFailed": "Gagal mengaktifkan kembali proyek",
+    "trashed": "{count, plural, other {# proyek dipindahkan ke sampah}}",
+    "trashFailed": "Gagal memindahkan ke sampah",
+    "trashPartlyFailed": "{count, plural, other {# proyek tidak dapat dipindahkan ke sampah: {reason}}}",
+    "bulkDeactivated": "{count, plural, other {# proyek dinonaktifkan}}",
+    "bulkDeactivatePartlyFailed": "{count, plural, other {# proyek tidak dapat dinonaktifkan}}",
+    "bulkDeactivateFailed": "Gagal menonaktifkan"
+  }
+}

@@ -13,6 +13,7 @@
 
 import { BadRequestException } from '@nestjs/common';
 import { findForbiddenSqlPattern } from '../sql/sql-guard';
+import { coded } from '../../common/errors/coded';
 
 export const POLICY_COMMANDS = ['ALL', 'SELECT', 'INSERT', 'UPDATE', 'DELETE'] as const;
 export type PolicyCommand = (typeof POLICY_COMMANDS)[number];
@@ -51,12 +52,12 @@ export interface RlsToggle {
 export function assertIdentifier(value: unknown, what: string): string {
   if (typeof value !== 'string' || !IDENT_RE.test(value)) {
     throw new BadRequestException(
-      `Invalid ${what} name: use letters, digits and underscores, starting with a letter or underscore`,
+      coded('POLICY_NAME_INVALID', `Invalid ${what} name: use letters, digits and underscores, starting with a letter or underscore`, { what }),
     );
   }
   if (value.length > MAX_IDENTIFIER_LENGTH) {
     throw new BadRequestException(
-      `Invalid ${what} name: longer than ${MAX_IDENTIFIER_LENGTH} characters`,
+      coded('POLICY_NAME_TOO_LONG', `Invalid ${what} name: longer than ${MAX_IDENTIFIER_LENGTH} characters`, { what, max: MAX_IDENTIFIER_LENGTH }),
     );
   }
   return `"${value}"`;
@@ -103,28 +104,28 @@ export function assertPolicyExpression(value: unknown, what: 'USING' | 'WITH CHE
     throw new BadRequestException(`${what} expression must be a string`);
   }
   const expr = value.trim();
-  if (!expr) throw new BadRequestException(`${what} expression is empty`);
+  if (!expr) throw new BadRequestException(coded('POLICY_EXPRESSION_EMPTY', `${what} expression is empty`, { clause: what }));
   if (expr.length > MAX_EXPRESSION_LENGTH) {
     throw new BadRequestException(
-      `${what} expression is longer than ${MAX_EXPRESSION_LENGTH} characters`,
+      coded('POLICY_EXPRESSION_TOO_LONG', `${what} expression is longer than ${MAX_EXPRESSION_LENGTH} characters`, { clause: what, max: MAX_EXPRESSION_LENGTH }),
     );
   }
   if (CONTROL_CHARS_RE.test(expr)) {
-    throw new BadRequestException(`${what} expression contains control characters`);
+    throw new BadRequestException(coded('POLICY_EXPRESSION_CONTROL_CHARACTERS', `${what} expression contains control characters`, { clause: what }));
   }
   if (expr.includes(';')) {
-    throw new BadRequestException(`${what} must be a single expression — remove the ";"`);
+    throw new BadRequestException(coded('POLICY_EXPRESSION_SEMICOLON', `${what} must be a single expression — remove the ";"`, { clause: what }));
   }
   if (expr.includes('--') || expr.includes('/*') || expr.includes('*/')) {
-    throw new BadRequestException(`${what} expression must not contain comments`);
+    throw new BadRequestException(coded('POLICY_EXPRESSION_COMMENTS', `${what} expression must not contain comments`, { clause: what }));
   }
   if (!parenthesesBalanced(expr)) {
-    throw new BadRequestException(`${what} expression has unbalanced parentheses or quotes`);
+    throw new BadRequestException(coded('POLICY_EXPRESSION_UNBALANCED', `${what} expression has unbalanced parentheses or quotes`, { clause: what }));
   }
   const forbidden = findForbiddenSqlPattern(expr, 'owner');
   if (forbidden) {
     throw new BadRequestException(
-      `${what} expression contains a token the console refuses: ${forbidden.trim()}`,
+      coded('POLICY_EXPRESSION_FORBIDDEN', `${what} expression contains a token the console refuses: ${forbidden.trim()}`, { clause: what, token: forbidden.trim() }),
     );
   }
   return expr;
@@ -158,7 +159,7 @@ export function normalizePolicyDefinition(raw: unknown): PolicyDefinition {
   }
 
   if (!Array.isArray(body.roles) || body.roles.length === 0) {
-    throw new BadRequestException('Choose at least one role');
+    throw new BadRequestException(coded('POLICY_ROLE_REQUIRED', 'Choose at least one role'));
   }
   const roles: PolicyRole[] = [];
   for (const r of body.roles) {
@@ -182,12 +183,12 @@ export function normalizePolicyDefinition(raw: unknown): PolicyDefinition {
   const withCheck = optionalExpression(body.withCheck, 'WITH CHECK');
 
   if (command === 'INSERT') {
-    if (using) throw new BadRequestException('INSERT policies take only a WITH CHECK expression');
-    if (!withCheck) throw new BadRequestException('INSERT policies need a WITH CHECK expression');
+    if (using) throw new BadRequestException(coded('POLICY_INSERT_USING', 'INSERT policies take only a WITH CHECK expression'));
+    if (!withCheck) throw new BadRequestException(coded('POLICY_INSERT_CHECK_REQUIRED', 'INSERT policies need a WITH CHECK expression'));
   } else {
-    if (!using) throw new BadRequestException(`${command} policies need a USING expression`);
+    if (!using) throw new BadRequestException(coded('POLICY_USING_REQUIRED', `${command} policies need a USING expression`, { command }));
     if ((command === 'SELECT' || command === 'DELETE') && withCheck) {
-      throw new BadRequestException(`${command} policies cannot have a WITH CHECK expression`);
+      throw new BadRequestException(coded('POLICY_CHECK_NOT_ALLOWED', `${command} policies cannot have a WITH CHECK expression`, { command }));
     }
   }
 

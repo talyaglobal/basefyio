@@ -1,0 +1,85 @@
+{
+  "ago": {
+    "now": "たった今",
+    "minutes": "{count, plural, other {#分前}}",
+    "hours": "{count, plural, other {#時間前}}",
+    "days": "{count, plural, other {#日前}}"
+  },
+  "items": {
+    "deactivated": {
+      "title": "プロジェクトは無効です",
+      "body": "再び有効化するまで、API、ログイン、ストレージ、リアルタイムは応答しません。"
+    },
+    "noImport": {
+      "title": "Supabaseからインポート",
+      "body": "Supabaseプロジェクトのテーブルや認証ユーザー、ストレージをbasefyioにコピーして、ホスティングされたミラーを作成します。",
+      "action": "接続とインポート"
+    },
+    "tableFailed": {
+      "title": "テーブル「{table}」のインポートに失敗しました",
+      "body": "SupabaseのRLSとservice roleのアクセス権を確認するか、再インポート時にデータベースパスワードを入力してデータベースを直接コピーしてください。",
+      "action": "再インポート"
+    },
+    "usersSkipped": {
+      "title": "認証ユーザー{count}件をスキップしました",
+      "body": "このプロジェクトに既に存在するユーザーや、メールアドレスのないユーザーはスキップされます。詳しくはインポートの警告を確認してください。",
+      "action": "認証設定"
+    },
+    "warning": {
+      "security": "セキュリティ／アクセスに関する注意",
+      "performance": "インポートのパフォーマンスに関する注意",
+      "other": "インポートに関する注意",
+      "action": "ログを表示"
+    },
+    "github": {
+      "title": "GitHubを接続",
+      "body": "リポジトリを連携すると、コミットを追跡し、連携ページからデプロイワークフローを有効にできます。",
+      "action": "連携"
+    },
+    "vercel": {
+      "title": "Vercelを接続",
+      "body": "プロジェクトの横にデプロイ状況を表示し、ワンクリックでVercelダッシュボードを開けます。",
+      "action": "連携"
+    }
+  },
+  "tiles": {
+    "lastBackup": "最終バックアップ",
+    "checkFailed": "確認できませんでした",
+    "noBackup": "バックアップはまだありません",
+    "lastImport": "最終インポート",
+    "integrations": "連携",
+    "noneLinked": "未連携",
+    "snapshot": "データのスナップショット",
+    "snapshotValue": "{tables, plural, other {テーブル#件}} · 約{rows}行",
+    "snapshotImport": "最終インポート：テーブル{tables}件 · {rows}行をコピー"
+  },
+  "card": {
+    "title": "改善提案",
+    "count": "{count, plural, other {#件}}",
+    "subtitle": "このプロジェクトへの提案",
+    "noneTitle": "問題は見つかりませんでした",
+    "noneHint": "データをインポートして連携を接続すると、より詳しいチェックができます。Supabaseを変更した後に再インポートすると、この一覧が更新されます。"
+  },
+  "marker": {
+    "SECURITY": {
+      "label": "高 · セキュリティ",
+      "title": "セキュリティ · 高"
+    },
+    "PERFORMANCE": {
+      "label": "中 · パフォーマンス",
+      "title": "パフォーマンス · 中"
+    },
+    "DATABASE": {
+      "label": "中 · データベース",
+      "title": "データベース · 中"
+    },
+    "AUTH": {
+      "label": "低 · 認証",
+      "title": "認証 · 低"
+    },
+    "INTEGRATIONS": {
+      "label": "低 · 連携",
+      "title": "連携 · 低"
+    }
+  }
+}

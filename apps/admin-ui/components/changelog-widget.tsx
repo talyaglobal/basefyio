@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { fetchLatestChangelog } from '@/lib/latest-changelog';
 
 const STORAGE_KEY = 'basefyio_changelog_last_seen';
 
 export function ChangelogWidget() {
+  const t = useTranslations('shell.nav');
   const [latestDate, setLatestDate] = useState<string | null>(null);
   const [hasUnseen, setHasUnseen] = useState(false);
 
@@ -41,7 +43,7 @@ export function ChangelogWidget() {
   const linkClass = 'relative inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent';
 
   return (
-    <Link href="/dashboard/changelog" onClick={markSeen} className={linkClass} title="Changelog" aria-label="Changelog">
+    <Link href="/dashboard/changelog" onClick={markSeen} className={linkClass} title={t('changelog')} aria-label={t('changelog')}>
       <Sparkles className="h-4 w-4" />
       {hasUnseen ? <span aria-hidden className={dotClass} /> : null}
     </Link>

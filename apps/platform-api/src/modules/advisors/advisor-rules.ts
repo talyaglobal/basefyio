@@ -21,6 +21,12 @@ export interface AdvisorFinding {
   category: AdvisorCategory;
   title: string;
   detail: string;
+  /**
+   * The values `title`, `detail`, `docsHint` and a comment-only `fixSql` hold besides `entity`, so that the dashboard
+   * can write the finding in its own language (by `ruleId`, from messages/<locale>/advisorRules.json). A name ending
+   * in `Bytes` is a size, `since` an ISO date. An API contract with the dashboard: add names, do not rename them.
+   */
+  params: Record<string, string | number>;
   /** `schema.table`, `schema.function(args)` or `schema.index`, unquoted, for display. */
   entity: string;
   fixSql: string;
@@ -41,6 +47,9 @@ export interface AdvisorFinding {
  */
 export const PRIVATE_BUCKET_NO_RULE = 'private_bucket_no_rule';
 
+const bucketRuleRequest = (bucket: string) =>
+  `PUT /api/projects/:projectId/storage/buckets/${bucket}/policy {"mode":"owner-only"}`;
+
 export function privateBucketFindings(
   buckets: readonly { name: string; public: boolean }[],
   rules: readonly { bucket: string }[],
@@ -60,10 +69,11 @@ export function privateBucketFindings(
         'file to the user who uploaded it; Signed-in read, owner write lets every signed-in user read but only the ' +
         "uploader change or delete a file; Signed-in users only keeps shared access (any signed-in user may also change " +
         "or delete any file) but refuses the public key.",
+      params: { bucket: b.name, request: bucketRuleRequest(b.name) },
       entity: `storage.${b.name}`,
       fixSql:
         `-- Not SQL: set the rule in Storage → ${b.name} → settings, or with the service key:\n` +
-        `-- PUT /api/projects/:projectId/storage/buckets/${b.name}/policy {"mode":"owner-only"}`,
+        `-- ${bucketRuleRequest(b.name)}`,
       docsHint: 'Rules apply to API-key callers; the service key and dashboard members are never restricted.',
       action: { kind: 'storage_policy' as const, bucket: b.name, choices: ['owner-only', 'owner-write', 'authenticated-read'] },
     }));
@@ -194,6 +204,19 @@ function num(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** Which of the two API roles a list holds, as one word for `params`. */
+function rolesParam(roles: readonly string[]): 'both' | 'anon' | 'authenticated' | 'none' {
+  const anon = roles.includes('anon');
+  const signedIn = roles.includes('authenticated');
+  return anon && signedIn ? 'both' : anon ? 'anon' : signedIn ? 'authenticated' : 'none';
+}
+
+/** A date as an ISO param; left out when the database gave none, and the dashboard then shows the English text. */
+function isoDate(name: string, value: string): Record<string, string> {
+  const at = new Date(value);
+  return value && !Number.isNaN(at.getTime()) ? { [name]: at.toISOString() } : {};
+}
+
 /** Leading columns of index `i` (1-based int2[]) as a set equal to constraint `con`'s columns. */
 function indexCoversFk(indexAlias: string, conAlias: string): string {
   const lead = `(string_to_array(${indexAlias}.indkey::text, ' ')::int2[])[1:cardinality(${conAlias}.conkey)]`;
@@ -212,7 +235,8 @@ SELECT n.nspname AS schema, c.relname AS table,
   coalesce((SELECT array_agg(DISTINCT r.rolname ORDER BY r.rolname) FROM pg_roles r
      WHERE r.rolname IN ('anon', 'authenticated')
        AND (has_table_privilege(r.oid, c.oid, 'INSERT') OR has_table_privilege(r.oid, c.oid, 'UPDATE')
-         OR has_table_privilege(r.oid, c.oid, 'DELETE'))), '{}') AS writers
+         OR has_table_privilege(r.oid, c.oid, 'DELETE'))), '{}') AS writers,
+  (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition AND NOT c.relrowsecurity
   AND ${userSchemaPredicate('n')} AND c.relname NOT LIKE '\\_bf\\_%'
@@ -225,6 +249,11 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
       const table = str(r.table);
       const writers = strArray(r.writers).filter(Boolean);
       const target = qualified(schema, table);
+      const policies = num(r.policies);
+      // The easiest one to miss: someone wrote the policies and believes the table is protected.
+      const unused = policies
+        ? ` It has ${policies} ${policies > 1 ? 'policies, but they are' : 'policy, but it is'} not applied until row-level security is turned on.`
+        : '';
       const detail = writers.length
         ? `Row-level security is off on ${schema}.${table} and the ${writers.join(' and ')} role${
             writers.length > 1 ? 's' : ''
@@ -240,12 +269,15 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         severity: writers.length ? 'error' : 'warn',
         category: 'security',
         title: writers.length ? 'Public write access without row-level security' : 'Row-level security is off',
-        detail,
+        detail: detail + unused,
+        params: { writers: rolesParam(writers), policies },
         entity: `${schema}.${table}`,
         fixSql:
           `ALTER TABLE ${target} ENABLE ROW LEVEL SECURITY;\n` +
-          `-- Then add policies for the rows each role may see, e.g.:\n` +
-          `-- CREATE POLICY ${quoteIdent('authenticated can read')} ON ${target} FOR SELECT TO authenticated USING (true);`,
+          (policies
+            ? `-- The policies the table already has apply from then on; check that they cover every role and command you need.`
+            : `-- Then add policies for the rows each role may see, e.g.:\n` +
+              `-- CREATE POLICY ${quoteIdent('authenticated can read')} ON ${target} FOR SELECT TO authenticated USING (true);`),
         docsHint: 'With RLS on and no policy, only the table owner can read the table. Add a policy per role and command.',
       } satisfies AdvisorFinding;
     });
@@ -278,6 +310,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'security',
         title: 'Row-level security is on but no policy exists',
         detail: `${schema}.${table} has row-level security on and no policy, so the data API returns no rows and refuses every write for anon and authenticated. If that is intended, nothing needs to change.`,
+        params: {},
         entity: `${schema}.${table}`,
         fixSql:
           `-- Adjust the condition to the rows each role may see:\n` +
@@ -321,6 +354,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'performance',
         title: 'Foreign key without an index',
         detail: `The foreign key ${constraint} on ${schema}.${table} (${columns.join(', ')}) has no index starting with its columns. Joins on it and every delete or key update in the referenced table scan the whole of ${table}.`,
+        params: { constraint, table, columns: columns.join(', ') },
         entity: `${schema}.${table}`,
         fixSql: `CREATE INDEX IF NOT EXISTS ${quoteIdent(indexName)} ON ${qualified(schema, table)} (${columns
           .map(quoteIdent)
@@ -358,6 +392,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'security',
         title: 'SECURITY DEFINER function without a fixed search_path',
         detail: `${schema}.${name}(${args}) runs with its owner's rights but resolves names through the caller's search_path. A caller who can create objects in a schema on that path can make it run their code with those rights.`,
+        params: {},
         entity: `${schema}.${name}(${args})`,
         fixSql: `ALTER FUNCTION ${qualified(schema, name)}(${args}) SET search_path = ${quoteIdent(schema)}, pg_temp;`,
         docsHint: 'Include every schema the function body uses without qualifying names, and keep pg_temp last.',
@@ -409,6 +444,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         detail: `${schema}.${index} on ${table} (${formatBytes(bytes)}) has not been used by any query since ${
           since || 'statistics began'
         }. It still costs disk and slows every write to ${table}.`,
+        params: { table, indexBytes: bytes, ...isoDate('since', since) },
         entity: `${schema}.${index}`,
         fixSql: `DROP INDEX IF EXISTS ${qualified(schema, index)};`,
         docsHint: 'Check first that no rare job (a monthly report, a replica) relies on it; statistics count this database only.',
@@ -446,6 +482,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         category: 'performance',
         title: 'Table without a primary key',
         detail: `${schema}.${table} has no primary key. Rows cannot be addressed one by one: the table editor, realtime updates and logical replication need one.`,
+        params: {},
         entity: `${schema}.${table}`,
         fixSql: hasId
           ? `-- Fails if id has duplicates or nulls:\nALTER TABLE ${target} ADD PRIMARY KEY (id);`
@@ -517,6 +554,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
               ? 'Any signed-in user (the authenticated role) can read every row of it through the data API.'
               : 'The API roles cannot read it today, but as soon as anon or authenticated is granted SELECT on it ' +
                 '(by hand, or by "Grant API access to new tables automatically" when it is recreated) every row is readable through the data API.'),
+        params: { tables: tables.join(', '), tableCount: tables.length, readers: rolesParam(readers) },
         entity: `${schema}.${view}`,
         fixSql: supportsInvoker
           ? `ALTER VIEW ${target} SET (security_invoker = true);`
@@ -610,6 +648,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
             : signedIn
               ? 'Any signed-in user (the authenticated role) can read every row of it through the data API.'
               : 'The API roles cannot read it today, but as soon as anon or authenticated is granted SELECT on it every row is readable through the data API.'),
+        params: { views: inner.join(', '), viewCount: inner.length, readers: rolesParam(readers) },
         entity: `${schema}.${view}`,
         fixSql: supportsInvoker
           ? inner.map((n) => `ALTER VIEW ${quote(n)} SET (security_invoker = true);`).join('\n')
@@ -669,6 +708,7 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         detail:
           `${schema}.${name} belongs to the ${extension} extension and ${who} may read it, so it is served by the data API ` +
           `like one of your tables. Extension objects carry no row-level security.`,
+        params: { extension, readers: rolesParam(readers), owned: owned ? 'yes' : 'no', target },
         entity: `${schema}.${name}`,
         fixSql: owned
           ? `REVOKE SELECT ON ${target} FROM PUBLIC, anon, authenticated;`
@@ -715,6 +755,8 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
       const args = str(r.args);
       const callers = strArray(r.callers).filter(Boolean);
       const signedIn = callers.includes('authenticated');
+      const defaultPrivileges =
+        `ALTER DEFAULT PRIVILEGES IN SCHEMA ${quoteIdent(schema)} REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;`;
       const who = callers.length > 1 ? 'anon and authenticated' : callers[0] || 'the API roles';
       return {
         id: `security_definer_exposed:${schema}.${name}(${args})`,
@@ -728,13 +770,14 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
             ? 'Any signed-in user of your app can call it through /rpc. If it should only run from your server, revoke it; ' +
               'if users should call it, make sure it checks auth.uid() itself.'
             : "The API refuses calls with the public (anon) key to SECURITY DEFINER functions, but the grant still lets the anon role run it."),
+        params: { callers: rolesParam(callers), sql: defaultPrivileges },
         entity: `${schema}.${name}(${args})`,
         fixSql:
           `REVOKE EXECUTE ON FUNCTION ${qualified(schema, name)}(${args}) FROM PUBLIC, anon, authenticated;\n` +
           `GRANT EXECUTE ON FUNCTION ${qualified(schema, name)}(${args}) TO service_role;`,
         docsHint:
           'New functions are executable by anon and authenticated by default. To change that for functions you create from now on: ' +
-          `ALTER DEFAULT PRIVILEGES IN SCHEMA ${quoteIdent(schema)} REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;`,
+          defaultPrivileges,
       } satisfies AdvisorFinding;
     });
   },
@@ -758,6 +801,7 @@ export function authPolicyFindings(policies: { bruteForceProtected: boolean } | 
       detail:
         'Failed sign-ins never lock an account, so anyone can keep guessing a user\'s password. ' +
         'With the protection on, an account is locked for a while after repeated failures and sign-in answers 429 with Retry-After until then.',
+      params: {},
       entity: 'auth.policies',
       fixSql: '-- Not SQL: turn it on in Authentication → Policies → Brute-force protection.',
       docsHint: 'New projects start with it on (10 failures, then a lock that grows from 60 s up to 15 min).',
@@ -765,16 +809,148 @@ export function authPolicyFindings(policies: { bruteForceProtected: boolean } | 
   ];
 }
 
+/**
+ * (13) A materialized view that holds rows of a table with row-level security and that the API roles
+ * may read. It stores what its owner saw at the last refresh, has no policies and knows no
+ * security_invoker, so whoever may select from it gets every stored row. The tables are found through
+ * any views and materialized views in between.
+ */
+export const materializedViewExposedRule: AdvisorRule = {
+  id: 'materialized_view_exposed',
+  category: 'security',
+  title: 'Materialized view shows rows that policies hide',
+  sql: `
+WITH RECURSIVE edges AS (
+  SELECT DISTINCT rw.ev_class AS view_oid, d.refobjid AS ref_oid
+  FROM pg_rewrite rw
+  JOIN pg_class vc ON vc.oid = rw.ev_class AND vc.relkind IN ('v', 'm')
+  JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
+    AND d.refclassid = 'pg_class'::regclass AND d.refobjid <> rw.ev_class
+),
+reads(root, cur, depth) AS (
+  SELECT m.oid, e.ref_oid, 1 FROM pg_class m JOIN edges e ON e.view_oid = m.oid WHERE m.relkind = 'm'
+  UNION
+  SELECT r.root, e.ref_oid, r.depth + 1 FROM reads r JOIN edges e ON e.view_oid = r.cur WHERE r.depth < 8
+)
+SELECT n.nspname AS schema, m.relname AS view,
+  array_agg(DISTINCT tn.nspname || '.' || t.relname ORDER BY tn.nspname || '.' || t.relname) AS rls_tables,
+  coalesce((SELECT array_agg(r.rolname ORDER BY r.rolname) FROM pg_roles r
+     WHERE r.rolname IN ('anon', 'authenticated') AND has_table_privilege(r.oid, m.oid, 'SELECT')), '{}') AS readers
+FROM reads
+JOIN pg_class m ON m.oid = reads.root
+JOIN pg_namespace n ON n.oid = m.relnamespace
+JOIN pg_class t ON t.oid = reads.cur AND t.relkind IN ('r', 'p') AND t.relrowsecurity
+JOIN pg_namespace tn ON tn.oid = t.relnamespace
+WHERE ${userSchemaPredicate('n')} AND m.relname NOT LIKE '\\_bf\\_%'
+  AND ${notExtensionMember('pg_class', 'm.oid')}
+  AND EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated')
+    AND has_table_privilege(r.oid, m.oid, 'SELECT'))
+GROUP BY n.nspname, m.relname, m.oid
+ORDER BY 1, 2
+LIMIT ${ADVISOR_ROW_LIMIT}`,
+  map(rows) {
+    return rows.map((r) => {
+      const schema = str(r.schema);
+      const view = str(r.view);
+      const tables = strArray(r.rls_tables).filter(Boolean);
+      const anon = strArray(r.readers).includes('anon');
+      return {
+        id: `materialized_view_exposed:${schema}.${view}`,
+        ruleId: 'materialized_view_exposed',
+        severity: anon ? 'error' : 'warn',
+        category: 'security',
+        title: 'Materialized view shows rows that policies hide',
+        detail:
+          `${schema}.${view} stores rows of ${tables.join(', ')}, which ${tables.length > 1 ? 'have' : 'has'} row-level security. ` +
+          'A materialized view has no policies of its own, so every stored row is returned to whoever reads it. ' +
+          (anon
+            ? "Anyone holding the project's public (anon) key can read it through the data API."
+            : 'Any signed-in user (the authenticated role) can read it through the data API.'),
+        params: { tables: tables.join(', '), tableCount: tables.length, readers: rolesParam(strArray(r.readers)) },
+        entity: `${schema}.${view}`,
+        fixSql: `REVOKE SELECT ON ${qualified(schema, view)} FROM PUBLIC, anon, authenticated;`,
+        docsHint:
+          'Your server can still read it with the service key. If it only holds totals that everyone may see, you can leave it as it is. ' +
+          'To show users their own rows, read it through a function that filters by auth.uid().',
+      } satisfies AdvisorFinding;
+    });
+  },
+};
+
+/**
+ * (14) An index that does the same work as another one on its table: same columns in the same order,
+ * same operator classes, condition and method. The one kept is the primary key, a constraint's or a
+ * unique index, else the oldest; an index that backs a constraint is never suggested for removal.
+ */
+export const duplicateIndexRule: AdvisorRule = {
+  id: 'duplicate_index',
+  category: 'performance',
+  title: 'Duplicate index',
+  sql: `
+WITH idx AS (
+  SELECT i.indexrelid, i.indrelid, i.indisunique, i.indisreplident, c.relname AS name,
+    to_jsonb(i) ->> 'indnullsnotdistinct' AS nulls_same,
+    EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = i.indexrelid) AS needed,
+    first_value(i.indexrelid) OVER same AS keep_oid,
+    first_value(c.relname) OVER same AS keep_name,
+    first_value(i.indisunique) OVER same AS keep_unique,
+    first_value(to_jsonb(i) ->> 'indnullsnotdistinct') OVER same AS keep_nulls_same
+  FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+  WHERE i.indisvalid AND c.relkind IN ('i', 'I') AND NOT c.relispartition AND NOT i.indisexclusion
+  WINDOW same AS (
+    PARTITION BY i.indrelid, c.relam, i.indkey::text, i.indnkeyatts, i.indclass::text, i.indcollation::text,
+      i.indoption::text, coalesce(pg_get_expr(i.indexprs, i.indrelid), ''), coalesce(pg_get_expr(i.indpred, i.indrelid), '')
+    ORDER BY i.indisprimary DESC,
+      EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = i.indexrelid) DESC, i.indisunique DESC, i.indexrelid
+  )
+)
+SELECT n.nspname AS schema, t.relname AS table, idx.name AS index, idx.keep_name AS keep,
+  pg_relation_size(idx.indexrelid) AS index_bytes
+FROM idx
+JOIN pg_class t ON t.oid = idx.indrelid
+JOIN pg_namespace n ON n.oid = t.relnamespace
+WHERE idx.indexrelid <> idx.keep_oid AND NOT idx.needed AND NOT idx.indisreplident
+  AND (NOT idx.indisunique OR (idx.keep_unique AND idx.nulls_same IS NOT DISTINCT FROM idx.keep_nulls_same))
+  AND ${userSchemaPredicate('n')} AND t.relname NOT LIKE '\\_bf\\_%'
+  AND ${notExtensionMember('pg_class', 'idx.indexrelid')}
+ORDER BY pg_relation_size(idx.indexrelid) DESC, 1, 2, 3
+LIMIT ${ADVISOR_ROW_LIMIT}`,
+  map(rows) {
+    return rows.map((r) => {
+      const schema = str(r.schema);
+      const table = str(r.table);
+      const index = str(r.index);
+      const keep = str(r.keep);
+      return {
+        id: `duplicate_index:${schema}.${index}`,
+        ruleId: 'duplicate_index',
+        severity: 'warn',
+        category: 'performance',
+        title: 'Duplicate index',
+        detail:
+          `${schema}.${index} (${formatBytes(num(r.index_bytes))}) covers the same columns of ${table} as ${keep}, in the same order. ` +
+          `No query needs both, and every write to ${table} updates each of them.`,
+        params: { table, keep, indexBytes: num(r.index_bytes) },
+        entity: `${schema}.${index}`,
+        fixSql: `DROP INDEX IF EXISTS ${qualified(schema, index)};`,
+        docsHint: `${keep} stays and serves the same queries. On a busy table use DROP INDEX CONCURRENTLY (outside a transaction).`,
+      } satisfies AdvisorFinding;
+    });
+  },
+};
+
 export const ADVISOR_RULES: readonly AdvisorRule[] = [
   rlsDisabledRule,
   rlsNoPolicyRule,
   securityDefinerViewRule,
   securityDefinerViewChainRule,
+  materializedViewExposedRule,
   securityDefinerSearchPathRule,
   securityDefinerExposedRule,
   extensionRelationExposedRule,
   unindexedForeignKeyRule,
   unusedIndexRule,
+  duplicateIndexRule,
   noPrimaryKeyRule,
 ];
 

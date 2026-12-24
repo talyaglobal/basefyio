@@ -37,7 +37,7 @@ public final class AuthClient: @unchecked Sendable {
     private let now: () -> Date
     private let lock = NSLock()
     private var current: Session?
-    private var refreshing = false
+    private var refreshCall: (token: String, task: Task<Tokens, Error>)?
 
     init(_ http: HTTPLayer, autoRefresh: Bool, now: @escaping () -> Date = Date.init) {
         self.http = http
@@ -80,36 +80,45 @@ public final class AuthClient: @unchecked Sendable {
         return user
     }
 
-    /// Exchange the refresh token for new tokens. A refusal from the server (4xx) ends the session; a transport
-    /// failure keeps it so the caller can retry.
+    /// Exchange the refresh token for new tokens. A refusal of the token (400 or 401) ends the session;
+    /// any other failure (no connection, 429, 5xx) keeps it so the caller can retry.
+    /// Calls made while a refresh is under way share it.
     @discardableResult
     public func refresh() async throws -> Tokens {
-        guard let s = session, !s.refreshToken.isEmpty else { throw BasefyioError("No refresh token available") }
-        withLock { refreshing = true }
-        defer { withLock { refreshing = false } }
+        let shared: Task<Tokens, Error>? = withLock {
+            guard let s = current, !s.refreshToken.isEmpty else { return nil }
+            if let running = refreshCall, running.token == s.refreshToken { return running.task }
+            let task = Task { try await self.sendRefresh(s) }
+            refreshCall = (s.refreshToken, task)
+            return task
+        }
+        guard let shared else { throw BasefyioError("No refresh token available") }
+        return try await shared.value
+    }
+
+    private func sendRefresh(_ s: Session) async throws -> Tokens {
+        defer { withLock { if refreshCall?.token == s.refreshToken { refreshCall = nil } } }
         do {
             let data = try await http.json("POST", "/rest/v1/auth/refresh", body: .init(json: ["refreshToken": s.refreshToken]), auth: false)
             guard let tokens = Tokens(data) else { throw BasefyioError("unexpected response") }
-            setSession(tokens)
+            // Signed out, or somebody else signed in, while the request was under way.
+            guard replaceSession(holding: s.refreshToken, with: makeSession(tokens)) else { throw BasefyioError("The session has ended") }
             return tokens
         } catch let e as BasefyioError {
-            if let status = e.status, (400..<500).contains(status) { signOut() }
+            if e.status == 400 || e.status == 401 { replaceSession(holding: s.refreshToken, with: nil) }
             throw e
         }
     }
 
-    /// Use an access token obtained elsewhere. No expiry is known, so it is never refreshed.
+    /// Use an access token obtained elsewhere. No expiry is known, so it is never refreshed. It replaces the
+    /// current session, whose refresh token belongs to another sign-in.
     public func setAccessToken(_ token: String) {
-        withLock {
-            if var s = current { s.accessToken = token; current = s }
-            else { current = Session(accessToken: token, refreshToken: "", expiresAt: nil, userId: nil) }
-        }
+        withLock { current = Session(accessToken: token, refreshToken: "", expiresAt: nil, userId: nil) }
     }
 
     /// The token to send with the next request, refreshing it first when it is about to expire.
     func bearer() async -> String? {
-        let (s, busy) = withLock { (current, refreshing) }
-        if let s, autoRefresh, !busy, !s.refreshToken.isEmpty, let exp = s.expiresAt, now() >= exp.addingTimeInterval(-30) {
+        if let s = session, autoRefresh, !s.refreshToken.isEmpty, let exp = s.expiresAt, now() >= exp.addingTimeInterval(-30) {
             _ = try? await refresh()
         }
         return session?.accessToken
@@ -123,6 +132,20 @@ public final class AuthClient: @unchecked Sendable {
     }
 
     private func setSession(_ t: Tokens) {
-        withLock { current = Session(accessToken: t.accessToken, refreshToken: t.refreshToken, expiresAt: now().addingTimeInterval(TimeInterval(t.expiresIn)), userId: t.userId) }
+        withLock { current = makeSession(t) }
+    }
+
+    private func makeSession(_ t: Tokens) -> Session {
+        Session(accessToken: t.accessToken, refreshToken: t.refreshToken, expiresAt: now().addingTimeInterval(TimeInterval(t.expiresIn)), userId: t.userId)
+    }
+
+    /// Changes the session only while it is still the one with this refresh token.
+    @discardableResult
+    private func replaceSession(holding refreshToken: String, with next: Session?) -> Bool {
+        withLock {
+            guard current?.refreshToken == refreshToken else { return false }
+            current = next
+            return true
+        }
     }
 }

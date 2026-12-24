@@ -1,0 +1,28 @@
+{
+  "connect": {
+    "description": "Let an AI agent (Claude Code, Cursor and others) work with your basefyio projects. Create a token, then paste the prompt into your agent.",
+    "createHeading": "1. Create an agent token",
+    "readOnly": "Read only",
+    "readOnlyText": "The agent can look at data, schema and settings. It cannot change anything.",
+    "readWrite": "Read and write",
+    "readWriteText": "The agent can also change data and run SQL that writes.",
+    "shownOnce": "Shown once. Save it as {variable} in your project's environment.",
+    "copyToken": "Copy token",
+    "createToken": "Create token",
+    "createFailed": "Could not create the token",
+    "manage": "Manage or revoke it any time under <tokens>API Tokens</tokens>.",
+    "pasteHeading": "2. Paste this into your agent",
+    "copied": "Copied",
+    "copyPrompt": "Copy prompt",
+    "prompt": "Connect to the basefyio MCP server so you can work with my basefyio projects.\n\n- Server URL: {url}\n- Transport: HTTP\n- Auth header: {header}\n- The token is in the environment variable {variable}. Never print it or write it to a file.\n\nFor Claude Code run:\n{command}\n\nAfter connecting, list the tools you can use and tell me which projects you can see."
+  },
+  "setup": {
+    "title": "Connect an AI agent (MCP)",
+    "intro": "Put the token in your project's environment as {variable}. The agent gets the basefyio tools this token's permissions allow, and nothing more.",
+    "environment": "Environment (.env)",
+    "clients": "Clients configured with mcpServers (.mcp.json, url + headers)",
+    "pasteToken": "paste the token here",
+    "copy": "Copy",
+    "copied": "Copied"
+  }
+}

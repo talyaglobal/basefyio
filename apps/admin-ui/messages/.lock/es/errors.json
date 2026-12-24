@@ -1,0 +1,186 @@
+{
+  "ACCOUNT_EXISTS": [
+    "35a385f1d90f",
+    "df5727d230cd"
+  ],
+  "BACKEND_UNREACHABLE": [
+    "e952e2e61d8c",
+    "478c27bd08f2"
+  ],
+  "CAPTCHA_REQUIRED": [
+    "7cca35818b2c",
+    "8cd658f7f35d"
+  ],
+  "DATA_IMPORT_STREAM_FAILED": [
+    "5101a4cee55b",
+    "1ce50a83aa3d"
+  ],
+  "EMAIL_INVALID": [
+    "8a966af884a0",
+    "dd9b1918e130"
+  ],
+  "EXPORT_STREAM_FAILED": [
+    "42bff5f07e6d",
+    "f4b6e1d880fb"
+  ],
+  "IMPORT_STREAM_FAILED": [
+    "4b1432d5b79e",
+    "8bf31aba2d54"
+  ],
+  "NETWORK_ERROR": [
+    "9de78b4b5b2b",
+    "242a7bcbd027"
+  ],
+  "PASSWORD_CHANGE_NOT_REQUIRED": [
+    "4d1063314112",
+    "121b1302170e"
+  ],
+  "PASSWORD_TOO_WEAK": [
+    "3ddd989a2dd8",
+    "4d80bfa52ebe"
+  ],
+  "PROXY_FAILURE": [
+    "42f213fd2abd",
+    "29aab6b49d21"
+  ],
+  "PROXY_FORBIDDEN": [
+    "78342a0905a7",
+    "2a59ea2b49e6"
+  ],
+  "PROXY_INVALID_PATH": [
+    "610cf07590e1",
+    "6a2d21ff5364"
+  ],
+  "PROXY_NO_SESSION": [
+    "64f06c9698cd",
+    "2a78b5bb393d"
+  ],
+  "RATE_LIMITED": [
+    "65e299e97186",
+    "c1cf45f59e2f"
+  ],
+  "REALTIME_INSPECTOR_FAILED": [
+    "7d15fd173a9a",
+    "3859f6c494bf"
+  ],
+  "REALTIME_STREAM_FAILED": [
+    "a19fbaebdcfc",
+    "ea00851d9dcc"
+  ],
+  "REQUEST_FAILED": [
+    "f61d75a58822",
+    "29d986b0c027"
+  ],
+  "REQUEST_TIMED_OUT": [
+    "ea3c96866f48",
+    "073cd7bfdcbc"
+  ],
+  "RESET_LINK_INVALID": [
+    "4c2c46433f6e",
+    "cbac76156171"
+  ],
+  "SEO_AUDIT_FAILED": [
+    "892c84891df2",
+    "375bb889e9a8"
+  ],
+  "SEO_AUDIT_FORBIDDEN": [
+    "78342a0905a7",
+    "2a59ea2b49e6"
+  ],
+  "SEO_AUDIT_SESSION_UNVERIFIED": [
+    "3a3a52a2f9cd",
+    "dbe7516961c0"
+  ],
+  "SEO_AUDIT_UNAUTHORIZED": [
+    "d089c8a9fc28",
+    "996126d749cc"
+  ],
+  "SERVICE_UNAVAILABLE": [
+    "43d4ef3ed32a",
+    "e9554807ee01"
+  ],
+  "SESSION_ENDED": [
+    "7ab119aa0cf9",
+    "ce1a95014821"
+  ],
+  "SESSION_EXPIRED": [
+    "e5ee1e7e84aa",
+    "60c438b5c9e9"
+  ],
+  "SESSION_REFRESH_FAILED": [
+    "eac7c73a44de",
+    "cbcab389752e"
+  ],
+  "SIGNUP_CODE_EXPIRED": [
+    "acc04d870394",
+    "e22572e4c631"
+  ],
+  "SIGNUP_CODE_TOO_SOON": [
+    "bd39747b45ab",
+    "a7e67f2e602b"
+  ],
+  "SIGNUP_NOT_FOUND": [
+    "87d3b4f80f60",
+    "9207b32fe1a8"
+  ],
+  "SIGNUP_OTP_INVALID": [
+    "4ed23ad3f0fc",
+    "f4f6eb0525af"
+  ],
+  "SIGNUP_OTP_LOCKED": [
+    "258ba66a5672",
+    "23c5304e9fc4"
+  ],
+  "SIGNUP_RELOAD_REQUIRED": [
+    "c98a29a19405",
+    "112c58e83dbe"
+  ],
+  "SIGNUP_REQUEST_REPLACED": [
+    "aad8d567d058",
+    "bdb4ead1c9c4"
+  ],
+  "SIGNUP_SESSION_EXPIRED": [
+    "68453f2780c2",
+    "3961a68d40d7"
+  ],
+  "SIGN_IN_IN_PROGRESS": [
+    "4cb22a98c605",
+    "b463d2862d14"
+  ],
+  "SOCIAL_LOGIN_ONLY": [
+    "3a5542f5400b",
+    "6e027c6b9ccb"
+  ],
+  "SOCIAL_PASSWORD_DISABLED": [
+    "a444499f0e10",
+    "6f87a82b0767"
+  ],
+  "TERMS_NOT_ACCEPTED": [
+    "3dc28cb64458",
+    "799412e5bb44"
+  ],
+  "USER_ACCOUNT_NOT_FOUND": [
+    "a92670b5ba3c",
+    "7f251e6a03a1"
+  ],
+  "auth_service_unavailable": [
+    "4398b73d6360",
+    "35fb44eeb308"
+  ],
+  "captcha_expired": [
+    "83af663d07e8",
+    "282057f4b756"
+  ],
+  "captcha_failed": [
+    "c48d525050b8",
+    "333885059bf5"
+  ],
+  "captcha_required": [
+    "4b56ad183721",
+    "5ae284d6fc17"
+  ],
+  "captcha_unavailable": [
+    "224eba25e8e1",
+    "aff828d90b03"
+  ]
+}

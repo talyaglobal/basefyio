@@ -42,7 +42,7 @@ async function run(cfg: Record<string, unknown>) {
   const s: any = new PgBouncerService(prisma as any, { get: (k: string) => ({ 'pgbouncer.configDir': dir, ...cfg } as any)[k] } as any);
   s.ensureTlsCert = jest.fn().mockResolvedValue(false);
   s.supportsDbClientLimits = jest.fn().mockResolvedValue(false);
-  s.sendReload = jest.fn().mockResolvedValue(undefined);
+  s.sendReload = jest.fn().mockResolvedValue(true);
   await s.regenerateConfig();
   return { dir, select: prisma.project.findMany.mock.calls[0][0].select };
 }
@@ -91,7 +91,7 @@ describe('gate-tls.json across passes and replicas', () => {
     const s: any = new PgBouncerService({ project: { findMany } } as any, { get: (k: string) => ({ 'pgbouncer.configDir': dir, ...cfg } as any)[k] } as any);
     s.ensureTlsCert = jest.fn().mockResolvedValue(false);
     s.supportsDbClientLimits = jest.fn().mockResolvedValue(false);
-    s.sendReload = jest.fn().mockResolvedValue(undefined);
+    s.sendReload = jest.fn().mockResolvedValue(true);
     return { s, dir, roles: () => JSON.parse(readFileSync(join(dir, 'gate-tls.json'), 'utf8')).hosts[`${P1}.${SUFFIX}`].roles };
   }
 

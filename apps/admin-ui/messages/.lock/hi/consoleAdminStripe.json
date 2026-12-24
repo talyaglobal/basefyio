@@ -1,0 +1,142 @@
+{
+  "charges.refunded": [
+    "1d8c43857b36",
+    "17415d1166a5"
+  ],
+  "charges.title": [
+    "e7ebf5946627",
+    "757393a8b837"
+  ],
+  "chart.fees": [
+    "6d80486cc33a",
+    "024e1b753bd7"
+  ],
+  "chart.gross": [
+    "0589b626717c",
+    "453b264e4c2c"
+  ],
+  "chart.net": [
+    "660fb2c41d02",
+    "c6c01ba8f0ef"
+  ],
+  "chart.title": [
+    "2a7772bc4a8c",
+    "f06e0f2f2628"
+  ],
+  "column.actions": [
+    "ff8059dc6752",
+    "73a015f2d7f7"
+  ],
+  "column.amount": [
+    "49e96d7cdf58",
+    "c2a3bc93f46b"
+  ],
+  "column.customer": [
+    "bf3763383aaf",
+    "5ee34edaad5c"
+  ],
+  "column.date": [
+    "99c40ab40592",
+    "e9904fd2616e"
+  ],
+  "column.description": [
+    "526e0087cc3f",
+    "51b5b25d6577"
+  ],
+  "column.invoice": [
+    "b832002da297",
+    "0a85e7b002a1"
+  ],
+  "column.organization": [
+    "d764d42592fc",
+    "a11b55d78cad"
+  ],
+  "column.periodEnd": [
+    "1173487c80f2",
+    "7b05c57a26d6"
+  ],
+  "column.plan": [
+    "fa8ed0bdabdd",
+    "5fa49e59a64c"
+  ],
+  "column.status": [
+    "920e413c7d41",
+    "cf70a93cebc6"
+  ],
+  "fetchFailed": [
+    "3cb1abd763a4",
+    "6b8b50d54d0a"
+  ],
+  "intro": [
+    "b4c1a8cfb107",
+    "60e3a0435b01"
+  ],
+  "invoices.title": [
+    "7382653a1357",
+    "0911db4bd241"
+  ],
+  "invoices.view": [
+    "dcc839a4015c",
+    "47313428c12e"
+  ],
+  "notConfigured": [
+    "b91922cbd5c9",
+    "51f53109cd62"
+  ],
+  "otherProducts": [
+    "aad8aa894539",
+    "cc5b58a4308f"
+  ],
+  "subscriptions.canceling": [
+    "ea19db00f35b",
+    "a2d438a19849"
+  ],
+  "subscriptions.perMonth": [
+    "c1bafaa13f93",
+    "1379df693e0a"
+  ],
+  "subscriptions.title": [
+    "207045d1d56d",
+    "f07331ef235f"
+  ],
+  "summary.active": [
+    "2194b1d622a3",
+    "23a2e066578a"
+  ],
+  "summary.canceled": [
+    "13ca2ee24993",
+    "60387a7f8a08"
+  ],
+  "summary.customers": [
+    "aabe76f1f4ec",
+    "5ee34edaad5c"
+  ],
+  "summary.fees": [
+    "212c6461cac4",
+    "0cefe211687c"
+  ],
+  "summary.gross": [
+    "0589b626717c",
+    "453b264e4c2c"
+  ],
+  "summary.mrr": [
+    "2e6aa59de580",
+    "2e6aa59de580"
+  ],
+  "summary.net": [
+    "6febc61e5033",
+    "77379a1c65ab"
+  ],
+  "summary.pastDue": [
+    "2bda1c7b46d5",
+    "de5adcee6970"
+  ],
+  "title": [
+    "5c5e3b1fde48",
+    "2d1f43b9ffb0"
+  ],
+  "unavailable": [
+    "689cbeba9505",
+    "e80535dcd854"
+  ]
+}

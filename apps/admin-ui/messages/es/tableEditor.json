@@ -1,0 +1,346 @@
+{
+  "cancel": "Cancelar",
+  "adding": "Añadiendo...",
+  "columnNameRule": "Nombre de columna: solo letras, dígitos y guiones bajos, sin empezar por un dígito",
+  "column": {
+    "name": "Nombre",
+    "type": "Tipo",
+    "defaultValue": "Valor por defecto",
+    "nullable": "Admite null",
+    "unique": "Única"
+  },
+  "addColumn": {
+    "title": "Añadir columna",
+    "description": "Añade una columna nueva a <table>{name}</table>",
+    "nameRequired": "El nombre de la columna es obligatorio",
+    "optional": "opcional",
+    "submit": "Añadir columna",
+    "added": "Columna «{name}» añadida"
+  },
+  "columns": {
+    "title": "Columnas",
+    "add": "Añadir columna",
+    "close": "Cerrar",
+    "editing": "Editando columna",
+    "back": "Atrás",
+    "noDefault": "ninguno",
+    "primaryKey": "Clave primaria",
+    "saving": "Guardando...",
+    "save": "Guardar cambios",
+    "confirmDelete": "Confirmar eliminación",
+    "delete": "Eliminar columna",
+    "updated": "Columna «{name}» actualizada",
+    "deleted": "Columna «{name}» eliminada",
+    "flags": {
+      "generated": "generada",
+      "nullable": "admite null",
+      "unique": "única"
+    }
+  },
+  "relations": {
+    "title": "Relaciones",
+    "add": "Añadir clave foránea",
+    "none": "No hay claves foráneas",
+    "remove": "Quitar clave foránea",
+    "removed": "Clave foránea quitada"
+  },
+  "addForeignKey": {
+    "title": "Añadir clave foránea",
+    "description": "Añade una relación de <table>{name}</table> a otra tabla, o a sí misma (una fila padre, por ejemplo).",
+    "columnsFailed": "No se pudieron cargar las columnas de «{name}»",
+    "required": "La columna, la tabla foránea y la columna foránea son obligatorias",
+    "added": "Clave foránea añadida",
+    "column": "Columna",
+    "selectColumn": "Selecciona columna",
+    "table": "Tabla referenciada",
+    "selectTable": "Selecciona tabla",
+    "thisTable": "{name} (esta tabla)",
+    "foreignColumn": "Columna referenciada",
+    "submit": "Añadir clave foránea"
+  },
+  "list": {
+    "loadFailed": "No se pudieron cargar las tablas.",
+    "loadFailedHint": "Tus tablas siguen ahí; solo no se cargó la lista.",
+    "retry": "Reintentar",
+    "gone": "«{name}» ya no existe; se eliminó o cambió de nombre.",
+    "searchPlaceholder": "Buscar…",
+    "search": "Buscar tablas y colecciones por nombre",
+    "clearSearch": "Borrar búsqueda de tablas",
+    "filter": "Filtrar por tipo de datos",
+    "all": "Todos",
+    "entities": "Entidades",
+    "noMatch": "Ningún elemento coincide con «{search}».",
+    "noneOfType": "Aún no hay elementos de este tipo.",
+    "resize": "Arrastra para cambiar el tamaño",
+    "sqlTable": "Tabla SQL",
+    "collection": "Colección NoSQL",
+    "entity": "Entidad de Data Engine",
+    "entityBadge": "ENTIDAD",
+    "select": "Selecciona un elemento en la barra lateral"
+  },
+  "menu": {
+    "table": "Opciones de tabla",
+    "collection": "Opciones de colección",
+    "entity": "Opciones de entidad",
+    "optionsFor": "Opciones de {name}",
+    "vectors": "Vectores",
+    "renameEntity": "Cambiar nombre de la entidad",
+    "deleteEntity": "Eliminar entidad",
+    "useSqlEditor": "Cambia esta tabla en el editor SQL",
+    "editColumns": "Editar columnas",
+    "renameTable": "Cambiar nombre de la tabla",
+    "policies": "Políticas de seguridad",
+    "deleteTable": "Eliminar tabla",
+    "deleteCollection": "Eliminar colección"
+  },
+  "start": {
+    "title": "Aún no hay objetos de datos",
+    "description": "Crea una tabla SQL, una colección NoSQL o una entidad de Data Engine para empezar.",
+    "create": "Crear nuevo"
+  },
+  "tabs": {
+    "close": "Cerrar {name}",
+    "refresh": "Actualizar",
+    "import": "Importar datos",
+    "dedupe": "Limpiar duplicados",
+    "dedupeNoTable": "Primero selecciona una tabla en la barra lateral",
+    "dedupeHint": "Elimina las filas que coinciden en las columnas elegidas",
+    "new": "Nuevo",
+    "help": "Mostrar ayuda"
+  },
+  "toolbar": {
+    "rows": "{count, plural, one {# fila} many {# de filas} other {# filas}}",
+    "rowsMany": "{count, plural, one {#+ fila} many {#+ de filas} other {#+ filas}}",
+    "rowsMatch": "{count, plural, one {# fila coincide} many {# de filas coinciden} other {# filas coinciden}}",
+    "rowsMatchMany": "{count, plural, one {#+ fila coincide} many {#+ de filas coinciden} other {#+ filas coinciden}}",
+    "openPolicies": "Abrir políticas de seguridad a nivel de fila",
+    "rlsOn": "activada · {count, plural, one {{count} política} many {{count} de políticas} other {{count} políticas}}",
+    "rlsOff": "desactivada",
+    "filterPlaceholder": "Filtrar filas...",
+    "filter": "Filtrar filas",
+    "column": "Columna",
+    "export": "Exportar",
+    "exportCsv": "Exportar como CSV",
+    "exportJson": "Exportar como JSON",
+    "row": "Fila",
+    "reload": "Recargar datos de la tabla"
+  },
+  "rls": {
+    "enable": "Activar RLS",
+    "enabling": "Activando…",
+    "confirmTitle": "Activar la seguridad a nivel de fila en «{name}»"
+  },
+  "grid": {
+    "label": "Filas de {name}",
+    "selected": "{count, plural, one {# fila seleccionada} many {# de filas seleccionadas} other {# filas seleccionadas}}",
+    "deleteSelected": "Eliminar seleccionadas",
+    "clear": "Quitar selección",
+    "selectAll": "Seleccionar todas las filas",
+    "selectRow": "Seleccionar la fila {number}",
+    "sortNone": "Haz clic para ordenar A→Z",
+    "sortAsc": "Orden A→Z. Haz clic para invertir.",
+    "sortDesc": "Orden Z→A. Haz clic para quitar.",
+    "editColumns": "Editar columnas",
+    "actions": "Acciones",
+    "newRow": "NUEVA",
+    "auto": "auto",
+    "generated": "La genera la base de datos",
+    "saveRow": "Guardar fila nueva",
+    "cancelRow": "Cancelar fila nueva",
+    "editCell": "Editar {name}",
+    "readOnlyKey": "Clave primaria (solo lectura)",
+    "readOnlyGenerated": "La genera la base de datos (solo lectura)",
+    "editHint": "Haz doble clic o pulsa Enter para editar",
+    "deleteRow": "Eliminar fila",
+    "noMatch": "Ninguna fila coincide con el filtro",
+    "empty": "Esta tabla está vacía",
+    "emptyHint": "Importa datos desde un archivo CSV o añade filas a mano",
+    "addRow": "Añadir fila",
+    "importCsv": "Importar datos desde CSV",
+    "template": "Descargar plantilla",
+    "drop": "o arrastra y suelta aquí un archivo CSV"
+  },
+  "pages": {
+    "position": "{count, plural, one {# fila} many {# de filas} other {# filas}}; página {page, number}/{pages, number}",
+    "positionMany": "{count, plural, one {#+ fila} many {#+ de filas} other {#+ filas}}; página {page, number}/{pages, number}+",
+    "matching": "{count, plural, one {# fila} many {# de filas} other {# filas}} con «{filter}»; página {page, number}/{pages, number}",
+    "matchingMany": "{count, plural, one {#+ fila} many {#+ de filas} other {#+ filas}} con «{filter}»; página {page, number}/{pages, number}+",
+    "size": "Filas por página",
+    "perPage": "{count, number} / página",
+    "previous": "Página anterior",
+    "next": "Página siguiente"
+  },
+  "cell": {
+    "generated": "La columna «{name}» la genera la base de datos y no se puede editar.",
+    "noPrimaryKey": "No se puede editar: la tabla no tiene clave primaria",
+    "wholeNumber": "La columna «{name}» ({type}) debe ser un número entero",
+    "number": "La columna «{name}» ({type}) debe ser un número",
+    "notNull": "La columna «{name}» no puede estar vacía (NOT NULL)",
+    "updated": "Celda actualizada"
+  },
+  "insert": {
+    "missing": "Obligatorias (NOT NULL, sin valor por defecto): {columns}",
+    "empty": "Introduce un valor en al menos una columna",
+    "done": "Fila insertada"
+  },
+  "deleteRow": {
+    "unidentified": "No se puede eliminar: la fila no tiene columnas identificativas",
+    "title": "Eliminar fila",
+    "description": "¿Eliminar esta fila de «{table}»?",
+    "descriptionWhere": "¿Eliminar la fila donde {row} de «{table}»?",
+    "descriptionNamed": "¿Eliminar la fila donde {row} («{name}») de «{table}»?",
+    "confirm": "Eliminar",
+    "done": "Fila eliminada"
+  },
+  "deleteRows": {
+    "title": "Eliminar filas",
+    "description": "{count, plural, one {¿Eliminar # fila?} many {¿Eliminar # de filas?} other {¿Eliminar # filas?}}",
+    "failed": "{failed, plural, one {# fila no se pudo eliminar. {reason}} many {# de filas no se pudieron eliminar. {reason}} other {# filas no se pudieron eliminar. {reason}}}",
+    "failedSome": "{failed, plural, one {# fila no se pudo eliminar, {deleted} eliminadas. {reason}} many {# de filas no se pudieron eliminar, {deleted} eliminadas. {reason}} other {# filas no se pudieron eliminar, {deleted} eliminadas. {reason}}}",
+    "done": "{count, plural, one {Se eliminó # fila} many {Se eliminaron # de filas} other {Se eliminaron # filas}}"
+  },
+  "dropTable": {
+    "title": "Eliminar tabla",
+    "description": "¿Eliminar la tabla «{name}»? Se eliminarán todos los datos de forma permanente. Esto no se puede deshacer.",
+    "descriptionRows": "¿Eliminar la tabla «{name}»? Se eliminarán todos los datos de forma permanente. {count, plural, one {Contiene # fila.} many {Contiene # de filas.} other {Contiene # filas.}} Esto no se puede deshacer.",
+    "done": "Tabla «{name}» eliminada"
+  },
+  "dropCollection": {
+    "title": "Eliminar colección",
+    "description": "¿Eliminar la colección «{name}»? Se eliminarán todos los documentos de forma permanente.",
+    "done": "Colección «{name}» eliminada"
+  },
+  "export": {
+    "running": "Exportando {name}...",
+    "done": "{count, plural, one {Se exportó # fila de {name}} many {Se exportaron # de filas de {name}} other {Se exportaron # filas de {name}}}",
+    "truncated": "{count, plural, one {Se exportó la primera # fila de {name}; tiene más} many {Se exportaron las primeras # de filas de {name}; tiene más} other {Se exportaron las primeras # filas de {name}; tiene más}}"
+  },
+  "rename": {
+    "newName": "Nombre nuevo",
+    "submit": "Cambiar nombre",
+    "renaming": "Cambiando el nombre..."
+  },
+  "renameTable": {
+    "title": "Cambiar nombre de la tabla",
+    "description": "Cambia el nombre de <table>{name}</table>. Las políticas, índices y claves foráneas siguen a la tabla; las consultas y llamadas a la API que usen el nombre antiguo deben actualizarse.",
+    "nameRule": "Nombre de tabla: solo letras, dígitos y guiones bajos, sin empezar por un dígito",
+    "tooLong": "El nombre de la tabla debe tener como máximo {max} caracteres",
+    "taken": "Ya existe una tabla llamada «{name}»",
+    "done": "La tabla «{from}» ahora se llama «{to}»"
+  },
+  "renameEntity": {
+    "title": "Cambiar nombre de la entidad",
+    "description": "Cambia el nombre de <entity>{name}</entity>. Sus documentos, vectores y campos se mueven con ella; la ruta de la API cambia al nombre nuevo, así que las llamadas que usen el antiguo deben actualizarse.",
+    "required": "El nombre de la entidad es obligatorio",
+    "tooLong": "El nombre de la entidad debe tener como máximo {max} caracteres",
+    "taken": "Ya existe una entidad llamada «{name}»",
+    "done": "La entidad «{from}» ahora se llama «{to}»"
+  },
+  "dbError": {
+    "syntax": "{place, select, column {«{value}» no es válido para «{column}».} other {«{value}» no es válido.}} {expected, select, timestamp {Introduce una fecha y hora, por ejemplo 2026-12-31 14:30.} date {Introduce una fecha, por ejemplo 2026-12-31.} time {Introduce una hora, por ejemplo 14:30.} wholeNumber {Introduce un número entero.} number {Introduce un número.} boolean {Introduce true o false.} uuid {Introduce un UUID, por ejemplo 123e4567-e89b-12d3-a456-426614174000.} json {Introduce un JSON válido, por ejemplo {json}.} other {Introduce un {type} válido.}}",
+    "syntaxNoValue": "{place, select, column {Ese valor no es válido para «{column}».} other {Ese valor no es válido.}} {expected, select, timestamp {Introduce una fecha y hora, por ejemplo 2026-12-31 14:30.} date {Introduce una fecha, por ejemplo 2026-12-31.} time {Introduce una hora, por ejemplo 14:30.} wholeNumber {Introduce un número entero.} number {Introduce un número.} boolean {Introduce true o false.} uuid {Introduce un UUID, por ejemplo 123e4567-e89b-12d3-a456-426614174000.} json {Introduce un JSON válido, por ejemplo {json}.} other {Introduce un {type} válido.}}",
+    "enum": "{place, select, column {«{value}» no es uno de los valores permitidos para «{column}» (tipo {type}).} other {«{value}» no es uno de los valores permitidos (tipo {type}).}}",
+    "notADate": "{place, select, column {«{value}» no es una fecha u hora real para «{column}». Usa año-mes-día, por ejemplo 2026-12-31.} other {«{value}» no es una fecha u hora real. Usa año-mes-día, por ejemplo 2026-12-31.}}",
+    "outOfRange": "{place, select, column {«{value}» es demasiado grande o pequeño para «{column}» ({type}).} other {«{value}» es demasiado grande o pequeño ({type}).}}",
+    "tooManyDigits": "{place, select, column {Ese número tiene demasiados dígitos para «{column}».} other {Ese número tiene demasiados dígitos.}}",
+    "tooLong": "{place, select, column {El texto es demasiado largo para «{column}»: como máximo {max} caracteres.} other {El texto es demasiado largo: como máximo {max} caracteres.}}",
+    "duplicate": "Otra fila ya tiene este valor y debe ser único (restricción {constraint}).",
+    "empty": "La columna «{name}» no puede estar vacía.",
+    "noReferencedRow": "La fila referenciada no existe. Introduce un valor que esté en la tabla enlazada (restricción {constraint}).",
+    "stillReferenced": "Hay filas de «{table}» que aún apuntan a esta fila. Cámbialas o elimínalas primero.",
+    "check": "Este valor incumple la regla de tabla «{constraint}»."
+  },
+  "fieldTypes": {
+    "select": "Selecciona tipo...",
+    "search": "Buscar tipos...",
+    "none": "No se encontró ningún tipo.",
+    "list": "Sugerencias",
+    "category": {
+      "id": "ID y claves",
+      "numbers": "Números",
+      "text": "Texto",
+      "dateTime": "Fecha y hora",
+      "boolean": "Booleano",
+      "json": "JSON",
+      "binary": "Binario"
+    },
+    "type": {
+      "uuid": {
+        "label": "UUID",
+        "description": "ID único generado automáticamente"
+      },
+      "serial": {
+        "label": "Serial",
+        "description": "Entero autoincremental (1, 2, 3...)"
+      },
+      "bigserial": {
+        "label": "Big Serial",
+        "description": "Entero grande autoincremental"
+      },
+      "integer": {
+        "label": "Entero",
+        "description": "Número entero (de -2 000 M a 2 000 M)"
+      },
+      "bigint": {
+        "label": "Entero grande",
+        "description": "Número entero grande"
+      },
+      "smallint": {
+        "label": "Entero pequeño",
+        "description": "Número entero pequeño (de -32 000 a 32 000)"
+      },
+      "numeric": {
+        "label": "Numeric",
+        "description": "Decimal exacto (dinero, cálculo de precisión)"
+      },
+      "real": {
+        "label": "Float",
+        "description": "Decimal aproximado (6 dígitos)"
+      },
+      "double": {
+        "label": "Double",
+        "description": "Decimal de alta precisión (15 dígitos)"
+      },
+      "text": {
+        "label": "Texto",
+        "description": "Texto de longitud ilimitada"
+      },
+      "varchar": {
+        "label": "Varchar(255)",
+        "description": "Texto de hasta 255 caracteres"
+      },
+      "timestamptz": {
+        "label": "Timestamp (TZ)",
+        "description": "Fecha + hora con zona horaria"
+      },
+      "timestamp": {
+        "label": "Timestamp",
+        "description": "Fecha + hora sin zona horaria"
+      },
+      "date": {
+        "label": "Fecha",
+        "description": "Solo fecha (año-mes-día)"
+      },
+      "time": {
+        "label": "Hora",
+        "description": "Solo hora (hora:min:s)"
+      },
+      "boolean": {
+        "label": "Booleano",
+        "description": "Verdadero o falso"
+      },
+      "jsonb": {
+        "label": "JSONB",
+        "description": "JSON binario (se puede buscar e indexar)"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Texto JSON sin procesar"
+      },
+      "bytea": {
+        "label": "Binario",
+        "description": "Datos binarios sin procesar"
+      }
+    }
+  }
+}

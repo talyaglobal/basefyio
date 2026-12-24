@@ -1,0 +1,15 @@
+{
+  "offTitle": "関数をオフにしますか？",
+  "offDescription": "このプロジェクトのすべての関数がただちに応答しなくなり、スケジュール実行も停止します。コード、バージョン、シークレットは保持され、再びオンにすると復元されます。",
+  "offConfirm": "オフにする",
+  "turnedOn": "関数をオンにしました",
+  "turnedOff": "関数をオフにしました",
+  "changeFailed": "関数の設定を変更できませんでした",
+  "title": "関数",
+  "description": "独自のTypeScriptを<code>{address}</code>で実行できます。ご利用のプラン（{plan}）では、{functions, plural, other {関数#個}}、{calls, plural, other {月#回の呼び出し}}、1回あたり{seconds}秒、{concurrency, plural, other {同時呼び出し#件}}まで利用できます。上限に達すると、1日にカウンターがリセットされるかアップグレードするまで呼び出しは拒否されます。関数の利用は追加請求されません。",
+  "suspended": "このプロジェクトでは関数が停止されています。{email}にお問い合わせください。",
+  "suspendedReason": "このプロジェクトでは関数が停止されています：{reason}。{email}にお問い合わせください。",
+  "notInPlan": "このチームのプランには関数が含まれていません。",
+  "freeTier": "Freeプランでは、{cap, plural, other {関数をオンにできるのは1アカウントあたり#プロジェクトまでです}}（現在、他のプロジェクトで{used}件使用中）。",
+  "enabled": "このプロジェクトで関数を有効にする"
+}

@@ -1,0 +1,22 @@
+{
+  "common.filterPlaceholder": "{example} is a piece of JSON.",
+  "common.insert": "Button, verb.",
+  "common.pageOf": "Above a list of documents.",
+  "entity.total": "Above the list. {shown} is the number of documents.",
+  "entity.hasDocuments": "Refusal toast. {shown} is the number of documents, {name} an entity name.",
+  "entity.deleteDescription": "Confirmation dialog. {label} is the entity's display name, {name} its technical name.",
+  "entity.apiPath": "{path} is an API address.",
+  "entity.vectors": "Button that opens the vector embeddings dialog.",
+  "collection.notJson": "{example} is a piece of JSON.",
+  "collection.deleteSelected": "Button; the number of ticked documents.",
+  "transfer.import": "Button, verb: add documents from a file.",
+  "transfer.export": "Button, verb: download documents.",
+  "transfer.stopped": "{error} is a whole sentence.",
+  "transfer.documentNumber": "Inside an error sentence of the server; replaces documents[3].",
+  "vectors.current": "Heading of the current vector setup.",
+  "vectors.lastRun": "{status} is one of vectors.runStatus.",
+  "vectors.usage": "{time} is a date and time.",
+  "vectors.platform": "Button: the platform computes the embeddings.",
+  "vectors.client": "Button: the user sends their own vectors.",
+  "vectors.runStatus": "The {status} of vectors.lastRun and vectors.lastRunFailed."
+}

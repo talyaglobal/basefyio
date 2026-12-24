@@ -5,6 +5,7 @@ import {
   readRefreshCookie,
   setRefreshCookie,
 } from '@/lib/session-cookie';
+import { fetchUpstream } from '@/lib/transient-read';
 
 const BACKEND_URL =
   process.env.API_INTERNAL_URL || 'http://localhost:4000';
@@ -41,10 +42,15 @@ const NEEDS_REFRESH_TOKEN = new Set(['auth/refresh', 'auth/logout', 'auth/cli-au
 /**
  * Responses whose `refreshToken` moves into the HttpOnly cookie (#15): every
  * platform auth answer (login, refresh, signup, password reset, ...) except
- * the CLI exchange, whose caller is the CLI and not this browser.
+ * the CLI and mobile exchanges, whose caller is the CLI or the app and not this browser.
  */
 function movesRefreshToken(apiPath: string): boolean {
-  return apiPath.startsWith('auth/') && !apiPath.startsWith('auth/cli/') && apiPath !== 'auth/logout';
+  return (
+    apiPath.startsWith('auth/') &&
+    !apiPath.startsWith('auth/cli/') &&
+    !apiPath.startsWith('auth/mobile/') &&
+    apiPath !== 'auth/logout'
+  );
 }
 
 async function proxy(
@@ -55,12 +61,12 @@ async function proxy(
 
   // Block path traversal attempts
   if (path.some((seg) => seg === '..' || seg === '.' || seg.includes('\0'))) {
-    return NextResponse.json({ message: 'Invalid path' }, { status: 400 });
+    return NextResponse.json({ message: 'Invalid path', code: 'PROXY_INVALID_PATH' }, { status: 400 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 
   // CSRF protection: reject cross-origin state-changing requests
   if (!validateOrigin(request)) {
-    return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ message: 'Forbidden', code: 'PROXY_FORBIDDEN' }, { status: 403 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 
   const url = new URL(request.url);
@@ -117,7 +123,7 @@ async function proxy(
           tokenFromCookie = true;
         } else if (apiPath === 'auth/refresh') {
           // Nothing to refresh with: the session is genuinely gone.
-          const res = NextResponse.json({ message: 'No session' }, { status: 401 });
+          const res = NextResponse.json({ message: 'No session', code: 'PROXY_NO_SESSION' }, { status: 401 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
           clearRefreshCookie(request, res);
           return res;
         }
@@ -126,7 +132,7 @@ async function proxy(
       headers.set('content-type', 'application/json');
     }
 
-    const upstream = await fetch(target, {
+    const upstream = await fetchUpstream(target, {
       method: request.method,
       headers,
       body,
@@ -134,17 +140,18 @@ async function proxy(
 
     const upstreamCt = upstream.headers.get('content-type') || '';
 
-    // Pass binary responses through untouched — reading them as text mangles
-    // bytes > 127 and corrupts the file (e.g. a PDF then renders as a blank page).
-    if (
-      upstreamCt.includes('application/octet-stream') ||
-      upstreamCt.includes('application/zip') ||
-      upstreamCt.includes('application/pdf') ||
-      upstreamCt.includes('image/') ||
-      upstreamCt.includes('application/vnd.') ||
-      upstreamCt.includes('octet') ||
-      /application\/(x-)?(gzip|tar|x-tar|x-compressed-tar)/i.test(upstreamCt)
-    ) {
+    const disposition = upstream.headers.get('content-disposition');
+    // Kept on every answer: what a download is called, what an export left out, how long to wait after a 429.
+    const passed: Record<string, string> = {};
+    for (const name of ['content-disposition', 'x-export-errors', 'retry-after']) {
+      const value = upstream.headers.get(name);
+      if (value) passed[name] = value;
+    }
+
+    // Only the API's own JSON and plain text are read as text. A stored file can have any type (audio,
+    // video, fonts, text in another encoding) and decoding it replaces every byte that is not UTF-8.
+    const isFile = !!disposition || !/^(\s*$|text\/|application\/([\w.-]+\+)?json)/i.test(upstreamCt);
+    if (isFile) {
       // Streamed, never buffered: a project export or backup can be hundreds of MB,
       // and holding it in memory here could take the dashboard pod down (#417).
       // The length is passed on only when fetch did not decode the body, so the
@@ -153,11 +160,9 @@ async function proxy(
       return new NextResponse(upstream.body, {
         status: upstream.status,
         headers: {
-          'content-type': upstreamCt,
+          'content-type': upstreamCt || 'application/octet-stream',
           ...(length ? { 'content-length': length } : {}),
-          ...(upstream.headers.get('content-disposition')
-            ? { 'content-disposition': upstream.headers.get('content-disposition')! }
-            : {}),
+          ...passed,
         },
       });
     }
@@ -199,8 +204,7 @@ async function proxy(
       headers: {
         'content-type': upstreamCt || 'application/json',
         ...(apiPath.startsWith('auth/') ? { 'cache-control': 'no-store' } : {}),
-        ...(upstream.headers.get('content-disposition') ? { 'content-disposition': upstream.headers.get('content-disposition')! } : {}),
-        ...(upstream.headers.get('x-export-errors') ? { 'x-export-errors': upstream.headers.get('x-export-errors')! } : {}),
+        ...passed,
       },
     });
 
@@ -222,9 +226,11 @@ async function proxy(
       clearRefreshCookie(request, response);
     }
     return response;
-  } catch {
+  } catch (err) {
+    const cause = (err as { cause?: { code?: string } })?.cause?.code ?? (err as Error)?.name ?? 'unknown';
+    console.error(`[proxy] no answer from the API: ${request.method} ${cause}`);
     return NextResponse.json(
-      { message: 'Backend unreachable' },
+      { message: 'Backend unreachable', code: 'BACKEND_UNREACHABLE' }, // i18n-lint-disable-line -- translated by its code (errors catalog)
       { status: 502 },
     );
   }

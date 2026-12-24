@@ -124,6 +124,12 @@ restriction reaches every team its owner belongs to, and no more.
 Account-level routes that are not about a team (`/api/notifications`, `/api/feedback`) are not
 narrowed by the team restriction.
 
+`GET /api/notifications` answers `{ items, unreadCount, nextBefore }`. Each item has an English `title` and
+`message`, and the same as data: `kind` (for example `PROJECT_UPDATED`) and `params` (for example
+`{ "actor": "Ada", "name": "Shop", "changes": ["name"] }`; names, codes and numbers, what is not known is left
+out). Both are `null` on notifications stored before they existed. New kinds may be added: show `title` and
+`message` for one you do not know.
+
 The **MCP server** (`POST /api/mcp`) takes tokens only, and its tools need the scopes
 `team:read`, `projects:read`, `schema:read`, `data:read`, `data:write`, `sql:read`, `sql:run`,
 `storage:read`, `auth:read`, `logs:read` and others; the full list is in [reference/mcp.md](./mcp.md). It enforces the
@@ -190,6 +196,8 @@ team restriction only that team's projects.
 - **Roll** — generates a new secret and invalidates the old one (use if a token leaked).
 - **Revoke** — disables the token immediately; requests with it then return `401`.
 - **Expiry** — an expired token returns `401`; create a new one to continue.
+- **Not checked** — when the platform cannot look the token up for a moment the answer is `503`, never
+  `401`: the token is still valid, send the request again.
 
 ### Managing tokens over the API
 

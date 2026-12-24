@@ -1,0 +1,269 @@
+{
+  "title": "Projeler",
+  "cancel": "İptal",
+  "save": "Kaydet",
+  "saving": "Kaydediliyor…",
+  "create": "Oluştur",
+  "toolbar": {
+    "dashboard": "Panel",
+    "sidebar": "Klasörler, etiketler ve Çöp kutusu",
+    "folders": "Klasörler",
+    "search": "Proje ara",
+    "searchPlaceholder": "Proje ara…",
+    "clearSearch": "Aramayı temizle",
+    "createdByMe": "Oluşturduklarım",
+    "createdByMeHint": "Yalnızca benim oluşturduğum projeleri göster",
+    "sort": "Projeleri sırala: {order}",
+    "sortBy": {
+      "newest": "En yeni",
+      "oldest": "En eski",
+      "name-asc": "Ad (A-Z)",
+      "name-desc": "Ad (Z-A)",
+      "size-desc": "En büyük DB",
+      "size-asc": "En küçük DB"
+    },
+    "refresh": "Projeleri yenile",
+    "gridView": "Izgara görünümü",
+    "listView": "Liste görünümü",
+    "sheetToApp": "Sheet to App",
+    "sheetToAppHint": "Bir Excel veya CSV dosyasını bir projenin veritabanı tablolarına dönüştürün",
+    "newProject": "Yeni proje"
+  },
+  "selection": {
+    "selectAll": "Tüm projeleri seç",
+    "count": "{total, number} projeden {selected, number} tanesi seçili",
+    "deactivate": "{count, plural, one {# projeyi devre dışı bırak} other {# projeyi devre dışı bırak}}",
+    "delete": "{count, plural, one {# projeyi sil} other {# projeyi sil}}",
+    "clear": "Seçimi kaldır",
+    "moveToFolder": "Klasöre taşı",
+    "noFolder": "Klasör yok (çıkar)",
+    "createFolder": "Yeni klasör oluştur",
+    "addTag": "Etiket ekle",
+    "noTags": "Henüz etiket yok",
+    "createTag": "Yeni etiket oluştur"
+  },
+  "filters": {
+    "status": {
+      "ACTIVE": "Durum: Etkin",
+      "PAUSED": "Durum: Duraklatılmış",
+      "DEACTIVATED": "Durum: Devre dışı",
+      "DELETED": "Durum: Silinmiş",
+      "PROVISIONING": "Durum: Hazırlanıyor",
+      "FAILED": "Durum: Başarısız",
+      "unknown": "Durum: {status}"
+    },
+    "removeStatus": "Durum filtresini kaldır",
+    "thisMonth": "Bu ay oluşturulanlar",
+    "removeThisMonth": "Bu ay oluşturulanlar filtresini kaldır",
+    "removeTag": "{name} etiket filtresini kaldır",
+    "clearAll": "Tümünü temizle"
+  },
+  "sidebar": {
+    "folders": "Klasörler",
+    "newFolder": "Yeni klasör",
+    "allProjects": "Tüm projeler",
+    "folder": "{count, plural, one {{name} klasörü, # proje} other {{name} klasörü, # proje}}",
+    "folderIn": "{count, plural, one {{organization} içindeki {name} klasörü, # proje} other {{organization} içindeki {name} klasörü, # proje}}",
+    "editFolder": "{name} klasörünü düzenle",
+    "deleteFolder": "{name} klasörünü sil",
+    "tags": "Etiketler",
+    "newTag": "Yeni etiket",
+    "noTags": "Henüz etiket yok",
+    "filterByTag": "{name} etiketine göre filtrele",
+    "clearTagFilter": "{name} etiket filtresini temizle",
+    "tagHint": "Filtrelemek için tıklayın · Atamak için bir projenin üzerine sürükleyin",
+    "dropTag": "+etiket",
+    "editTag": "{name} etiketini düzenle",
+    "deleteTag": "{name} etiketini sil",
+    "trash": "Çöp kutusu",
+    "deactivated": "Devre dışı",
+    "menu": {
+      "folder": {
+        "edit": "Klasörü düzenle",
+        "delete": "Klasörü sil"
+      },
+      "tag": {
+        "edit": "Etiketi düzenle",
+        "delete": "Etiketi sil"
+      }
+    }
+  },
+  "list": {
+    "count": "{count, plural, one {# proje} other {# proje}}",
+    "showMore": "{count, number} tane daha göster ({left, number} kaldı)",
+    "noMatch": "Eşleşen proje yok",
+    "noMatchHint": "Filtrelerinizi değiştirmeyi deneyin.",
+    "none": "Henüz proje yok",
+    "noneHint": "Başlamak için ilk projenizi oluşturun.",
+    "newProject": "Yeni proje"
+  },
+  "card": {
+    "summary": "Oluşturan: {name} - {date} - Boyut: {size}",
+    "summaryUnknown": "Oluşturan: bilinmiyor - {date} - Boyut: {size}",
+    "createdBy": "Oluşturan: {name}",
+    "createdByUnknown": "Oluşturan: bilinmiyor",
+    "size": "Boyut: {size}",
+    "sizeUnknown": "Yok",
+    "branch": "Branch",
+    "branchHint": "Başka bir projenin preview branch’i",
+    "branchHintNamed": "Başka bir projenin “{branch}” preview branch’i",
+    "databaseType": "Veritabanı türü",
+    "actions": "{name} için işlemler",
+    "moreActions": "Diğer işlemler"
+  },
+  "menu": {
+    "details": "Ayrıntılara git",
+    "edit": "Yeniden adlandır / Düzenle",
+    "moveTo": "Taşı",
+    "noFolder": "Klasör yok",
+    "addTag": "Etiket ekle",
+    "moveToTeam": "Ekibe taşı",
+    "activate": "Projeyi etkinleştir",
+    "deactivate": "Devre dışı bırak",
+    "delete": "Projeyi sil"
+  },
+  "trash": {
+    "title": "Silinen projeler",
+    "back": "Projelere dön",
+    "policyLabel": "Çöp kutusunda saklama kuralı",
+    "policy": "Projeler silindikten sonra <strong>24 saat</strong> çöp kutusunda kalır. Ardından <strong>kalıcı olarak kaldırılır</strong> (veritabanı, auth realm ve kayıt). Temizleme her saat ve bu görünümü açtığınızda da çalışır. O zamana kadar istediğiniz zaman <strong>Geri yükle</strong> veya <strong>Kalıcı olarak sil</strong> seçeneğini kullanın.",
+    "none": "Çöp kutusu boş",
+    "noneHint": "Silinen projeler burada görünür",
+    "deleted": "Silinmiş",
+    "retentionEnded": "Silinme: {date} · Saklama süresi doldu; 1 saat içinde (veya yenileyince) otomatik kaldırılır",
+    "hoursLeft": "Silinme: {date} · Kalıcı silmeye {hours} sa {minutes} dk kaldı",
+    "minutesLeft": "Silinme: {date} · Kalıcı silmeye {minutes} dk kaldı",
+    "viewActivity": "Etkinliği görüntüle",
+    "restore": "Geri yükle",
+    "restoring": "Geri yükleniyor...",
+    "deleteForever": "Kalıcı olarak sil",
+    "notAllowed": "Bunu yalnızca ekip sahibi, bir yönetici veya projeyi oluşturan kişi geri yükleyebilir veya silebilir."
+  },
+  "activity": {
+    "title": "{name} etkinliği",
+    "description": "Kim ne yaptı, en yeniden eskiye. Proje çöp kutusunda olduğu sürece saklanır.",
+    "loading": "Yükleniyor…",
+    "none": "Kayıtlı etkinlik yok.",
+    "system": "Sistem",
+    "failed": "Etkinlik yüklenemedi"
+  },
+  "deactivated": {
+    "title": "Devre dışı projeler",
+    "policyLabel": "Devre dışı bırakma kuralı",
+    "policy": "Devre dışı bırakılan projeler isteklere yanıt vermeyi durdurur ve girişi kapatır; <strong>tüm verileri korunur</strong>. <strong>Asla silinmezler</strong>: buradan, durum rozetinden veya API anahtarıyla bir istek göndererek etkinleştirebilirsiniz.",
+    "none": "Devre dışı proje yok",
+    "noneHint": "Hiçbir şeyi silmeden duraklatmak için bir projeyi devre dışı bırakın",
+    "badge": "Devre dışı",
+    "since": "Devre dışı bırakılma: {date} · veriler korunuyor, istediğiniz zaman etkinleştirin",
+    "sinceUnknown": "Devre dışı · veriler korunuyor, istediğiniz zaman etkinleştirin",
+    "activate": "Etkinleştir",
+    "activating": "Etkinleştiriliyor…",
+    "delete": "Sil",
+    "openHint": "Ayrıntılar için açın"
+  },
+  "folderDialog": {
+    "new": "Yeni klasör",
+    "edit": "Klasörü düzenle",
+    "name": "Klasör adı",
+    "quickTitle": "Yeni klasör"
+  },
+  "tagDialog": {
+    "new": "Yeni etiket",
+    "edit": "Etiketi düzenle",
+    "name": "Etiket adı",
+    "quickTitle": "Yeni etiket"
+  },
+  "color": {
+    "label": "Renk",
+    "swatch": "Renk {value}",
+    "custom": "Özel renk"
+  },
+  "editDialog": {
+    "title": "Projeyi düzenle",
+    "name": "Ad",
+    "namePlaceholder": "Proje adı",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Proje açıklaması (isteğe bağlı)"
+  },
+  "groupDelete": {
+    "folder": {
+      "title": "Klasörü sil",
+      "text": "{count, plural, =0 {Bu klasörde proje yok.} one {Bu klasörde # proje var. Projeler korunur; yalnızca klasör kaldırılır.} other {Bu klasörde # proje var. Projeler korunur; yalnızca klasör kaldırılır.}}",
+      "confirm": "Klasörü sil"
+    },
+    "tag": {
+      "title": "Etiketi sil",
+      "text": "{count, plural, =0 {Bu etiketli proje yok.} one {# proje bu etiketle işaretli. Projeler korunur; yalnızca etiket kaldırılır.} other {# proje bu etiketle işaretli. Projeler korunur; yalnızca etiket kaldırılır.}}",
+      "confirm": "Etiketi sil"
+    }
+  },
+  "permanentDelete": {
+    "title": "Projeyi kalıcı olarak sil",
+    "text": "Bu işlem <strong>“{name}”</strong> projesini veritabanı, kullanıcıları ve tüm verileriyle birlikte kalıcı olarak yok eder.",
+    "warning": "Bu işlem geri alınamaz.",
+    "confirm": "Kalıcı olarak sil",
+    "deleting": "Siliniyor..."
+  },
+  "deactivateDialog": {
+    "title": "Projeyi devre dışı bırak",
+    "lead": "Devre dışı bırakılacak:",
+    "text": "Proje isteklere yanıt vermeyi durdurur (REST, giriş, depolama ve gerçek zamanlı istekler 423 döndürür) ve açık gerçek zamanlı bağlantılar kapanır, ancak <strong>hiçbir şey asla silinmez</strong>. İstediğiniz zaman bu listeden veya durum rozetinden etkinleştirin; istekler projeyi etkinleştirmez.",
+    "confirm": "Devre dışı bırak",
+    "deactivating": "Devre dışı bırakılıyor…"
+  },
+  "bulkDeactivate": {
+    "title": "{count, plural, one {# projeyi devre dışı bırak} other {# projeyi devre dışı bırak}}",
+    "lead": "{count, plural, one {Seçili # proje devre dışı bırakılacak.} other {Seçili # proje devre dışı bırakılacak.}}",
+    "text": "İsteklere yanıt vermeyi durdurur ve girişi kapatırlar; <strong>tüm verileri korunur, hiçbir şey asla silinmez</strong>. İstediğiniz zaman bu listeden veya durum rozetinden etkinleştirebilirsiniz.",
+    "confirm": "{count, number} projeyi devre dışı bırak"
+  },
+  "bulkDelete": {
+    "title": "Çöp kutusuna taşı",
+    "lead": "{count, plural, one {Seçili # proje çöp kutusuna taşınacak.} other {Seçili # proje çöp kutusuna taşınacak.}}",
+    "reason": "Silme nedeni",
+    "details": "Ek ayrıntılar (isteğe bağlı)",
+    "detailsPlaceholder": "Bu projelerin neden silindiğini yazın...",
+    "retention": "Bu projeler <strong>24 saat</strong> çöp kutusunda kalır. Ekip sahibi bu süre içinde onları geri yükleyebilir. 24 saat sonra kalıcı olarak silinirler.",
+    "typeWord": "Onaylamak için <strong>{word}</strong> yazın.",
+    "typeWordFirst": "Onaylamak için “{word}” yazın",
+    "confirm": "{count, number} projeyi çöp kutusuna taşı",
+    "moving": "Taşınıyor…"
+  },
+  "moveToTeam": {
+    "title": "Projeyi ekibe taşı",
+    "lead": "<strong>“{name}”</strong> projesinin taşınacağı ekip:",
+    "note": "Proje mevcut ekipten kaldırılır ve klasör ataması temizlenir.",
+    "confirm": "Projeyi taşı",
+    "moving": "Taşınıyor…"
+  },
+  "toast": {
+    "folderNameMissing": "Bir klasör adı girin.",
+    "folderCreated": "Klasör oluşturuldu",
+    "folderUpdated": "Klasör güncellendi",
+    "folderDeleted": "Klasör silindi",
+    "folderCreateFailed": "Klasör oluşturulamadı",
+    "tagNameMissing": "Bir etiket adı girin.",
+    "tagCreated": "Etiket oluşturuldu",
+    "tagUpdated": "Etiket güncellendi",
+    "tagDeleted": "Etiket silindi",
+    "tagCreateFailed": "Etiket oluşturulamadı",
+    "projectUpdated": "Proje güncellendi",
+    "movedToFolder": "{count, plural, one {# proje taşındı} other {# proje taşındı}}",
+    "movedToTeam": "“{name}”, “{team}” ekibine taşındı",
+    "moveToTeamFailed": "Proje taşınamadı",
+    "restored": "Proje geri yüklendi",
+    "restoreFailed": "Proje geri yüklenemedi",
+    "permanentlyDeleted": "Proje kalıcı olarak silindi",
+    "permanentDeleteFailed": "Proje silinemedi",
+    "deactivated": "Proje devre dışı bırakıldı. Bir ekip üyesi etkinleştirene kadar API’si 423 döndürür.",
+    "deactivateFailed": "Proje devre dışı bırakılamadı",
+    "activated": "Proje etkinleştirildi",
+    "activateFailed": "Proje yeniden etkinleştirilemedi",
+    "trashed": "{count, plural, one {# proje çöp kutusuna taşındı} other {# proje çöp kutusuna taşındı}}",
+    "trashFailed": "Çöp kutusuna taşınamadı",
+    "trashPartlyFailed": "{count, plural, one {# proje çöp kutusuna taşınamadı: {reason}} other {# proje çöp kutusuna taşınamadı: {reason}}}",
+    "bulkDeactivated": "{count, plural, one {# proje devre dışı bırakıldı} other {# proje devre dışı bırakıldı}}",
+    "bulkDeactivatePartlyFailed": "{count, plural, one {# proje devre dışı bırakılamadı} other {# proje devre dışı bırakılamadı}}",
+    "bulkDeactivateFailed": "Devre dışı bırakılamadı"
+  }
+}

@@ -14,7 +14,7 @@
 import { v4 as uuid } from 'uuid';
 import type { Pool, PoolClient } from 'pg';
 import type { DataEngine, EntityCollection } from '../../interfaces/data-engine';
-import { assertSafePath } from '../../query/filter-object';
+import { filterToSql, sortToSql } from './postgres-filter';
 import {
   DocumentNotFoundError,
   ConcurrencyError,
@@ -37,19 +37,15 @@ import type {
   EntityAggregation,
   EntityQuery,
   Filter,
-  FieldFilter,
-  LogicalFilter,
-  NotFilter,
   IndexDef,
   QueryExplainResult,
-  SortClause,
 } from '../../interfaces/query';
 
 const SCHEMA = 'data_engine';
 const RECORDS_TABLE = 'records';
 
 export class PostgresDataEngine implements DataEngine {
-  private pools = new Map<string, Pool>();
+  private pool: Pool | null = null;
 
   constructor(private readonly config: DataEngineConfig) {}
 
@@ -60,26 +56,19 @@ export class PostgresDataEngine implements DataEngine {
     return pg.Pool;
   }
 
-  /**
-   * For the Postgres provider, each project uses its OWN project database
-   * (the existing per-project PostgreSQL database). The connection string
-   * in config is the platform DB; individual project DBs are resolved from
-   * Prisma metadata in the NestJS layer and passed via provisionTenant.
-   *
-   * For standalone/test usage, we use a single pool from config.connectionString.
-   */
-  private async getPool(projectId: string): Promise<Pool> {
-    let pool = this.pools.get(projectId);
-    if (pool) return pool;
-
+  /** Every project's records sit in one table of config.connectionString, so all of them share one pool. */
+  private async getPool(_projectId: string): Promise<Pool> {
+    if (this.pool) return this.pool;
     const PoolCtor = this.getPoolFactory();
-    pool = new PoolCtor({
+    const pool = new PoolCtor({
       connectionString: this.config.connectionString,
-      max: 5,
+      max: 10,
       idleTimeoutMillis: 30_000,
       statement_timeout: 15_000,
     });
-    this.pools.set(projectId, pool);
+    // A dropped idle connection is replaced on the next query; without a listener it would end the process.
+    pool.on('error', () => undefined);
+    this.pool = pool;
     return pool;
   }
 
@@ -194,11 +183,21 @@ export class PostgresDataEngine implements DataEngine {
     };
   }
 
+  /** @internal — test/shutdown hook. */
+  async _close(): Promise<void> {
+    const pool = this.pool;
+    this.pool = null;
+    await pool?.end();
+  }
+
   /** @internal — exposed for PgEntityCollection */
   async _getPool(projectId: string): Promise<Pool> {
     return this.getPool(projectId);
   }
 }
+
+/** Ids are UUIDs; PostgreSQL answers any other text with an error where "not found" is meant. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ── PostgreSQL Entity Collection ───────────────────────────
 
@@ -251,6 +250,7 @@ class PgEntityCollection implements EntityCollection {
   }
 
   async get(id: string): Promise<DocResult | null> {
+    if (!UUID_RE.test(id)) return null;
     const pool = await this.pool();
     const result = await pool.query(
       `SELECT * FROM ${SCHEMA}.${RECORDS_TABLE}
@@ -261,21 +261,26 @@ class PgEntityCollection implements EntityCollection {
     return this.toDocResult(result.rows[0]);
   }
 
-  async update(id: string, patch: JsonObject, opts?: WriteOpts): Promise<DocResult> {
-    this.checkDocSize(patch);
-    const pool = await this.pool();
-
-    if (opts?.ifMatch !== undefined) {
+  /** Why a write pinned to a version matched nothing: the record moved on, or it is not there. */
+  private async missOf(id: string, expected?: number): Promise<Error> {
+    if (expected !== undefined) {
+      const pool = await this.pool();
       const current = await pool.query(
-        `SELECT version FROM ${SCHEMA}.${RECORDS_TABLE} WHERE id = $1 AND project_id = $2 AND entity = $3`,
+        `SELECT version FROM ${SCHEMA}.${RECORDS_TABLE}
+         WHERE id = $1 AND project_id = $2 AND entity = $3 AND status != 'deleted'`,
         [id, this.projectId, this.entity],
       );
-      if (current.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
-      const actualVersion = current.rows[0].version as number;
-      if (actualVersion !== opts.ifMatch) {
-        throw new ConcurrencyError(this.entity, id, opts.ifMatch, actualVersion);
+      if (current.rows.length > 0) {
+        return new ConcurrencyError(this.entity, id, expected, Number(current.rows[0].version));
       }
     }
+    return new DocumentNotFoundError(this.entity, id);
+  }
+
+  async update(id: string, patch: JsonObject, opts?: WriteOpts): Promise<DocResult> {
+    this.assertId(id);
+    this.checkDocSize(patch);
+    const pool = await this.pool();
 
     const result = await pool.query(
       `UPDATE ${SCHEMA}.${RECORDS_TABLE}
@@ -284,28 +289,18 @@ class PgEntityCollection implements EntityCollection {
            event_sequence = event_sequence + 1,
            updated_at = now()
        WHERE id = $2 AND project_id = $3 AND entity = $4 AND status != 'deleted'
+         AND ($5::int IS NULL OR version = $5::int)
        RETURNING *`,
-      [JSON.stringify(patch), id, this.projectId, this.entity],
+      [JSON.stringify(patch), id, this.projectId, this.entity, opts?.ifMatch ?? null],
     );
-    if (result.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
+    if (result.rowCount === 0) throw await this.missOf(id, opts?.ifMatch);
     return this.toDocResult(result.rows[0]);
   }
 
   async replace(id: string, doc: JsonObject, opts?: WriteOpts): Promise<DocResult> {
+    this.assertId(id);
     this.checkDocSize(doc);
     const pool = await this.pool();
-
-    if (opts?.ifMatch !== undefined) {
-      const current = await pool.query(
-        `SELECT version FROM ${SCHEMA}.${RECORDS_TABLE} WHERE id = $1 AND project_id = $2 AND entity = $3`,
-        [id, this.projectId, this.entity],
-      );
-      if (current.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
-      const actualVersion = current.rows[0].version as number;
-      if (actualVersion !== opts.ifMatch) {
-        throw new ConcurrencyError(this.entity, id, opts.ifMatch, actualVersion);
-      }
-    }
 
     const result = await pool.query(
       `UPDATE ${SCHEMA}.${RECORDS_TABLE}
@@ -314,14 +309,16 @@ class PgEntityCollection implements EntityCollection {
            event_sequence = event_sequence + 1,
            updated_at = now()
        WHERE id = $2 AND project_id = $3 AND entity = $4 AND status != 'deleted'
+         AND ($5::int IS NULL OR version = $5::int)
        RETURNING *`,
-      [JSON.stringify(doc), id, this.projectId, this.entity],
+      [JSON.stringify(doc), id, this.projectId, this.entity, opts?.ifMatch ?? null],
     );
-    if (result.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
+    if (result.rowCount === 0) throw await this.missOf(id, opts?.ifMatch);
     return this.toDocResult(result.rows[0]);
   }
 
   async delete(id: string, opts?: WriteOpts): Promise<void> {
+    this.assertId(id);
     const pool = await this.pool();
     const result = await pool.query(
       `UPDATE ${SCHEMA}.${RECORDS_TABLE}
@@ -333,6 +330,7 @@ class PgEntityCollection implements EntityCollection {
   }
 
   async purge(id: string): Promise<void> {
+    this.assertId(id);
     const pool = await this.pool();
     const result = await pool.query(
       `DELETE FROM ${SCHEMA}.${RECORDS_TABLE} WHERE id = $1 AND project_id = $2 AND entity = $3`,
@@ -342,6 +340,7 @@ class PgEntityCollection implements EntityCollection {
   }
 
   async restore(id: string, _opts?: WriteOpts): Promise<DocResult> {
+    this.assertId(id);
     const pool = await this.pool();
     const result = await pool.query(
       `UPDATE ${SCHEMA}.${RECORDS_TABLE}
@@ -369,10 +368,8 @@ class PgEntityCollection implements EntityCollection {
 
     // User filters
     if (q.filter) {
-      const { clause, filterParams } = this.compileFilter(q.filter, paramIdx);
-      where += ` AND (${clause})`;
-      params.push(...filterParams);
-      paramIdx += filterParams.length;
+      where += ` AND (${filterToSql(q.filter, params)})`;
+      paramIdx = params.length + 1;
     }
 
     // Sort
@@ -380,11 +377,7 @@ class PgEntityCollection implements EntityCollection {
     // the same order; without it a paged listing can repeat or skip a record between pages.
     let orderBy = 'ORDER BY created_at DESC, id ASC';
     if (q.sort && q.sort.length > 0) {
-      const sortClauses = q.sort.map((s) => {
-        const col = this.sortPathToSql(s);
-        return `${col} ${s.direction === 'desc' ? 'DESC' : 'ASC'} NULLS LAST`;
-      });
-      orderBy = `ORDER BY ${sortClauses.join(', ')}, id ASC`;
+      orderBy = `ORDER BY ${q.sort.map(sortToSql).join(', ')}, id ASC`;
     }
 
     // Pagination
@@ -425,9 +418,7 @@ class PgEntityCollection implements EntityCollection {
     let where = `project_id = $1 AND entity = $2 AND status != 'deleted'`;
 
     if (filter) {
-      const { clause, filterParams } = this.compileFilter(filter, 3);
-      where += ` AND (${clause})`;
-      params.push(...filterParams);
+      where += ` AND (${filterToSql(filter, params)})`;
     }
 
     const result = await pool.query(
@@ -455,105 +446,8 @@ class PgEntityCollection implements EntityCollection {
     }
   }
 
-  // ── Filter Compiler ──────────────────────────────────
-
-  private compileFilter(
-    filter: Filter,
-    startIdx: number,
-  ): { clause: string; filterParams: unknown[] } {
-    const params: unknown[] = [];
-    const clause = this.filterToSql(filter, startIdx, params);
-    return { clause, filterParams: params };
-  }
-
-  private filterToSql(filter: Filter, idx: number, params: unknown[]): string {
-    switch (filter.type) {
-      case 'field':
-        return this.fieldFilterToSql(filter, idx, params);
-      case 'and':
-        return this.logicalFilterToSql(filter, 'AND', idx, params);
-      case 'or':
-        return this.logicalFilterToSql(filter, 'OR', idx, params);
-      case 'not': {
-        const inner = this.filterToSql(filter.condition, idx, params);
-        return `NOT (${inner})`;
-      }
-      default:
-        return 'TRUE';
-    }
-  }
-
-  private fieldFilterToSql(filter: FieldFilter, startIdx: number, params: unknown[]): string {
-    const path = filter.path.path;
-    assertSafePath(path, 'filter');
-    // Map to JSONB operator
-    const jsonPath = `data->>'${path.replace(/\./g, "'->'")}'`;
-    const currentIdx = startIdx + params.length;
-
-    switch (filter.operator) {
-      case 'eq':
-        params.push(String(filter.value));
-        return `${jsonPath} = $${currentIdx + 1}`;
-      case 'neq':
-        params.push(String(filter.value));
-        return `${jsonPath} != $${currentIdx + 1}`;
-      case 'gt':
-        params.push(filter.value);
-        return `(${jsonPath})::numeric > $${currentIdx + 1}`;
-      case 'gte':
-        params.push(filter.value);
-        return `(${jsonPath})::numeric >= $${currentIdx + 1}`;
-      case 'lt':
-        params.push(filter.value);
-        return `(${jsonPath})::numeric < $${currentIdx + 1}`;
-      case 'lte':
-        params.push(filter.value);
-        return `(${jsonPath})::numeric <= $${currentIdx + 1}`;
-      case 'contains':
-        params.push(JSON.stringify([filter.value]));
-        return `data->'${path}' @> $${currentIdx + 1}::jsonb`;
-      case 'exists':
-        return filter.value ? `data ? '${path}'` : `NOT (data ? '${path}')`;
-      case 'in': {
-        const arr = filter.value as unknown[];
-        const placeholders = arr.map((_, i) => {
-          params.push(String(arr[i]));
-          return `$${currentIdx + 1 + i}`;
-        });
-        return `${jsonPath} IN (${placeholders.join(', ')})`;
-      }
-      default:
-        params.push(String(filter.value));
-        return `${jsonPath} = $${currentIdx + 1}`;
-    }
-  }
-
-  private logicalFilterToSql(
-    filter: LogicalFilter,
-    op: 'AND' | 'OR',
-    startIdx: number,
-    params: unknown[],
-  ): string {
-    const clauses = filter.conditions.map((c) =>
-      this.filterToSql(c, startIdx + params.length, params),
-    );
-    return `(${clauses.join(` ${op} `)})`;
-  }
-
-  private sortPathToSql(sort: SortClause): string {
-    const path = sort.path.path;
-    assertSafePath(path, 'sort');
-    if (path.startsWith('_')) {
-      // Envelope fields are real columns
-      const colMap: Record<string, string> = {
-        _createdAt: 'created_at',
-        _updatedAt: 'updated_at',
-        _version: 'version',
-        _status: 'status',
-      };
-      return colMap[path] ?? 'created_at';
-    }
-    return `data->>'${path}'`;
+  private assertId(id: string): void {
+    if (!UUID_RE.test(id)) throw new DocumentNotFoundError(this.entity, id);
   }
 
   private checkDocSize(doc: JsonObject): void {

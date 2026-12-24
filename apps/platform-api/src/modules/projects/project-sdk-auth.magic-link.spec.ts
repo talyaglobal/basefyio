@@ -23,7 +23,7 @@ function build() {
       store.delete(k);
       return v;
     }),
-    incr: jest.fn(async (k: string) => {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       const n = Number(store.get(k) ?? 0) + 1;
       store.set(k, String(n));
       return n;

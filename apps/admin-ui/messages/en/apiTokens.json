@@ -1,0 +1,246 @@
+{
+  "form": {
+    "notFound": "Token not found",
+    "loadFailed": "Failed to load token",
+    "nameRequired": "Name is required",
+    "scopeRequired": "Enable at least one scope",
+    "expiryPast": "Choose an expiry date in the future, or leave it empty.",
+    "updated": "Token updated",
+    "updateFailed": "Update failed",
+    "createFailed": "Create failed",
+    "breadcrumb": "API Tokens",
+    "editTitle": "Edit API token",
+    "createTitle": "Create API token",
+    "editDescription": "Change the name, permissions or expiry. The token secret stays the same.",
+    "createDescription": "Turn on only the permissions this token needs.",
+    "name": "Token name",
+    "organization": "Organization",
+    "allOrganizations": "All my organizations",
+    "reachAll": "This token can reach the projects of every organization you belong to.",
+    "reachOne": "This token can only reach projects and settings of this organization.",
+    "loading": "Loading permissions…",
+    "preset": {
+      "title": "MCP (read-only)",
+      "text": "For an AI agent on the MCP server: reads teams, projects, tables, rows, storage listings, auth users, functions and logs, and runs read-only SQL. Nothing that can change data.",
+      "applied": "Preset applied",
+      "use": "Use preset",
+      "clear": "Clear"
+    },
+    "all": "All permissions",
+    "enabled": "{count} of {total} enabled",
+    "disableAll": "Disable all",
+    "enableRest": "Enable rest",
+    "enableAll": "Enable all",
+    "groupAll": "All",
+    "groupAllLabel": "All {group} permissions",
+    "mcpOnly": "MCP only",
+    "mcpOnlyHint": "Works on the MCP server only. The REST routes for SQL and storage take project keys and refuse API tokens.",
+    "expiry": "Expiry (optional)",
+    "expiryHint": "Leave empty for a token that never expires.",
+    "selected": "{count, plural, one {# scope selected} other {# scopes selected}}",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "create": "Create token"
+  },
+  "created": {
+    "title": "Token created",
+    "warning": "This is the only time the token is shown. Copy and store it securely — you won't be able to see it again.",
+    "token": "Token “{name}”",
+    "copy": "Copy token",
+    "copyFailed": "Could not copy. Select the token and copy it by hand.",
+    "done": "Done"
+  },
+  "list": {
+    "loadFailed": "Failed to load API tokens",
+    "revokeTitle": "Revoke token",
+    "revokeText": "Revoke \"{name}\"? Any agent using it will immediately stop working. Revocation is permanent.",
+    "revoke": "Revoke",
+    "removeTitle": "Remove token",
+    "removeText": "Remove the revoked token \"{name}\" from the list?",
+    "remove": "Remove",
+    "revoked": "Token revoked",
+    "removed": "Token removed",
+    "revokeFailed": "Revoke failed",
+    "rollTitle": "Roll token",
+    "rollText": "Generate a new secret for \"{name}\"? The current secret stops working immediately.",
+    "roll": "Roll",
+    "rollFailed": "Roll failed",
+    "title": "API Tokens",
+    "description": "Scoped tokens for your agents and scripts to drive your account and projects over the API.",
+    "create": "Create Token",
+    "search": "Search tokens…",
+    "filter": {
+      "all": "All",
+      "active": "Active",
+      "revoked": "Revoked or expired"
+    },
+    "column": {
+      "token": "Token",
+      "permissions": "Permissions",
+      "lastUsed": "Last used",
+      "created": "Created",
+      "expires": "Expires",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "empty": "No API tokens yet. Create one to let an agent use your account.",
+    "noMatch": "No tokens match your filter.",
+    "expired": "Expired",
+    "never": "Never",
+    "edit": "Edit",
+    "rollSecret": "Roll secret",
+    "removeFromList": "Remove from list",
+    "ago": {
+      "justNow": "just now",
+      "minutes": "{count}m ago",
+      "hours": "{count}h ago",
+      "days": "{count}d ago",
+      "months": "{count}mo ago",
+      "years": "{count}y ago"
+    },
+    "state": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    }
+  },
+  "secret": {
+    "title": "Copy your API token",
+    "warning": "This is the only time the token is shown. Store it securely — you can't see it again.",
+    "copy": "Copy token",
+    "copyFailed": "Could not copy. Select the token and copy it by hand.",
+    "mcp": "Using this token with an AI agent? Get the setup and a ready prompt on the <link>MCP page</link>.",
+    "done": "Done"
+  },
+  "permissions": {
+    "category": {
+      "account": "Account",
+      "projects": "Projects",
+      "database": "Database",
+      "storageAuth": "Storage & Auth",
+      "realtimeAutomation": "Realtime & Automation",
+      "platform": "Platform"
+    },
+    "group": {
+      "account": {
+        "label": "Account",
+        "description": "Your profile, security and preferences",
+        "read": "Read your profile and teams",
+        "write": "Update your profile and notification preferences"
+      },
+      "team": {
+        "label": "Teams & Members",
+        "description": "Team roster, roles and invitations",
+        "read": "List teams, members and invitations",
+        "write": "Invite, remove and change member roles"
+      },
+      "billing": {
+        "label": "Billing",
+        "description": "Plan, subscription, invoices and usage",
+        "read": "Read plan, subscription, usage and invoices",
+        "write": "Reserved: plan and payment changes need a dashboard session, no route accepts a token for them"
+      },
+      "projects": {
+        "label": "Projects",
+        "description": "The projects themselves and their lifecycle",
+        "read": "List and inspect projects",
+        "write": "Create, rename, deactivate, restore and delete projects"
+      },
+      "settings": {
+        "label": "Project Settings",
+        "description": "Configuration, folders and tags",
+        "read": "Read project settings, folders and tags",
+        "write": "Update project settings, folders and tags"
+      },
+      "data": {
+        "label": "Data (rows & documents)",
+        "description": "Contents of tables and collections",
+        "read": "Read rows and documents",
+        "write": "Insert, update and delete rows and documents"
+      },
+      "schema": {
+        "label": "Schema (tables & collections)",
+        "description": "Tables, collections, indexes, triggers and functions",
+        "read": "Inspect tables, collections and database objects",
+        "write": "Create/alter/drop tables, collections and objects"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Direct SQL access to the project database",
+        "read": "Run read-only SQL: one SELECT-style statement in a read-only transaction that is never committed",
+        "run": "Run any SQL as the database owner, including writes and destructive statements such as DROP"
+      },
+      "embeddings": {
+        "label": "Embeddings & Vectors",
+        "description": "Semantic search and vector indexes",
+        "read": "Query embeddings and vector search",
+        "write": "Build and update embedding indexes"
+      },
+      "storage": {
+        "label": "Storage",
+        "description": "Buckets and objects",
+        "read": "List and download buckets and objects",
+        "write": "Upload and delete buckets and objects"
+      },
+      "auth": {
+        "label": "Authentication",
+        "description": "End-user auth realm, users and sessions",
+        "read": "List realm users and sessions",
+        "write": "Create/update/reset users and repair the realm"
+      },
+      "realtime": {
+        "label": "Realtime",
+        "description": "Live change broadcasting",
+        "read": "List realtime bindings",
+        "write": "Enable/disable realtime broadcasting"
+      },
+      "flows": {
+        "label": "Flows",
+        "description": "Automation flows and their runs",
+        "read": "List flows and run history",
+        "write": "Create, edit and trigger flows"
+      },
+      "functions": {
+        "label": "Edge Functions",
+        "description": "Serverless functions and their invocations",
+        "read": "List functions and logs",
+        "write": "Deploy, update and invoke functions"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprints that turn spreadsheets into backends",
+        "read": "List blueprints",
+        "write": "Analyze, approve and generate apps"
+      },
+      "integrations": {
+        "label": "Integrations",
+        "description": "GitHub, Vercel and other connections",
+        "read": "List connected integrations",
+        "write": "Connect and disconnect integrations"
+      },
+      "backups": {
+        "label": "Backups & Export",
+        "description": "Project backups, exports and restores",
+        "read": "List backups and export jobs",
+        "write": "Create backups, export and restore projects"
+      },
+      "secrets": {
+        "label": "API Keys & Secrets",
+        "description": "Project API keys and connection credentials",
+        "read": "Read project API keys and connection info",
+        "write": "Rotate project API keys and credentials"
+      },
+      "logs": {
+        "label": "Logs & Activity",
+        "description": "Activity history and request logs",
+        "read": "Read activity history and logs"
+      },
+      "feedback": {
+        "label": "Feedback",
+        "description": "Product feedback: your own reports, or every report for a root administrator",
+        "read": "List feedback with its comments and history",
+        "write": "Comment on feedback and change its status"
+      }
+    }
+  }
+}

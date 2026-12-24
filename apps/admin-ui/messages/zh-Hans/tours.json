@@ -1,0 +1,871 @@
+{
+  "ui": {
+    "optOut": "不再显示",
+    "optOutHint": "关闭所有页面的自动导览。可在账户设置中重新开启。",
+    "progress": "{index} / {total}",
+    "next": "下一步",
+    "back": "返回",
+    "done": "完成",
+    "close": "关闭导览"
+  },
+  "steps": {
+    "shell": {
+      "shell-team-switcher": {
+        "title": "团队或组织",
+        "text": "切换你当前工作的团队或组织。"
+      },
+      "shell-projects-switcher": {
+        "title": "项目切换器",
+        "text": "按名称搜索，直接跳转到任意活动项目。"
+      },
+      "shell-sidebar": {
+        "title": "导航",
+        "text": "在概览、项目、成员、账单、账户、API 令牌和反馈页面之间切换。"
+      },
+      "shell-ai": {
+        "title": "basefyio AI",
+        "text": "向内置助手询问你的项目和数据。"
+      },
+      "shell-notifications": {
+        "title": "通知",
+        "text": "已完成的导入、AI 回答和反馈回复会显示在这里。"
+      },
+      "shell-user-menu": {
+        "title": "你的账户",
+        "text": "打开账户设置或退出登录。"
+      },
+      "shell-tour-button": {
+        "title": "导览",
+        "text": "随时重播当前页面的引导导览。"
+      },
+      "shell-feedback": {
+        "title": "反馈",
+        "text": "向 basefyio 团队报告问题或分享想法。"
+      },
+      "shell-menu": {
+        "title": "菜单",
+        "text": "在较小屏幕上，从此菜单访问所有页面、文档和反馈。"
+      }
+    },
+    "project-shell": {
+      "project-shell-nav": {
+        "title": "项目菜单",
+        "text": "本项目的所有工具（从数据到设置）都从此菜单打开。"
+      },
+      "project-shell-nav-tables": {
+        "title": "数据",
+        "text": "在一处浏览和编辑表、集合和实体。"
+      },
+      "project-shell-nav-sql": {
+        "title": "查询",
+        "text": "针对本项目的数据库编写并运行查询。"
+      },
+      "project-shell-nav-storage": {
+        "title": "存储",
+        "text": "上传文件并用存储桶进行整理。"
+      },
+      "project-shell-nav-auth": {
+        "title": "认证",
+        "text": "管理登录你应用的人员及其登录方式。"
+      },
+      "project-shell-nav-connect": {
+        "title": "连接",
+        "text": "获取应用连接本项目所需的地址和密钥。"
+      },
+      "project-shell-api-keys": {
+        "title": "API 密钥",
+        "text": "显示公开的 anon 密钥；复制按钮将其放入剪贴板。"
+      },
+      "project-shell-nav-logs": {
+        "title": "项目日志",
+        "text": "查看本项目中发生的一切的时间线。"
+      }
+    },
+    "projects": {
+      "projects-folders-toggle": {
+        "title": "文件夹",
+        "text": "打开包含文件夹、标签、回收站和已停用列表的面板。"
+      },
+      "projects-search": {
+        "title": "搜索项目",
+        "text": "输入内容即可筛选匹配的项目。"
+      },
+      "projects-view-toggle": {
+        "title": "网格或列表",
+        "text": "在项目卡片和紧凑列表之间切换。"
+      },
+      "projects-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "将 Excel 或 CSV 文件转为项目的数据库表。"
+      },
+      "projects-new": {
+        "title": "新建项目",
+        "text": "创建带独立数据库的新项目。"
+      },
+      "projects-sidebar": {
+        "title": "文件夹和标签",
+        "text": "用文件夹和标签整理项目，或打开回收站恢复已删除的项目。"
+      },
+      "projects-card": {
+        "title": "项目",
+        "text": "打开项目以处理其数据、API 和设置。"
+      },
+      "projects-card-actions": {
+        "title": "更多操作",
+        "text": "重命名、移动、打标签、停用或删除此项目。"
+      },
+      "projects-empty": {
+        "title": "还没有项目",
+        "text": "创建第一个项目后，项目会显示在这里。"
+      }
+    },
+    "overview": {
+      "overview-create-first": {
+        "title": "创建你的第一个项目",
+        "text": "从这里开始：一个项目为你提供数据库、认证、存储和 API 密钥。"
+      },
+      "overview-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "将 Excel 或 CSV 文件转为项目的数据库表。"
+      },
+      "overview-new-project": {
+        "title": "新建项目",
+        "text": "创建带独立数据库的新项目。"
+      },
+      "overview-scope": {
+        "title": "项目范围",
+        "text": "选择本页显示谁的项目和数据，或一起查看全部。"
+      },
+      "overview-search": {
+        "title": "搜索项目",
+        "text": "在你所属的全部范围内按名称查找项目。"
+      },
+      "overview-stats": {
+        "title": "关键数据",
+        "text": "每张卡片显示一个数量；点击打开相关页面。"
+      },
+      "overview-recent": {
+        "title": "最近的项目",
+        "text": "最近更新的项目列在这里，方便快速访问。"
+      }
+    },
+    "blueprints": {
+      "blueprints-template": {
+        "title": "起始模板",
+        "text": "下载示例 Excel 文件，了解如何组织数据。"
+      },
+      "blueprints-new": {
+        "title": "从 Excel 新建",
+        "text": "选择 Excel 或 CSV 文件，然后点击“分析”生成表草稿。"
+      },
+      "blueprints-list": {
+        "title": "你的蓝图",
+        "text": "你分析的每个文件都在此保存为蓝图，即其表的草稿。"
+      }
+    },
+    "blueprint-detail": {
+      "blueprint-detail-sync": {
+        "title": "从 Excel 同步",
+        "text": "上传更新版本的文件以更新此数据模型。"
+      },
+      "blueprint-detail-edit": {
+        "title": "编辑",
+        "text": "重命名、添加或删除列，更改类型，并选择主键和关联。"
+      },
+      "blueprint-detail-table": {
+        "title": "数据模型",
+        "text": "basefyio 从你的文件推断出的表和列。"
+      },
+      "blueprint-detail-approve": {
+        "title": "批准",
+        "text": "确认数据模型，以便创建其表。"
+      },
+      "blueprint-detail-target": {
+        "title": "目标项目",
+        "text": "选择将接收这些表的项目数据库。"
+      },
+      "blueprint-detail-generate": {
+        "title": "生成表",
+        "text": "在所选项目的数据库中创建这些表。"
+      },
+      "blueprint-detail-plan": {
+        "title": "计划变更",
+        "text": "列出此模型与已创建表之间的差异。"
+      }
+    },
+    "account": {
+      "account-photo": {
+        "title": "头像",
+        "text": "选择一张代表你账户的照片。"
+      },
+      "account-name": {
+        "title": "名称",
+        "text": "设置在控制台中显示的名称。"
+      },
+      "account-save": {
+        "title": "保存更改",
+        "text": "保存照片、名称以及（可修改时）邮箱。"
+      },
+      "account-signin-emails": {
+        "title": "登录邮件",
+        "text": "选择 basefyio 何时就账户登录向你发邮件。"
+      },
+      "account-browser-alerts": {
+        "title": "浏览器通知",
+        "text": "在此浏览器中开启安全提醒，并给自己发一条测试。"
+      },
+      "account-save-notifications": {
+        "title": "保存通知偏好",
+        "text": "保存上面的邮件和浏览器通知选项。"
+      },
+      "account-tours": {
+        "title": "引导导览",
+        "text": "开启或关闭自动导览，或重新显示所有导览。"
+      },
+      "account-password": {
+        "title": "修改密码",
+        "text": "设置登录 basefyio 的新密码。"
+      }
+    },
+    "api-tokens": {
+      "api-tokens-create": {
+        "title": "创建令牌",
+        "text": "创建令牌并精确选择它拥有的权限。"
+      },
+      "api-tokens-status-filter": {
+        "title": "状态筛选",
+        "text": "显示所有令牌，或仅显示有效或已撤销的。"
+      },
+      "api-tokens-table": {
+        "title": "你的令牌",
+        "text": "每个令牌的权限、上次使用时间、到期时间和状态。"
+      },
+      "api-tokens-row-actions": {
+        "title": "令牌操作",
+        "text": "编辑令牌、更换其密钥或撤销它。"
+      }
+    },
+    "mcp": {
+      "mcp-create": {
+        "title": "创建智能体令牌",
+        "text": "选择只读或读写，然后创建 AI 智能体将使用的令牌。"
+      },
+      "mcp-copy-prompt": {
+        "title": "复制提示词",
+        "text": "将此内容粘贴到你的 AI 智能体中，它会自行连接到你的项目。"
+      }
+    },
+    "api-token-form": {
+      "api-token-form-name": {
+        "title": "令牌名称",
+        "text": "给令牌起一个能说明用途的名称。"
+      },
+      "api-token-form-preset": {
+        "title": "MCP（只读）",
+        "text": "一步填入 AI 智能体所需的只读权限。"
+      },
+      "api-token-form-all": {
+        "title": "所有权限",
+        "text": "一次开启或关闭所有权限。"
+      },
+      "api-token-form-group": {
+        "title": "权限组",
+        "text": "只开启此令牌需要的权限，可逐个或按组开启。"
+      },
+      "api-token-form-expiry": {
+        "title": "到期时间（可选）",
+        "text": "选择令牌失效日期，或留空。"
+      },
+      "api-token-form-save": {
+        "title": "保存令牌",
+        "text": "使用上面的名称、权限和到期时间保存令牌。"
+      }
+    },
+    "team": {
+      "team-my-invites": {
+        "title": "待处理邀请",
+        "text": "接受或拒绝他人发给你的邀请。"
+      },
+      "team-invite": {
+        "title": "邀请",
+        "text": "通过邮箱邀请他人与你一起在此工作。"
+      },
+      "team-name": {
+        "title": "名称",
+        "text": "重命名；所有成员都会看到新名称。"
+      },
+      "team-members": {
+        "title": "成员",
+        "text": "列出所有有访问权限的人、其角色和仍在等待的邀请。"
+      },
+      "team-member-role": {
+        "title": "角色",
+        "text": "将此人在管理员和成员之间切换。"
+      },
+      "team-permissions": {
+        "title": "角色权限",
+        "text": "决定管理员和成员可以做什么，然后保存更改。"
+      },
+      "team-integrations": {
+        "title": "集成",
+        "text": "只需连接一次 GitHub 和 Vercel，这里的所有项目都可使用。"
+      }
+    },
+    "org-overview": {
+      "org-overview-header": {
+        "title": "组织",
+        "text": "你正在查看的组织，及其类型、套餐和可分享的地址。"
+      },
+      "org-overview-tabs": {
+        "title": "分区",
+        "text": "在本组织的项目、成员、账单和设置之间切换。"
+      },
+      "org-overview-stats": {
+        "title": "概览",
+        "text": "每张卡片显示数量并打开对应分区。"
+      },
+      "org-overview-open-projects": {
+        "title": "打开项目",
+        "text": "前往项目列表打开或创建项目。"
+      },
+      "org-overview-invite": {
+        "title": "邀请成员",
+        "text": "打开“成员”分区，在那里发送邀请。"
+      }
+    },
+    "org-projects": {
+      "org-projects-list": {
+        "title": "项目",
+        "text": "本组织的所有项目及其状态列在这里。"
+      },
+      "org-projects-open": {
+        "title": "打开项目",
+        "text": "选择项目名称以打开该项目。"
+      },
+      "org-projects-create": {
+        "title": "创建第一个",
+        "text": "前往项目列表创建本组织的第一个项目。"
+      }
+    },
+    "org-settings": {
+      "org-settings-profile": {
+        "title": "资料",
+        "text": "成员和受邀者看到的名称、类型和描述。"
+      },
+      "org-settings-save": {
+        "title": "保存更改",
+        "text": "保存对上述资料的修改。"
+      },
+      "org-settings-address": {
+        "title": "地址",
+        "text": "复制本组织的永久链接以分享给成员。"
+      }
+    },
+    "org-new": {
+      "org-new-steps": {
+        "title": "步骤",
+        "text": "创建组织分三个简短步骤：名称、类型和套餐。"
+      },
+      "org-new-name": {
+        "title": "名称",
+        "text": "给组织起个名称；之后可以更改。"
+      },
+      "org-new-next": {
+        "title": "下一步",
+        "text": "继续选择类型和套餐，之后才会创建任何内容。"
+      }
+    },
+    "feedbacks": {
+      "feedbacks-status-filter": {
+        "title": "状态筛选",
+        "text": "仅显示所选状态的反馈，或全部显示。"
+      },
+      "feedbacks-search": {
+        "title": "搜索",
+        "text": "输入内容即可筛选匹配的反馈。"
+      },
+      "feedbacks-list": {
+        "title": "你的反馈",
+        "text": "通过“反馈”按钮发送的问题和想法在此跟踪。"
+      },
+      "feedbacks-dev-action": {
+        "title": "开发者操作",
+        "text": "显示 basefyio 团队正在做什么，并打开完整历史。"
+      },
+      "feedbacks-comment": {
+        "title": "评论",
+        "text": "为 basefyio 团队添加评论，可附图片或视频。"
+      },
+      "feedbacks-mark-done": {
+        "title": "标记完成",
+        "text": "问题解决后将该项标记为完成。"
+      }
+    },
+    "billing": {
+      "billing-plan": {
+        "title": "当前套餐",
+        "text": "显示当前生效的套餐。"
+      },
+      "billing-add-card": {
+        "title": "添加银行卡",
+        "text": "保存用于付费套餐和发票的支付卡。"
+      },
+      "billing-details": {
+        "title": "账单信息",
+        "text": "在此维护发票所需的公司、税务和地址信息。"
+      },
+      "billing-usage": {
+        "title": "用量",
+        "text": "查看套餐已使用多少。"
+      },
+      "billing-project-costs": {
+        "title": "项目费用",
+        "text": "本计费周期内各项目费用的实时估算。"
+      },
+      "billing-plans": {
+        "title": "套餐",
+        "text": "比较可用套餐并切换到其他套餐。"
+      },
+      "billing-invoices": {
+        "title": "发票",
+        "text": "每笔扣款在此显示为发票，标记为已付或未付。"
+      }
+    },
+    "project-overview": {
+      "project-overview-name": {
+        "title": "项目名称",
+        "text": "点击名称即可重命名项目。"
+      },
+      "project-overview-status": {
+        "title": "状态",
+        "text": "显示项目状态；点击可更改。"
+      },
+      "project-overview-summary": {
+        "title": "摘要",
+        "text": "快速查看状态、最近导入、关联服务和数据快照。"
+      },
+      "project-overview-advisor": {
+        "title": "优化建议",
+        "text": "建议下一步操作，并指出本项目中值得修复的问题。"
+      },
+      "project-overview-database": {
+        "title": "数据库",
+        "text": "数据库名称和地址，各带复制按钮。"
+      },
+      "project-overview-anon-key": {
+        "title": "Anon 密钥",
+        "text": "应用随请求发送的公开密钥；在此复制。"
+      }
+    },
+    "project-tables": {
+      "project-tables-empty": {
+        "title": "还没有数据对象",
+        "text": "创建表、集合或实体后会列在这里。"
+      },
+      "project-tables-create-first": {
+        "title": "新建",
+        "text": "创建你的第一个表、集合或实体。"
+      },
+      "project-tables-find": {
+        "title": "搜索和筛选",
+        "text": "按名称搜索，或仅显示 SQL 表、JSON 集合或实体。"
+      },
+      "project-tables-list": {
+        "title": "你的数据",
+        "text": "选择一项打开并查看其行或文档。"
+      },
+      "project-tables-open-tabs": {
+        "title": "打开的标签页",
+        "text": "你打开过的内容保留在此，便于快速切换。"
+      },
+      "project-tables-import": {
+        "title": "导入数据",
+        "text": "将 CSV、Excel 或 JSON 文件中的行载入表。"
+      },
+      "project-tables-new": {
+        "title": "新建",
+        "text": "创建另一个表、集合或实体。"
+      },
+      "project-tables-grid-toolbar": {
+        "title": "表工具",
+        "text": "筛选行、添加列或行，或导出表。"
+      },
+      "project-tables-docs-toolbar": {
+        "title": "文档工具",
+        "text": "用 JSON 查询筛选文档，或插入新文档。"
+      },
+      "project-tables-entity-toolbar": {
+        "title": "文档工具",
+        "text": "用 JSON 查询筛选文档，或插入新文档。"
+      }
+    },
+    "project-sql": {
+      "project-sql-mode": {
+        "title": "查询模式",
+        "text": "在针对集合的 JS 查询和纯 SQL 之间切换。"
+      },
+      "project-sql-tabs": {
+        "title": "查询标签页",
+        "text": "每个标签页保留自己的查询；双击标签名可重命名。"
+      },
+      "project-sql-new-tab": {
+        "title": "新建标签页",
+        "text": "打开另一个空白查询标签页。"
+      },
+      "project-sql-editor": {
+        "title": "编辑器",
+        "text": "在此输入 SQL；按 Ctrl+Enter 运行。"
+      },
+      "project-sql-run": {
+        "title": "运行",
+        "text": "运行查询；结果显示在下方，可复制或下载。"
+      },
+      "project-sql-js-tabs": {
+        "title": "查询标签页",
+        "text": "每个标签页保留自己的查询；双击标签名可重命名。"
+      },
+      "project-sql-js-insert-name": {
+        "title": "插入名称",
+        "text": "为所选实体或集合添加现成查询。"
+      },
+      "project-sql-js-reference": {
+        "title": "查询参考",
+        "text": "显示查询语法速查表。"
+      },
+      "project-sql-js-saved": {
+        "title": "已保存的查询",
+        "text": "打开之前保存的查询。"
+      },
+      "project-sql-js-save": {
+        "title": "保存",
+        "text": "以名称保存当前查询以便重复使用。"
+      },
+      "project-sql-js-editor": {
+        "title": "编辑器",
+        "text": "在此输入查询；按 Ctrl+Enter 运行。"
+      },
+      "project-sql-js-run": {
+        "title": "运行",
+        "text": "运行查询并在下方以表格或 JSON 显示结果。"
+      }
+    },
+    "project-database": {
+      "project-database-tab-indexes": {
+        "title": "索引",
+        "text": "索引让大表上的搜索更快。"
+      },
+      "project-database-tab-triggers": {
+        "title": "触发器",
+        "text": "当行被添加、更改或删除时，触发器自动运行函数。"
+      },
+      "project-database-tab-functions": {
+        "title": "数据库函数",
+        "text": "数据库函数保存数据库逻辑，应用可像调用 API 一样调用。"
+      },
+      "project-database-tab-extensions": {
+        "title": "扩展",
+        "text": "扩展提供可开关的可选数据库功能。"
+      },
+      "project-database-tab-policies": {
+        "title": "策略",
+        "text": "策略决定每个用户可读取或更改哪些行。"
+      },
+      "project-database-new": {
+        "title": "创建",
+        "text": "根据当前标签页创建索引、触发器或函数。"
+      }
+    },
+    "project-api-explorer": {
+      "project-api-explorer-table": {
+        "title": "表",
+        "text": "选择要查看端点的表。"
+      },
+      "project-api-explorer-base-url": {
+        "title": "基础 URL",
+        "text": "本项目的所有 REST 请求都以此地址开头。"
+      },
+      "project-api-explorer-security": {
+        "title": "安全提示",
+        "text": "在应用中使用 anon 密钥，服务密钥留在服务器上。"
+      },
+      "project-api-explorer-endpoints": {
+        "title": "端点",
+        "text": "打开卡片查看请求，并以 curl 或 fetch 形式复制。"
+      },
+      "project-api-explorer-filters": {
+        "title": "过滤参考",
+        "text": "展示如何用查询参数过滤、排序和分页结果。"
+      }
+    },
+    "project-logs": {
+      "project-logs-filter": {
+        "title": "筛选",
+        "text": "搜索事件，或按类型和日期范围缩小范围。"
+      },
+      "project-logs-export": {
+        "title": "导出 CSV",
+        "text": "将符合筛选条件的事件下载为 CSV 文件。"
+      },
+      "project-logs-timeline": {
+        "title": "活动",
+        "text": "本项目中发生事件的时间线，最新在前。"
+      },
+      "project-logs-pager": {
+        "title": "分页",
+        "text": "前往更早或更新的事件。"
+      },
+      "project-logs-import-detail": {
+        "title": "导入详情",
+        "text": "显示导入本项目时复制了什么，以及任何警告。"
+      }
+    },
+    "project-realtime": {
+      "project-realtime-what-is-sent": {
+        "title": "发送的内容",
+        "text": "REST、SDK 和表编辑器的更改会发送，原始 SQL 仅限带 RETURNING 的单次写入。"
+      },
+      "project-realtime-bulk": {
+        "title": "全选 / 全部清除",
+        "text": "一次开启或关闭列表中所有项目的实时更新。"
+      },
+      "project-realtime-list": {
+        "title": "开关",
+        "text": "每个表或集合都有开关控制其实时更新。"
+      }
+    },
+    "project-embeddings": {
+      "project-embeddings-toggle": {
+        "title": "向量搜索",
+        "text": "开启向量搜索，让应用按语义查找内容。"
+      },
+      "project-embeddings-provider": {
+        "title": "嵌入提供商",
+        "text": "选择将文本转换为向量的服务和模型。"
+      },
+      "project-embeddings-api-key": {
+        "title": "API 密钥",
+        "text": "可选地设置本项目自己的提供商密钥；未设置时使用平台密钥。"
+      },
+      "project-embeddings-data-flow": {
+        "title": "数据去向",
+        "text": "显示接收你文本的提供商；向量保留在你的数据库中。"
+      },
+      "project-embeddings-api-reference": {
+        "title": "API 参考",
+        "text": "列出用于存储和搜索嵌入向量的端点和示例。"
+      }
+    },
+    "project-auth": {
+      "project-auth-add-user": {
+        "title": "添加用户",
+        "text": "手动创建用户，填写姓名、邮箱和密码。"
+      },
+      "project-auth-stats": {
+        "title": "概览",
+        "text": "显示用户数量以及应用的注册和登录地址。"
+      },
+      "project-auth-tabs": {
+        "title": "分区",
+        "text": "在用户、会话、安全规则、登录设置、提供商和邮件之间切换。"
+      },
+      "project-auth-tab-settings": {
+        "title": "设置",
+        "text": "决定谁可以注册，以及是否必须先验证邮箱。"
+      },
+      "project-auth-tab-providers": {
+        "title": "登录提供商",
+        "text": "开启 Google 或 GitHub 等社交登录。"
+      },
+      "project-auth-tab-email": {
+        "title": "邮件",
+        "text": "选择账户邮件的发送方式，并编辑主题和正文。"
+      },
+      "project-auth-search": {
+        "title": "搜索用户",
+        "text": "按邮箱、姓名或用户名查找用户。"
+      },
+      "project-auth-user-list": {
+        "title": "用户",
+        "text": "选择用户查看详情，或用行内按钮编辑、重置或删除。"
+      }
+    },
+    "project-storage": {
+      "project-storage-new-bucket": {
+        "title": "新建存储桶",
+        "text": "创建存储桶（独立的文件空间），公开或私有。"
+      },
+      "project-storage-bucket-list": {
+        "title": "存储桶",
+        "text": "列出存储桶及其访问权限、文件数和大小；点击打开。"
+      },
+      "project-storage-back": {
+        "title": "返回存储桶列表",
+        "text": "返回所有存储桶的列表。"
+      },
+      "project-storage-tabs": {
+        "title": "文件和设置",
+        "text": "“文件”显示存储桶内容；“设置”控制谁可以读取。"
+      },
+      "project-storage-new-folder": {
+        "title": "新建文件夹",
+        "text": "在当前查看的文件夹中创建子文件夹。"
+      },
+      "project-storage-upload": {
+        "title": "上传",
+        "text": "将一个或多个文件上传到当前文件夹。"
+      },
+      "project-storage-path": {
+        "title": "路径",
+        "text": "显示你在存储桶中的位置；点击某一级可跳回。"
+      },
+      "project-storage-files": {
+        "title": "文件",
+        "text": "列出文件夹和文件；可勾选多项一起移动或删除。"
+      }
+    },
+    "project-connect": {
+      "project-connect-tabs": {
+        "title": "视图",
+        "text": "“原始编辑器”给出现成变量；“basefyio 详情”列出所有地址和密钥。"
+      },
+      "project-connect-framework": {
+        "title": "框架和格式",
+        "text": "选择框架及 ENV 或 JSON，使变量名适配你的应用。"
+      },
+      "project-connect-copy": {
+        "title": "复制变量",
+        "text": "复制所有变量；仅在你有权查看时填入机密值。"
+      },
+      "project-connect-ai-prompt": {
+        "title": "快速连接 AI 提示词",
+        "text": "现成的提示词，告诉你的 AI 助手如何连接本项目。"
+      },
+      "project-connect-database": {
+        "title": "外部数据库访问",
+        "text": "在任意数据库客户端中打开数据库所需的连接详情。"
+      },
+      "project-connect-rest": {
+        "title": "REST API",
+        "text": "应用读写数据时调用的网址。"
+      },
+      "project-connect-api-keys": {
+        "title": "API 密钥",
+        "text": "在此复制密钥；管理者还可更换密钥或添加 secret 密钥。"
+      }
+    },
+    "project-integrations": {
+      "project-integrations-status": {
+        "title": "连接情况",
+        "text": "显示团队已连接的 GitHub 和 Vercel 账户。"
+      },
+      "project-integrations-manage": {
+        "title": "管理",
+        "text": "打开团队页面，在那里连接或移除这些账户。"
+      },
+      "project-integrations-github": {
+        "title": "GitHub",
+        "text": "将仓库关联到本项目并查看其最新提交。"
+      },
+      "project-integrations-vercel": {
+        "title": "Vercel",
+        "text": "关联 Vercel 项目，并将本项目的环境变量发送给它。"
+      }
+    },
+    "project-flows": {
+      "project-flows-new": {
+        "title": "新建流程",
+        "text": "创建自动化：一个触发器及其按顺序执行的操作。"
+      },
+      "project-flows-list": {
+        "title": "你的流程",
+        "text": "你创建的所有流程都列在这里。"
+      },
+      "project-flows-runs": {
+        "title": "详情",
+        "text": "显示流程详情及最近的运行。"
+      },
+      "project-flows-enabled": {
+        "title": "已启用",
+        "text": "开启或关闭流程，而不删除它。"
+      },
+      "project-flows-run": {
+        "title": "运行",
+        "text": "立即启动流程。"
+      }
+    },
+    "project-branches": {
+      "project-branches-intro": {
+        "title": "预览分支",
+        "text": "分支是本项目的独立副本，用于安全地测试更改。"
+      },
+      "project-branches-new": {
+        "title": "新建分支",
+        "text": "基于本项目的结构创建分支，可带或不带数据。"
+      },
+      "project-branches-unavailable": {
+        "title": "此处不可用",
+        "text": "说明为何无法从本项目创建新分支。"
+      },
+      "project-branches-list": {
+        "title": "你的分支",
+        "text": "显示每个分支及其副本是否就绪；打开即可在其中工作。"
+      }
+    },
+    "project-backup": {
+      "project-backup-pitr": {
+        "title": "时间点恢复",
+        "text": "在持续保存变更日志的平台上，将数据库回退到精确时刻。"
+      },
+      "project-backup-health": {
+        "title": "备份健康状况",
+        "text": "显示备份存放位置，以及最新备份是否经过测试。"
+      },
+      "project-backup-verify": {
+        "title": "立即验证",
+        "text": "将最新的每夜备份恢复到临时数据库中进行测试。"
+      },
+      "project-backup-export-options": {
+        "title": "导出选项",
+        "text": "选择下载包中包含项目的哪些部分。"
+      },
+      "project-backup-start-export": {
+        "title": "开始导出",
+        "text": "将所选部分打包为 ZIP 供下载。"
+      },
+      "project-backup-cloud": {
+        "title": "云备份",
+        "text": "列出已存储的备份；可恢复为新项目或覆盖当前项目。"
+      }
+    },
+    "project-settings": {
+      "project-settings-general": {
+        "title": "常规",
+        "text": "更改项目名称和描述。"
+      },
+      "project-settings-organization": {
+        "title": "组织",
+        "text": "将项目放入文件夹并添加标签，便于查找。"
+      },
+      "project-settings-save": {
+        "title": "保存更改",
+        "text": "保存上面的名称、描述、文件夹和标签。"
+      },
+      "project-settings-data-access": {
+        "title": "数据访问",
+        "text": "设置 API 密钥如何访问此后创建的表；每项更改立即保存。"
+      },
+      "project-settings-rows": {
+        "title": "数据编辑器每页大小",
+        "text": "设置数据编辑器每页加载的行数。"
+      },
+      "project-settings-team": {
+        "title": "团队",
+        "text": "将本项目连同数据、认证和存储移到你所属的另一个团队。"
+      },
+      "project-settings-danger": {
+        "title": "危险操作区",
+        "text": "停用项目以冻结它，或移到回收站删除。"
+      }
+    }
+  }
+}

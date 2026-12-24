@@ -1,4 +1,6 @@
 import { baseLayout, ctaButton } from './base.template';
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 interface ForgotPasswordData {
   displayName: string;
@@ -6,35 +8,34 @@ interface ForgotPasswordData {
   expiresInMinutes: number;
 }
 
-export function forgotPasswordTemplate(data: ForgotPasswordData): string {
+export function forgotPasswordTemplate(data: ForgotPasswordData, locale = 'en'): string {
+  const t = mailText(locale, 'account.passwordReset');
   const content = `
     <div class="body">
       <div style="text-align: center;">
         <div class="icon-circle icon-purple">&#128275;</div>
       </div>
-      <h1 class="greeting">Reset your password</h1>
+      <h1 class="greeting">${t('title')}</h1>
       <p class="text">
-        Hi <strong>${data.displayName}</strong>, we received a request to reset your password.
-        Click the button below to choose a new one.
+        ${t('intro', { name: data.displayName })}
       </p>
 
-      ${ctaButton(data.resetUrl, 'Reset Password')}
+      ${ctaButton(data.resetUrl, t('submit'))}
 
       <div class="info-card">
-        <div class="info-card-title">Important</div>
+        <div class="info-card-title">${t('important')}</div>
         <p style="font-size: 14px; color: #475569; margin: 0;">
-          This link will expire in <strong>${data.expiresInMinutes} minutes</strong>.
-          If you didn't request a password reset, you can safely ignore this email.
+          ${t('expiry', { minutes: data.expiresInMinutes })}
         </p>
       </div>
 
       <div class="divider"></div>
 
       <p class="text" style="font-size: 13px; color: #94a3b8;">
-        If the button doesn't work, copy and paste this URL into your browser:<br />
-        <a href="${data.resetUrl}" style="color: #2563eb; word-break: break-all;">${data.resetUrl}</a>
+        ${t('copyLink')}<br />
+        <a href="${escapeHtml(data.resetUrl)}" style="color: #2563eb; word-break: break-all;">${escapeHtml(data.resetUrl)}</a>
       </p>
     </div>`;
 
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

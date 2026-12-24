@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
@@ -6,43 +7,42 @@ import { IndexList } from "@/components/page/parts";
 import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
+import { recordLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { GUIDES, STATIC_GUIDES } from "@/lib/content/guides";
 import { Container } from "@/ui/container";
 
-const TITLE = "basefyio guides";
-const DESCRIPTION =
-  "Guides to choosing and running a backend: self-hosting, a database per project, recovery, realtime, AI search, security and moving from Supabase.";
-
 export async function generateMetadata(): Promise<Metadata> {
-  return buildMetadata({ path: "/guides", title: TITLE, description: DESCRIPTION });
+  const t = await getTranslations("content.guides.meta");
+  return buildMetadata({ path: "/guides", title: t("title"), description: t("description") });
 }
 
 export default async function GuidesIndex() {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
+  const [t, language] = await Promise.all([getTranslations("content.guides"), recordLanguage()]);
   const all = [...STATIC_GUIDES, ...GUIDES];
 
   return (
     <SiteShell>
       <JsonLd
         data={itemListSchema(
-          "basefyio guides",
+          t("meta.name"),
           all.map((g) => ({ name: g.title, url: `${base}/guides/${g.slug}`, description: g.description })),
         )}
       />
       <Container className="py-10 md:py-14">
-        <HubHeader title={TITLE} lead={DESCRIPTION} shot="sql" windowTitle="SQL editor · sample project" shotAlt="The SQL editor of a sample project in the dashboard" />
+        <HubHeader title={t("meta.title")} lead={t("meta.description")} shot="sql" windowTitle={t("windowTitle")} shotAlt={t("shotAlt")} />
 
         <HubIntro
           base={base}
           path="/guides"
-          name="basefyio guides"
-          description={DESCRIPTION}
-          paragraphs={["These guides answer practical questions about choosing and running a backend: which database software fits a small team, what to look for in self-hosting, and how recovery and security work.", "Each guide starts with a direct answer, then gives the reasoning, a comparison where it helps, and sources for claims about other products.", "Guides are dated and updated when the facts change."]}
+          name={t("meta.title")}
+          description={t("meta.description")}
+          paragraphs={[t("intro.scope"), t("intro.structure"), t("intro.updates")]}
           items={all.map((g) => ({ name: g.title, url: `${base}/guides/${g.slug}` }))}
         />
         <IndexList glyph="guides"
-          items={all.map((g) => ({ href: `/guides/${g.slug}`, title: g.title, description: g.description }))}
+          items={all.map((g) => ({ href: `/guides/${g.slug}`, title: g.title, description: g.description, language: language(`/guides/${g.slug}`) }))}
         />
       </Container>
     </SiteShell>

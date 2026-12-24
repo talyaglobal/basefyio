@@ -46,6 +46,21 @@ describe('flow templates (#165)', () => {
     );
   });
 
+  it('refuses a value that would move the URL path up, allows it in the query', () => {
+    const dots = (v: string) => ({ ...ctx, input: { v } });
+    for (const v of ['.', '..']) {
+      expect(() => renderTemplate('https://x.test/users/{{input.v}}/notes', dots(v), { encode: true })).toThrow(/URL path/);
+    }
+    expect(renderTemplate('https://x.test/s?q={{input.v}}', dots('..'), { encode: true })).toBe('https://x.test/s?q=..');
+    expect(renderTemplate('https://x.test/{{input.v}}', dots('v1..2'), { encode: true })).toBe('https://x.test/v1..2');
+  });
+
+  it('half an emoji in a URL value does not throw', () => {
+    expect(renderTemplate('https://x.test/{{input.v}}', { ...ctx, input: { v: 'a\ud83d' } }, { encode: true })).toBe(
+      'https://x.test/a%EF%BF%BD',
+    );
+  });
+
   it('renders a body deeply; a lone placeholder keeps the value type', () => {
     expect(renderBody({ who: 'Hi {{input.name}}', order: '{{input.order}}', n: 3, list: ['{{steps.0.ok}}'] }, ctx)).toEqual({
       who: 'Hi Ada',

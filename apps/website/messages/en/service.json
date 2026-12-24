@@ -1,0 +1,3 @@
+{
+  "projectLimit": "You have reached the maximum of {count, plural, one {{projects} project} other {{projects} projects}} on the Free plan. Please upgrade to create more projects."
+}

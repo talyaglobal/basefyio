@@ -1,0 +1,459 @@
+{
+  "shared": {
+    "refresh": "更新",
+    "saving": "保存中…",
+    "cancel": "キャンセル",
+    "delete": "ユーザーを削除",
+    "deleteConfirm": "ユーザー「{email}」を削除しますか？",
+    "deleted": "ユーザーを削除しました",
+    "active": "有効",
+    "disabled": "無効",
+    "anonymous": "匿名",
+    "saved": "••••••••  （保存済み）",
+    "noSessions": "有効なセッションはありません",
+    "revoke": "失効",
+    "revokeTitle": "セッションを失効",
+    "revokeConfirm": "「{name}」をこのセッションからログアウトさせますか？リフレッシュトークンはただちに使えなくなります。",
+    "revokeConfirmUnnamed": "このユーザーをこのセッションからログアウトさせますか？リフレッシュトークンはただちに使えなくなります。",
+    "revoked": "セッションを失効させました",
+    "firstName": "名",
+    "lastName": "姓",
+    "emailRequired": "メールアドレス *",
+    "showPassword": "パスワードを表示",
+    "hidePassword": "パスワードを隠す",
+    "passwordTooShort": "パスワードは6文字以上にしてください"
+  },
+  "page": {
+    "title": "認証",
+    "loadingUsers": "ユーザーを読み込み中…",
+    "unavailable": {
+      "title": "認証サービスを利用できません",
+      "text": "このプロジェクトの認証を読み込めませんでした。一時的な場合が多いので、まず再試行してください。続く場合は修復してください。ユーザーは保持され、何かを削除する前には確認します。",
+      "retry": "再試行",
+      "repair": "認証を修復",
+      "repairing": "修復中…"
+    },
+    "repair": {
+      "title": "認証レルムを置き換えますか？",
+      "description": "レルムは存在しますが動作していません。置き換えると、このプロジェクトのすべてのユーザーが削除され、再登録が必要になります。元に戻せません。APIキーは変わりません。",
+      "confirm": "置き換えてユーザーを削除",
+      "done": "認証を修復しました",
+      "failed": "修復に失敗しました",
+      "withProblems": "認証を修復しましたが、一部のチェックがまだ失敗しています：{problems}",
+      "replaced": "認証を置き換えました。ユーザーは再登録が必要です。"
+    },
+    "purge": {
+      "button": "匿名ユーザーを整理",
+      "busy": "整理中…",
+      "hint": "作成から30日以上経った匿名ユーザーを削除",
+      "none": "30日以上前の匿名ユーザーはいません",
+      "title": "匿名ユーザーを整理",
+      "confirm": "{count, plural, other {作成から30日以上経った匿名ユーザー#件を削除しますか？セッションはすでに失効しています。元に戻せません。}}",
+      "done": "{count, plural, other {匿名ユーザー#件を削除しました}}",
+      "failed": "整理に失敗しました"
+    },
+    "addUser": "ユーザーを追加",
+    "stats": {
+      "realm": "レルム",
+      "enabled": "有効",
+      "disabled": "無効",
+      "users": "ユーザー",
+      "endpoints": "SDK認証エンドポイント",
+      "signup": "登録：<endpoint>{path}</endpoint>",
+      "signin": "ログイン：<endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "ユーザー",
+      "sessions": "セッション",
+      "mfa": "MFA",
+      "policies": "ポリシー",
+      "settings": "設定",
+      "providers": "プロバイダー",
+      "email": "メール"
+    }
+  },
+  "users": {
+    "searchFailed": "検索に失敗しました",
+    "moreFailed": "ユーザーをさらに読み込めませんでした",
+    "emptyTitle": "ユーザーはまだいません",
+    "emptyText": "ユーザーはSDKで登録するか、上から手動で追加できます。",
+    "searchPlaceholder": "メールアドレス、名前、ユーザー名で検索",
+    "searchLabel": "ユーザーを検索",
+    "anonymousOnly": "匿名のみ",
+    "searching": "検索中…",
+    "matching": "{count, plural, other {#件が一致}}",
+    "matchingMore": "{count, plural, other {#件以上が一致}}",
+    "showing": "{total}件中{shown}件を表示",
+    "count": "{count, plural, other {ユーザー#人}}",
+    "noMatch": "「{term}」に一致するユーザーはいません。",
+    "column": {
+      "user": "ユーザー",
+      "uid": "UID",
+      "phone": "電話番号",
+      "confirmed": "確認済み",
+      "created": "作成日時",
+      "status": "状態",
+      "actions": "操作"
+    },
+    "anonymousHint": "匿名ログインで作成（実際のメールアドレスなし）",
+    "copyId": "ユーザーIDをコピー",
+    "confirmed": "確認済み",
+    "unconfirmed": "未確認",
+    "view": "詳細を表示",
+    "edit": "ユーザーを編集",
+    "resetPassword": "パスワードを再設定",
+    "loading": "読み込み中…",
+    "more": "さらに読み込む"
+  },
+  "detail": {
+    "loadFailed": "ユーザーを読み込めませんでした",
+    "close": "閉じる",
+    "copied": "コピーしました",
+    "yes": "はい",
+    "no": "いいえ",
+    "uid": "ユーザーUID",
+    "emailConfirmed": "メール確認済み",
+    "phone": "電話番号",
+    "phoneVerified": "電話番号確認済み",
+    "status": "状態",
+    "created": "作成日時",
+    "lastSignIn": "最終ログイン",
+    "activeSessions": "有効なセッション",
+    "providers": "ログイン方法",
+    "passwordProvider": "パスワード",
+    "edit": "編集",
+    "anonymousNote": "匿名ユーザーです。実際のメールアドレスもパスワードもありません。通常のアカウントに昇格するまで、復旧メールと確認メールは利用できません。",
+    "setPassword": "パスワードを設定",
+    "sendRecovery": "復旧メールを送信",
+    "recoverySent": "復旧メールを送信しました",
+    "sendVerify": "確認メールを送信",
+    "verifySent": "確認メールを送信しました",
+    "mfa": {
+      "enrolled": "MFA：設定済み",
+      "required": "MFA：必須（未設定）。次回ログイン時に設定を求めます。",
+      "off": "MFA：未設定（任意）",
+      "remove": "MFAの必須化を解除",
+      "removed": "MFAの必須化を解除しました",
+      "require": "MFAの登録を必須にする",
+      "requireDone": "次回ログイン時にMFAの設定が必要になります"
+    },
+    "sessions": "セッション",
+    "signOutAll": "すべてログアウト",
+    "signedOut": "すべてのセッションからログアウトしました",
+    "unknownIp": "不明なIP",
+    "session": "{clients} · 最終 {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, other {全ユーザーの有効なセッション#件}}",
+    "column": {
+      "user": "ユーザー",
+      "ip": "IP",
+      "location": "場所",
+      "clients": "クライアント",
+      "started": "開始",
+      "lastAccess": "最終アクセス",
+      "actions": "操作"
+    }
+  },
+  "mfa": {
+    "intro": "MFA要素を登録済みのユーザーです。SDK（client.auth.enrollMfa）で登録した認証アプリと、ホスト型ログインで設定した要素（認証アプリ／セキュリティキー）が含まれます。要素を削除すると次回ログイン時に再登録が必要になります。",
+    "count": "{count, plural, other {MFAを使うユーザー#人}}",
+    "empty": "MFAを登録しているユーザーはいません",
+    "sdk": "SDK",
+    "hosted": "ホスト型ログイン",
+    "enrolled": "· {date}に登録",
+    "remove": "削除",
+    "resetTitle": "MFAをリセット",
+    "resetConfirm": "「{email}」のこのMFA要素を削除しますか？再登録が必要になります。",
+    "removed": "MFA要素を削除しました"
+  },
+  "policies": {
+    "saved": "ポリシーを保存しました",
+    "save": "ポリシーを保存",
+    "saving": "保存中…",
+    "bruteForce": "総当たり攻撃の防止",
+    "bruteForceHint": "ログイン失敗が続いた場合、アカウントを一時的にロックします。",
+    "maxFailures": "ログイン失敗の上限",
+    "waitIncrement": "待機時間の増分（秒）",
+    "maxWait": "最大待機時間（秒）",
+    "lockout": "永久ロック",
+    "singleUse": "使い捨てのリフレッシュトークン",
+    "singleUseHint": "各リフレッシュトークンは1回だけ使えます。使用済みのトークンは拒否されるため、盗まれたトークンは次の更新後に使えなくなります。既定はオフです。オンにする前に、アプリが一度に1か所からだけ更新することを確認してください。2つのタブやリクエストが同じトークンで同時に更新すると、一方がログアウトされます。",
+    "password": "パスワードポリシー",
+    "passwordHint": "ユーザーがパスワードを設定するときに適用する複雑さのルールです。",
+    "minLength": "最小文字数（6〜128）",
+    "history": "パスワード履歴（記憶する数）",
+    "expiry": "有効期限（日、0 = 無期限）",
+    "uppercase": "大文字を必須",
+    "lowercase": "小文字を必須",
+    "digit": "数字を必須",
+    "special": "記号を必須",
+    "number": "整数を入力してください。",
+    "numberBetween": "{min}〜{max}の整数を入力してください。"
+  },
+  "providers": {
+    "intro": "アプリのログインプロバイダーを設定します。有効なプロバイダーは、basefyio Auth SDKでユーザーのログインに使えます。",
+    "redirect": {
+      "title": "リダイレクトURL",
+      "hint": "ソーシャルログインがブラウザーを戻せる先です。いずれかを<code>redirect_to</code>として渡すと、トークンはそのURLのフラグメントに届きます。",
+      "empty": "まだありません。ないと、ログインはAPIホスト上のパスにしか戻れず、独自ドメインのアプリには役立ちません。",
+      "remove": "{url}を削除",
+      "add": "追加",
+      "scope": "URLはその下のパスも対象にするため、<code>https://app.example.com</code>はそのオリジンのすべてのコールバックを許可します。一覧にないものはAPIホストに戻ります。",
+      "saved": "リダイレクトURLを保存しました",
+      "needsHttps": "httpsを使ってください。トークンはURLで渡されるため、平文のhttpはlocalhostのみ許可されます。",
+      "invalid": "https://app.example.com/auth/callbackのような完全なhttp(s) URLを入力してください"
+    },
+    "card": {
+      "hint": "ユーザーが{provider}でログインできるようにします",
+      "enable": "{provider}ログインを有効にする",
+      "enabled": "{provider}プロバイダーを有効にしました",
+      "disabled": "{provider}プロバイダーを無効にしました",
+      "callback": "コールバックURL",
+      "copyCallback": "コールバックURLをコピー",
+      "callbackHint": "このURLを{provider}のOAuthアプリの承認済みリダイレクトURIに追加してください。",
+      "clientId": "Client ID",
+      "clientIdPlaceholder": "{provider}のClient ID",
+      "clientSecret": "Client Secret",
+      "clientSecretPlaceholder": "Client Secretを入力",
+      "trust": "{provider}のメールアドレスを信頼する",
+      "trustHint": "{provider}でログインしたユーザーは、確認メールなしで<code>email_verified: true</code>になります。{provider}は確認済みのアドレスのみを共有します。自分で確認させたい場合はオフにしてください。",
+      "save": "{provider}の設定を保存",
+      "disable": "{provider}を無効化"
+    }
+  },
+  "settings": {
+    "saved": "設定を保存しました",
+    "save": "設定を保存",
+    "registration": "登録",
+    "signup": {
+      "label": "セルフ登録を許可",
+      "description": "ユーザーはSDK（client.auth.signUp）でアカウントを作成できます"
+    },
+    "anonymous": {
+      "label": "匿名ログインを許可",
+      "description": "client.auth.signInAnonymously()は一時ユーザーを作成します。そのトークンにはis_anonymous: trueが含まれます（ポリシーではauth.jwt()で読めます）。後でupgradeAnonymous()を使い、同じユーザーIDのまま通常のアカウントにできます。既定はオフです。"
+    },
+    "savedBelow": "このページ下部の「設定を保存」で保存します。",
+    "mfa": {
+      "title": "多要素認証",
+      "label": "ログイン時にMFA登録を必須にする",
+      "description": "「MFAの登録を必須にする」を指定したユーザーは、SDKで認証アプリを登録するまでセッションを取得できません（代わりに登録チャレンジが返ります）。オフの場合はログインでき、レスポンスにmfaEnrollmentRequiredが含まれるのでアプリで案内できます。"
+    },
+    "verification": {
+      "title": "メール確認",
+      "label": "登録時に確認コードをメールで送る",
+      "description": "SDKまたはAPIで登録したユーザーに6桁のコードを送ります。ログインは引き続き可能で、コードを入力するまでemailVerifiedはfalseのままです。ホスト型ログインページでの登録にはコードが届きません。verify-email/resend（SDKではresendVerification）で送ってください。"
+    },
+    "password": {
+      "title": "パスワードポリシー",
+      "minLength": "最小文字数",
+      "minLengthError": "6〜128の整数を入力してください。",
+      "expiry": "トークンの有効期限（秒）",
+      "expiryPlaceholder": "空欄：ログアウトまで",
+      "expiryError": "空欄にするとログアウトするまで維持します。指定する場合は300秒以上にしてください。",
+      "expiryEmpty": "ユーザーはログアウトするまでログインしたままです。アクセストークンは1時間ごとに自動で更新されます。"
+    },
+    "note": "設定はプロジェクトごとに保存され、新しい認証リクエストに直ちに反映されます。",
+    "bot": {
+      "title": "ボット対策",
+      "label": "CAPTCHAを必須にする",
+      "description": "オンにすると、登録、ログイン、匿名ログイン、マジックリンク、パスワード再設定、確認メールの再送は、アプリがウィジェットから取得したcaptchaTokenを含まないリクエストを拒否します（SDK：captchaTokenオプション、supabase-js：options.captchaToken）。プロバイダーに接続できない場合も拒否されます。既定はオフです。",
+      "provider": "プロバイダー",
+      "siteKey": "サイトキー（公開）",
+      "siteKeyPlaceholder": "アプリのウィジェットで使います",
+      "secretKey": "シークレットキー",
+      "secretKeep": "設定済み。空欄で維持するか、新しいキーを貼り付けてください",
+      "secretPaste": "プロバイダーのシークレットキーを貼り付け",
+      "secretStored": "シークレットキーは暗号化して保存されています。再表示されません。",
+      "secretNote": "暗号化して保存し、再表示されません。",
+      "secretMissing": "オンにするにはシークレットキーが必要です。",
+      "saved": "ボット対策を保存しました",
+      "save": "ボット対策を保存",
+      "removed": "シークレットキーを削除し、ボット対策をオフにしました",
+      "remove": "シークレットキーを削除",
+      "saveNote": "上のボット対策の設定のみを保存します。"
+    },
+    "hosted": {
+      "title": "ホスト型ログインページ",
+      "intro": "ソーシャルログイン、パスキー、認証アプリ（MFA）の設定は、basefyioが提供するこのプロジェクトのホスト型ログインページで行います。",
+      "introHost": "ソーシャルログイン、パスキー、認証アプリ（MFA）の設定は、basefyioが<code>{host}</code>で提供するこのプロジェクトのホスト型ログインページで行います。",
+      "usage": "アプリは固定ページへリンクするのではなく、SDK（<code>bf.auth.signInWithPasskey()</code>、<code>registerPasskey()</code>、<code>{providerCall}</code>）、または<code>{request}</code>とanonキーでログインを開始します。後者はその試行用のページアドレスを返します。その後ブラウザーは<code>redirect_to</code>に戻ります。このURLは「プロバイダー → リダイレクトURL」に登録が必要です。パスキーはログインページのホスト名に紐づくため、そこでは使えますが独自ドメインでは使えません。",
+      "requestUrl": "あなたのURL",
+      "failed": "アドレスを読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
+      "copyFailed": "コピーできませんでした。テキストを選択してコピーしてください。",
+      "page": {
+        "label": "ホスト型ログインページ",
+        "copy": "ホスト型ログインページをコピー",
+        "copied": "ホスト型ログインページをコピーしました"
+      },
+      "passkey": {
+        "label": "パスキーログインを開始",
+        "copy": "パスキーログイン開始の例をコピー",
+        "copied": "パスキーログイン開始の例をコピーしました"
+      }
+    },
+    "passkeys": {
+      "title": "パスキー",
+      "label": "パスキーでのログインを許可",
+      "description": "ユーザーはこのプロジェクトのホスト型ログインページでパスキーを登録・使用します（SDK：signInWithPasskey、registerPasskey）。自分のサイトのログインフォームではありません。パスキーはそのログインページのホスト名（プラットフォームのログインホスト名）に紐づくため、独自ドメインでは使えません。パスワードとソーシャルログインは引き続き使えます。オフにすると以前のログインの流れに戻り、登録済みのパスキーは保持されます。既定はオフです。",
+      "on": "パスキーはオンです",
+      "off": "パスキーはオフです",
+      "save": "パスキー設定を保存"
+    },
+    "usersTable": {
+      "title": "auth.usersテーブル",
+      "failed": "この設定を読み込めませんでした。ページを再読み込みしてもう一度お試しください。",
+      "loading": "読み込み中…",
+      "label": "ユーザーのコピーをデータベースに保持",
+      "description": "このプロジェクトのデータベースにauth.usersを作成し、ユーザーと同期します。これを参照する外部キーや登録トリガーが動作します。読み取り専用として扱い、ユーザーはここかSDKで管理してください。anonとauthenticatedロールは読み取れません。オフにすると更新は止まりますが、テーブルと行は残ります。既定はオフです。",
+      "rows": "{count, plural, other {#行}}",
+      "rowsSynced": "{count, plural, other {#行、最後の全件コピーは{date}}}",
+      "on": "auth.usersテーブルはオンです",
+      "off": "auth.usersテーブルはオフです",
+      "save": "usersテーブルを保存"
+    }
+  },
+  "email": {
+    "title": "メールプロバイダー",
+    "optional": "任意",
+    "intro": "既定ではbasefyioの内蔵メールサービスで送信します。独自ドメインから送るには、カスタムプロバイダーを設定してください。",
+    "provider": "プロバイダー",
+    "providers": {
+      "default": "プラットフォーム既定（basefyio）",
+      "smtp": "カスタムSMTP",
+      "tsmartsend": "Email API",
+      "resend": "Resend（現在）",
+      "none": "なし：自分のアプリでメールを送る"
+    },
+    "noneNote": "このプロジェクトでは認証メールを送りません。確認、パスワード再設定、マジックリンク、招待、メール変更、ウェルカムメールはすべて省略されます。サーバーでserviceキーを使ってリンクとコードを作成し（<code>POST /api/auth/v1/admin/generate_link</code>）、独自のメール送信で送ってください。",
+    "smtp": {
+      "host": "SMTPホスト",
+      "port": "SMTPポート",
+      "user": "ユーザー名",
+      "pass": "パスワード",
+      "passPlaceholder": "パスワードを入力"
+    },
+    "error": {
+      "hostRequired": "ホストは必須です",
+      "hostInvalid": "smtp.example.comのような有効なホスト名を入力してください",
+      "portRequired": "ポートは必須です",
+      "portInvalid": "ポートは1〜65535の数値にしてください",
+      "userRequired": "ユーザー名は必須です",
+      "passRequired": "パスワードは必須です",
+      "senderInvalid": "noreply@yourapp.comのような有効なメールアドレスを入力してください"
+    },
+    "emailApiKey": "Email APIキー",
+    "emailApiHelp": "メールサービスのプロジェクトがまだない場合は<link>作成</link>し、そのAPIキーをここにコピーして、差出人アドレスのドメインを認証してください。未認証ドメインからのメールは拒否されます。",
+    "resendKey": "Resend APIキー",
+    "sendgridKey": "SendGrid APIキー",
+    "keyFrom": "APIキーは<link>{place}</link>で取得してください",
+    "sendgridHelp": "APIキーは<link>SendGrid Settings</link>で取得してください",
+    "accessKey": "Access Key",
+    "secretKey": "Secret Key",
+    "secretKeyPlaceholder": "Secret Keyを入力",
+    "region": "リージョン",
+    "regions": {
+      "us-east-1": "米国東部（バージニア北部）",
+      "us-east-2": "米国東部（オハイオ）",
+      "us-west-2": "米国西部（オレゴン）",
+      "eu-west-1": "欧州（アイルランド）",
+      "eu-central-1": "欧州（フランクフルト）",
+      "ap-south-1": "アジアパシフィック（ムンバイ）",
+      "ap-southeast-1": "アジアパシフィック（シンガポール）",
+      "ap-southeast-2": "アジアパシフィック（シドニー）",
+      "ap-northeast-1": "アジアパシフィック（東京）"
+    },
+    "senderEmail": "差出人メールアドレス",
+    "senderName": "差出人名",
+    "senderNamePlaceholder": "マイアプリ",
+    "saved": "メールプロバイダーの設定を保存しました",
+    "save": "メール設定を保存",
+    "fixFields": "メール設定を保存するには、*の付いた項目を入力し、強調表示された項目を修正してください。",
+    "builtIn": "メールはbasefyioの内蔵サービスで送信されます。独自のものを使うには上でプロバイダーを選んでください。",
+    "sdkUsage": "SDKの使い方",
+    "codeCopied": "コピーしました",
+    "copyCode": "コードをコピー"
+  },
+  "templates": {
+    "title": "メールテンプレート",
+    "intro": "プロジェクトのユーザーに送るメールをカスタマイズします。使える変数：<code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "カスタム済み",
+    "customize": "カスタマイズ",
+    "item": {
+      "verify": {
+        "name": "登録の確認",
+        "description": "ユーザーの登録時にメールアドレスを確認するために送ります。"
+      },
+      "invite": {
+        "name": "ユーザーの招待",
+        "description": "アカウントのないユーザーを登録に招待します。"
+      },
+      "magic_link": {
+        "name": "マジックリンク",
+        "description": "メールで届く1回限りのリンクでログインできるようにします。"
+      },
+      "change_email": {
+        "name": "メールアドレスの変更",
+        "description": "変更後、新しいメールアドレスの確認を求めます。"
+      },
+      "reset": {
+        "name": "パスワードの再設定",
+        "description": "ユーザーが忘れたパスワードを再設定できるようにします。"
+      },
+      "reauth": {
+        "name": "再認証",
+        "description": "重要な操作の前に再認証を求めます。"
+      },
+      "welcome": {
+        "name": "ウェルカムメール",
+        "description": "メール確認の完了後に送ります。"
+      }
+    },
+    "editor": {
+      "title": "「{template}」テンプレートをカスタマイズ",
+      "saved": "{template}テンプレートを保存しました",
+      "variables": "使える変数：",
+      "subject": "件名",
+      "body": "本文（HTML）",
+      "edit": "編集",
+      "preview": "プレビュー",
+      "previewSubject": "件名：{subject}",
+      "previewTitle": "メールのプレビュー",
+      "bodyPlaceholder": "ここにHTMLテンプレートを入力…",
+      "reset": "既定に戻す",
+      "save": "テンプレートを保存"
+    }
+  },
+  "editUser": {
+    "title": "ユーザーを編集",
+    "description": "<strong>{email}</strong>のユーザー情報を更新します",
+    "updated": "ユーザーを更新しました",
+    "phone": "電話番号",
+    "phoneVerified": "電話番号確認済み",
+    "status": "アカウントの状態",
+    "statusHint": "このユーザーアカウントを有効または無効にします",
+    "enabled": "アカウントは有効",
+    "save": "変更を保存"
+  },
+  "resetPassword": {
+    "title": "パスワードの再設定",
+    "description": "<strong>{email}</strong>の新しいパスワードを設定します",
+    "done": "パスワードを再設定しました",
+    "new": "新しいパスワード *",
+    "placeholder": "6文字以上",
+    "submit": "パスワードの再設定",
+    "busy": "再設定中…"
+  },
+  "createUser": {
+    "title": "ユーザーを作成",
+    "description": "このプロジェクトの認証レルムに新しいユーザーを追加します。ユーザーはemailVerified: trueになります（管理者作成）。",
+    "emailMissing": "メールアドレスは必須です",
+    "emailInvalid": "有効なメールアドレスを入力してください",
+    "password": "パスワード *",
+    "passwordMissing": "パスワードは必須です",
+    "created": "ユーザーを作成しました",
+    "submit": "ユーザーを作成",
+    "busy": "作成中…"
+  }
+}

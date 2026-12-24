@@ -14,9 +14,15 @@ export function saveProjectSupabaseImportLog(
   progress: ImportProgressData,
 ): void {
   try {
-    const normalized = normalizeImportProgressData(progress);
+    const { textCodes, ...normalized } = normalizeImportProgressData(progress);
+    // A code holds words of its line, so one with a credential in it is left out like the words themselves.
+    const safeCodes = Object.entries(textCodes ?? {}).filter((entry) => {
+      const json = JSON.stringify(entry);
+      return redactSecrets(json) === json && redactSecrets(entry[0]) === entry[0];
+    });
     const payload = {
       ...normalized,
+      ...(safeCodes.length ? { textCodes: Object.fromEntries(safeCodes) } : {}),
       // Never a credential in browser storage, even if a server message echoed one.
       warnings: normalized.warnings.map((w) => redactSecrets(w)),
       completedAt: new Date().toISOString(),

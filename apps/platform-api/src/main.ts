@@ -8,13 +8,15 @@ import { installProcessErrorHandlers } from './common/process-error-handlers';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
-import { Logger, ValidationPipe, RequestMethod } from '@nestjs/common';
+import { Logger, RequestMethod } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { CodedValidationPipe } from './common/pipes/coded-validation.pipe';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { BigIntSerializationInterceptor } from './common/interceptors/bigint-serialization.interceptor';
 import { drainState } from './common/utils/drain-state';
+import { httpDrain } from './common/utils/http-drain';
 import { RealtimeStreamService } from './common/realtime/realtime-stream.service';
 import { RealtimeDataService } from './modules/realtime-data/realtime-data.service';
 import {
@@ -26,6 +28,7 @@ import {
   rewriteSupabasePaths,
 } from './common/middleware/supabase-paths.middleware';
 import { drainBudgetMs } from './modules/edge-functions/functions-gateway.service';
+import { cloudflareClientIp } from './common/middleware/cloudflare-client-ip.middleware';
 import { apiCompression } from './common/middleware/compression.middleware';
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
 import { CORS_EXPOSED_HEADERS } from './common/middleware/cors-exposed-headers';
@@ -43,6 +46,8 @@ async function bootstrap() {
   // `req.ip` from the right-most X-Forwarded-For hop a trusted proxy did not
   // add, which is what the rate limiters, sign-in audit and realtime keys use.
   app.set('trust proxy', trustedProxyHops());
+  // A host behind Cloudflare: the visitor's address instead of the edge's, before anything reads `req.ip`.
+  app.use(cloudflareClientIp);
 
   // Security headers and CORS come first, before anything that can answer early: an
   // error raised by a body parser (malformed JSON) must still carry
@@ -159,7 +164,7 @@ async function bootstrap() {
   });
 
   app.useGlobalPipes(
-    new ValidationPipe({
+    new CodedValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
@@ -173,16 +178,19 @@ async function bootstrap() {
   const port = config.get<number>('PORT', 4000);
 
   // Stopping without dropping anyone. The signal first marks the process as
-  // draining — registered before Nest's own hook so the readiness route says
-  // 503 before the listener closes — then Nest closes the server and lets the
-  // requests in flight finish, and a deadline below Docker's 30 s grace
+  // draining, so the readiness route says 503; then the requests in flight
+  // finish (http-drain.ts); only then does Nest close the modules and the
+  // server. Nest's own signal hook would close the modules first, under the
+  // requests that still need them. A deadline below Docker's 30 s grace
   // period (`stop_grace_period` in both compose files) makes sure a stuck
   // stream can never turn a restart into a kill.
+  const http = httpDrain(app.getHttpServer());
+  let stopping = false;
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(signal, () => {
+    process.on(signal, () => {
+      if (stopping) return;
+      stopping = true;
       drainState.start();
-      const server = app.getHttpServer();
-      server.closeIdleConnections?.();
       // Streams are never idle, so they would hold the server open until the
       // deadline; tell their clients to reconnect elsewhere and end them now.
       const dashboardStreams = RealtimeStreamService.closeAllForDrain();
@@ -196,9 +204,13 @@ async function bootstrap() {
         console.log(`Draining: asked ${dashboardStreams + customerStreams} realtime stream(s) to reconnect`);
       }
       setTimeout(() => process.exit(0), DRAIN_DEADLINE_MS).unref();
+      void http
+        .drain()
+        .then(() => app.close())
+        .catch((err) => console.error(`Shutdown: ${err?.message ?? err}`))
+        .finally(() => process.exit(0));
     });
   }
-  app.enableShutdownHooks();
 
   // A migration source switched on in production without the migration worker stays off (features.ts): say so once.
   for (const warning of heldOffSourceWarnings()) new Logger('MigrationSources').warn(warning);

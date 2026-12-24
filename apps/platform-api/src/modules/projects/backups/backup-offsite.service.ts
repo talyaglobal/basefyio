@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { createReadStream } from 'fs';
 import { stat } from 'fs/promises';
@@ -6,15 +6,20 @@ import { Readable, pipeline as pipelineCb } from 'stream';
 import * as Minio from 'minio';
 import type { BackupArtifactKind, BackupCopyStatus } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { PlatformAlertsService } from '../../platform-alerts/platform-alerts.service';
 import { StorageService } from '../../storage/storage.service';
 import { ENCRYPTED_SUFFIX, createEncryptStream, encryptedSize, getBackupKey } from './backup-crypto';
 import { envInt } from './backup-env';
+import { textCode, type TextCode } from '../../../common/text-codes/text-codes';
 
 /** Local buckets whose contents are worth a copy elsewhere. */
 export const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
 export const PITR_BUCKET = 'bf-platform-pitr';
 const CLUSTER_BASE_PREFIX = '_cluster/base/';
 const CLUSTER_WAL_PREFIX = '_cluster/wal/';
+
+/** Console alert: the nightly off-site copy did not complete. Clears itself on the next complete run. */
+export const BACKUP_OFFSITE_FAILED = 'backup_offsite_failed';
 
 /** Rows older than this are pruned by the nightly reconcile; the remote bucket keeps the objects. */
 const COPY_RECORD_RETENTION_DAYS = 90;
@@ -152,7 +157,8 @@ export interface CopyInput {
   localKey: string;
 }
 
-export type CopyOutcome = 'disabled' | 'skipped' | 'uploaded' | 'failed';
+/** 'gone': retention removed the local object after it was listed; there is nothing left to copy. */
+export type CopyOutcome = 'disabled' | 'skipped' | 'uploaded' | 'failed' | 'gone';
 
 export interface ReconcileReport {
   startedAt: string;
@@ -171,6 +177,8 @@ export interface OffsiteHealth {
   encrypted: boolean;
   misconfigured: boolean;
   reason: string | null;
+  /** What `reason` says, for the dashboard's own text. */
+  reasonCode: TextCode | null;
   endpoint: string | null;
   bucket: string | null;
   copies: Record<string, { status: BackupCopyStatus; createdAt: string; encrypted: boolean; error: string | null }>;
@@ -199,6 +207,7 @@ export class BackupOffsiteService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    @Optional() private readonly alerts?: PlatformAlertsService,
   ) {
     this.setup = loadOffsiteSetup();
     this.client = this.setup.kind === 'enabled' ? createOffsiteClient(this.setup.config) : null;
@@ -261,6 +270,7 @@ export class BackupOffsiteService implements OnModuleInit {
       size = st.size;
       open = async () => (await this.storage.getPlatformObject(input.localBucket, input.localKey)).stream;
     } catch (err: any) {
+      if (err?.code === 'NoSuchKey' || err?.code === 'NotFound') return 'gone';
       await this.record(input, null, 0, this.isEncrypting(), 'FAILED', `cannot read local object: ${err.message}`);
       return 'failed';
     }
@@ -448,6 +458,7 @@ export class BackupOffsiteService implements OnModuleInit {
           continue;
         }
         const outcome = await this.copyFromLocalObject(item);
+        if (outcome === 'gone') continue;
         const bucket = (report.perKind[item.kind] ??= { copied: 0, failed: 0 });
         if (outcome === 'uploaded' || outcome === 'skipped') {
           report.copied++;
@@ -469,14 +480,32 @@ export class BackupOffsiteService implements OnModuleInit {
       this.logger.log(
         `Off-site reconcile: ${report.copied} copied, ${report.alreadyPresent} already present, ${report.failed} failed (${report.scanned} scanned, ${Math.round(report.durationMs / 1000)} s)`,
       );
+      if (report.failed) {
+        await this.alertFailed(`${report.failed} of ${report.scanned} backup files could not be copied`, { failed: report.failed });
+      } else {
+        await this.alerts?.resolve(BACKUP_OFFSITE_FAILED).catch(() => undefined);
+      }
     } catch (err: any) {
       this.logger.error(`Off-site reconcile failed: ${err?.message}`);
       report.finishedAt = new Date().toISOString();
       report.durationMs = Date.now() - started;
+      await this.alertFailed(String(err?.message ?? err).slice(0, 500), {});
     } finally {
       this.reconciling = false;
     }
     return report;
+  }
+
+  private async alertFailed(detail: string, metadata: Record<string, unknown>): Promise<void> {
+    await this.alerts
+      ?.raise({
+        kind: BACKUP_OFFSITE_FAILED,
+        severity: 'critical',
+        title: 'Off-site copy of the backups did not complete',
+        detail: `${detail}. The local backups are intact; the copy is tried again every night at 05:00 UTC.`,
+        metadata,
+      })
+      .catch((err: any) => this.logger.warn(`Off-site alert not written: ${err?.message}`));
   }
 
   /** Start a reconcile right away — after configuring the bucket, rather than waiting for 05:00. ROOT only. */
@@ -498,13 +527,12 @@ export class BackupOffsiteService implements OnModuleInit {
     return { message: 'Off-site reconcile started; it completes in the background.' };
   }
 
+  /** A bucket that cannot be listed fails the run: read as empty, it would count as "nothing to copy". */
   private async listLocalArtifacts(): Promise<Array<CopyInput & { size: number }>> {
     const out: Array<CopyInput & { size: number }> = [];
     for (const bucket of [AUTO_BACKUP_BUCKET, PITR_BUCKET]) {
       await this.storage.ensurePlatformBucket(bucket).catch(() => undefined);
-      const objects: { name: string; size: number }[] = await this.storage
-        .listPlatformObjects(bucket, '')
-        .catch(() => []);
+      const objects: { name: string; size: number }[] = await this.storage.listPlatformObjects(bucket, '');
       for (const o of objects) {
         if (!o.name) continue;
         out.push({
@@ -575,6 +603,7 @@ export class BackupOffsiteService implements OnModuleInit {
       encrypted: this.isEncrypting(),
       misconfigured: this.setup.kind === 'misconfigured',
       reason: this.setup.kind === 'misconfigured' ? this.setup.reason : null,
+      reasonCode: this.setup.kind === 'misconfigured' ? textCode(this.setup.reason) : null,
       endpoint: this.setup.kind === 'enabled' ? this.setup.config.endPoint : null,
       bucket: this.setup.kind === 'enabled' ? this.setup.config.bucket : null,
       copies,

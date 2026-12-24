@@ -1,0 +1,103 @@
+{
+  "skipLink": "본문으로 건너뛰기",
+  "breadcrumb": {
+    "label": "탐색 경로"
+  },
+  "copy": {
+    "copy": "<hidden>{subject} </hidden>복사",
+    "copied": "<hidden>{subject} </hidden>복사됨",
+    "failed": "복사 실패<hidden>: {subject}</hidden>",
+    "copiedStatus": "클립보드에 복사되었습니다.",
+    "failedStatus": "복사할 수 없습니다. 여기서는 클립보드를 사용할 수 없습니다. 대신 텍스트를 선택해 복사하세요."
+  },
+  "commandPill": {
+    "copy": "복사",
+    "copied": "복사됨",
+    "failed": "복사 실패",
+    "copyCommand": "명령 복사: {command}",
+    "copiedCommand": "복사한 명령: {command}",
+    "failedCommand": "복사 실패: 명령 {command}"
+  },
+  "code": {
+    "terminal": "터미널",
+    "text": "텍스트",
+    "files": "파일",
+    "request": "요청",
+    "response": "응답",
+    "responseStatus": "응답 <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "이전",
+    "next": "다음"
+  },
+  "callout": {
+    "note": "참고",
+    "warning": "주의",
+    "danger": "위험"
+  },
+  "statusLabel": {
+    "preview": "프리뷰",
+    "optIn": "옵트인",
+    "planBound": "플랜 한정",
+    "planBoundTo": "플랜 한정<names>: {plans}</names>"
+  },
+  "sourceLine": {
+    "source": "출처: <link>{source}</link>",
+    "asOf": "<time>{date}</time> 기준",
+    "read": "<time>{date}</time> 확인",
+    "recorded": "<time>{date}</time> 기록",
+    "written": "<time>{date}</time> 작성",
+    "lastReviewed": "최종 검토 <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "버전 <link>{version}</link>",
+    "updated": "<time>{date}</time> 업데이트",
+    "released": "<time>{date}</time> 출시",
+    "licence": "라이선스 <link>{licence}</link>",
+    "region": "리전 {region}",
+    "appliesToBoth": "호스팅 및 셀프 호스팅에 적용",
+    "hostedOnly": "호스팅 전용",
+    "selfHostedOnly": "셀프 호스팅 전용",
+    "since": "{version}부터",
+    "markdown": "Markdown으로 보기",
+    "edit": "GitHub에서 이 페이지 편집"
+  },
+  "fact": {
+    "source": "(출처)",
+    "sourceNamed": "출처: {source}"
+  },
+  "limitsTable": {
+    "capability": "기능",
+    "limit": "한도",
+    "plan": "플랜",
+    "docs": "문서",
+    "docsLink": "문서",
+    "docsLinkFor": "{capability}: 문서",
+    "notIncluded": "미포함"
+  },
+  "dataGrid": {
+    "row": "행"
+  },
+  "proseTable": "표",
+  "field": {
+    "required": "(필수)"
+  },
+  "input": {
+    "prefix": "<hidden>접두사: </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>글자 수: </hidden>{count, number} / 최소 {min, number}",
+    "count": "<hidden>글자 수: </hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, other {계속하려면 입력란 #개를 수정하세요}}"
+  },
+  "fileDrop": {
+    "prompt": "여기에 파일을 끌어다 놓거나 <choose>파일을 선택하세요</choose>",
+    "release": "놓으면 파일이 추가됩니다",
+    "replace": "<hidden>{name} </hidden>교체",
+    "remove": "<hidden>{name} </hidden>삭제",
+    "unknownType": "파일",
+    "bytes": "{count, plural, other {{size}바이트}}"
+  }
+}

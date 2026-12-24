@@ -7,6 +7,7 @@
 //  input      = a value the user entered, with a remove button named "Remove <label>".
 import * as React from 'react';
 import { Check, X, type LucideIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 export type ChipVariant = 'assist' | 'filter' | 'suggestion' | 'input';
@@ -66,6 +67,7 @@ export interface InputChipProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 /** An entered value with a remove button. Only the remove button is interactive. */
 export function InputChip({ label, onRemove, icon: Icon, disabled, className, ...props }: InputChipProps) {
+  const t = useTranslations('common.ui');
   return (
     <span className={cn(chipClass({ variant: 'input' }), Icon ? 'pl-2' : 'pl-3', onRemove ? 'pr-1' : 'pr-3', disabled && 'opacity-50', className)} {...props}>
       {Icon && <Icon aria-hidden />}
@@ -75,7 +77,7 @@ export function InputChip({ label, onRemove, icon: Icon, disabled, className, ..
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          aria-label={`Remove ${label}`}
+          aria-label={t('remove', { label })}
           className="md-state inline-flex h-control-xs w-control-xs items-center justify-center rounded-xs text-md-on-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none [&_svg]:size-3.5"
         >
           <X aria-hidden />

@@ -106,6 +106,29 @@ def test_refresh_rejection_clears_session_but_transport_error_keeps_it(client, r
     assert client.auth.get_session() is None
 
 
+def test_a_rate_limit_or_an_outage_does_not_end_the_session(client, recorder):
+    recorder.queue(json_body=TOKENS)
+    client.auth.sign_in("a@example.com", "pw")
+    for status in (403, 429, 503):
+        recorder.queue(status, json_body={"statusCode": status, "message": "later"})
+        assert client.auth.refresh().error.status == status
+        assert client.auth.get_session() is not None
+
+
+def test_a_refresh_that_answers_after_sign_out_does_not_sign_back_in(client, recorder, monkeypatch):
+    recorder.queue(json_body=TOKENS)
+    client.auth.sign_in("a@example.com", "pw")
+
+    def answer_late(*args, **kwargs):
+        client.auth.sign_out()
+        return {**TOKENS, "accessToken": "late"}
+
+    monkeypatch.setattr(client.auth._http, "json", answer_late)
+    resp = client.auth.refresh()
+    assert resp.data is None and "ended" in resp.error.message
+    assert client.auth.get_session() is None
+
+
 def test_refresh_without_session(client, recorder):
     resp = client.auth.refresh()
     assert resp.error is not None
@@ -146,6 +169,16 @@ def test_auto_refresh_can_be_disabled(recorder):
     bf.from_("t").select().execute()
     assert [r.url.path for r in recorder.requests] == ["/api/rest/v1/auth/signin", "/api/rest/v1/t"]
     assert recorder.last.headers["authorization"] == "Bearer tok-1"
+
+
+def test_set_access_token_replaces_the_session(client, recorder):
+    recorder.queue(json_body={**TOKENS, "expiresIn": 0})
+    client.auth.sign_in("a@example.com", "pw")
+    client.auth.set_access_token("external-token")
+    client.from_("t").select().execute()
+    assert recorder.last.headers["authorization"] == "Bearer external-token"
+    assert len(recorder.requests) == 2  # the old user's token is not refreshed
+    assert client.auth.get_session().refresh_token == ""
 
 
 def test_set_access_token_attaches_bearer_without_sign_in(client, recorder):

@@ -3,10 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { RESUMABLE_THRESHOLD } from '@/lib/upload-limits';
+import { errorText } from '@/lib/i18n/error-text';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { api } from '@/lib/api';
+import { copyText } from '@/lib/copy-text';
+import { keepListed, latestRequest } from '@/lib/latest-request';
+import { api, authorizedFetch } from '@/lib/api';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
-import { getAccessToken } from '@/lib/auth';
 import type { StorageBucket, StorageObject, StoragePolicyMode, UploadProgress } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -36,8 +40,9 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { formatDateTime } from '@/lib/format';
-import { checkRename } from '@/lib/storage-rename';
+import { formatBytes, formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { newBucketName } from '@/lib/bucket-name';
+import { checkRename, type RenameCheck } from '@/lib/storage-rename';
 import {
   SIZE_UNITS,
   SizeUnit,
@@ -48,50 +53,34 @@ import {
   sizeLimitError,
   parseMimeList,
   sizeToBytes,
+  StorageRefusal,
 } from '@/lib/storage-limits';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { FormSelect } from '@/components/ui/form-select';
 
 // ── helpers ──────────────────────────────────────────────
 
-/** Files at or above this size go up in chunks through a resumable session. */
-const RESUMABLE_THRESHOLD = 64 * 1024 * 1024;
 
 type PolicyChoice = 'default' | StoragePolicyMode;
 
-const POLICY_LABEL: Record<PolicyChoice, string> = {
-  default: 'Default — no rule',
-  'public-read': 'Any key can read (explicit)',
-  'authenticated-read': 'Signed-in users only',
-  'owner-write': 'Signed-in read, owner write',
-  'owner-only': 'Owner only',
-};
+/** Why the name clash is asked about: one typed name, or how many files of an upload. */
+type ConflictTitle = { name: string } | { count: number };
 
-const POLICY_HELP: Record<PolicyChoice, string> = {
-  default:
-    "No rule: any signed-in user of your app can list, read and upload files in a private bucket, and overwrite or delete files no other user uploaded. The public key on its own is refused. New private buckets start Owner only instead.",
-  'public-read': 'Same as the default, stated explicitly.',
-  'authenticated-read':
-    "Reads need a signed-in user of your app; the public key on its own is refused. Any signed-in user can also overwrite and delete every file, including other users' files. To keep that to each file's uploader, pick Signed-in read, owner write.",
-  'owner-write':
-    'Any signed-in user of your app can list and read every file; only the user who uploaded a file can overwrite, move or delete it. The public key on its own is refused.',
-  'owner-only': 'Files are readable and deletable only by the signed-in user who uploaded them.',
-};
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+function copyToClipboard(text: string, done: string) {
+  void copyText(text, done);
 }
 
-function formatDate(d: string): string {
-  return formatDateTime(d);
-}
+/** A number inside a message is printed as it is; `count` only chooses the plural form. */
+const counted = (count: number) => ({ count, shown: String(count) });
 
-function copyToClipboard(text: string, label = 'URL') {
-  navigator.clipboard.writeText(text);
-  toast.success(`${label} copied`);
+/** What to show for a failure: a refusal of our own in the reader's language, else the server's words. */
+function useFailureText() {
+  const t = useTranslations('storage');
+  const tErrors = useTranslations('errors');
+  return (err: unknown, fallback?: string) => {
+    if (err instanceof StorageRefusal) return t(`refusal.${err.key}`, err.values);
+    return errorText(err, tErrors, { fallback });
+  };
 }
 
 /** Suggest a free name by appending _2, _3, … (keeping any file extension). */
@@ -145,6 +134,11 @@ function BucketList({
   projectId: string;
   onSelect: (name: string) => void;
 }) {
+  const t = useTranslations('storage');
+  const failure = useFailureText();
+  // `failure` changes with the language; the list must not load again for that.
+  const failureRef = useRef(failure);
+  failureRef.current = failure;
   const [buckets, setBuckets] = useState<StorageBucket[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -161,7 +155,7 @@ function BucketList({
     try {
       setBuckets(await api.storage.listBuckets(projectId));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failureRef.current(err));
     } finally {
       setLoading(false);
     }
@@ -170,8 +164,8 @@ function BucketList({
   useEffect(() => { load(); }, [load]);
   useLiveProjectRefresh(projectId, ['storage.'], load);
 
-  // Bucket names are lowercase letters, digits and hyphens; the form says so instead of fixing silently.
-  const bucketName = newName.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+  // The name the API accepts; the form says when it differs from what was typed instead of fixing it silently.
+  const bucketName = newBucketName(newName);
 
   async function handleCreate() {
     if (!bucketName) return;
@@ -179,16 +173,16 @@ function BucketList({
     try {
       const size = sizeToBytes(newSize, newUnit);
       const types = parseMimeList(newTypes);
-      const bad = types?.find((t) => !isMimePattern(t));
-      if (bad) throw new Error(`"${bad}" is not a file type; use e.g. image/png or image/*`);
+      const bad = types?.find((type) => !isMimePattern(type));
+      if (bad) throw new Error(t('limits.notType', { type: bad }));
       limits = { ...(size ? { fileSizeLimit: size } : {}), ...(types ? { allowedMimeTypes: types } : {}) };
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
       return;
     }
     try {
       await api.storage.createBucket(projectId, bucketName, newPublic, limits, newPublic ? undefined : newRule);
-      toast.success(`Bucket "${bucketName}" created`);
+      toast.success(t('list.created', { name: bucketName }));
       setNewName('');
       setNewPublic(false);
       setNewRule('owner-only');
@@ -197,36 +191,36 @@ function BucketList({
       setCreating(false);
       await load();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     }
   }
 
   async function handleDelete(e: React.MouseEvent, name: string) {
     e.stopPropagation();
-    if (!(await confirmDialog({ title: 'Delete bucket', description: `Delete bucket "${name}" and all its contents? This cannot be undone.`, confirmText: 'Delete bucket', destructive: true, requireText: name }))) return;
+    if (!(await confirmDialog({ title: t('deleteBucket.title'), description: t('deleteBucket.confirm', { name }), confirmText: t('deleteBucket.button'), destructive: true, requireText: name }))) return;
     try {
       await api.storage.deleteBucket(projectId, name);
-      toast.success(`Bucket "${name}" deleted`);
+      toast.success(t('deleteBucket.done', { name }));
       await load();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     }
   }
 
   return (
     <div className="w-full min-w-0 space-y-4" data-tour={loading ? undefined : 'project-storage-root'}>
       <PageHeader
-        title="Storage"
-        description="Manage file buckets for this project"
+        title={t('title')}
+        description={t('description')}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={load} disabled={loading}>
               <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
+              {t('refresh')}
             </Button>
             <Button size="sm" onClick={() => setCreating(true)} data-tour="project-storage-new-bucket">
               <Plus className="mr-1.5 h-3.5 w-3.5" />
-              New bucket
+              {t('newBucket')}
             </Button>
           </>
         }
@@ -234,11 +228,12 @@ function BucketList({
 
       {creating && (
         <div className="space-y-3 rounded-md border bg-muted/30 p-4">
-        <div className="flex items-end gap-3">
-          <div className="flex-1 space-y-1.5">
-            <label className="text-xs font-medium">Bucket name</label>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1.5">
+            <label className="text-xs font-medium" htmlFor="new-bucket-name">{t('list.name')}</label>
             <Input
-              placeholder="e.g. avatars, uploads, assets"
+              id="new-bucket-name"
+              placeholder={t('list.namePlaceholder')}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
@@ -246,11 +241,8 @@ function BucketList({
             />
             {bucketName !== newName.trim() && (
               <p className="text-xs text-warning-text">
-                Names use lowercase letters, digits and hyphens. This bucket will be created as &quot;{bucketName}&quot;.
+                {t('list.nameNote', { name: bucketName })}
               </p>
-            )}
-            {bucketName.length > 0 && bucketName.length < 3 && (
-              <p className="text-xs text-destructive">Bucket names need at least 3 characters.</p>
             )}
           </div>
           <label className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm cursor-pointer">
@@ -260,55 +252,58 @@ function BucketList({
               onChange={(e) => setNewPublic(e.target.checked)}
               className="h-3.5 w-3.5 rounded"
             />
-            Public
+            {t('public')}
           </label>
           {!newPublic && (
             <FormSelect
-              aria-label="Access rule for the new bucket"
+              aria-label={t('list.ruleAria')}
               value={newRule}
               onChange={(e) => setNewRule(e.target.value as PolicyChoice)}
 
-              title={POLICY_HELP[newRule]}
->
-              <option value="owner-only">Owner only (recommended)</option>
-              <option value="authenticated-read">Signed-in users only</option>
-              <option value="owner-write">Signed-in read, owner write</option>
-              <option value="default">Default — any signed-in user can list and write</option>
+              title={t(`rules.help.${newRule}`)}
+              className="max-w-full"
+            >
+              <option value="owner-only">{t('rules.ownerRecommended')}</option>
+              <option value="authenticated-read">{t('rules.label.authenticated-read')}</option>
+              <option value="owner-write">{t('rules.label.owner-write')}</option>
+              <option value="default">{t('rules.defaultOption')}</option>
             </FormSelect>
           )}
-          <Button size="sm" onClick={handleCreate} disabled={bucketName.length < 3}>
-            Create
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setNewName(''); setNewSize(''); setNewTypes(''); }}>
-            Cancel
-          </Button>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium" htmlFor="new-bucket-size">Max file size (optional)</label>
+            <label className="text-xs font-medium" htmlFor="new-bucket-size">{t('list.maxSize')}</label>
             <SizeLimitInput id="new-bucket-size" value={newSize} unit={newUnit} onValue={setNewSize} onUnit={setNewUnit} />
           </div>
-          <div className="min-w-[16rem] flex-1 space-y-1.5">
-            <label className="text-xs font-medium" htmlFor="new-bucket-types">Allowed file types (optional)</label>
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1.5">
+            <label className="text-xs font-medium" htmlFor="new-bucket-types">{t('list.types')}</label>
             <Input
               id="new-bucket-types"
-              placeholder="e.g. image/png, image/*, application/pdf"
+              placeholder={t('list.typesPlaceholder')}
               value={newTypes}
               onChange={(e) => setNewTypes(e.target.value)}
             />
           </div>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={handleCreate} disabled={!bucketName}>
+            {t('create')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setNewName(''); setNewSize(''); setNewTypes(''); }}>
+            {t('cancel')}
+          </Button>
+        </div>
         </div>
       )}
 
-      <div className="rounded-md border">
+      <div className="rounded-md border [container-type:inline-size]">
         <div className="flex items-center gap-3 border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground" data-tour="project-storage-bucket-list">
-          <span className="flex-1">Bucket</span>
-          <span className="w-20 text-center">Access</span>
-          <span className="hidden w-44 md:block">Upload limits</span>
-          <span className="w-20 text-right">Objects</span>
-          <span className="w-24 text-right">Size</span>
-          <span className="w-40 text-right">Created</span>
+          <span className="flex-1">{t('list.bucket')}</span>
+          <span className="min-w-20 text-center">{t('list.access')}</span>
+          <span className="hidden w-44 wider:block">{t('list.limits')}</span>
+          <span className="hidden w-20 text-right wide:block">{t('list.objects')}</span>
+          <span className="hidden w-24 text-right wide:block">{t('list.size')}</span>
+          <span className="hidden w-44 text-right wide:block">{t('list.createdAt')}</span>
           <span className="w-10" />
         </div>
 
@@ -319,12 +314,12 @@ function BucketList({
         ) : buckets.length === 0 ? (
           <div className="flex h-40 flex-col items-center justify-center gap-2 text-muted-foreground">
             <HardDrive className="h-8 w-8" />
-            <p className="text-sm">No buckets yet</p>
-            <p className="text-xs">Create your first bucket to start uploading files</p>
+            <p className="text-sm">{t('list.empty')}</p>
+            <p className="text-xs">{t('list.emptyHint')}</p>
             {!creating && (
               <Button variant="outline" size="sm" className="mt-2" onClick={() => setCreating(true)}>
                 <Plus className="mr-1.5 h-3.5 w-3.5" />
-                New bucket
+                {t('newBucket')}
               </Button>
             )}
           </div>
@@ -333,50 +328,54 @@ function BucketList({
             <div
               key={bucket.id}
               onClick={() => onSelect(bucket.name)}
-              className="flex items-center gap-3 border-b px-4 py-3 text-sm hover:bg-muted/30 transition-colors cursor-pointer group"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3 text-sm hover:bg-muted/30 transition-colors cursor-pointer group wide:flex-nowrap"
             >
-              <div className="flex flex-1 items-center gap-2.5">
-                <HardDrive className="h-4 w-4 text-primary" />
-                <span className="font-medium">{bucket.name}</span>
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <HardDrive className="h-4 w-4 shrink-0 text-primary" />
+                <span className="min-w-0 truncate font-medium" title={bucket.name}>{bucket.name}</span>
               </div>
 
-              <div className="w-20 flex justify-center">
+              <div className="flex min-w-20 justify-center">
                 {bucket.public ? (
                   <Badge variant="secondary" className="gap-1 text-xs">
-                    <Globe className="h-3 w-3" /> Public
+                    <Globe className="h-3 w-3" /> {t('public')}
                   </Badge>
                 ) : (
                   <Badge variant="outline" className="gap-1 text-xs">
-                    <Lock className="h-3 w-3" /> Private
+                    <Lock className="h-3 w-3" /> {t('private')}
                   </Badge>
                 )}
               </div>
 
               <span
-                className="hidden w-44 truncate text-xs text-muted-foreground md:block"
-                title={describeLimits(bucket) ?? 'No upload limits'}
+                className="hidden w-44 truncate text-xs text-muted-foreground wider:block"
+                title={describeLimits(bucket) ?? t('list.noLimits')}
               >
                 {describeLimits(bucket) ?? '—'}
               </span>
-              <span className="w-20 text-right text-muted-foreground">
-                {bucket.objectCount}
+              <span className="hidden w-20 text-right text-muted-foreground wide:block">
+                {formatNumber(bucket.objectCount)}
               </span>
-              <span className="w-24 text-right text-muted-foreground">
+              <span className="hidden w-24 text-right text-muted-foreground wide:block">
                 {formatBytes(bucket.totalSize)}
               </span>
-              <span className="w-40 text-right text-muted-foreground">
-                {formatDate(bucket.createdAt)}
+              <span className="hidden w-44 text-right text-muted-foreground wide:block">
+                {formatDateTime(bucket.createdAt)}
               </span>
 
               <Button
                 variant="ghost"
                 size="icon"
-                className="w-10 h-7 opacity-0 group-hover:opacity-100 text-destructive hover:text-destructive"
-                aria-label={`Delete bucket ${bucket.name}`}
+                className="h-7 w-10 text-destructive hover:text-destructive wide:opacity-0 wide:focus-visible:opacity-100 wide:group-hover:opacity-100"
+                aria-label={t('list.deleteAria', { name: bucket.name })}
                 onClick={(e) => handleDelete(e, bucket.name)}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
+              {/* Without room for the columns, their values are a second line under the name. */}
+              <p className="w-full pl-6 text-xs text-muted-foreground wide:hidden">
+                {t('list.objects')} {formatNumber(bucket.objectCount)} · {formatBytes(bucket.totalSize)} · {formatDate(bucket.createdAt)}
+              </p>
             </div>
           ))
         )}
@@ -396,6 +395,7 @@ function BucketDetail({
   bucketName: string;
   onBack: () => void;
 }) {
+  const t = useTranslations('storage');
   const [tab, setTab] = useState<'files' | 'settings'>('files');
   const [bucketInfo, setBucketInfo] = useState<StorageBucket | null>(null);
 
@@ -414,21 +414,21 @@ function BucketDetail({
     <div className="w-full min-w-0 space-y-4" data-tour="project-storage-root">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <Button variant="ghost" size="sm" onClick={onBack} data-tour="project-storage-back">
             <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
-            Buckets
+            {t('buckets')}
           </Button>
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-title-lg tracking-normal">{bucketName}</h2>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h2 className="min-w-0 break-words font-display text-title-lg tracking-normal">{bucketName}</h2>
             {bucketInfo && (
               bucketInfo.public ? (
                 <Badge variant="secondary" className="gap-1 text-xs">
-                  <Globe className="h-3 w-3" /> Public
+                  <Globe className="h-3 w-3" /> {t('public')}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="gap-1 text-xs">
-                  <Lock className="h-3 w-3" /> Private
+                  <Lock className="h-3 w-3" /> {t('private')}
                 </Badge>
               )
             )}
@@ -446,7 +446,7 @@ function BucketDetail({
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Files
+          {t('tabs.files')}
         </button>
         <button
           onClick={() => setTab('settings')}
@@ -457,7 +457,7 @@ function BucketDetail({
           }`}
         >
           <Settings className="h-3.5 w-3.5" />
-          Settings
+          {t('tabs.settings')}
         </button>
       </div>
 
@@ -492,6 +492,8 @@ function BucketSettings({
   bucketInfo: StorageBucket | null;
   onUpdate: () => void;
 }) {
+  const t = useTranslations('storage');
+  const failure = useFailureText();
   const [toggling, setToggling] = useState(false);
   const [policyMode, setPolicyMode] = useState<PolicyChoice>('default');
   const [policySaving, setPolicySaving] = useState(false);
@@ -519,19 +521,19 @@ function BucketSettings({
     if (
       !bucketInfo.public &&
       !(await confirmDialog({
-        title: `Make "${bucketName}" public?`,
-        description: 'Anyone with a file URL will be able to read every file in this bucket without signing in. Files already in it become readable at once.',
-        confirmText: 'Make public',
+        title: t('settings.publicTitle', { name: bucketName }),
+        description: t('settings.publicWarning'),
+        confirmText: t('settings.makePublic'),
         destructive: true,
       }))
     ) return;
     setToggling(true);
     try {
       await api.storage.updateBucket(projectId, bucketName, !bucketInfo.public);
-      toast.success(`Bucket is now ${!bucketInfo.public ? 'public' : 'private'}`);
+      toast.success(!bucketInfo.public ? t('settings.nowPublic') : t('settings.nowPrivate'));
       onUpdate();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     } finally {
       setToggling(false);
     }
@@ -543,9 +545,9 @@ function BucketSettings({
       if (next === 'default') await api.storage.removePolicy(projectId, bucketName);
       else await api.storage.setPolicy(projectId, bucketName, next);
       setPolicyMode(next);
-      toast.success(next === 'default' ? 'Access rule removed' : `Access rule set: ${POLICY_LABEL[next]}`);
+      toast.success(next === 'default' ? t('settings.ruleRemoved') : t('settings.ruleSet', { rule: t(`rules.label.${next}`) }));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     } finally {
       setPolicySaving(false);
     }
@@ -564,24 +566,24 @@ function BucketSettings({
       {/* General info */}
       <section className="rounded-md border">
         <div className="border-b px-4 py-3">
-          <h3 className="text-sm font-semibold">General</h3>
+          <h3 className="text-sm font-semibold">{t('settings.general')}</h3>
         </div>
         <div className="divide-y">
           <div className="flex items-center justify-between px-4 py-3">
-            <span className="text-sm text-muted-foreground">Bucket name</span>
+            <span className="text-sm text-muted-foreground">{t('settings.bucketName')}</span>
             <span className="text-sm font-medium">{bucketName}</span>
           </div>
           <div className="flex items-center justify-between px-4 py-3">
-            <span className="text-sm text-muted-foreground">Objects</span>
+            <span className="text-sm text-muted-foreground">{t('settings.objects')}</span>
             <span className="text-sm font-medium">{bucketInfo.objectCount}</span>
           </div>
           <div className="flex items-center justify-between px-4 py-3">
-            <span className="text-sm text-muted-foreground">Total size</span>
+            <span className="text-sm text-muted-foreground">{t('settings.totalSize')}</span>
             <span className="text-sm font-medium">{formatBytes(bucketInfo.totalSize)}</span>
           </div>
           <div className="flex items-center justify-between px-4 py-3">
-            <span className="text-sm text-muted-foreground">Created</span>
-            <span className="text-sm font-medium">{formatDate(bucketInfo.createdAt)}</span>
+            <span className="text-sm text-muted-foreground">{t('settings.created')}</span>
+            <span className="text-sm font-medium">{formatDateTime(bucketInfo.createdAt)}</span>
           </div>
         </div>
       </section>
@@ -589,25 +591,25 @@ function BucketSettings({
       {/* Access */}
       <section className="rounded-md border">
         <div className="border-b px-4 py-3">
-          <h3 className="text-sm font-semibold">Access Control</h3>
+          <h3 className="text-sm font-semibold">{t('settings.accessControl')}</h3>
         </div>
         <div className="px-4 py-4 space-y-4">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-sm font-medium">
-                Public bucket
+                {t('settings.publicBucket')}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {bucketInfo.public
-                  ? 'Anyone with the URL can read files in this bucket.'
-                  : 'Files require a signed URL or API key to access.'}
+                  ? t('settings.publicHint')
+                  : t('settings.privateHint')}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={bucketInfo.public}
-              aria-label="Public bucket"
+              aria-label={t('settings.publicBucket')}
               onClick={handleTogglePublic}
               disabled={toggling}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
@@ -625,10 +627,10 @@ function BucketSettings({
           {bucketInfo.public && (
             <div className="rounded-md border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs">
               <p className="font-medium text-warning-text">
-                Public bucket
+                {t('settings.publicBucket')}
               </p>
               <p className="mt-0.5 text-warning-text">
-                All files in this bucket are publicly readable. Do not store sensitive data.
+                {t('settings.publicNote')}
               </p>
             </div>
           )}
@@ -637,31 +639,30 @@ function BucketSettings({
           <div className="border-t pt-4">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-sm font-medium">Access rule for API keys</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{POLICY_HELP[policyMode]}</p>
+                <p className="text-sm font-medium">{t('settings.ruleTitle')}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{t(`rules.help.${policyMode}`)}</p>
               </div>
-              <FormSelect aria-label="Access rule for API keys"
+              <FormSelect aria-label={t('settings.ruleTitle')}
                 value={policyMode}
                 disabled={policySaving || bucketInfo.public}
                 onChange={(e) => handlePolicyChange(e.target.value as PolicyChoice)}
                 className="h-8 shrink-0"
 >
-                <option value="default">{POLICY_LABEL.default}</option>
-                <option value="authenticated-read">{POLICY_LABEL['authenticated-read']}</option>
-                <option value="owner-write">{POLICY_LABEL['owner-write']}</option>
-                <option value="owner-only">{POLICY_LABEL['owner-only']}</option>
+                <option value="default">{t('rules.label.default')}</option>
+                <option value="authenticated-read">{t('rules.label.authenticated-read')}</option>
+                <option value="owner-write">{t('rules.label.owner-write')}</option>
+                <option value="owner-only">{t('rules.label.owner-only')}</option>
               </FormSelect>
             </div>
             {bucketInfo.public && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Access rules apply to private buckets. A public bucket is readable at its direct storage URL regardless.
+                {t('settings.rulesPrivate')}
               </p>
             )}
             {policyMode === 'owner-only' && (
               <div className="mt-3 rounded-md border border-warning-border bg-warning-subtle px-3 py-2.5 text-xs">
                 <p className="text-warning-text">
-                  Files uploaded before this rule was set carry no owner and stay unreachable for API-key callers
-                  until they are uploaded again. The service key and team members keep full access.
+                  {t('settings.ownerNote')}
                 </p>
               </div>
             )}
@@ -679,31 +680,31 @@ function BucketSettings({
       {/* Danger zone */}
       <section className="rounded-md border border-danger-border">
         <div className="border-b border-danger-border px-4 py-3">
-          <h3 className="text-sm font-semibold text-danger-text">Danger Zone</h3>
+          <h3 className="text-sm font-semibold text-danger-text">{t('settings.danger')}</h3>
         </div>
         <div className="flex items-center justify-between px-4 py-4">
           <div>
-            <p className="text-sm font-medium">Delete bucket</p>
+            <p className="text-sm font-medium">{t('deleteBucket.title')}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Permanently delete this bucket and all its files.
+              {t('settings.dangerHint')}
             </p>
           </div>
           <Button
             variant="destructive"
             size="sm"
             onClick={async () => {
-              if (!(await confirmDialog({ title: 'Delete bucket', description: `Delete bucket "${bucketName}" and all its contents? This cannot be undone.`, confirmText: 'Delete bucket', destructive: true, requireText: bucketName }))) return;
+              if (!(await confirmDialog({ title: t('deleteBucket.title'), description: t('deleteBucket.confirm', { name: bucketName }), confirmText: t('deleteBucket.button'), destructive: true, requireText: bucketName }))) return;
               try {
                 await api.storage.deleteBucket(projectId, bucketName);
-                toast.success(`Bucket "${bucketName}" deleted`);
+                toast.success(t('deleteBucket.done', { name: bucketName }));
                 window.location.reload();
               } catch (err: any) {
-                toast.error(err.message);
+                toast.error(failure(err));
               }
             }}
           >
             <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-            Delete bucket
+            {t('deleteBucket.button')}
           </Button>
         </div>
       </section>
@@ -726,22 +727,25 @@ function SizeLimitInput({
   onValue: (v: string) => void;
   onUnit: (u: SizeUnit) => void;
 }) {
-  const error = sizeLimitError(value, unit);
+  const t = useTranslations('storage.limits');
+  const failure = useFailureText();
+  const refusal = sizeLimitError(value, unit);
+  const error = refusal && failure(refusal);
   return (
     <div className="space-y-1">
     <div className="flex items-center gap-1.5">
       <Input
         id={id}
         inputMode="decimal"
-        placeholder="No limit"
+        placeholder={t('noLimit')}
         value={value}
         onChange={(e) => onValue(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-28 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+        className={`w-36 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
       />
       <FormSelect
-        aria-label="Size unit"
+        aria-label={t('unitAria')}
         value={unit}
         onChange={(e) => onUnit(e.target.value as SizeUnit)}
         className="h-9"
@@ -769,6 +773,8 @@ function UploadLimitsSection({
   bucketInfo: StorageBucket;
   onUpdate: () => void;
 }) {
+  const t = useTranslations('storage.limits');
+  const failure = useFailureText();
   const initial = bytesToSize(bucketInfo.fileSizeLimit);
   const [size, setSize] = useState(initial.value);
   const [unit, setUnit] = useState<SizeUnit>(initial.unit);
@@ -790,19 +796,19 @@ function UploadLimitsSection({
     try {
       fileSizeLimit = sizeToBytes(size, unit);
       allowedMimeTypes = parseMimeList(types);
-      const bad = allowedMimeTypes?.find((t) => !isMimePattern(t));
-      if (bad) throw new Error(`"${bad}" is not a file type; use e.g. image/png or image/*`);
+      const bad = allowedMimeTypes?.find((type) => !isMimePattern(type));
+      if (bad) throw new Error(t('notType', { type: bad }));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
       return;
     }
     setSaving(true);
     try {
       await api.storage.updateBucketLimits(projectId, bucketName, { fileSizeLimit, allowedMimeTypes });
-      toast.success('Upload limits saved');
+      toast.success(t('saved'));
       onUpdate();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     } finally {
       setSaving(false);
     }
@@ -811,38 +817,36 @@ function UploadLimitsSection({
   return (
     <section className="rounded-md border">
       <div className="border-b px-4 py-3">
-        <h3 className="text-sm font-semibold">Upload limits</h3>
+        <h3 className="text-sm font-semibold">{t('title')}</h3>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Checked on every upload (dashboard, API, SDK, signed upload URLs). Files already in the bucket are not affected.
-          Your plan&apos;s storage quota still applies.
+          {t('intro')}
         </p>
       </div>
       <div className="space-y-4 px-4 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <label className="text-sm font-medium" htmlFor="bucket-size-limit">Max file size</label>
-            <p className="mt-0.5 text-xs text-muted-foreground">Larger files are refused (413). Leave empty for no limit.</p>
+            <label className="text-sm font-medium" htmlFor="bucket-size-limit">{t('maxSize')}</label>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t('maxSizeHint')}</p>
           </div>
           <SizeLimitInput id="bucket-size-limit" value={size} unit={unit} onValue={setSize} onUnit={setUnit} />
         </div>
         <div className="space-y-1.5">
-          <label className="text-sm font-medium" htmlFor="bucket-mime-types">Allowed file types</label>
+          <label className="text-sm font-medium" htmlFor="bucket-mime-types">{t('types')}</label>
           <p className="text-xs text-muted-foreground">
-            MIME types separated by commas, e.g. <code>image/png, image/*, application/pdf</code>. Other types are refused
-            (415). Leave empty to accept any type.
+            {t.rich('typesHint', { example: 'image/png, image/*, application/pdf', code: (chunks) => <code>{chunks}</code> })}
           </p>
           <textarea
             id="bucket-mime-types"
             rows={2}
             value={types}
             onChange={(e) => setTypes(e.target.value)}
-            placeholder="Any type"
+            placeholder={t('anyType')}
             className="w-full rounded-md border bg-background px-3 py-2 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
         <div className="flex justify-end">
           <Button size="sm" onClick={save} disabled={saving || sizeLimitError(size, unit) !== null}>
-            {saving ? 'Saving…' : 'Save limits'}
+            {saving ? t('saving') : t('save')}
           </Button>
         </div>
       </div>
@@ -861,6 +865,11 @@ function ObjectBrowser({
   bucketName: string;
   bucketInfo: StorageBucket | null;
 }) {
+  const t = useTranslations('storage');
+  const failure = useFailureText();
+  // `failure` changes with the language; the folder must not load again for that.
+  const failureRef = useRef(failure);
+  failureRef.current = failure;
   const [objects, setObjects] = useState<StorageObject[]>([]);
   const router = useRouter();
   const pathname = usePathname();
@@ -904,10 +913,10 @@ function ObjectBrowser({
   const [moving, setMoving] = useState(false);
   // Rename of one file in its own folder (#89).
   const [renaming, setRenaming] = useState<{ key: string; name: string } | null>(null);
-  const [renameError, setRenameError] = useState<string | null>(null);
+  const [renameError, setRenameError] = useState<{ check: Extract<RenameCheck, { ok: false }> } | { error: unknown } | null>(null);
   const [renameBusy, setRenameBusy] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<{ title: string; names: { desired: string; free: string }[]; canReplace?: boolean } | null>(null);
+  const [conflict, setConflict] = useState<{ title: ConflictTitle; names: { desired: string; free: string }[]; canReplace?: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const dragItemsRef = useRef<string[]>([]);
@@ -915,7 +924,7 @@ function ObjectBrowser({
 
   // Promise-based conflict prompt: resolves when the user picks an action.
   function askConflict(
-    title: string,
+    title: ConflictTitle,
     names: { desired: string; free: string }[],
     canReplace = false,
   ): Promise<'rename' | 'skip' | 'cancel' | 'replace'> {
@@ -939,28 +948,38 @@ function ObjectBrowser({
 
   const isPublic = bucketInfo?.public === true;
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setSelected(new Set());
+  // The folder on screen now: an upload that ends after the person has moved on reloads that one,
+  // not the folder it was started in.
+  const prefixRef = useRef(prefix);
+  prefixRef.current = prefix;
+  const requests = useRef(latestRequest()).current;
+  /** `quiet` keeps the list on screen while it loads again. */
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    const newest = requests.next();
+    if (!quiet) setLoading(true);
     try {
-      setObjects(await api.storage.listObjects(projectId, bucketName, prefix));
+      const list = await api.storage.listObjects(projectId, bucketName, prefixRef.current);
+      if (!newest()) return;
+      setObjects(list);
+      // Files an app writes meanwhile must not clear what the person has ticked.
+      setSelected((prev) => keepListed(prev, list.map((o) => o.prefix || o.name)));
     } catch (err: any) {
-      toast.error(err.message);
+      if (newest()) toast.error(failureRef.current(err));
     } finally {
-      setLoading(false);
+      if (newest()) setLoading(false);
     }
-  }, [projectId, bucketName, prefix]);
+  }, [projectId, bucketName, requests]);
 
-  useEffect(() => { load(); }, [load]);
-  useEffect(() => { setFilterText(''); }, [prefix]);
-  useLiveProjectRefresh(projectId, ['storage.'], load);
+  useEffect(() => {
+    setSelected(new Set());
+    setFilterText('');
+    void load();
+  }, [load, prefix]);
+  useLiveProjectRefresh(projectId, ['storage.'], () => load({ quiet: true }));
 
   const breadcrumbs = prefix ? prefix.split('/').filter(Boolean) : [];
   const folders = objects.filter((o) => o.prefix);
   const files = objects.filter((o) => !o.prefix && o.name);
-  // Both folders (by prefix) and files (by name) are selectable.
-  const selectableKeys = [...folders.map((f) => f.prefix!), ...files.map((f) => f.name)];
-
   // What is shown: the current folder, filtered by the search box and sorted. Folders always
   // come first, by name; the sort applies to files (a folder has no size or date).
   const needle = filterText.trim().toLowerCase();
@@ -980,6 +999,15 @@ function ObjectBrowser({
       return sort.dir === 'asc' ? by : -by;
     });
 
+  // Both folders (by prefix) and files (by name) are selectable, and only what is on screen: a tick
+  // on something the search box hides would be deleted or moved unseen.
+  const selectableKeys = [...shownFolders.map((f) => f.prefix!), ...shownFiles.map((f) => f.name)];
+  function changeFilter(text: string) {
+    setFilterText(text);
+    const wanted = text.trim().toLowerCase();
+    if (wanted) setSelected((prev) => new Set([...prev].filter((key) => leaf(key).includes(wanted))));
+  }
+
   // Begin dragging: if the grabbed row is part of the current selection, drag
   // the whole selection; otherwise just that one item.
   function startDrag(key: string) {
@@ -998,11 +1026,11 @@ function ObjectBrowser({
     if (!sources.length) return;
     try {
       const { moved } = await api.storage.moveObjects(projectId, bucketName, sources, destPrefix);
-      toast.success(`Moved ${moved} item(s)`);
+      toast.success(t('files.moved', counted(moved)));
       setSelected(new Set());
       await load();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     }
   }
 
@@ -1013,7 +1041,7 @@ function ObjectBrowser({
     const signal = uploadAbortRef.current?.signal;
     // The server decides; this only spares sending a file the bucket will refuse anyway.
     const refused = bucketInfo ? limitViolation(bucketName, bucketInfo, file) : null;
-    if (refused) throw new Error(refused);
+    if (refused) throw refused;
     try {
       if (file.size >= RESUMABLE_THRESHOLD) {
         await api.storage.uploadResumable(projectId, bucketName, path, file, setUploadProgress, signal);
@@ -1048,7 +1076,7 @@ function ObjectBrowser({
         renameMap.set(f, free);
       }
       const action = await askConflict(
-        `${clashes.length} item(s) with the same name already exist here.`,
+        { count: clashes.length },
         clashes.map((f) => ({ desired: f.name, free: renameMap.get(f)! })),
         clashes.every((f) => fileNamesHere.has(f.name)),
       );
@@ -1063,7 +1091,7 @@ function ObjectBrowser({
     }
 
     if (!plan.length) {
-      toast.message('Nothing to upload — all files were skipped.');
+      toast.message(t('files.allSkipped'));
       return;
     }
 
@@ -1089,15 +1117,15 @@ function ObjectBrowser({
             break;
           }
           failed.push(name);
-          if (!firstError) firstError = err?.message ?? 'upload failed';
+          if (!firstError) firstError = failure(err, t('files.uploadFailed'));
         }
       }
-      if (cancelled) toast.message(`Upload cancelled. ${done} of ${plan.length} file(s) were uploaded.`);
-      else if (failed.length === 0) toast.success(`Uploaded ${plan.length} file(s)${replacing ? ', replacing files with the same name' : ''}`);
-      else toast.error(`Uploaded ${done} of ${plan.length} file(s). Failed: ${failed.join(', ')} (${firstError})`);
+      if (cancelled) toast.message(t('files.cancelled', { done: String(done), total: String(plan.length) }));
+      else if (failed.length === 0) toast.success(t(replacing ? 'files.uploadedReplacing' : 'files.uploaded', counted(plan.length)));
+      else toast.error(t('files.partly', { done: String(done), total: String(plan.length), names: failed.join(', '), reason: firstError }));
       await load();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     } finally {
       setUploading(false);
       uploadAbortRef.current = null;
@@ -1113,6 +1141,7 @@ function ObjectBrowser({
     const all = Array.from(fileList ?? []);
     if (!all.length) return;
     setUploading(true);
+    uploadAbortRef.current = new AbortController();
     try {
       const targets = all.map((file) => ({
         file,
@@ -1124,48 +1153,61 @@ function ObjectBrowser({
         const { existing } = await api.storage.findExisting(
           projectId,
           bucketName,
-          targets.map((t) => t.path),
+          targets.map((target) => target.path),
         );
         if (existing.length > 0) {
           const overwrite = await confirmDialog({
-            title: 'Some files already exist',
-            description: `${existing.length} of ${targets.length} file(s) already exist in this location. Overwrite them?`,
-            confirmText: 'Overwrite',
-            cancelText: 'Skip existing',
+            title: t('files.existTitle'),
+            description: t('files.existConfirm', { existing: String(existing.length), total: String(targets.length) }),
+            confirmText: t('files.overwrite'),
+            cancelText: t('files.skipExisting'),
           });
           if (!overwrite) {
             const existingSet = new Set(existing);
-            toUpload = targets.filter((t) => !existingSet.has(t.path.replace(/^\/+/, '')));
+            toUpload = targets.filter((target) => !existingSet.has(target.path.replace(/^\/+/, '')));
           }
         }
       } catch {
-        /* existence check is best-effort; fall back to uploading all */
+        // Without the answer an upload could replace files unasked.
+        toast.error(t('files.checkFailed'));
+        return;
       }
 
       if (toUpload.length === 0) {
-        toast.message('Nothing to upload — all files were skipped.');
+        toast.message(t('files.allSkipped'));
         return;
       }
 
       let done = 0;
       const failed: string[] = [];
       let firstError = '';
+      let cancelled = false;
       for (const { file, path } of toUpload) {
+        if (uploadAbortRef.current?.signal.aborted) {
+          cancelled = true;
+          break;
+        }
         try {
           await uploadOne(path, file);
           done++;
         } catch (err: any) {
+          if (err?.name === 'AbortError') {
+            cancelled = true;
+            break;
+          }
           failed.push(path);
-          if (!firstError) firstError = err?.message ?? 'upload failed';
+          if (!firstError) firstError = failure(err, t('files.uploadFailed'));
         }
       }
-      if (failed.length === 0) toast.success(`Uploaded ${done} file(s) from the folder`);
-      else toast.error(`Uploaded ${done} of ${toUpload.length} file(s). Failed: ${failed.join(', ')} (${firstError})`);
+      if (cancelled) toast.message(t('files.cancelled', { done: String(done), total: String(toUpload.length) }));
+      else if (failed.length === 0) toast.success(t('files.uploadedFolder', counted(done)));
+      else toast.error(t('files.partly', { done: String(done), total: String(toUpload.length), names: failed.join(', '), reason: firstError }));
       await load();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     } finally {
       setUploading(false);
+      uploadAbortRef.current = null;
       if (folderInputRef.current) folderInputRef.current.value = '';
     }
   }
@@ -1179,7 +1221,7 @@ function ObjectBrowser({
     if (existing.has(name)) {
       const free = computeFreeName(name, existing);
       const action = await askConflict(
-        `A folder or file named "${name}" already exists here.`,
+        { name },
         [{ desired: name, free }],
       );
       if (action !== 'rename') return; // skip / cancel → don't create
@@ -1188,12 +1230,12 @@ function ObjectBrowser({
 
     try {
       await api.storage.createFolder(projectId, bucketName, prefix + finalName);
-      toast.success(`Folder "${finalName}" created`);
+      toast.success(t('files.folderCreated', { name: finalName }));
       setNewFolderName('');
       setCreatingFolder(false);
       await load();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     }
   }
 
@@ -1202,30 +1244,30 @@ function ObjectBrowser({
     setMoving(true);
     try {
       const { moved } = await api.storage.moveObjects(projectId, bucketName, moveSources, moveDest);
-      toast.success(`Moved ${moved} item(s)`);
+      toast.success(t('files.moved', counted(moved)));
       setMoveSources(null);
       setMoveDest('');
       setSelected(new Set());
       await load();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     } finally {
       setMoving(false);
     }
   }
 
-  async function handleCopyPublicLink(path: string, label: string) {
+  async function handleCopyPublicLink(path: string, target: 'bucket' | 'folder') {
     try {
       const { public: pub, url } = await api.storage.publicUrl(projectId, bucketName, path);
       if (!pub || !url) {
-        toast.error('Bucket is private — make it public to get a shareable link.');
+        toast.error(t('files.isPrivate'));
         return;
       }
-      copyToClipboard(url);
+      copyToClipboard(url, t('urlCopied'));
       // A public bucket serves its files, not a listing: the base URL only works with a file path after it.
-      toast.success(`Public base URL copied (${label}). Add a file path to it; bucket contents are not listed publicly.`);
+      toast.success(t('files.baseCopied', { target }));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     }
   }
 
@@ -1238,18 +1280,18 @@ function ObjectBrowser({
     if (!renaming) return;
     const check = checkRename(renaming.key, renaming.name, objects.map((o) => o.name));
     if (!check.ok) {
-      setRenameError(check.error);
+      setRenameError({ check });
       return;
     }
     setRenameBusy(true);
     try {
       await api.storage.renameObject(projectId, bucketName, renaming.key, check.destination);
-      toast.success(`Renamed to ${check.destination.replace(prefix, '')}`);
+      toast.success(t('files.renamed', { name: check.destination.replace(prefix, '') }));
       setRenaming(null);
       await load();
     } catch (err: any) {
       // The server's reason (name taken, no permission) stays visible in the dialog.
-      setRenameError(err?.message || 'The file could not be renamed.');
+      setRenameError({ error: err });
     } finally {
       setRenameBusy(false);
     }
@@ -1257,11 +1299,10 @@ function ObjectBrowser({
 
   async function handleDownload(objectName: string) {
     try {
-      const res = await fetch(
+      const res = await authorizedFetch(
         `/api/proxy/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/download?path=${encodeURIComponent(objectName)}`,
-        { headers: { Authorization: `Bearer ${getAccessToken()}` } },
       );
-      if (!res.ok) throw new Error(`Download failed: ${res.status}`);
+      if (!res.ok) throw new Error(t('files.downloadFailed', { status: String(res.status) }));
       const blob = await res.blob();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -1269,7 +1310,7 @@ function ObjectBrowser({
       a.click();
       URL.revokeObjectURL(a.href);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     }
   }
 
@@ -1280,16 +1321,16 @@ function ObjectBrowser({
       if (isPublic) {
         const { url } = await api.storage.publicUrl(projectId, bucketName, objectName);
         if (url) {
-          copyToClipboard(url);
-          toast.success('Public link copied');
+          copyToClipboard(url, t('urlCopied'));
+          toast.success(t('files.publicCopied'));
           return;
         }
       }
       const { url } = await api.storage.downloadUrl(projectId, bucketName, objectName);
-      copyToClipboard(url);
-      toast.success('Temporary link copied');
+      copyToClipboard(url, t('urlCopied'));
+      toast.success(t('files.temporaryCopied'));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     } finally {
       setUrlLoading(null);
     }
@@ -1297,13 +1338,14 @@ function ObjectBrowser({
 
   async function handleDeleteSelected() {
     if (selected.size === 0) return;
-    if (!(await confirmDialog({ title: 'Delete items', description: `Delete ${selected.size} item(s)?`, destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('files.deleteItemsTitle'), description: t('files.deleteItemsConfirm', counted(selected.size)), destructive: true }))) return;
     try {
       await api.storage.deleteObjects(projectId, bucketName, Array.from(selected));
-      toast.success(`Deleted ${selected.size} item(s)`);
+      toast.success(t('files.deleted', counted(selected.size)));
+      setSelected(new Set());
       await load();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(failure(err));
     }
   }
 
@@ -1326,10 +1368,10 @@ function ObjectBrowser({
   return (
     <div className="w-full min-w-0 space-y-4">
       {/* Toolbar */}
-      <div className="flex items-center justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
+          {t('refresh')}
         </Button>
         {selected.size > 0 && (
           <>
@@ -1339,11 +1381,11 @@ function ObjectBrowser({
               onClick={() => { setMoveSources(Array.from(selected)); setMoveDest(''); }}
             >
               <FolderInput className="mr-1.5 h-3.5 w-3.5" />
-              Move ({selected.size})
+              {t('files.move', { count: String(selected.size) })}
             </Button>
             <Button variant="destructive" size="sm" onClick={handleDeleteSelected}>
               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-              Delete ({selected.size})
+              {t('files.deleteCount', { count: String(selected.size) })}
             </Button>
           </>
         )}
@@ -1351,28 +1393,28 @@ function ObjectBrowser({
           <Button
             variant="outline"
             size="sm"
-            title="Copy this bucket's public base URL (append a file path; contents are not listed)"
+            title={t('files.copyBaseTitle')}
             onClick={() => handleCopyPublicLink('', 'bucket')}
           >
             <Globe className="mr-1.5 h-3.5 w-3.5" />
-            Public link
+            {t('files.publicLink')}
           </Button>
         )}
         <Button variant="outline" size="sm" onClick={() => setCreatingFolder((v) => !v)} data-tour="project-storage-new-folder">
           <FolderPlus className="mr-1.5 h-3.5 w-3.5" />
-          New folder
+          {t('files.newFolder')}
         </Button>
         <Button variant="outline" size="sm" onClick={() => folderInputRef.current?.click()} disabled={uploading}>
           <Folder className="mr-1.5 h-3.5 w-3.5" />
-          Upload folder
+          {t('files.uploadFolder')}
         </Button>
         <Button size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading} data-tour="project-storage-upload">
           <Upload className="mr-1.5 h-3.5 w-3.5" />
-          {uploading ? (uploadProgress ? `Uploading… ${uploadProgress.percent}%` : 'Uploading…') : 'Upload'}
+          {uploading ? (uploadProgress ? t('files.uploadingPercent', { percent: String(uploadProgress.percent) }) : t('files.uploading')) : t('files.upload')}
         </Button>
         {uploading && (
           <Button size="sm" variant="outline" onClick={() => uploadAbortRef.current?.abort()}>
-            Cancel upload
+            {t('files.cancelUpload')}
           </Button>
         )}
         <input
@@ -1394,8 +1436,8 @@ function ObjectBrowser({
       </div>
 
       {creatingFolder && (
-        <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2">
-          <FolderPlus className="h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/20 px-3 py-2">
+          <FolderPlus className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
             autoFocus
             value={newFolderName}
@@ -1404,20 +1446,20 @@ function ObjectBrowser({
               if (e.key === 'Enter') handleCreateFolder();
               if (e.key === 'Escape') { setCreatingFolder(false); setNewFolderName(''); }
             }}
-            placeholder="Folder name"
-            className="h-8 flex-1 rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            placeholder={t('files.folderName')}
+            className="h-8 min-w-0 flex-[1_1_10rem] rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
           <Button size="sm" onClick={handleCreateFolder} disabled={!newFolderName.trim()}>
-            Create
+            {t('create')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => { setCreatingFolder(false); setNewFolderName(''); }}>
-            Cancel
+            {t('cancel')}
           </Button>
         </div>
       )}
 
       {/* Breadcrumbs */}
-      <div className="flex items-center gap-1 rounded-md border bg-muted/30 px-3 py-2 text-sm" data-tour="project-storage-path">
+      <div className="flex flex-wrap items-center gap-1 rounded-md border bg-muted/30 px-3 py-2 text-sm" data-tour="project-storage-path">
         <button
           onClick={() => setPrefix('')}
           onDragOver={(e) => { e.preventDefault(); setDragOver(':root:'); }}
@@ -1452,20 +1494,20 @@ function ObjectBrowser({
         <input
           type="search"
           value={filterText}
-          onChange={(e) => setFilterText(e.target.value)}
-          placeholder="Search in this folder"
-          aria-label="Search in this folder"
+          onChange={(e) => changeFilter(e.target.value)}
+          placeholder={t('files.search')}
+          aria-label={t('files.search')}
           className="h-8 min-w-[12rem] flex-1 rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
         <FormSelect
-          aria-label="Sort files by"
+          aria-label={t('files.sortAria')}
           value={sort.key}
           onChange={(e) => setSort((s) => ({ ...s, key: e.target.value as 'name' | 'size' | 'modified' }))}
           className="h-8"
 >
-          <option value="name">Name</option>
-          <option value="size">Size</option>
-          <option value="modified">Last modified</option>
+          <option value="name">{t('files.sortName')}</option>
+          <option value="size">{t('files.sortSize')}</option>
+          <option value="modified">{t('files.sortModified')}</option>
         </FormSelect>
         <Button
           type="button"
@@ -1473,14 +1515,14 @@ function ObjectBrowser({
           size="sm"
           className="h-8"
           onClick={() => setSort((s) => ({ ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' }))}
-          title={sort.dir === 'asc' ? 'Ascending' : 'Descending'}
+          title={sort.dir === 'asc' ? t('files.ascending') : t('files.descending')}
         >
-          {sort.dir === 'asc' ? 'A → Z' : 'Z → A'}
+          {sort.dir === 'asc' ? t('files.az') : t('files.za')}
         </Button>
-        <div className="flex overflow-hidden rounded border" role="group" aria-label="View">
+        <div className="flex overflow-hidden rounded border" role="group" aria-label={t('files.view')}>
           <button
             type="button"
-            title="List view"
+            title={t('files.listView')}
             aria-pressed={viewMode === 'list'}
             onClick={() => setViewMode('list')}
             className={`flex h-8 w-8 items-center justify-center ${viewMode === 'list' ? 'bg-muted text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
@@ -1489,7 +1531,7 @@ function ObjectBrowser({
           </button>
           <button
             type="button"
-            title="Grid view"
+            title={t('files.gridView')}
             aria-pressed={viewMode === 'grid'}
             onClick={() => setViewMode('grid')}
             className={`flex h-8 w-8 items-center justify-center border-l ${viewMode === 'grid' ? 'bg-muted text-primary' : 'text-muted-foreground hover:bg-muted/50'}`}
@@ -1500,18 +1542,18 @@ function ObjectBrowser({
       </div>
 
       {/* File list */}
-      <div className="rounded-md border" data-tour="project-storage-files">
+      <div className="rounded-md border [container-type:inline-size]" data-tour="project-storage-files">
         <div className={`items-center gap-3 border-b bg-muted/30 px-4 py-2 text-xs font-medium text-muted-foreground ${viewMode === 'grid' ? 'hidden' : 'flex'}`}>
           <input
             type="checkbox"
-            className="h-3.5 w-3.5 rounded"
+            className="h-3.5 w-3.5 shrink-0 rounded"
             checked={selectableKeys.length > 0 && selected.size === selectableKeys.length}
             onChange={toggleSelectAll}
           />
-          <span className="flex-1">Name</span>
-          <span className="w-24 text-right">Size</span>
-          <span className="w-44 text-right">Last Modified</span>
-          <span className="w-36" />
+          <span className="flex-1">{t('files.name')}</span>
+          <span className="hidden w-24 text-right wide:block">{t('files.size')}</span>
+          <span className="hidden w-44 text-right wide:block">{t('files.modified')}</span>
+          <span className="hidden w-36 wide:block" />
         </div>
 
         {loading ? (
@@ -1521,17 +1563,17 @@ function ObjectBrowser({
         ) : folders.length === 0 && files.length === 0 ? (
           <div className="flex h-32 flex-col items-center justify-center gap-2 text-muted-foreground">
             <Folder className="h-8 w-8" />
-            <p className="text-sm">This bucket is empty</p>
+            <p className="text-sm">{t('files.empty')}</p>
             <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
               <Upload className="mr-1.5 h-3.5 w-3.5" />
-              Upload files
+              {t('files.uploadFiles')}
             </Button>
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {needle && shownFolders.length === 0 && shownFiles.length === 0 && (
               <div className="col-span-full flex h-24 items-center justify-center text-sm text-muted-foreground">
-                Nothing here matches &quot;{filterText}&quot;.
+                {t('files.noMatch', { filter: filterText })}
               </div>
             )}
             {shownFolders.map((folder) => (
@@ -1560,7 +1602,7 @@ function ObjectBrowser({
                 >
                   <div className="flex items-center gap-2">
                     <input type="checkbox" className="h-3.5 w-3.5 rounded" checked={selected.has(file.name)} onChange={() => toggleSelect(file.name)} />
-                    <button type="button" onClick={() => setPreviewFile(file)} className="flex min-w-0 flex-1 items-center gap-2 text-left" title="Preview">
+                    <button type="button" onClick={() => setPreviewFile(file)} className="flex min-w-0 flex-1 items-center gap-2 text-left" title={t('preview')}>
                       <FileIcon name={fileName} />
                       <span className="min-w-0 flex-1 truncate">{fileName}</span>
                     </button>
@@ -1568,13 +1610,13 @@ function ObjectBrowser({
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>{formatBytes(file.size)}</span>
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" className="h-6 w-6" title="Copy URL" disabled={urlLoading === file.name} onClick={() => handleCopyUrl(file.name)}>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" title={t('copyUrl')} disabled={urlLoading === file.name} onClick={() => handleCopyUrl(file.name)}>
                         <Link2 className="h-3 w-3" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" title="Rename" aria-label={`Rename ${fileName}`} onClick={() => startRename(file.name)}>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" title={t('rename')} aria-label={t('files.renameAria', { name: fileName })} onClick={() => startRename(file.name)}>
                         <Pencil className="h-3 w-3" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" title="Download" onClick={() => handleDownload(file.name)}>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" title={t('download')} onClick={() => handleDownload(file.name)}>
                         <Download className="h-3 w-3" />
                       </Button>
                     </div>
@@ -1587,7 +1629,7 @@ function ObjectBrowser({
           <div>
             {needle && shownFolders.length === 0 && shownFiles.length === 0 && (
               <div className="flex h-24 items-center justify-center text-sm text-muted-foreground">
-                Nothing here matches &quot;{filterText}&quot;.
+                {t('files.noMatch', { filter: filterText })}
               </div>
             )}
             {shownFolders.map((folder) => {
@@ -1600,31 +1642,31 @@ function ObjectBrowser({
                 onDragOver={(e) => { e.preventDefault(); setDragOver(folder.prefix!); }}
                 onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(null); }}
                 onDrop={(e) => { e.preventDefault(); handleDropMove(folder.prefix!); }}
-                className={`flex w-full items-center gap-3 border-b px-4 py-2.5 text-sm transition-colors ${dragOver === folder.prefix ? 'bg-selected ring-1 ring-inset ring-primary' : folderChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
+                className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-sm transition-colors wide:flex-nowrap ${dragOver === folder.prefix ? 'bg-selected ring-1 ring-inset ring-primary' : folderChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
               >
                 <input
                   type="checkbox"
-                  className="h-3.5 w-3.5 rounded"
+                  className="h-3.5 w-3.5 shrink-0 rounded"
                   checked={folderChecked}
                   onChange={() => toggleSelect(folder.prefix!)}
                 />
                 <button
                   onClick={() => setPrefix(folder.prefix!)}
-                  className="flex flex-1 items-center gap-3 text-left"
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
                 >
-                  <Folder className="h-4 w-4 text-muted-foreground" />
-                  <span className="flex-1 font-medium">
+                  <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate font-medium">
                     {folder.prefix!.replace(prefix, '').replace(/\/$/, '')}
                   </span>
                 </button>
-                <span className="w-24 text-right text-muted-foreground">—</span>
-                <span className="w-44 text-right text-muted-foreground">—</span>
-                <div className="flex w-36 justify-end gap-1">
+                <span className="hidden w-24 text-right text-muted-foreground wide:block">—</span>
+                <span className="hidden w-44 text-right text-muted-foreground wide:block">—</span>
+                <div className="flex justify-end gap-1 wide:w-36">
                   <Button
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7"
-                    title="Move folder"
+                    title={t('files.moveFolder')}
                     onClick={() => { setMoveSources([folder.prefix!]); setMoveDest(''); }}
                   >
                     <FolderInput className="h-3.5 w-3.5" />
@@ -1634,7 +1676,7 @@ function ObjectBrowser({
                       variant="ghost"
                       size="icon"
                       className="h-7 w-7"
-                      title="Copy folder public link"
+                      title={t('files.copyFolderLink')}
                       onClick={() => handleCopyPublicLink(folder.prefix!, 'folder')}
                     >
                       <Globe className="h-3.5 w-3.5" />
@@ -1653,59 +1695,63 @@ function ObjectBrowser({
                   key={file.name}
                   draggable
                   onDragStart={() => startDrag(file.name)}
-                  className={`flex items-center gap-3 border-b px-4 py-2.5 text-sm transition-colors ${isChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
+                  className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-sm transition-colors wide:flex-nowrap ${isChecked ? 'bg-selected' : 'hover:bg-muted/30'}`}
                 >
                   <input
                     type="checkbox"
-                    className="h-3.5 w-3.5 rounded"
+                    className="h-3.5 w-3.5 shrink-0 rounded"
                     checked={isChecked}
                     onChange={() => toggleSelect(file.name)}
                   />
                   <FileIcon name={fileName} />
-                  <button type="button" className="flex-1 truncate text-left hover:underline" title="Preview" onClick={() => setPreviewFile(file)}>
+                  <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" title={t('preview')} onClick={() => setPreviewFile(file)}>
                     {fileName}
                   </button>
-                  <span className="w-24 text-right text-muted-foreground">{formatBytes(file.size)}</span>
-                  <span className="w-44 text-right text-muted-foreground">{formatDate(file.lastModified)}</span>
-                  <div className="flex w-36 justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      title="Copy URL"
-                      disabled={urlLoading === file.name}
-                      onClick={() => handleCopyUrl(file.name)}
-                    >
-                      {urlLoading === file.name ? (
-                        <div className="h-3 w-3 animate-spin rounded-full border border-muted-foreground border-t-transparent" />
-                      ) : (
-                        <Link2 className="h-3.5 w-3.5" />
-                      )}
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Rename" aria-label={`Rename ${fileName}`} onClick={() => startRename(file.name)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Download" onClick={() => handleDownload(file.name)}>
-                      <Download className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-destructive hover:text-destructive"
-                      title="Delete"
-                      onClick={async () => {
-                        if (!(await confirmDialog({ title: 'Delete file', description: `Delete ${fileName}?`, destructive: true }))) return;
-                        try {
-                          await api.storage.deleteObjects(projectId, bucketName, [file.name]);
-                          toast.success(`Deleted ${fileName}`);
-                          await load();
-                        } catch (err: any) {
-                          toast.error(err.message);
-                        }
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                  {/* Without room for the columns, size, date and actions are a second line under the name. */}
+                  <div className="flex w-full items-center justify-between gap-3 pl-6 wide:contents">
+                    <span className="text-xs text-muted-foreground wide:hidden">{formatBytes(file.size)} · {formatDate(file.lastModified)}</span>
+                    <span className="hidden w-24 text-right text-muted-foreground wide:block">{formatBytes(file.size)}</span>
+                    <span className="hidden w-44 text-right text-muted-foreground wide:block">{formatDateTime(file.lastModified)}</span>
+                    <div className="flex shrink-0 justify-end gap-1 wide:w-36">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        title={t('copyUrl')}
+                        disabled={urlLoading === file.name}
+                        onClick={() => handleCopyUrl(file.name)}
+                      >
+                        {urlLoading === file.name ? (
+                          <div className="h-3 w-3 animate-spin rounded-full border border-muted-foreground border-t-transparent" />
+                        ) : (
+                          <Link2 className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title={t('rename')} aria-label={t('files.renameAria', { name: fileName })} onClick={() => startRename(file.name)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title={t('download')} onClick={() => handleDownload(file.name)}>
+                        <Download className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive hover:text-destructive"
+                        title={t('delete')}
+                        onClick={async () => {
+                          if (!(await confirmDialog({ title: t('files.deleteFileTitle'), description: t('files.deleteFileConfirm', { name: fileName }), destructive: true }))) return;
+                          try {
+                            await api.storage.deleteObjects(projectId, bucketName, [file.name]);
+                            toast.success(t('files.fileDeleted', { name: fileName }));
+                            await load();
+                          } catch (err: any) {
+                            toast.error(failure(err));
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               );
@@ -1726,12 +1772,12 @@ function ObjectBrowser({
       )}
 
       {moveSources && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => !moving && setMoveSources(null)}>
-          <div className="w-full max-w-md rounded-lg border bg-card p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-semibold">Move {moveSources.length} item(s)</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Choose a destination folder in this bucket. Folders move with their contents.
-            </p>
+        <Dialog open onOpenChange={(open) => !open && !moving && setMoveSources(null)}>
+          <DialogContent hideClose className="block max-w-md">
+            <DialogTitle>{t('files.moveTitle', counted(moveSources.length))}</DialogTitle>
+            <DialogDescription className="mt-1">
+              {t('files.moveHint')}
+            </DialogDescription>
             <div className="mt-3 space-y-2">
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -1739,7 +1785,7 @@ function ObjectBrowser({
                   onClick={() => setMoveDest('')}
                   className={`rounded-md border px-2 py-1 text-xs ${moveDest === '' ? 'border-primary bg-selected text-primary' : 'hover:bg-muted'}`}
                 >
-                  / (root)
+                  {t('files.root')}
                 </button>
                 {folders
                   .filter((f) => !moveSources.includes(f.prefix!))
@@ -1757,34 +1803,33 @@ function ObjectBrowser({
               <input
                 value={moveDest}
                 onChange={(e) => setMoveDest(e.target.value)}
-                placeholder="or type a folder path (blank = root)"
+                placeholder={t('files.movePlaceholder')}
                 className="h-9 w-full rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setMoveSources(null)} disabled={moving}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button size="sm" onClick={handleMove} disabled={moving}>
-                {moving ? 'Moving…' : 'Move here'}
+                {moving ? t('files.moving') : t('files.moveHere')}
               </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {renaming && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => !renameBusy && setRenaming(null)}>
+        <Dialog open onOpenChange={(open) => !open && !renameBusy && setRenaming(null)}>
+          <DialogContent hideClose className="block max-w-md">
           <form
-            className="w-full max-w-md rounded-lg border bg-card p-5"
-            onClick={(e) => e.stopPropagation()}
             onSubmit={(e) => {
               e.preventDefault();
               void submitRename();
             }}
           >
-            <h3 className="text-base font-semibold">Rename file</h3>
-            <p className="mt-1 text-xs text-muted-foreground">The file stays in its folder. Use Move to change the folder.</p>
+            <DialogTitle>{t('files.renameTitle')}</DialogTitle>
+            <DialogDescription className="mt-1">{t('files.renameHint')}</DialogDescription>
             <input
               autoFocus
               value={renaming.name}
@@ -1792,33 +1837,36 @@ function ObjectBrowser({
                 setRenaming({ ...renaming, name: e.target.value });
                 setRenameError(null);
               }}
-              aria-label="New file name"
+              aria-label={t('files.newName')}
               aria-invalid={renameError ? true : undefined}
               disabled={renameBusy}
               className="mt-3 h-9 w-full rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
             {renameError && (
               <p role="alert" className="mt-2 text-xs text-destructive">
-                {renameError}
+                {'check' in renameError
+                  ? t(`renameRefusal.${renameError.check.key}`, renameError.check.values)
+                  : failure(renameError.error, t('files.renameFailed'))}
               </p>
             )}
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)} disabled={renameBusy}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={renameBusy}>
-                {renameBusy ? 'Renaming…' : 'Rename'}
+                {renameBusy ? t('files.renaming') : t('rename')}
               </Button>
             </div>
           </form>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {conflict && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => resolveConflict('cancel')}>
-          <div className="w-full max-w-md rounded-lg border bg-card p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-semibold">Name already exists</h3>
-            <p className="mt-1 text-xs text-muted-foreground">{conflict.title}</p>
+        <Dialog open onOpenChange={(open) => !open && resolveConflict('cancel')}>
+          <DialogContent hideClose className="block max-w-md">
+            <DialogTitle>{t('files.conflictTitle')}</DialogTitle>
+            <DialogDescription className="mt-1">{'name' in conflict.title ? t('files.clashName', conflict.title) : t('files.clashTitle', counted(conflict.title.count))}</DialogDescription>
             <div className="mt-3 max-h-48 space-y-1 overflow-auto rounded-md border bg-muted/20 p-2 text-xs">
               {conflict.names.map((n) => (
                 <div key={n.desired} className="flex items-center justify-between gap-2">
@@ -1828,29 +1876,29 @@ function ObjectBrowser({
               ))}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              <strong>Rename</strong> keeps both (adds _2, _3…). <strong>Skip</strong> leaves the existing one untouched.
+              {t.rich('files.conflictHelp', { strong: (chunks) => <strong>{chunks}</strong> })}
               {conflict.canReplace && (
-                <> <strong>Replace</strong> overwrites the existing file with the new one.</>
+                <> {t.rich('files.conflictReplace', { strong: (chunks) => <strong>{chunks}</strong> })}</>
               )}
             </p>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => resolveConflict('cancel')}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => resolveConflict('skip')}>
-                Skip
+                {t('files.skip')}
               </Button>
               {conflict.canReplace && (
                 <Button variant="outline" size="sm" onClick={() => resolveConflict('replace')}>
-                  Replace
+                  {t('files.replace')}
                 </Button>
               )}
               <Button size="sm" onClick={() => resolveConflict('rename')}>
-                Rename
+                {t('rename')}
               </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
@@ -1885,11 +1933,13 @@ function FilePreviewDialog({
   onClose: () => void;
   onDownload: () => void;
 }) {
+  const t = useTranslations('storage');
+  const failure = useFailureText();
   const kind = previewKind(file.name);
   const tooBig = file.size > (kind === 'text' ? TEXT_PREVIEW_MAX_BYTES : BINARY_PREVIEW_MAX_BYTES);
   const [url, setUrl] = useState<string | null>(null);
   const [text, setText] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ status: number } | { error: unknown } | null>(null);
 
   useEffect(() => {
     if (kind === 'none' || tooBig) return;
@@ -1897,11 +1947,13 @@ function FilePreviewDialog({
     let objectUrl: string | null = null;
     (async () => {
       try {
-        const res = await fetch(
+        const res = await authorizedFetch(
           `/api/proxy/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/download?path=${encodeURIComponent(file.name)}`,
-          { headers: { Authorization: `Bearer ${getAccessToken()}` } },
         );
-        if (!res.ok) throw new Error(`Preview failed: ${res.status}`);
+        if (!res.ok) {
+          if (!cancelled) setError({ status: res.status });
+          return;
+        }
         if (kind === 'text') {
           const body = await res.text();
           if (!cancelled) setText(body);
@@ -1912,7 +1964,7 @@ function FilePreviewDialog({
           if (!cancelled) setUrl(objectUrl);
         }
       } catch (err: any) {
-        if (!cancelled) setError(err.message);
+        if (!cancelled) setError({ error: err });
       }
     })();
     return () => {
@@ -1930,30 +1982,30 @@ function FilePreviewDialog({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Preview of ${label}`}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={t('previewDialog.aria', { name: label })}>
       <div className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-lg border bg-background" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b px-4 py-3">
           <h3 className="min-w-0 flex-1 text-sm font-semibold break-all">{label}</h3>
           <span className="text-xs text-muted-foreground">{formatBytes(file.size)}</span>
           <Button variant="outline" size="sm" onClick={onDownload}>
             <Download className="mr-1.5 h-3.5 w-3.5" />
-            Download
+            {t('download')}
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7" title="Close" onClick={onClose}>
+          <Button variant="ghost" size="icon" className="h-7 w-7" title={t('previewDialog.close')} onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>
         <div className="min-h-[12rem] flex-1 overflow-auto p-4">
           {kind === 'none' ? (
-            <p className="text-sm text-muted-foreground">There is no preview for this file type. Download it to open it.</p>
+            <p className="text-sm text-muted-foreground">{t('previewDialog.noPreview')}</p>
           ) : tooBig ? (
-            <p className="text-sm text-muted-foreground">This file is too large to preview here. Download it to open it.</p>
+            <p className="text-sm text-muted-foreground">{t('previewDialog.tooLarge')}</p>
           ) : error ? (
-            <p className="text-sm text-destructive">{error}</p>
+            <p className="text-sm text-destructive">{'status' in error ? t('previewDialog.failed', { status: String(error.status) }) : failure(error.error)}</p>
           ) : kind === 'text' ? (
-            text === null ? <p className="text-sm text-muted-foreground">Loading...</p> : <pre className="whitespace-pre-wrap break-words text-xs">{text}</pre>
+            text === null ? <p className="text-sm text-muted-foreground">{t('loading')}</p> : <pre className="whitespace-pre-wrap break-words text-xs">{text}</pre>
           ) : url === null ? (
-            <p className="text-sm text-muted-foreground">Loading...</p>
+            <p className="text-sm text-muted-foreground">{t('loading')}</p>
           ) : kind === 'image' ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={url} alt={label} className="mx-auto max-h-[70vh] max-w-full object-contain" />
@@ -1976,5 +2028,5 @@ function FileIcon({ name }: { name: string }) {
   else if (codeExts.includes(ext)) color = 'text-warning-text';
   else if (ext === 'pdf') color = 'text-danger-text';
 
-  return <File className={`h-4 w-4 ${color}`} />;
+  return <File className={`h-4 w-4 shrink-0 ${color}`} />;
 }

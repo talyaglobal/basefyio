@@ -1,0 +1,98 @@
+{
+  "applied": [
+    "6e231f5e96cc",
+    "39570450da68"
+  ],
+  "appliedCount": [
+    "652401acd0de",
+    "36c7c9626d81"
+  ],
+  "appliedTitle": [
+    "0c79a9c22284",
+    "a358e81fa2f1"
+  ],
+  "apply": [
+    "31e392d1c037",
+    "e15f960d93eb"
+  ],
+  "applyFailed": [
+    "4dfef0d3cd74",
+    "4696e083f3a3"
+  ],
+  "changedSince": [
+    "24b785dcfe60",
+    "f68b36d441ac"
+  ],
+  "confirm": [
+    "1f85f93bce98",
+    "1a6e53f43f77"
+  ],
+  "confirmDescription": [
+    "7a6213828f73",
+    "12863ab60906"
+  ],
+  "confirmTitle": [
+    "837bc1f4ba94",
+    "f087a0b6ab99"
+  ],
+  "dryRunButton": [
+    "a6bd3cdbbfa9",
+    "fe62bbfbc928"
+  ],
+  "dryRunFailed": [
+    "d85ad7988caf",
+    "a319a54a73c7"
+  ],
+  "dryRunFailedSee": [
+    "1a8b0c2a80d6",
+    "3d713a6651cc"
+  ],
+  "dryRunPassed": [
+    "bec63f92675d",
+    "5b0407700643"
+  ],
+  "dryRunTitle": [
+    "09d2fe4b5efa",
+    "d9452c7f371d"
+  ],
+  "folderLabel": [
+    "4370af269e70",
+    "a150fe12ff83"
+  ],
+  "intro": [
+    "7c26acdc4bbc",
+    "1134cf87bf3f"
+  ],
+  "listFailed": [
+    "9d54754a8f54",
+    "ae40df1ca510"
+  ],
+  "listFiles": [
+    "e700817c9d5e",
+    "90d368c54d4b"
+  ],
+  "noFiles": [
+    "b62a3907133f",
+    "4634151083d2"
+  ],
+  "notRun": [
+    "b4a984371bc5",
+    "cc249d9f211d"
+  ],
+  "nothingApplied": [
+    "705fb2e751d4",
+    "eeca4703c689"
+  ],
+  "pending": [
+    "6798648b027c",
+    "836dabc50e7f"
+  ],
+  "stopped": [
+    "34328cad01c9",
+    "0906e6a72b3b"
+  ],
+  "title": [
+    "b40d1fce6139",
+    "d4d54ad9b399"
+  ]
+}

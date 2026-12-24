@@ -1,0 +1,15 @@
+{
+  "offTitle": "Desativar as funções?",
+  "offDescription": "Todas as funções deste projeto param de responder imediatamente e os agendamentos param de rodar. Código, versões e secrets são mantidos; ao reativar, eles voltam.",
+  "offConfirm": "Desativar",
+  "turnedOn": "Funções ativadas",
+  "turnedOff": "Funções desativadas",
+  "changeFailed": "Não foi possível alterar a configuração de funções",
+  "title": "Funções",
+  "description": "Execute seu próprio TypeScript em <code>{address}</code>. Seu plano ({plan}) permite {functions, plural, one {# função} many {# de funções} other {# funções}}, {calls, plural, one {# chamada por mês} many {# de chamadas por mês} other {# chamadas por mês}}, {seconds} s por chamada e {concurrency, plural, one {# chamada ao mesmo tempo} many {# de chamadas ao mesmo tempo} other {# chamadas ao mesmo tempo}}. Ao atingir um limite, as chamadas são recusadas até o contador reiniciar no dia 1 ou você subir de plano; as funções não são cobradas.",
+  "suspended": "As funções estão suspensas neste projeto. Fale com {email}.",
+  "suspendedReason": "As funções estão suspensas neste projeto: {reason}. Fale com {email}.",
+  "notInPlan": "O plano desta equipe não inclui funções.",
+  "freeTier": "No plano Free, {cap, plural, one {as funções podem ficar ativas em # projeto por conta} many {as funções podem ficar ativas em # de projetos por conta} other {as funções podem ficar ativas em # projetos por conta}} ({used} em outros projetos agora).",
+  "enabled": "Ativar Funções neste projeto"
+}

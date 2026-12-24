@@ -22,6 +22,7 @@ function makeChannel() {
     ack: jest.fn(() => channelActions.push('ack')),
     nack: jest.fn((_m: any, _multi: boolean, requeue: boolean) => channelActions.push(requeue ? 'nack-requeue' : 'nack-dead')),
     close: jest.fn(async () => {}),
+    on: jest.fn(),
   };
 }
 
@@ -39,7 +40,12 @@ import { AmqpMessageBus } from './amqp-message-bus.service';
 
 function makeBus(url = 'amqp://x', redisFirst: string | null = 'OK') {
   const config = { get: (k: string) => (k === 'messageBus.url' ? url : undefined) };
-  const durable = { set: jest.fn().mockResolvedValue(redisFirst), del: jest.fn().mockResolvedValue(1) };
+  const durable = {
+    set: jest.fn().mockResolvedValue(redisFirst),
+    get: jest.fn().mockResolvedValue('done'),
+    expire: jest.fn().mockResolvedValue(1),
+    del: jest.fn().mockResolvedValue(1),
+  };
   const redis = { getDurableClient: () => durable };
   const metrics = { increment: jest.fn(), setGauge: jest.fn(), observeRequest: jest.fn() };
   const bus = new AmqpMessageBus(config as any, redis as any, metrics as any);
@@ -115,7 +121,7 @@ describe('AmqpMessageBus', () => {
     deliver(1);
     await flush();
     expect(channelActions).toEqual(['ack']); // acked after scheduling the retry
-    expect(published[published.length - 1]).toMatchObject({ exchange: 'basefyio.retry', key: 'retry.10000', body: { attempt: 2 } });
+    expect(published[published.length - 1]).toMatchObject({ exchange: 'basefyio.retry.10000', key: 'jobs.webhooks', body: { attempt: 2 } });
     expect(durable.del).toHaveBeenCalledWith('bus:done:m1');
 
     deliver(3);
@@ -142,5 +148,35 @@ describe('AmqpMessageBus', () => {
     expect(handler).not.toHaveBeenCalled();
     expect(channelActions).toEqual(['ack']);
     expect(metrics.increment).toHaveBeenCalledWith('bus_duplicate_jobs.usage');
+  });
+
+  it('marks a job done only after it ran', async () => {
+    const { bus, durable } = makeBus();
+    await bus.onModuleInit();
+    await flush();
+    let finish!: () => void;
+    await bus.consumeJob('jobs.usage', () => new Promise<void>((r) => (finish = r)));
+    consumerCallback!({ content: Buffer.from(JSON.stringify({ id: 'm3', kind: 'k', attempt: 1, createdAt: 'now', payload: {} })), properties: { headers: {} } });
+    await flush();
+    expect(durable.set.mock.calls).toEqual([['bus:done:m3', 'running', 'EX', 60, 'NX']]);
+    expect(channelActions).toEqual([]);
+    finish();
+    await flush();
+    expect(durable.set).toHaveBeenLastCalledWith('bus:done:m3', 'done', 'EX', 86_400);
+    expect(channelActions).toEqual(['ack']);
+  });
+
+  it('a redelivery of a job that never finished comes back later with the same attempt', async () => {
+    const { bus, durable } = makeBus('amqp://x', null);
+    durable.get.mockResolvedValue('running');
+    await bus.onModuleInit();
+    await flush();
+    const handler = jest.fn(async () => {});
+    await bus.consumeJob('jobs.usage', handler);
+    consumerCallback!({ content: Buffer.from(JSON.stringify({ id: 'm4', kind: 'k', attempt: 2, createdAt: 'now', payload: {} })), properties: { headers: { 'x-attempt': 2 } } });
+    await flush();
+    expect(handler).not.toHaveBeenCalled();
+    expect(published[published.length - 1]).toMatchObject({ exchange: 'basefyio.retry.60000', key: 'jobs.usage', body: { id: 'm4', attempt: 2 } });
+    expect(channelActions).toEqual(['ack']);
   });
 });

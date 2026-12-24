@@ -1,9 +1,11 @@
 import { BadRequestException, Injectable, Logger, OnApplicationBootstrap, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { storable } from '../../common/pg/storable';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { FunctionUsageService } from './function-usage.service';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { coded } from '../../common/errors/coded';
 
 export type InvocationStatus = 'ok' | 'error' | 'timeout' | 'crashed' | 'rejected';
 
@@ -51,10 +53,13 @@ const MAX_MESSAGE = 10_000;
 /** Room for the "… [truncated N chars]" marker a runtime already added, so the store never cuts it off. */
 const MESSAGE_MARKER_ROOM = 64;
 
-/** A stored log message: whole when it fits, else cut at MAX_MESSAGE with a marker that says how much was cut. */
+/**
+ * A stored log message: whole when it fits, else cut at MAX_MESSAGE with a marker that says how much was cut. Lines of
+ * many projects share one INSERT, so a character Postgres refuses is replaced: it would lose the lines of all of them.
+ */
 export function clipLogMessage(message: string): string {
-  if (message.length <= MAX_MESSAGE + MESSAGE_MARKER_ROOM) return message;
-  return message.slice(0, MAX_MESSAGE) + `… [truncated ${message.length - MAX_MESSAGE} chars]`;
+  if (message.length <= MAX_MESSAGE + MESSAGE_MARKER_ROOM) return storable(message);
+  return storable(message.slice(0, MAX_MESSAGE)) + `… [truncated ${message.length - MAX_MESSAGE} chars]`;
 }
 const LEVELS = new Set(['debug', 'info', 'log', 'warn', 'error']);
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
@@ -97,7 +102,7 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
       r.httpStatus,
       Math.max(0, Math.round(r.durationMs)),
       r.trigger,
-      r.error ? r.error.slice(0, 1000) : null,
+      r.error ? storable(r.error.slice(0, 1000)) : null,
       r.startedAt,
       r.coldStart === undefined ? null : r.coldStart === true,
     );
@@ -507,7 +512,7 @@ export function parseLogFilters(q: { limit?: unknown; since?: unknown; invocatio
   }
   let text: string | null = null;
   if (typeof q.q === 'string' && q.q.trim()) {
-    if (q.q.length > LOG_SEARCH_MAX) throw new BadRequestException(`q is at most ${LOG_SEARCH_MAX} characters`);
+    if (q.q.length > LOG_SEARCH_MAX) throw new BadRequestException(coded('FUNCTION_LOG_SEARCH_TOO_LONG', `q is at most ${LOG_SEARCH_MAX} characters`, { max: LOG_SEARCH_MAX }));
     text = q.q.trim();
   }
   return { limit, since, after, invocationId: inv, levels, text };

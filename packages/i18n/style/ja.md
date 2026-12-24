@@ -1,0 +1,93 @@
+# Japanese (ja)
+
+- Register: です/ます in sentences and messages. No あなた; leave the subject out.
+- Buttons: noun or する-verb stem: "保存", "削除", "プロジェクトを作成". Requests in text: "名前を入力してください".
+- Full-width punctuation (、。「」), half-width digits and Latin letters, no space between Japanese and Latin text or digits in running text. A half-width space only separates a label from the value that follows it ("バージョン {version}", "ステップ 1/3") or sets off a command inside a line. No 。 on buttons, labels and headings.
+- Quotation marks: 「…」.
+- Katakana for loanwords with the long mark: "ユーザー", "サーバー", "フォルダー".
+- Counters follow the number without a space: "3件", "2個". Units written in Latin letters keep a space after the number ("1 GB", "10 MB"). Only the ICU `other` branch exists.
+- Numbers `1,234.5`. Where a typed figure sits near code-printed ones (price, limit, form choice), type digits with grouping ("1,000,000"); 万 / 億 only in free-standing prose. Dates `2027年1月5日`, 24-hour time.
+- Labels with a colon use the full-width "：", bracketed glosses full-width （）.
+- Long mark throughout: "エディター", "ブラウザー", "プロバイダー".
+
+## Terms
+
+Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: 認証, ストレージ, リアルタイム, 改善提案, フロー, 関数.
+
+- project → プロジェクト
+- table, row, column → テーブル, 行, カラム ("列" reads as spreadsheet language)
+- database → データベース
+- schema → スキーマ
+- query → クエリ
+- backup, restore → バックアップ, 復元
+- branch → ブランチ
+- deploy → デプロイ
+- release → リリース; release notes → リリースノート; changelog → 変更履歴
+- dashboard → ダッシュボード
+- team, team member → チーム, チームメンバー
+- organization → 組織 (limits are per organization, never "チーム")
+- plan → プラン
+- limit → 上限 ("制限" is kept for restrictions in general)
+- usage → 使用量
+- billing, invoice, quote → 請求, 請求書, 見積もり (verb: 見積もりを提示する)
+- price, pricing → 価格, 料金 ("料金" as page and menu name)
+- launch price, regular price → ローンチ特別価格, 通常価格
+- sign in, sign up → ログイン, アカウント登録 (verb: 登録する); Japanese sites say ログイン, not サインイン
+- authentication, auth (ordinary word) → 認証
+- session → セッション
+- OAuth provider → OAuthプロバイダー
+- magic link, passkey → マジックリンク, パスキー
+- API key, anon key, token → APIキー, anonキー, トークン
+- function, edge function → 関数, エッジ関数
+- open application → オープンポジション
+- vector search, embeddings → ベクトル検索, 埋め込み
+- realtime (ordinary word) → リアルタイム
+- broadcast, presence → ブロードキャスト, プレゼンス
+- storage, file storage → ストレージ, ファイルストレージ
+- bucket → バケット
+- signed URL → 署名付きURL
+- row level security → 行レベルセキュリティ（RLS stays）
+- document store, JSON document → ドキュメントストア, JSONドキュメント
+- docs, documentation → ドキュメント
+- self-host, self-hosting → セルフホスト; self-hosted → セルフホスト版
+- hosted → ホスティング版 (the service we run)
+- open source → オープンソース
+- backend → バックエンド; REST API, SDK, CLI unchanged; webhook → Webhook; endpoint → エンドポイント
+- migration (schema), moving data → マイグレーション, 移行
+- uptime, availability → 稼働率 (the measured percentage), 可用性 (the property)
+- incident → インシデント
+- outage, disruption → 障害
+- operational, degraded, down → 正常, 機能低下, 停止
+- maintenance → メンテナンス
+- status, status page → ステータス, ステータスページ
+- probe, vantage point → 自動チェック, 監視拠点
+- bandwidth, egress → 帯域幅, 送信トラフィック
+- careers, role, apply, application (job) → 採用情報, ポジション, 応募する, 応募
+- application (software), app → アプリケーション, アプリ
+- use case → ユースケース
+- integration, guide, glossary → 連携, ガイド, 用語集
+- AI, coding agent → AI, コーディングエージェント
+- secret key, service key → シークレットキー, serviceキー; feedback button (action) → フィードバックを送る
+- e-mail, link → メール, リンク
+- min, h, s (time) → 分, 時間, 秒
+- Free plan → Freeプラン; free tier → 無料枠
+- sign out, sign out of all devices → ログアウト, すべての端末からログアウト
+- password reset → パスワードの再設定; forgot password → パスワードをお忘れですか
+- verification code (e-mail) → 確認コード; authenticator code → 認証コード; authenticator app → 認証アプリ
+- two-factor authentication → 二要素認証
+- invitation, invite → 招待; accept, decline → 承認, 辞退
+- human check → 人間であることの確認; captcha → CAPTCHA
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → 利用規約, プライバシーポリシー, データ通知（KVKK）
+- unsubscribe (product news mail) → 配信停止; subscribe, unsubscribe (status page) → 購読, 購読解除
+- deactivate, activate (project) → 無効化, 有効化; trash → ごみ箱; frozen (organization) → 凍結
+- function calls → 関数呼び出し; reference (application, request) → 受付番号; assessment → アセスメント
+- e-mail greeting → こんにちは、{name}さん。（no sign-off line）; a person's name in an e-mail (recipient or anyone else mentioned) takes さん with no space, outside any tag; no さん on team, organization, project, plan or function names, or where the value can be an e-mail address or a fallback word such as "Someone"
+- alert (dashboard) → アラート; audit log → 監査ログ; role, permission → ロール, 権限
+- owner, admin, member → オーナー, 管理者, メンバー
+- folder, tag, delete permanently → フォルダー, タグ, 完全に削除
+- project status → 稼働中 (active), 無効 (deactivated), 一時停止 (paused), 準備中 (provisioning), セットアップ失敗
+- feedback kinds → 問題 (issue), アイデア (idea); feedback status → 未対応, 対応中, 返信待ち, 完了, クローズ
+- guided tour, page guide → ガイドツアー, ページガイド; blueprint → ブループリント; advisor (card) → アドバイザー
+- transfer ownership, leave (a team) → 所有権の譲渡, 脱退; compute, region → コンピュート, リージョン
+- token secret, roll, scope → シークレット, ローテーション, スコープ; agent → エージェント
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/ja/`

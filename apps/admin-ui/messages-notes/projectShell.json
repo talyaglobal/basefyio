@@ -1,0 +1,14 @@
+{
+  "label": "Screen reader name of the menu of a project.",
+  "nav": "The menu of a project. Little room: one or two words, as in the names of the pages.",
+  "nav.auth": "Name of the feature that signs the users of the customer's own app in.",
+  "heading": "Heading on a phone: the open page and the name of the project.",
+  "apiKeys.copy": "“anon” is the name of an API key: not translated.",
+  "apiKeys.copied": "“anon” is the name of an API key: not translated.",
+  "menu.button": "Button on a phone that opens the menu of the project.",
+  "wake": "A question that opens with a project that is switched off. {name} is the project.",
+  "paused.activate": "Button. Verb.",
+  "paused.activating": "The same button while it works.",
+  "dbTlsNotice": "Warning bar on a project. “guide” is a link to the documentation.",
+  "nav.backup": "Little room: about 20 characters, else the entry breaks into two lines."
+}

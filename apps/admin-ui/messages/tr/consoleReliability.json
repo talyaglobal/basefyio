@@ -1,0 +1,131 @@
+{
+  "title": "Güvenilirlik",
+  "description": "Otomatik kontrollerin gördüğü erişilebilirlik, gösterge başına hata bütçesi ve durum sayfasının yayınladığı olay zaman çizelgesi.",
+  "loadFailed": "Güvenilirlik verileri yüklenemedi",
+  "updateFailed": "Güncellenemedi",
+  "announceMaintenance": "Bakım duyur",
+  "openIncident": "Olay aç",
+  "state": {
+    "operational": "çalışıyor",
+    "degraded": "aksıyor",
+    "down": "kapalı",
+    "unknown": "bilinmiyor"
+  },
+  "status": {
+    "INVESTIGATING": "inceleniyor",
+    "IDENTIFIED": "tespit edildi",
+    "MONITORING": "izleniyor",
+    "RESOLVED": "çözüldü"
+  },
+  "impact": {
+    "NONE": "yok",
+    "MINOR": "düşük",
+    "MAJOR": "yüksek",
+    "CRITICAL": "kritik"
+  },
+  "newIncident": {
+    "maintenanceTitle": "Bakım duyur",
+    "incidentTitle": "Olay aç",
+    "maintenanceDescription": "Bakım dakikaları SLO’ya sayılmaz. En az 48 saat önceden duyurun.",
+    "incidentDescription": "Tek satırda neler olduğunu yazın. Bilgi edindikçe güncelleme ekleyebilirsiniz.",
+    "announce": "Duyur",
+    "open": "Aç",
+    "announced": "Bakım duyuruldu",
+    "opened": "Olay açıldı",
+    "saveFailed": "Kaydedilemedi"
+  },
+  "advance": {
+    "resolveTitle": "Olayı çöz",
+    "markTitle": {
+      "IDENTIFIED": "Tespit edildi olarak işaretle",
+      "MONITORING": "İzleniyor olarak işaretle",
+      "INVESTIGATING": "İnceleniyor olarak işaretle"
+    },
+    "note": "Durum sayfası için bir not (isteğe bağlı).",
+    "resolve": "Çöz",
+    "update": "Güncelle",
+    "resolved": "Olay çözüldü",
+    "updated": "Olay güncellendi"
+  },
+  "maintenance": {
+    "countTitle": "SLO’ya sayılsın mı?",
+    "markTitle": "Bakım olarak işaretlensin mi?",
+    "countDescription": "Bu dakikalar yeniden kesinti olarak sayılır.",
+    "markDescription": "Bu dakikalar erişilebilirlik rakamlarının dışında tutulur. Yalnızca önceden duyurulan bakım için.",
+    "countConfirm": "Say",
+    "markConfirm": "Bakım olarak işaretle"
+  },
+  "incomplete": {
+    "title": "Ölçüm eksik",
+    "proberOff": "İç otomatik kontrol kapalı (PLATFORM_STATUS_ENABLED). İçeriden hiçbir şey ölçülmüyor.",
+    "noMonitorToken": "Harici izleme token’ı yok (PLATFORM_STATUS_PROBE_TOKEN): yalnızca iç örnekler gelebilir; bunlar çökmüş bir sunucuyu göremez."
+  },
+  "canary": {
+    "missing": "Henüz canary projesi yok: anahtarlı REST, veritabanı, depolama ve gerçek zamanlı kontrolleri atlanıyor.",
+    "confirmTitle": "Canary projesi oluşturulsun mu?",
+    "confirmDescription": "Kişisel organizasyonunuzda slo-canary adlı gerçek bir proje (bir proje hakkı kullanır), tek tablo ve herkese açık tek nesneyle oluşturulur. Kontroller bir sonraki turdan itibaren onu hedefler.",
+    "confirm": "Canary oluştur",
+    "created": "Canary projesi oluşturuldu",
+    "failed": "Canary oluşturulamadı",
+    "creating": "Oluşturuluyor…",
+    "createNow": "Şimdi oluştur"
+  },
+  "stats": {
+    "overall": "Genel",
+    "stale": "eski",
+    "updated": "{ago} güncellendi",
+    "noProbe": "son 5 dakikada kontrol yok",
+    "worst": "Bu ayın en kötü göstergesi",
+    "worstHint": "altı gösterge arasındaki en düşük erişilebilirlik",
+    "latency": "API p95 gecikmesi",
+    "latencyHint": "hedef 300 ms altı (bugün)",
+    "errorRate": "Hata oranı",
+    "errorRateHint": "5xx payı, son 5 dakika, hedef %0,1 altı"
+  },
+  "subscribers": "Durum sayfası aboneleri: <b>{confirmed}</b> onaylı{hasPending, select, yes { · {pending} onay bekliyor} other {}}. Burada açtığınız, güncellediğiniz veya çözdüğünüz her olay onlara e-postayla gönderilir.",
+  "indicators": {
+    "title": "Göstergeler",
+    "description": "Hedefe karşı takvim ayı; bütçe dakika cinsinden; tüketim hızı 1 = ayın bütçesini eşit harcamak.",
+    "indicator": "Gösterge",
+    "now": "Şu an",
+    "month": "Ay",
+    "budgetLeft": "Kalan bütçe",
+    "burn": "Tüketim 1sa / 6sa / 24sa",
+    "days90": "90 gün",
+    "last90Days": "Son 90 gün",
+    "target": "hedef %{pct}",
+    "downObserved": "{observed} gözlemlenenin {down} dk’sı kesinti",
+    "budget": "{remaining} / {budget} dk",
+    "noData": "veri yok"
+  },
+  "incidents": {
+    "title": "Olaylar",
+    "summary": "{open, plural, one {# açık olay} other {# açık olay}} · {maintenance, plural, one {# duyurulmuş bakım} other {# duyurulmuş bakım}}",
+    "empty": "Açık olay yok, son 30 günde de olmadı.",
+    "auto": "otomatik",
+    "maintenance": "bakım",
+    "ongoing": "sürüyor",
+    "toggleMaintenance": "Bakım işaretini değiştir (SLO dışında tutulur)"
+  },
+  "timeline": {
+    "title": "Zaman çizelgesi",
+    "description": "Deploy’lar ve sunucunun kendi olayları; böylece bir dalgalanmanın açıklaması yanında durur.",
+    "empty": "Henüz deploy işareti veya olay yok.",
+    "deploy": "Deploy {tag}",
+    "deployNote": "Deploy {tag} — {note}"
+  },
+  "probes": {
+    "title": "Kontrol ayrıntıları",
+    "description": "Gösterge ve gözlem noktası başına en son örnekler ({vantages}).",
+    "noVantage": "henüz yok",
+    "when": "Zaman",
+    "vantage": "Gözlem noktası",
+    "result": "Sonuç",
+    "latency": "Gecikme",
+    "detail": "Ayrıntı",
+    "empty": "Henüz örnek yok.",
+    "ok": "tamam",
+    "fail": "başarısız",
+    "failCode": "başarısız {code}"
+  }
+}

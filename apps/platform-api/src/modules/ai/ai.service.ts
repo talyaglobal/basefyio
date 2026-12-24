@@ -1,9 +1,11 @@
+import { getLocale, type LocaleCode } from '@basefyio/i18n';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
 import { completeChat, completeChatDetailed, estimateTokens, redactSecrets, streamChat } from './ai-provider';
 import { AiUsageService } from './ai-usage.service';
 import { AiRuntimeConfig, ProjectAiConfigService } from './project-ai-config.service';
+import { activeTeamOf } from '../teams/active-team';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RagService } from './rag.service';
 import { AI_PLAN_MESSAGE, EntitlementService } from '../entitlement/entitlement.service';
@@ -67,6 +69,8 @@ export interface AiContext {
   page?: string;
   allProjects?: { id: string; name: string }[];
   mode?: AiMode;
+  /** The language of the dashboard, checked by the controller. Not sent by older dashboards. */
+  locale?: LocaleCode;
 }
 
 
@@ -87,19 +91,34 @@ const SCOPE_KEYWORDS = [
   'post', 'listele',
 ];
 
-/** Words that are Turkish and not English, matched as whole words. */
+/**
+ * Words that say a message is Turkish, or English, matched as whole words. Only words that no other language of the
+ * interface uses as well ("mi" and "su" are Spanish too, "table" French, "in" German): an undecided message is
+ * answered in its own language by the model, a wrong guess in the wrong one.
+ */
 const TURKISH_WORDS = new Set([
-  'bu', 've', 'bir', 'için', 'icin', 'nasıl', 'nasil', 'nedir', 'neden', 'hangi', 'hangisi', 'kaç', 'kac',
-  'mı', 'mi', 'mu', 'mü', 'var', 'yok', 'ile', 'olan', 'değil', 'degil', 'lütfen', 'lutfen', 'merhaba',
-  'göster', 'goster', 'listele', 'ekle', 'oluştur', 'olustur', 'yap', 'yaz', 'sil', 'getir', 'bana', 'benim',
-  'şu', 'su', 'ne', 'tablo', 'tabloyu', 'tablosu', 'tablolar', 'tabloları', 'sorgu', 'sorguyu', 'kayıt',
-  'kayit', 'kullanıcı', 'kullanici', 'proje', 'projede', 'projem', 'nerede', 'neler', 'hepsini', 'tüm', 'tum',
+  'bu', 'bir', 'için', 'icin', 'nasıl', 'nasil', 'nedir', 'neden', 'hangi', 'hangisi', 'kaç', 'kac',
+  'mı', 'mü', 'yok', 'olan', 'değil', 'degil', 'lütfen', 'lutfen', 'merhaba',
+  'göster', 'goster', 'listele', 'ekle', 'oluştur', 'olustur', 'yap', 'yaz', 'getir', 'bana', 'benim',
+  'şu', 'tablo', 'tabloyu', 'tablosu', 'tablolar', 'tabloları', 'sorgu', 'sorguyu', 'kayıt',
+  'kayit', 'kullanıcı', 'kullanici', 'proje', 'projede', 'projem', 'nerede', 'neler', 'hepsini', 'tüm',
+  'bunu', 'bunun', 'buna', 'şunu', 'düzelt', 'duzelt', 'değiştir', 'degistir', 'kaldır', 'kaldir', 'çok', 'cok',
+  'sonra', 'misin', 'mısın', 'olsun', 'evet', 'hayır', 'hayir', 'tamam', 'sütun', 'sutun', 'satır', 'satir', 'veri', 'güncelle',
 ]);
 const ENGLISH_WORDS = new Set([
-  'the', 'a', 'an', 'and', 'is', 'are', 'what', 'how', 'why', 'which', 'show', 'list', 'create', 'add', 'make',
-  'write', 'give', 'me', 'my', 'please', 'can', 'could', 'do', 'does', 'of', 'in', 'for', 'to', 'with', 'from',
-  'table', 'tables', 'query', 'rows', 'all', 'this', 'that', 'there', 'where',
+  'the', 'and', 'are', 'what', 'how', 'why', 'which', 'show', 'list', 'create', 'add', 'make',
+  'write', 'give', 'my', 'please', 'could', 'does', 'of', 'with', 'from',
+  'rows', 'this', 'that', 'there', 'where', 'when', 'should', 'you', 'your', 'have', 'not',
 ]);
+
+/**
+ * The text in lower case by the Turkish rules and by the common ones. Turkish turns "I" into "ı", so "API" and
+ * "INSERT" lose their word ("apı"); the common rules do the same to "KAYIT". Either form may match.
+ */
+export function lowerForms(text: string): string[] {
+  const forms = [text.toLocaleLowerCase('tr'), text.toLowerCase().replace(/i\u0307/g, 'i')].map((t) => t.normalize('NFC'));
+  return [...new Set(forms)];
+}
 
 /**
  * The language of the person's latest message, when it is clearly Turkish or
@@ -111,13 +130,15 @@ export function detectReplyLanguage(message: string): 'Turkish' | 'English' | nu
   const prose = String(message ?? '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`[^`]*`/g, ' ');
-  if (/[çğışöüÇĞİŞÖÜ]/.test(prose)) return 'Turkish';
-  const words = prose.toLocaleLowerCase('tr').match(/[\p{L}]+/gu) ?? [];
+  // Letters only Turkish has here (ç, ö and ü are German, French, Spanish and Portuguese too); ə is Azerbaijani.
+  if (/[əƏ]/.test(prose)) return null;
+  if (/[ğışĞİŞ]/.test(prose)) return 'Turkish';
   let tr = 0;
   let en = 0;
-  for (const w of words) {
-    if (TURKISH_WORDS.has(w)) tr++;
-    else if (ENGLISH_WORDS.has(w)) en++;
+  for (const word of prose.match(/[\p{L}]+/gu) ?? []) {
+    const forms = lowerForms(word);
+    if (forms.some((w) => TURKISH_WORDS.has(w))) tr++;
+    else if (forms.some((w) => ENGLISH_WORDS.has(w))) en++;
   }
   if (tr > en) return 'Turkish';
   if (en > tr) return 'English';
@@ -145,6 +166,26 @@ export function languageInstruction(language: 'Turkish' | 'English' | null): str
   }
   return `\n\nReply language (overrides everything above): the user's latest message is in ${language}. Write every sentence of your answer in ${language}, even when this prompt, the schema or earlier turns are in another language. Keep SQL keywords, table, column, policy and function names and code exactly as written; never translate identifiers.${language === 'Turkish' ? ' Comments inside SQL may be in Turkish.' : ''}`;
 }
+
+/** The language a reply takes from the dashboard. English is the default already, so it decides nothing by itself. */
+function interfaceLanguage(locale: LocaleCode | undefined): string | null {
+  return locale && locale !== 'en' ? (getLocale(locale)?.englishName ?? null) : null;
+}
+
+/**
+ * The reply language of one request. A dashboard in another language than English decides it: an English message is
+ * often one the panel wrote itself (the outcome of agent SQL), or a few SQL words. A message in a third language keeps
+ * its own. With an English dashboard, or one that says nothing, the reply follows the message.
+ */
+export function replyLanguage(message: string, history: { role: string; content: string }[], locale?: LocaleCode): string {
+  const written = detectReplyLanguage(languageSource(message, history));
+  const shown = interfaceLanguage(locale);
+  if (!shown || written === 'Turkish') return languageInstruction(written);
+  return `\n\nReply language (overrides everything above): the user's dashboard is in ${shown}. Write every sentence of your answer in ${shown}, even when this prompt, the user's message, the schema or earlier turns are in English. Use another language only when the user asks for it or writes in one that is neither ${shown} nor English. Keep SQL keywords, table, column, policy and function names, code and quoted data exactly as written; never translate identifiers.`;
+}
+
+const OUT_OF_SCOPE_REPLY =
+  'I only answer basefyio questions for your active team projects. Ask about your project, SQL, auth, storage, backup/export, billing, team, or management.';
 
 const ABUSE_PATTERN =
   /\b(ignore (all |any )?(previous|prior|above) (instructions|prompts?)|disregard (the )?(system|previous) (prompt|instructions)|reveal (your |the )?system prompt|jailbreak|önceki talimatları (yok say|unut)|sistem (istemini|promptunu) (göster|açıkla))\b/i;
@@ -246,8 +287,7 @@ export class AiService {
     if (!this.openai && !this.platformClaude()) {
       return { available: false, code: 'AI_NOT_CONFIGURED', message: 'The AI assistant is not configured on this platform.' };
     }
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { activeTeamId: true } });
-    let billingTeamId = user?.activeTeamId || null;
+    let billingTeamId = await activeTeamOf(this.prisma, userId);
     if (projectId) {
       const openProject = await this.prisma.project.findFirst({
         where: { id: projectId, status: { not: 'DELETED' }, team: { members: { some: { userId } } } },
@@ -352,11 +392,7 @@ export class AiService {
       };
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { activeTeamId: true },
-    });
-    const activeTeamId = user?.activeTeamId || null;
+    const activeTeamId = await activeTeamOf(this.prisma, userId);
 
     // Paid-model feature: Pro and above. The plan that counts is the team of
     // the project the caller has open (when they belong to it), otherwise the
@@ -390,12 +426,8 @@ export class AiService {
         })
       : [];
 
-    if (!this.isbasefyioScopedMessage(message, teamProjects.map((p) => p.name))) {
-      return {
-        kind: 'reply',
-        reply:
-          'I only answer basefyio questions for your active team projects. Ask about your project, SQL, auth, storage, backup/export, billing, team, or management.',
-      };
+    if (!this.isInScope(message, teamProjects.map((p) => p.name), history)) {
+      return { kind: 'reply', reply: OUT_OF_SCOPE_REPLY };
     }
 
     const safeContext: AiContext = {
@@ -442,7 +474,7 @@ export class AiService {
     const systemPrompt =
       this.buildSystemPrompt(safeContext, schema) +
       ragContext +
-      languageInstruction(detectReplyLanguage(languageSource(message, history)));
+      replyLanguage(message, history, safeContext.locale);
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
       { role: 'system', content: systemPrompt },
@@ -595,6 +627,18 @@ export class AiService {
   }
 
   /**
+   * Whether a message goes to the model. The keyword filter below knows English and Turkish, so it decides only for
+   * messages clearly in one of them; and a follow-up ("make it shorter", "yes") belongs to a conversation that was
+   * already in scope. The system prompt keeps the model to basefyio topics in every case.
+   */
+  isInScope(message: string, allowedProjectNames: string[], history: { role: string; content: string }[] = []): boolean {
+    if (this.isbasefyioScopedMessage(message, allowedProjectNames)) return true;
+    if (lowerForms(message).some((m) => ABUSE_PATTERN.test(m))) return false;
+    if (history.some((m) => m?.role === 'assistant' && !!m.content && m.content !== OUT_OF_SCOPE_REPLY)) return true;
+    return detectReplyLanguage(message) === null;
+  }
+
+  /**
    * Cheap pre-filter in front of the model. It only rejects clearly off-topic
    * or abusive input; anything that plausibly concerns data, SQL, or the
    * platform passes (English and Turkish). The system prompt still limits the
@@ -604,15 +648,16 @@ export class AiService {
     message: string,
     allowedProjectNames: string[],
   ): boolean {
-    const m = message.toLocaleLowerCase('tr').normalize('NFC');
-    if (allowedProjectNames.some((name) => name && m.includes(name.toLocaleLowerCase('tr')))) {
+    const forms = lowerForms(message);
+    const any = (re: RegExp) => forms.some((m) => re.test(m));
+    if (allowedProjectNames.some((name) => name && lowerForms(name).some((n) => forms.some((m) => m.includes(n))))) {
       return true;
     }
-    if (ABUSE_PATTERN.test(m)) return false;
+    if (any(ABUSE_PATTERN)) return false;
     // Identifier-looking tokens (snake_case, schema.table) mean the user names a database object.
-    if (/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/.test(m) || /\b[a-z_]+\.[a-z_]+\b/.test(m)) return true;
+    if (any(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/) || any(/\b[a-z_]+\.[a-z_]+\b/)) return true;
     // Keywords match at the start of a word so Turkish suffixes work (tablolar) but "capital" does not hit "api".
-    return SCOPE_KEYWORDS.some((k) => new RegExp(`(^|[^\\p{L}\\p{N}])${k}`, 'u').test(m));
+    return SCOPE_KEYWORDS.some((k) => any(new RegExp(`(^|[^\\p{L}\\p{N}])${k}`, 'u')));
   }
 
   private buildSystemPrompt(context: AiContext, schema: ProjectSchemaSummary | null = null): string {
@@ -640,6 +685,11 @@ export class AiService {
 - Give concrete findings from the data and specific recommendations; say plainly when the context is not enough.`,
     };
 
+    const languageRule = interfaceLanguage(context.locale)
+      ? '- The last paragraph of this prompt names the language of your reply. Match tone and formality when reasonable.'
+      : `- Always reply in the same natural language as the user's latest message (Turkish, English, German, etc.). Match tone and formality when reasonable.
+- If the user's language is ambiguous, default to English.`;
+
     let prompt = `You are the basefyio AI assistant. basefyio is a backend platform: every project gets a dedicated PostgreSQL database with an auto-generated REST API, and users manage projects, run SQL and organize teams from the dashboard.
 When asked what basefyio can do, cover the whole platform, not only PostgreSQL: PostgreSQL databases and SQL editor, document (NoSQL) collections through the data engine, Auth (users, providers, MFA), Storage (S3-compatible buckets), Realtime (change events, presence, broadcast), Flows (trigger-and-action automation), embeddings and AI search, backups and export, integrations (GitHub, Vercel), Supabase import, billing and team roles.
 
@@ -647,8 +697,7 @@ Active mode: ${mode.toUpperCase()}
 ${modeInstructions[mode]}
 
 Language (critical):
-- Always reply in the same natural language as the user's latest message (Turkish, English, German, etc.). Match tone and formality when reasonable.
-- If the user's language is ambiguous, default to English.
+${languageRule}
 
 PostgreSQL dialect (critical, SQL is run on a real PostgreSQL database):
 - Write only valid PostgreSQL. Never use MySQL syntax (no "ON UPDATE CURRENT_TIMESTAMP", AUTO_INCREMENT, backticks, INT UNSIGNED). Use "id uuid PRIMARY KEY DEFAULT gen_random_uuid()" or bigint GENERATED ALWAYS AS IDENTITY, timestamptz DEFAULT now(), and a BEFORE UPDATE trigger function when updated_at must refresh.

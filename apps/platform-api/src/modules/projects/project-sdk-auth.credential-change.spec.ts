@@ -17,7 +17,7 @@ function fakeRedis() {
     get: jest.fn(async (k: string) => store.get(k) ?? null),
     set: jest.fn(async (k: string, v: string) => void store.set(k, v)),
     del: jest.fn(async (k: string) => void store.delete(k)),
-    incr: jest.fn(async (k: string) => {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       const n = Number(store.get(k) ?? 0) + 1;
       store.set(k, String(n));
       return n;
@@ -313,6 +313,57 @@ describe('a password set before the address was proven (SEC-1218-44)', () => {
   });
 });
 
+describe('a password the realm refuses, and what a reset proves', () => {
+  const refused = Object.assign(new Error('Request failed'), {
+    response: { status: 400, data: { error: 'invalidPasswordMinDigitsMessage', error_description: 'must contain at least 2 numerical digits.' } },
+  });
+  function withCode(emailHashOf = 'ada@example.com') {
+    const built = buildSdk();
+    const { svc, redis } = built;
+    svc.keycloak.getRealmPolicies = jest.fn(async () => ({ passwordPolicy: 'digits(2)' }));
+    return { ...built, ready: redis.set('reset_password:p1:123456', JSON.stringify({ userId: 'u-ada', realmName: 'r', emailHash: svc.emailHash(emailHashOf) })) };
+  }
+
+  it('names the missed rule and keeps the code for another try', async () => {
+    const { svc, ready } = withCode();
+    await ready;
+    svc.keycloak.resetRealmUserPassword.mockRejectedValueOnce(refused);
+    await expect(svc.resetPassword('p1', '123456', 'no-digits-here', 'ada@example.com')).rejects.toMatchObject({
+      status: 400,
+      response: { code: 'weak_password', message: 'Password must contain at least 2 digits' },
+    });
+    expect(svc.keycloak.setEmailVerified).not.toHaveBeenCalled();
+    await expect(svc.resetPassword('p1', '123456', 'digits-22', 'ada@example.com')).resolves.toBeDefined();
+  });
+
+  it('confirms the address the code was mailed to, and no other', async () => {
+    const same = withCode();
+    await same.ready;
+    await same.svc.resetPassword('p1', '123456', 'new-password-1');
+    expect(same.svc.keycloak.setEmailVerified).toHaveBeenCalledWith('r', 'u-ada');
+
+    const changed = withCode('old@example.com');
+    await changed.ready;
+    await changed.svc.resetPassword('p1', '123456', 'new-password-1');
+    expect(changed.svc.keycloak.setEmailVerified).not.toHaveBeenCalled();
+  });
+
+  it('a failure that is not about the password stays what it is', async () => {
+    const { svc, ready } = withCode();
+    await ready;
+    const down = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+    svc.keycloak.resetRealmUserPassword.mockRejectedValueOnce(down);
+    await expect(svc.resetPassword('p1', '123456', 'new-password-1')).rejects.toBe(down);
+  });
+
+  it('never gives two users the same code', async () => {
+    const { svc, redis } = buildSdk();
+    await redis.set('verify_email:p1:111111', '{}');
+    svc.generateOtp = jest.fn().mockReturnValueOnce('111111').mockReturnValueOnce('222222');
+    expect(await svc.freshCode('verify_email', 'p1')).toBe('222222');
+  });
+});
+
 describe('PUT /user (GoTrue)', () => {
   function buildCompat(opts: { env?: Record<string, string>; mfaVerified?: boolean; attributes?: Record<string, string[]> } = {}) {
     const env = opts.env ?? {};
@@ -407,5 +458,80 @@ describe('PUT /user (GoTrue)', () => {
     await svc.applyLink({ id: 'p1', keycloakRealm: 'r' }, link);
     expect(svc.keycloak.updateRealmUserEmail).toHaveBeenCalledWith('r', 'u-ada', 'new@example.com');
     expect(svc.keycloak.logoutAllUserSessions).toHaveBeenCalledWith('r', 'u-ada');
+  });
+
+  it('a password the realm refuses is weak_password with the rule', async () => {
+    const { svc } = buildCompat();
+    svc.keycloak.getRealmPolicies = jest.fn(async () => ({ passwordPolicy: 'upperCase(1)' }));
+    svc.keycloak.resetRealmUserPassword = jest.fn(async () => {
+      throw Object.assign(new Error('x'), { response: { status: 400, data: { error: 'invalidPasswordMinUpperCaseCharsMessage' } } });
+    });
+    await expect(svc.updateUser('p1', 'u-ada', { password: 'lower case only' }, undefined, { sub: 'u-ada' })).rejects.toMatchObject({
+      code: 'weak_password', status: 422,
+    });
+  });
+
+  it('a recovery link confirms the address it was mailed to', async () => {
+    const { svc, sdk } = buildCompat();
+    sdk.svc.dropUnprovenPassword = jest.fn(async () => undefined);
+    svc.keycloak.getRealmUserRepresentation = jest.fn(async () => ({ id: 'u-ada', email: 'Ada@example.com', emailVerified: false }));
+    await svc.applyLink({ id: 'p1', keycloakRealm: 'r' }, { type: 'recovery', userId: 'u-ada', email: 'ada@example.com' });
+    expect(sdk.svc.dropUnprovenPassword).toHaveBeenCalledWith('r', 'u-ada');
+    expect(svc.keycloak.setEmailVerified).toHaveBeenCalledWith('r', 'u-ada');
+    svc.keycloak.setEmailVerified.mockClear();
+    await svc.applyLink({ id: 'p1', keycloakRealm: 'r' }, { type: 'recovery', userId: 'u-ada', email: 'old@example.com' });
+    expect(svc.keycloak.setEmailVerified).not.toHaveBeenCalled();
+  });
+
+  describe('the mailed code of an address change', () => {
+    function withStore() {
+      const { svc } = buildCompat();
+      const store = new Map<string, string>();
+      const hits = new Map<string, number>();
+      svc.redis = {
+        set: async (k: string, v: string) => void store.set(k, v),
+        get: async (k: string) => store.get(k) ?? null,
+        getdel: async (k: string) => { const v = store.get(k) ?? null; store.delete(k); return v; },
+        del: async (k: string) => void store.delete(k),
+        hit: async (k: string) => { hits.set(k, (hits.get(k) ?? 0) + 1); return hits.get(k); },
+      };
+      svc.sdkAuth.redis = svc.redis;
+      svc.sdkAuth.getPublicApiBase = () => 'https://api.example.test';
+      delete svc.issueLink;
+      svc.applyLink = jest.fn(async () => undefined);
+      svc.mintSession = jest.fn(async () => ({}));
+      svc.sessionFromTokens = jest.fn(async () => ({ access_token: 'a' }));
+      const code = () => svc.sendLinkMail.mock.calls.at(-1)![1].email_otp as string;
+      return { svc, store, code };
+    }
+
+    it.each(['new@example.com', 'ada@example.com'])('is accepted with %s, once', async (address) => {
+      const { svc, store, code } = withStore();
+      await svc.updateUser('p1', 'u-ada', { email: 'new@example.com' }, undefined, { sub: 'u-ada' });
+      expect(svc.sendLinkMail.mock.calls[0][3]).toBe('new@example.com');
+      const body = { type: 'email_change', email: address, token: code() };
+      await expect(svc.verify('p1', body)).resolves.toEqual({ access_token: 'a' });
+      expect(svc.applyLink.mock.calls[0][1]).toMatchObject({ userId: 'u-ada', newEmail: 'new@example.com' });
+      expect([...store.keys()]).toEqual([]);
+      await expect(svc.verify('p1', body)).rejects.toMatchObject({ code: 'otp_expired' });
+    });
+
+    it('is no sign-in code for the new address', async () => {
+      const { svc, code } = withStore();
+      await svc.updateUser('p1', 'u-ada', { email: 'new@example.com' }, undefined, { sub: 'u-ada' });
+      await expect(svc.verify('p1', { type: 'email', email: 'new@example.com', token: code() })).rejects.toMatchObject({ code: 'otp_expired' });
+    });
+
+    it('is not mailed to one address without end', async () => {
+      const { svc } = withStore();
+      await svc.updateUser('p1', 'u-ada', { email: 'new@example.com' }, undefined, { sub: 'u-ada' });
+      await svc.resend('p1', { type: 'email_change', email: 'ada@example.com' });
+      await svc.resend('p1', { type: 'email_change', email: 'ada@example.com' });
+      await expect(svc.resend('p1', { type: 'email_change', email: 'ada@example.com' })).rejects.toMatchObject({ code: 'over_email_send_rate_limit' });
+      await expect(svc.updateUser('p1', 'u-ada', { email: 'new@example.com' }, undefined, { sub: 'u-ada' })).rejects.toMatchObject({
+        code: 'over_email_send_rate_limit',
+      });
+      expect(svc.sendLinkMail).toHaveBeenCalledTimes(3);
+    });
   });
 });

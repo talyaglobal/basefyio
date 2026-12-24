@@ -372,7 +372,7 @@ export default () => {
    */
   careers: {
     /** Comma-separated recipients of the new-application mail (no attachment, no CV). */
-    notifyEmails: process.env.CAREERS_NOTIFY_EMAILS || 'support@talyasmart.com',
+    notifyEmails: process.env.CAREERS_NOTIFY_EMAILS || 'support@basefyio.com',
     /** Days an application is kept (unsuccessful applicants, no talent-pool consent). */
     retentionDays: Math.min(3650, Math.max(1, parseInt(process.env.CAREERS_RETENTION_DAYS || '180', 10) || 180)),
     /** Days an application is kept when the applicant opted into the talent pool. */
@@ -384,7 +384,7 @@ export default () => {
   /** Enterprise inquiries (modules/enterprise): the website form, mailed to sales, nothing stored. */
   enterprise: {
     /** Comma-separated recipients of the inquiry mail; the request fails (502) if none of them gets it. */
-    notifyEmails: process.env.ENTERPRISE_NOTIFY_EMAILS || 'support@talyasmart.com',
+    notifyEmails: process.env.ENTERPRISE_NOTIFY_EMAILS || 'support@basefyio.com',
   },
 
   // State that must never be evicted — queue bookkeeping, the cron lease,
@@ -694,6 +694,16 @@ export default () => {
    * skips it (the CLI then shares the dashboard session, as before).
    */
   cliOfflinePasswordConfirm: process.env.CLI_OFFLINE_PASSWORD_CONFIRM !== 'false',
+  /**
+   * The API surface of the basefyio mobile apps (`/api/mobile/v1`, `/api/auth/mobile/*`, see
+   * modules/mobile). Off unless `MOBILE_API_ENABLED=true`: every one of its routes then answers 404.
+   * `MOBILE_MIN_VERSION_IOS` / `MOBILE_MIN_VERSION_ANDROID` (x.y.z): older apps get 426 `upgrade_required`.
+   */
+  mobile: {
+    apiEnabled: (process.env.MOBILE_API_ENABLED || '').trim().toLowerCase() === 'true',
+    minVersionIos: (process.env.MOBILE_MIN_VERSION_IOS || '').trim() || '0.0.0',
+    minVersionAndroid: (process.env.MOBILE_MIN_VERSION_ANDROID || '').trim() || '0.0.0',
+  },
   /**
    * Social sign-in and authenticator setup first end a leftover Keycloak
    * browser session (silent prompt=none hop), so Keycloak never shows "You are

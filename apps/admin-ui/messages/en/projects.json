@@ -1,0 +1,269 @@
+{
+  "title": "Projects",
+  "cancel": "Cancel",
+  "save": "Save",
+  "saving": "Saving…",
+  "create": "Create",
+  "toolbar": {
+    "dashboard": "Dashboard",
+    "sidebar": "Folders, tags and Trash",
+    "folders": "Folders",
+    "search": "Search projects",
+    "searchPlaceholder": "Search projects…",
+    "clearSearch": "Clear search",
+    "createdByMe": "Created by me",
+    "createdByMeHint": "Show only projects I created",
+    "sort": "Sort projects: {order}",
+    "sortBy": {
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "name-asc": "Name (A-Z)",
+      "name-desc": "Name (Z-A)",
+      "size-desc": "DB Size Largest",
+      "size-asc": "DB Size Smallest"
+    },
+    "refresh": "Refresh projects",
+    "gridView": "Grid view",
+    "listView": "List view",
+    "sheetToApp": "Sheet to App",
+    "sheetToAppHint": "Turn an Excel or CSV file into database tables for a project",
+    "newProject": "New Project"
+  },
+  "selection": {
+    "selectAll": "Select all projects",
+    "count": "{selected, number} of {total, number} selected",
+    "deactivate": "{count, plural, one {Deactivate # Project} other {Deactivate # Projects}}",
+    "delete": "{count, plural, one {Delete # Project} other {Delete # Projects}}",
+    "clear": "Clear selection",
+    "moveToFolder": "Move to folder",
+    "noFolder": "No folder (remove)",
+    "createFolder": "Create new folder",
+    "addTag": "Add tag",
+    "noTags": "No tags yet",
+    "createTag": "Create new tag"
+  },
+  "filters": {
+    "status": {
+      "ACTIVE": "Status: Active",
+      "PAUSED": "Status: Paused",
+      "DEACTIVATED": "Status: Deactivated",
+      "DELETED": "Status: Deleted",
+      "PROVISIONING": "Status: Provisioning",
+      "FAILED": "Status: Failed",
+      "unknown": "Status: {status}"
+    },
+    "removeStatus": "Remove status filter",
+    "thisMonth": "Created This Month",
+    "removeThisMonth": "Remove created this month filter",
+    "removeTag": "Remove tag filter {name}",
+    "clearAll": "Clear all"
+  },
+  "sidebar": {
+    "folders": "Folders",
+    "newFolder": "New folder",
+    "allProjects": "All Projects",
+    "folder": "{count, plural, one {Folder {name}, # project} other {Folder {name}, # projects}}",
+    "folderIn": "{count, plural, one {Folder {name} in {organization}, # project} other {Folder {name} in {organization}, # projects}}",
+    "editFolder": "Edit folder {name}",
+    "deleteFolder": "Delete folder {name}",
+    "tags": "Tags",
+    "newTag": "New tag",
+    "noTags": "No tags yet",
+    "filterByTag": "Filter by tag {name}",
+    "clearTagFilter": "Clear filter tag {name}",
+    "tagHint": "Click to filter · Drag onto a project to assign",
+    "dropTag": "+tag",
+    "editTag": "Edit tag {name}",
+    "deleteTag": "Delete tag {name}",
+    "trash": "Trash",
+    "deactivated": "Deactivated",
+    "menu": {
+      "folder": {
+        "edit": "Edit Folder",
+        "delete": "Delete Folder"
+      },
+      "tag": {
+        "edit": "Edit Tag",
+        "delete": "Delete Tag"
+      }
+    }
+  },
+  "list": {
+    "count": "{count, plural, one {# project} other {# projects}}",
+    "showMore": "Show {count, number} more ({left, number} left)",
+    "noMatch": "No matching projects",
+    "noMatchHint": "Try adjusting your filters.",
+    "none": "No projects yet",
+    "noneHint": "Create your first project to get started.",
+    "newProject": "New Project"
+  },
+  "card": {
+    "summary": "Created by {name} - {date} - Size: {size}",
+    "summaryUnknown": "Created by Unknown - {date} - Size: {size}",
+    "createdBy": "Created by {name}",
+    "createdByUnknown": "Created by Unknown",
+    "size": "Size: {size}",
+    "sizeUnknown": "N/A",
+    "branch": "Branch",
+    "branchHint": "Preview branch of another project",
+    "branchHintNamed": "Preview branch \"{branch}\" of another project",
+    "databaseType": "Database type",
+    "actions": "Actions for {name}",
+    "moreActions": "More actions"
+  },
+  "menu": {
+    "details": "Go to Details",
+    "edit": "Rename / Edit",
+    "moveTo": "Move to",
+    "noFolder": "No folder",
+    "addTag": "Add tag",
+    "moveToTeam": "Move to team",
+    "activate": "Activate project",
+    "deactivate": "Deactivate",
+    "delete": "Delete Project"
+  },
+  "trash": {
+    "title": "Deleted Projects",
+    "back": "Back to projects",
+    "policyLabel": "Trash retention policy",
+    "policy": "Projects stay in trash for <strong>24 hours</strong> from deletion. After that they are <strong>permanently removed</strong> (database, auth realm, and record). Purge runs every hour and also when you open this view. Use <strong>Restore</strong> or <strong>Delete forever</strong> anytime before then.",
+    "none": "Trash is empty",
+    "noneHint": "Deleted projects will appear here",
+    "deleted": "Deleted",
+    "retentionEnded": "Deleted {date} · Retention ended — auto-removal within 1 hour (or refresh)",
+    "hoursLeft": "Deleted {date} · {hours}h {minutes}m left until purge",
+    "minutesLeft": "Deleted {date} · {minutes}m left until purge",
+    "viewActivity": "View activity",
+    "restore": "Restore",
+    "restoring": "Restoring...",
+    "deleteForever": "Delete Forever",
+    "notAllowed": "Only the team owner, an admin, or the project creator can restore or delete this."
+  },
+  "activity": {
+    "title": "Activity of {name}",
+    "description": "Who did what, newest first. Kept while the project is in the trash.",
+    "loading": "Loading…",
+    "none": "No activity recorded.",
+    "system": "System",
+    "failed": "Could not load the activity"
+  },
+  "deactivated": {
+    "title": "Deactivated Projects",
+    "policyLabel": "Deactivation policy",
+    "policy": "Deactivated projects stop answering requests and close sign-in, with <strong>all their data kept</strong>. They are <strong>never deleted</strong>: activate one here, from its status badge, or simply send it a request with its API key.",
+    "none": "No deactivated projects",
+    "noneHint": "Deactivate a project to pause it without deleting anything",
+    "badge": "Deactivated",
+    "since": "Deactivated {date} · data kept, activate any time",
+    "sinceUnknown": "Deactivated · data kept, activate any time",
+    "activate": "Activate",
+    "activating": "Activating…",
+    "delete": "Delete",
+    "openHint": "Open for details"
+  },
+  "folderDialog": {
+    "new": "New Folder",
+    "edit": "Edit Folder",
+    "name": "Folder name",
+    "quickTitle": "New folder"
+  },
+  "tagDialog": {
+    "new": "New Tag",
+    "edit": "Edit Tag",
+    "name": "Tag name",
+    "quickTitle": "New tag"
+  },
+  "color": {
+    "label": "Color",
+    "swatch": "Color {value}",
+    "custom": "Custom color"
+  },
+  "editDialog": {
+    "title": "Edit Project",
+    "name": "Name",
+    "namePlaceholder": "Project name",
+    "description": "Description",
+    "descriptionPlaceholder": "Project description (optional)"
+  },
+  "groupDelete": {
+    "folder": {
+      "title": "Delete folder",
+      "text": "{count, plural, =0 {This folder has no projects.} one {# project is in this folder. The projects are kept; only the folder is removed.} other {# projects are in this folder. The projects are kept; only the folder is removed.}}",
+      "confirm": "Delete folder"
+    },
+    "tag": {
+      "title": "Delete tag",
+      "text": "{count, plural, =0 {This tag has no projects.} one {# project is tagged with this tag. The projects are kept; only the tag is removed.} other {# projects are tagged with this tag. The projects are kept; only the tag is removed.}}",
+      "confirm": "Delete tag"
+    }
+  },
+  "permanentDelete": {
+    "title": "Permanently Delete Project",
+    "text": "This will permanently destroy the project <strong>\"{name}\"</strong>, including its database, users, and all data.",
+    "warning": "This action cannot be undone.",
+    "confirm": "Delete Forever",
+    "deleting": "Deleting..."
+  },
+  "deactivateDialog": {
+    "title": "Deactivate Project",
+    "lead": "Deactivate:",
+    "text": "The project stops answering requests (REST, sign-in, storage and realtime answer 423) and open realtime connections close, but <strong>nothing is deleted — ever</strong>. Activate it anytime from this list or its status badge; requests do not activate it.",
+    "confirm": "Deactivate",
+    "deactivating": "Deactivating…"
+  },
+  "bulkDeactivate": {
+    "title": "{count, plural, one {Deactivate # project} other {Deactivate # projects}}",
+    "lead": "{count, plural, one {Deactivate # selected project.} other {Deactivate # selected projects.}}",
+    "text": "They stop answering requests and close sign-in, with <strong>all their data kept — nothing is ever deleted</strong>. Activate any of them later from this list or its status badge.",
+    "confirm": "Deactivate {count, number}"
+  },
+  "bulkDelete": {
+    "title": "Move to Trash",
+    "lead": "{count, plural, one {Move to trash # selected project.} other {Move to trash # selected projects.}}",
+    "reason": "Reason for deletion",
+    "details": "Additional details (optional)",
+    "detailsPlaceholder": "Tell us why these projects are being deleted...",
+    "retention": "These projects will remain in trash for <strong>24 hours</strong>. The team owner can restore them during this period. After 24 hours they will be permanently deleted.",
+    "typeWord": "Type <strong>{word}</strong> to confirm.",
+    "typeWordFirst": "Type \"{word}\" to confirm",
+    "confirm": "Move {count, number} to Trash",
+    "moving": "Moving…"
+  },
+  "moveToTeam": {
+    "title": "Move Project to Team",
+    "lead": "Move <strong>\"{name}\"</strong> to",
+    "note": "The project will be removed from the current team and its folder assignment will be cleared.",
+    "confirm": "Move Project",
+    "moving": "Moving…"
+  },
+  "toast": {
+    "folderNameMissing": "Enter a folder name.",
+    "folderCreated": "Folder created",
+    "folderUpdated": "Folder updated",
+    "folderDeleted": "Folder deleted",
+    "folderCreateFailed": "Failed to create folder",
+    "tagNameMissing": "Enter a tag name.",
+    "tagCreated": "Tag created",
+    "tagUpdated": "Tag updated",
+    "tagDeleted": "Tag deleted",
+    "tagCreateFailed": "Failed to create tag",
+    "projectUpdated": "Project updated",
+    "movedToFolder": "{count, plural, one {# project moved} other {# projects moved}}",
+    "movedToTeam": "\"{name}\" moved to \"{team}\"",
+    "moveToTeamFailed": "Failed to move project",
+    "restored": "Project restored",
+    "restoreFailed": "Failed to restore project",
+    "permanentlyDeleted": "Project permanently deleted",
+    "permanentDeleteFailed": "Failed to delete project",
+    "deactivated": "Project deactivated. Its API answers 423 until a team member activates it.",
+    "deactivateFailed": "Failed to deactivate project",
+    "activated": "Project activated",
+    "activateFailed": "Failed to reactivate project",
+    "trashed": "{count, plural, one {# project moved to trash} other {# projects moved to trash}}",
+    "trashFailed": "Failed to move to trash",
+    "trashPartlyFailed": "{count, plural, one {# project could not be moved to trash: {reason}} other {# projects could not be moved to trash: {reason}}}",
+    "bulkDeactivated": "{count, plural, one {# project deactivated} other {# projects deactivated}}",
+    "bulkDeactivatePartlyFailed": "{count, plural, one {# project could not be deactivated} other {# projects could not be deactivated}}",
+    "bulkDeactivateFailed": "Failed to deactivate"
+  }
+}

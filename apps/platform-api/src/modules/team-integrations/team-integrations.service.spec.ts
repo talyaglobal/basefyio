@@ -33,6 +33,19 @@ describe('TeamIntegrationsService.getGitHubStatus', () => {
     expect(await svc.getGitHubStatus('t1')).toMatchObject({ connected: true, expired: false });
   });
 
+  it('does not call a used-up request limit an expired token', async () => {
+    const limited = { response: { status: 403, headers: { 'x-ratelimit-remaining': '0' } } };
+    const svc = make(jest.fn().mockReturnValue(throwError(() => limited)));
+    expect(await svc.getGitHubStatus('t1')).toMatchObject({ connected: true, expired: false });
+    await expect(svc.listGitHubBranches('t1', 'acme', 'app')).rejects.toThrow('limiting requests');
+  });
+
+  it('refuses a repository name that is not one, without calling GitHub', async () => {
+    const get = jest.fn();
+    await expect(make(get).listGitHubBranches('t1', '..', 'user')).rejects.toThrow('Not a GitHub repository name');
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('does not call GitHub when no token is stored', async () => {
     const get = jest.fn();
     const svc = make(get, null);
@@ -109,5 +122,20 @@ describe('TeamIntegrationsService GitHub connect flow', () => {
     } finally {
       delete process.env.TEAM_OAUTH_STATE_BINDING;
     }
+  });
+});
+
+describe('TeamIntegrationsService.listVercelProjects', () => {
+  it('answers the site address and never a deploy hook', async () => {
+    const hook = 'https://api.vercel.com/v1/integrations/deploy/prj_1/secret';
+    const projects = [
+      { id: 'a', name: 'a', link: { deployHooks: [{ url: hook }] }, targets: { production: { url: 'a.vercel.app' } } },
+      { id: 'b', name: 'b', link: { deployHooks: [{ url: hook }] } },
+    ];
+    const prisma: any = { team: { findUnique: jest.fn().mockResolvedValue({ id: 't1', vercelOAuthToken: 'v' }) } };
+    const http: any = { get: jest.fn().mockReturnValue(of({ data: { projects } })) };
+    const list = await new TeamIntegrationsService(prisma, { get: () => undefined } as any, http, {} as any, {} as any).listVercelProjects('t1');
+    expect(list.map((p) => p.url)).toEqual(['https://a.vercel.app', null]);
+    expect(JSON.stringify(list)).not.toContain('secret');
   });
 });

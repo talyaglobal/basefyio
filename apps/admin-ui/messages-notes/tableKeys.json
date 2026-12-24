@@ -1,0 +1,12 @@
+{
+  "url": "The label Supabase itself uses.",
+  "serviceKey": "The label Supabase itself uses.",
+  "added": "Toast. table(s) covers both numbers; write the natural plural.",
+  "waiting": "Toast. {count} is a number of tables.",
+  "notKeyed": "Toast. Keyed means given a primary key.",
+  "summary": "One line of numbers above the list of tables.",
+  "result": "Follows the name of a table in a list; lowercase.",
+  "result.pending": "The run hit its time limit before this table.",
+  "preview": "Button, verb: show what would happen.",
+  "apply": "Button, verb: add the keys now."
+}

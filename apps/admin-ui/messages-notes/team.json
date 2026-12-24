@@ -1,0 +1,21 @@
+{
+  "page.titleOrg": "Page title. {org} is never shown: organization pages of newer installations.",
+  "page.count": "Members used of the plan's limit, small text beside the Invite button.",
+  "page.countFull": "The same when the limit is reached; the tagged word is a link to the plans.",
+  "page.invite": "Button. Verb.",
+  "incoming.notAvailable": "Stands in for a value that is missing.",
+  "name.edit": "Button. Verb.",
+  "name.title": "{org} is never shown: it is “organization” or, on an older installation, “team”. The same everywhere in this file.",
+  "delete.descriptionNamed": "Confirmation before deleting. {name} is the name the customer gave the team or organization; keep the quotation marks of your language around it.",
+  "leave.confirm": "Button of the confirmation. Verb.",
+  "members.you": "Small badge beside your own name in the list.",
+  "members.teamRole": "Small tag: the name of a team and the person's role in it.",
+  "pending": "Invitations not answered yet. “pending” and “expired” are small badges.",
+  "pending.reinvite": "Button. Verb.",
+  "permissions.roleSwitch": "Screen reader name of a switch: a permission and a role.",
+  "projectsDialog.size": "Size of a project in megabytes.",
+  "integrations.tokenHelp": "{readScope} and {writeScope} are permission names, not translated. “Settings → API tokens” are menu names inside Buildfyio.",
+  "integrations.connect": "Button. Verb.",
+  "integrationError.failed": "{reason} is an error code from the provider, in English.",
+  "githubToken.help": "{repoScope} and {orgScope} are GitHub scope names, not translated."
+}

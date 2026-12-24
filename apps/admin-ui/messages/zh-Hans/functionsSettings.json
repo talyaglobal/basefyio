@@ -1,0 +1,15 @@
+{
+  "offTitle": "要关闭函数吗？",
+  "offDescription": "此项目的所有函数会立即停止响应，定时任务也会停止运行。代码、版本和密钥会保留，重新开启后即可恢复。",
+  "offConfirm": "关闭",
+  "turnedOn": "函数已开启",
+  "turnedOff": "函数已关闭",
+  "changeFailed": "无法更改函数设置",
+  "title": "函数",
+  "description": "在 <code>{address}</code> 运行你自己的 TypeScript。你的套餐（{plan}）允许{functions, plural, other { # 个函数}}、{calls, plural, other {每月 # 次调用}}、每次调用 {seconds} 秒，{concurrency, plural, other {同时 # 个调用}}。达到上限后，调用会被拒绝，直到 1 日计数器重置或升级套餐为止；函数不单独计费。",
+  "suspended": "此项目的函数功能已暂停。请联系 {email}。",
+  "suspendedReason": "此项目的函数功能已暂停：{reason}。请联系 {email}。",
+  "notInPlan": "此团队的套餐不包含函数。",
+  "freeTier": "在 Free 套餐下，{cap, plural, other {每个账户最多可在 # 个项目中开启函数}}（目前其他项目中已用 {used} 个）。",
+  "enabled": "在此项目中启用函数"
+}

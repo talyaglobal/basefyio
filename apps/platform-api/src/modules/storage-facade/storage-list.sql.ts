@@ -7,6 +7,8 @@
  *
  * Pure — no connection — so the SQL and the option handling are unit tested.
  */
+import { escapeLike } from '../../common/utils/escape-like';
+
 
 export const LIST_SORT_COLUMNS = ['name', 'updated_at', 'created_at', 'last_accessed_at'] as const;
 export type ListSortColumn = (typeof LIST_SORT_COLUMNS)[number];
@@ -88,7 +90,7 @@ export function buildListQuery(bucket: string, opts: ListOptions): { text: strin
     LIMIT $5::int OFFSET $6::int`;
   return {
     text,
-    values: [bucket, opts.prefix, prefixLength, opts.search, opts.limit, opts.offset],
+    values: [bucket, opts.prefix, prefixLength, escapeLike(opts.search), opts.limit, opts.offset],
   };
 }
 

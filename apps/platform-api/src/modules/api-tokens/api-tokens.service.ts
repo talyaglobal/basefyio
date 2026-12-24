@@ -3,11 +3,14 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ALL_SCOPES } from './api-tokens.constants';
 import { generateToken, hashToken } from './platform-token.util';
+import { coded } from '../../common/errors/coded';
 
 export interface CreateTokenInput {
   name: string;
@@ -25,22 +28,24 @@ export interface VerifiedToken {
 
 @Injectable()
 export class ApiTokensService {
+  private readonly logger = new Logger(ApiTokensService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   private validate(input: CreateTokenInput): { scopes: string[]; expiresAt: Date | null } {
-    if (!input?.name?.trim()) throw new BadRequestException('name is required');
+    if (typeof input?.name !== 'string' || !input.name.trim()) throw new BadRequestException(coded('TOKEN_NAME_REQUIRED', 'name is required'));
     if (!Array.isArray(input.scopes) || input.scopes.length === 0) {
-      throw new BadRequestException('at least one scope is required');
+      throw new BadRequestException(coded('TOKEN_SCOPE_REQUIRED', 'at least one scope is required'));
     }
     const scopes = [...new Set(input.scopes)];
     for (const s of scopes) {
-      if (!ALL_SCOPES.has(s)) throw new BadRequestException(`unknown scope: ${s}`);
+      if (!ALL_SCOPES.has(s)) throw new BadRequestException(coded('TOKEN_SCOPE_UNKNOWN', `unknown scope: ${s}`, { scope: s }));
     }
     let expiresAt: Date | null = null;
     if (input.expiresAt) {
       const d = new Date(input.expiresAt);
-      if (isNaN(d.getTime())) throw new BadRequestException('invalid expiresAt');
-      if (d.getTime() <= Date.now()) throw new BadRequestException('expiresAt must be in the future');
+      if (isNaN(d.getTime())) throw new BadRequestException(coded('TOKEN_EXPIRY_INVALID', 'invalid expiresAt'));
+      if (d.getTime() <= Date.now()) throw new BadRequestException(coded('TOKEN_EXPIRY_IN_PAST', 'expiresAt must be in the future'));
       expiresAt = d;
     }
     return { scopes, expiresAt };
@@ -52,7 +57,7 @@ export class ApiTokensService {
       where: { teamId_userId: { teamId, userId } },
       select: { id: true },
     });
-    if (!m) throw new ForbiddenException('You are not a member of that team');
+    if (!m) throw new ForbiddenException(coded('TOKEN_TEAM_NOT_MEMBER', 'You are not a member of that team'));
   }
 
   /** Create a token. The raw secret is returned ONCE and never stored. */
@@ -98,7 +103,7 @@ export class ApiTokensService {
 
   private async own(userId: string, id: string): Promise<{ id: string; status: string }> {
     const t = await this.prisma.platformApiToken.findFirst({ where: { id, userId }, select: { id: true, status: true } });
-    if (!t) throw new NotFoundException('Token not found');
+    if (!t) throw new NotFoundException(coded('TOKEN_NOT_FOUND', 'Token not found'));
     return t;
   }
 
@@ -106,7 +111,7 @@ export class ApiTokensService {
   private async ownActive(userId: string, id: string) {
     const t = await this.own(userId, id);
     if (t.status !== 'active') {
-      throw new ConflictException('This token is revoked. Revocation is permanent; create a new token instead.');
+      throw new ConflictException(coded('TOKEN_REVOKED', 'This token is revoked. Revocation is permanent; create a new token instead.'));
     }
     return t;
   }
@@ -121,16 +126,16 @@ export class ApiTokensService {
     const data: { name?: string; scopes?: string[]; expiresAt?: Date | null } = {};
 
     if (input.name !== undefined) {
-      if (!input.name.trim()) throw new BadRequestException('name is required');
+      if (typeof input.name !== 'string' || !input.name.trim()) throw new BadRequestException(coded('TOKEN_NAME_REQUIRED', 'name is required'));
       data.name = input.name.trim();
     }
     if (input.scopes !== undefined) {
       if (!Array.isArray(input.scopes) || input.scopes.length === 0) {
-        throw new BadRequestException('at least one scope is required');
+        throw new BadRequestException(coded('TOKEN_SCOPE_REQUIRED', 'at least one scope is required'));
       }
       const scopes = [...new Set(input.scopes)];
       for (const s of scopes) {
-        if (!ALL_SCOPES.has(s)) throw new BadRequestException(`unknown scope: ${s}`);
+        if (!ALL_SCOPES.has(s)) throw new BadRequestException(coded('TOKEN_SCOPE_UNKNOWN', `unknown scope: ${s}`, { scope: s }));
       }
       data.scopes = scopes;
     }
@@ -139,8 +144,8 @@ export class ApiTokensService {
         data.expiresAt = null;
       } else {
         const d = new Date(input.expiresAt);
-        if (isNaN(d.getTime())) throw new BadRequestException('invalid expiresAt');
-        if (d.getTime() <= Date.now()) throw new BadRequestException('expiresAt must be in the future');
+        if (isNaN(d.getTime())) throw new BadRequestException(coded('TOKEN_EXPIRY_INVALID', 'invalid expiresAt'));
+        if (d.getTime() <= Date.now()) throw new BadRequestException(coded('TOKEN_EXPIRY_IN_PAST', 'expiresAt must be in the future'));
         data.expiresAt = d;
       }
     }
@@ -172,25 +177,43 @@ export class ApiTokensService {
     await this.ownActive(userId, id);
     const { token, hash, prefix } = generateToken();
     const row = await this.prisma.platformApiToken.update({
-      where: { id },
-      data: { tokenHash: hash, tokenPrefix: prefix, status: 'active', lastUsedAt: null },
+      // Revoked in the meantime: nothing matches, and the token stays revoked.
+      where: { id, status: 'active' },
+      data: { tokenHash: hash, tokenPrefix: prefix, lastUsedAt: null },
       select: this.publicSelect,
     });
     return { ...row, token };
   }
 
-  /** Verify a raw token; returns the owner + scopes, or throws. Bumps lastUsedAt. */
+  /** A read that fails says nothing about the token: 503 (try again), never "invalid token". */
+  private async readForVerify<T>(read: () => Promise<T>): Promise<T> {
+    try {
+      return await read();
+    } catch (err: any) {
+      this.logger.warn(`API token could not be checked: ${err?.message ?? err}`);
+      throw new ServiceUnavailableException('The API token could not be checked right now. Try again in a moment.');
+    }
+  }
+
+  /**
+   * Verify a raw token; returns the owner + scopes, or throws: a ServiceUnavailableException when
+   * it could not be checked, any other error when it is not valid. Bumps lastUsedAt.
+   */
   async verify(rawToken: string): Promise<VerifiedToken> {
     const hash = hashToken(rawToken);
-    const t = await this.prisma.platformApiToken.findUnique({
-      where: { tokenHash: hash },
-      select: { id: true, userId: true, teamId: true, scopes: true, status: true, expiresAt: true, lastUsedAt: true },
-    });
+    const t = await this.readForVerify(() =>
+      this.prisma.platformApiToken.findUnique({
+        where: { tokenHash: hash },
+        select: { id: true, userId: true, teamId: true, scopes: true, status: true, expiresAt: true, lastUsedAt: true },
+      }),
+    );
     if (!t || t.status !== 'active') throw new Error('invalid token');
     if (t.expiresAt && t.expiresAt.getTime() <= Date.now()) throw new Error('expired token');
     // The owner's account must still exist and be active: a token outlives neither a deleted
     // account nor a ROOT deactivation. Fails closed: no users row, no access.
-    const owner = await this.prisma.user.findUnique({ where: { id: t.userId }, select: { disabledAt: true } });
+    const owner = await this.readForVerify(() =>
+      this.prisma.user.findUnique({ where: { id: t.userId }, select: { disabledAt: true } }),
+    );
     if (!owner) throw new Error('token owner not found');
     if (owner.disabledAt) throw new Error('token owner deactivated');
     // Throttle lastUsedAt writes to at most once per minute.

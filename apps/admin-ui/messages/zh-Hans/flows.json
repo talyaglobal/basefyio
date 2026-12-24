@@ -1,0 +1,165 @@
+{
+  "title": "流程",
+  "description": "使用触发器和动作实现工作自动化。流程被触发后会按顺序执行其动作。",
+  "newFlow": "新建流程",
+  "loadFailed": "加载流程失败",
+  "loadError": "无法加载流程：{error}",
+  "tryAgain": "重试",
+  "loading": "加载中…",
+  "cancel": "取消",
+  "empty": "还没有流程。创建你的第一个自动化任务。",
+  "trigger": {
+    "manual": "手动（运行按钮或 API）",
+    "webhook": "Webhook（签名的 HTTP 调用）",
+    "schedule": "定时（cron）"
+  },
+  "badge": {
+    "manual": "手动",
+    "webhook": "Webhook",
+    "schedule": "定时"
+  },
+  "action": {
+    "log": "写入一条日志",
+    "http": "发送 HTTP 请求",
+    "sql": "运行 SQL（只读）"
+  },
+  "cron": {
+    "quarterHour": "每 15 分钟",
+    "hour": "每小时",
+    "weekdays": "工作日 09:00",
+    "midnight": "每天午夜"
+  },
+  "secret": {
+    "title": "Webhook 密钥",
+    "description": "仅显示一次。请立即保存：它用于为此流程的每次调用签名，且无法再次读取（轮换可获得新密钥）。",
+    "stored": "我已保存"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "密钥",
+    "copyUrl": "复制 webhook URL",
+    "copySecret": "复制 webhook 密钥",
+    "send": "发送带有请求头 <signature>{header}</signature> 的 POST 请求。超过 5 分钟的请求以及重复发送的同一签名请求会被拒绝。JSON 请求体会作为本次运行的输入。旧的 <old>{legacyHeader}</old> 请求头仍可用，但已弃用。"
+  },
+  "card": {
+    "hideDetails": "隐藏 {name} 的详情",
+    "showDetails": "显示 {name} 的详情",
+    "actions": "{count, plural, other {# 个动作}}",
+    "nextRun": "下次运行：{date}（cron 按 UTC）",
+    "notScheduled": "已停用，未安排运行",
+    "flowEnabled": "流程已启用",
+    "enabled": "已启用",
+    "disabled": "已停用",
+    "run": "运行",
+    "runNameWithInput": "带输入运行 {name}",
+    "runWithInput": "带输入运行",
+    "edit": "编辑 {name}",
+    "delete": "删除 {name}",
+    "webhook": "Webhook",
+    "rotate": "轮换密钥",
+    "recentRuns": "最近运行",
+    "noRuns": "还没有运行记录。",
+    "loadOlder": "加载更早的运行记录",
+    "runsFailed": "加载运行记录失败",
+    "olderFailed": "加载更早的运行记录失败",
+    "updateFailed": "更新流程失败",
+    "runFailedRequest": "运行流程失败",
+    "deleteFailed": "删除流程失败",
+    "rotateFailed": "轮换密钥失败",
+    "queued": "运行已排队，仍在执行中。结果会显示在“最近运行”下。",
+    "succeeded": "运行成功",
+    "runFailed": "运行失败",
+    "runFailedWith": "运行失败：{error}"
+  },
+  "delete": {
+    "title": "删除流程",
+    "description": "要删除“{name}”吗？此操作无法撤销。",
+    "confirm": "删除"
+  },
+  "rotate": {
+    "title": "轮换 webhook 密钥",
+    "description": "从现在起，使用当前密钥的调用方会被拒绝。新密钥仅显示一次。",
+    "confirm": "轮换"
+  },
+  "input": {
+    "title": "带输入运行 {name}",
+    "description": "动作通过 <code>{example}</code> 读取输入。输入会随运行记录一起保存，因此请勿在其中放入密钥。",
+    "label": "输入（JSON，可选）",
+    "run": "运行",
+    "notJson": "输入不是有效的 JSON：{reason}"
+  },
+  "run": {
+    "ms": "{value} 毫秒",
+    "seconds": "{value} 秒",
+    "hide": "隐藏运行详情",
+    "show": "显示运行详情",
+    "details": "详情",
+    "noSteps": "未记录步骤详情。",
+    "ok": "成功",
+    "failed": "失败",
+    "step": "步骤 {step}",
+    "response": "步骤 {step} 的响应",
+    "status": {
+      "queued": "排队中",
+      "running": "运行中",
+      "success": "成功",
+      "failed": "失败"
+    }
+  },
+  "problem": {
+    "name": "请为流程命名。",
+    "cron": "请输入 5 段 cron 表达式，例如 {example}。",
+    "message": "请输入要记录的消息。",
+    "url": "请输入 http(s) URL。",
+    "query": "请输入一条 SELECT 语句。",
+    "timeout": "超时时间为 1 到 30 秒。",
+    "emptyHeader": "请输入 {header} 请求头的值，或将其移除。",
+    "body": "请求体不是有效的 JSON。"
+  },
+  "header": {
+    "invalid": "请求头名称不能包含空格或冒号。",
+    "taken": "此请求头已在列表中。",
+    "value": "动作 {number} 的 {header} 请求头",
+    "hidden": "已保存的值（已隐藏）；输入内容可替换",
+    "valuePlaceholder": "值",
+    "remove": "移除动作 {number} 的 {header} 请求头",
+    "needsAgain": "此 URL 没有已保存的值：已保存的值绝不会发送到新的 URL。请输入值或移除该请求头。",
+    "namePlaceholder": "请求头名称，例如 Authorization",
+    "newName": "动作 {number} 的新请求头名称",
+    "add": "添加请求头"
+  },
+  "dialog": {
+    "discardTitle": "要放弃你的更改吗？",
+    "discardDescription": "此流程有尚未保存的更改。",
+    "discardConfirm": "放弃更改",
+    "saved": "流程已保存",
+    "created": "流程已创建",
+    "saveFailed": "保存流程失败",
+    "blocked": "{error} 出于安全考虑，内部和私有地址会被阻止；请使用公开的 https:// URL。",
+    "editTitle": "编辑 {name}",
+    "newTitle": "新建流程",
+    "description": "定义触发器以及要按顺序运行的动作。",
+    "name": "名称",
+    "namePlaceholder": "新订单通知",
+    "trigger": "触发方式",
+    "triggerType": "触发器类型",
+    "cronLabel": "Cron 表达式（UTC）",
+    "webhookNote": "保存后会获得流程的 URL 和密钥。调用必须使用该密钥签名（HMAC-SHA256）。",
+    "actions": "操作",
+    "add": "添加",
+    "note": "动作按顺序运行。在日志消息、HTTP URL（路径和查询参数）及其请求头和请求体中，可以使用 <mono>{inputExample}</mono>（本次运行的输入）、<mono>{stepExample}</mono>（之前步骤的 <code>{okField}</code>、<code>{statusField}</code> 或 <code>{detailField}</code>，从 0 开始计数）、<mono>{runExample}</mono> 和 <mono>{flowExample}</mono>；缺失的值为空。SQL 查询不接受模板值。HTTP 调用在 10 秒内无响应时放弃，或按你设置的超时时间（1 到 30 秒，针对整个调用）。不跟随重定向，3xx 响应会使该步骤失败；失败的运行会在约 3 秒后从第一个动作起重试一次。运行记录保留每个 HTTP 响应的前 2000 个字符，团队的所有成员都能读取：其中的令牌、密码和机密请求头值会被掩码，但请避免调用答复必须保密的服务。",
+    "noActions": "请至少添加一个动作。",
+    "actionType": "动作 {number} 类型",
+    "removeAction": "移除动作 {number}",
+    "logPlaceholder": "要记录的消息，例如 新订单 {example}",
+    "sqlLabel": "动作 {number} 的 SQL 查询",
+    "sqlNote": "在此项目数据库上执行一条 SELECT、WITH、VALUES、TABLE 或 EXPLAIN 语句，只读并回滚，并经过与 SQL 编辑器相同的检查。步骤结果显示行数和前几行。",
+    "method": "HTTP 方法",
+    "bodyPlaceholder": "请求体（可选），例如 {example}",
+    "bodyLabel": "动作 {number} 的请求体",
+    "timeout": "超时时间（秒）",
+    "timeoutLabel": "动作 {number} 的超时时间（秒）",
+    "save": "保存",
+    "create": "创建"
+  }
+}

@@ -14,37 +14,31 @@ import {
   Search,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDashboard } from '@/app/dashboard/layout';
-import { getAccessToken } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
+import { useDashboard } from '@/lib/dashboard-context';
+import { authorizedFetch } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { SeoAuditResult, Severity } from '@/lib/seo-audit';
 import { formatDateTime } from '@/lib/format';
 
-const SEVERITY_STYLE: Record<Severity, { label: string; chip: string; icon: typeof AlertTriangle }> = {
+const SEVERITY_STYLE: Record<Severity, { chip: string; icon: typeof AlertTriangle }> = {
   high: {
-    label: 'High',
     chip: 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400',
     icon: AlertTriangle,
   },
   medium: {
-    label: 'Medium',
     chip: 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400',
     icon: AlertTriangle,
   },
   low: {
-    label: 'Low',
     chip: 'border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400',
     icon: Info,
   },
 };
 
-const CATEGORY_LABEL: Record<string, string> = {
-  crawlability: 'Crawlability',
-  'on-page': 'On-page',
-  geo: 'AI search (GEO)',
-  performance: 'Performance',
-};
+const CATEGORIES = ['crawlability', 'on-page', 'geo', 'performance'] as const;
 
 function EndpointPill({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
   return (
@@ -84,6 +78,8 @@ function saveLastAudit(audit: SeoAuditResult) {
 }
 
 export default function SeoManagerPage() {
+  const t = useTranslations('consoleSeo');
+  const tErrors = useTranslations('errors');
   const { profile } = useDashboard();
   const router = useRouter();
   const isRoot = profile?.role === 'ROOT';
@@ -94,20 +90,21 @@ export default function SeoManagerPage() {
   const runAudit = useCallback(async () => {
     setLoading(true);
     try {
-      const token = getAccessToken();
-      const res = await fetch('/api/seo/audit', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const res = await authorizedFetch('/api/seo/audit', {
         cache: 'no-store',
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || `Audit failed (${res.status})`);
+        throw Object.assign(new Error(body.message || t('failedStatus', { status: res.status })), {
+          code: body.code,
+          status: res.status,
+        });
       }
       const audit: SeoAuditResult = await res.json();
       setResult(audit);
       saveLastAudit(audit);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Audit failed');
+      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
     } finally {
       setLoading(false);
     }
@@ -136,7 +133,7 @@ export default function SeoManagerPage() {
           onClick={() => router.push('/console')}
           className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> Console
+          <ArrowLeft className="h-4 w-4" /> {t('back')}
         </button>
         <Button variant="outline" size="sm" onClick={runAudit} disabled={loading}>
           {loading ? (
@@ -144,24 +141,25 @@ export default function SeoManagerPage() {
           ) : (
             <RefreshCw className="mr-2 h-3.5 w-3.5" />
           )}
-          Run audit
+          {t('run')}
         </Button>
       </div>
 
       <div className="flex items-start gap-2">
         <Search className="mt-0.5 h-5 w-5 text-muted-foreground" />
         <div>
-          <h1 className="font-display text-title-lg tracking-normal">SEO Manager</h1>
+          <h1 className="font-display text-title-lg tracking-normal">{t('title')}</h1>
           <p className="text-sm text-muted-foreground">
-            Audits the live site the way a crawler sees it — no Search Console or paid research
-            account required. For click and impression data, see{' '}
-            <Link
-              href="/console/manage?tab=searchConsole"
-              className="underline underline-offset-2 hover:text-foreground"
-            >
-              Users &amp; billing → Search Console
-            </Link>
-            .
+            {t.rich('intro', {
+              link: (words) => (
+                <Link
+                  href="/console/manage?tab=searchConsole"
+                  className="underline underline-offset-2 hover:text-foreground"
+                >
+                  {words}
+                </Link>
+              ),
+            })}
           </p>
         </div>
       </div>
@@ -172,13 +170,13 @@ export default function SeoManagerPage() {
         </div>
       ) : !result ? (
         <div className="rounded-lg border border-dashed py-16 text-center text-sm text-muted-foreground">
-          No audit has run in this session. Use "Run audit" to check the live site.
+          {t('none')}
         </div>
       ) : (
         <>
           {!result.healthy && (
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
-              <p className="font-medium text-amber-600 dark:text-amber-400">Incomplete run</p>
+              <p className="font-medium text-amber-600 dark:text-amber-400">{t('incomplete')}</p>
               <ul className="mt-1 list-disc pl-5 text-muted-foreground">
                 {result.runNotes.map((n) => (
                   <li key={n}>{n}</li>
@@ -191,20 +189,20 @@ export default function SeoManagerPage() {
             <EndpointPill
               label="robots.txt"
               ok={result.endpoints.robots.ok}
-              detail={result.endpoints.robots.ok ? 'Serving' : `HTTP ${result.endpoints.robots.status}`}
+              detail={result.endpoints.robots.ok ? t('serving') : `HTTP ${result.endpoints.robots.status}`}
             />
             <EndpointPill
-              label="Sitemap URLs"
+              label={t('sitemapUrls')}
               ok={result.endpoints.sitemap.ok}
               detail={String(result.endpoints.sitemap.urlCount)}
             />
             <EndpointPill
               label="llms.txt"
               ok={result.endpoints.llms.ok}
-              detail={result.endpoints.llms.ok ? 'Serving' : `HTTP ${result.endpoints.llms.status}`}
+              detail={result.endpoints.llms.ok ? t('serving') : `HTTP ${result.endpoints.llms.status}`}
             />
             <EndpointPill
-              label="Pages sampled"
+              label={t('pagesSampled')}
               ok={result.pages.failed === 0}
               detail={`${result.pages.sampled - result.pages.failed}/${result.pages.sampled}`}
             />
@@ -213,15 +211,15 @@ export default function SeoManagerPage() {
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="font-mono text-foreground">{result.siteUrl}</span>
             <span>·</span>
-            <span>checked {formatDateTime(result.checkedAt)}</span>
+            <span>{t('checked', { date: formatDateTime(result.checkedAt) })}</span>
             <span>·</span>
-            <span>slowest page {result.pages.slowestMs} ms</span>
+            <span>{t('slowest', { ms: result.pages.slowestMs })}</span>
           </div>
 
           {result.findings.length === 0 ? (
             <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
               <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span>No findings. Every check the audit can make from outside passed.</span>
+              <span>{t('noFindings')}</span>
             </div>
           ) : (
             <>
@@ -232,7 +230,7 @@ export default function SeoManagerPage() {
                       key={s}
                       className={cn('rounded-full border px-2.5 py-1 text-xs font-medium', SEVERITY_STYLE[s].chip)}
                     >
-                      {counts[s]} {SEVERITY_STYLE[s].label.toLowerCase()}
+                      {t(`severityCount.${s}`, { count: counts[s] })}
                     </span>
                   ) : null,
                 )}
@@ -242,6 +240,7 @@ export default function SeoManagerPage() {
                 {result.findings.map((f) => {
                   const style = SEVERITY_STYLE[f.severity];
                   const Icon = style.icon;
+                  const category = CATEGORIES.find((c) => c === f.category);
                   return (
                     <li key={f.id} className="rounded-xl border bg-card p-3">
                       <div className="flex items-start gap-2">
@@ -259,7 +258,7 @@ export default function SeoManagerPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-medium">{f.issue}</span>
                             <span className="rounded border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-                              {CATEGORY_LABEL[f.category] ?? f.category}
+                              {category ? t(`category.${category}`) : f.category}
                             </span>
                           </div>
                           <p className="mt-1 break-words font-mono text-xs text-muted-foreground">
@@ -273,7 +272,7 @@ export default function SeoManagerPage() {
                               rel="noreferrer"
                               className="mt-1.5 inline-flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
                             >
-                              Open page <ExternalLink className="h-3 w-3" />
+                              {t('openPage')} <ExternalLink className="h-3 w-3" />
                             </a>
                           )}
                         </div>

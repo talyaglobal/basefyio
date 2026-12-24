@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getChangelogEntry, listChangelogEntries, renderMarkdown, KIND_BADGE_CLASS, KIND_LABEL } from '@/lib/changelog';
+import { getFormatter, getTranslations } from 'next-intl/server';
+import { getChangelogEntry, listChangelogEntries, renderMarkdown, KIND_BADGE_CLASS } from '@/lib/changelog';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -11,18 +12,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: entry.title, description: entry.summary };
 }
 
-function formatDate(dateStr: string): string {
-  try {
-    return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', {
-      year: 'numeric', month: 'long', day: 'numeric',
-    });
-  } catch { return dateStr; }
-}
-
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const entry = getChangelogEntry(slug);
   if (!entry) notFound();
+  const t = await getTranslations('changelog.article');
+  const tKind = await getTranslations('changelog.kind');
+  const format = await getFormatter();
   const all = listChangelogEntries();
   const idx = all.findIndex((e) => e.slug === slug);
   const newer = idx > 0 ? all[idx - 1] : null;
@@ -36,17 +32,17 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        All updates
+        {t('allUpdates')}
       </Link>
 
       {/* Header */}
       <header className="mt-6 border-b border-border pb-8">
         <div className="flex items-center gap-3">
           <span className={'inline-block rounded-xs px-3 py-1 text-xs font-medium ' + KIND_BADGE_CLASS[entry.kind]}>
-            {KIND_LABEL[entry.kind]}
+            {tKind(entry.kind)}
           </span>
           <time className="text-sm text-muted-foreground" dateTime={entry.date}>
-            {formatDate(entry.date)}
+            {format.dateTime(new Date(`${entry.date}T00:00:00Z`), { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })}
           </time>
         </div>
         <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
@@ -66,16 +62,16 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
       />
 
       {(newer || older) && (
-        <nav aria-label="Release notes" className="mt-12 flex items-start justify-between gap-4 border-t border-border pt-6 text-sm">
+        <nav aria-label={t('nav')} className="mt-12 flex items-start justify-between gap-4 border-t border-border pt-6 text-sm">
           {older ? (
             <Link href={`/dashboard/changelog/${older.slug}`} className="group flex max-w-[48%] flex-col gap-1 text-muted-foreground hover:text-foreground">
-              <span className="inline-flex items-center gap-1.5"><ArrowLeft className="h-3.5 w-3.5" />Older</span>
+              <span className="inline-flex items-center gap-1.5"><ArrowLeft className="h-3.5 w-3.5" />{t('older')}</span>
               <span className="font-medium text-foreground">{older.title}</span>
             </Link>
           ) : <span />}
           {newer ? (
             <Link href={`/dashboard/changelog/${newer.slug}`} className="group flex max-w-[48%] flex-col items-end gap-1 text-right text-muted-foreground hover:text-foreground">
-              <span className="inline-flex items-center gap-1.5">Newer<ArrowRight className="h-3.5 w-3.5" /></span>
+              <span className="inline-flex items-center gap-1.5">{t('newer')}<ArrowRight className="h-3.5 w-3.5" /></span>
               <span className="font-medium text-foreground">{newer.title}</span>
             </Link>
           ) : <span />}

@@ -3,6 +3,7 @@
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -48,19 +49,13 @@ import { ProjectImportLogCard } from '@/components/project-import-log-card';
 import { useProject } from '@/contexts/project-context';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { MoveToTrashDialog } from '@/components/move-to-trash-dialog';
-import { cn, projectStatusBadgeClass, projectStatusLabel } from '@/lib/utils';
+import { cn, projectStatusBadgeClass } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
+import { elapsed } from '@/lib/i18n/elapsed';
+import { errorText } from '@/lib/i18n/error-text';
+import { projectStatusText } from '@/lib/project-status';
 
-function timeAgo(dateStr: string) {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
-}
+const NAME_MAX = 200;
 
 function deployStateColor(state: string) {
   switch (state) {
@@ -79,34 +74,11 @@ type StatusChoice = 'ACTIVE' | 'PAUSED' | 'DELETE';
 
 // What the badge offers when clicked. Every option maps to an action the
 // projects list already had; the dialog only puts them where the status is.
-const STATUS_OPTIONS: Array<{
-  value: StatusChoice;
-  label: string;
-  hint: string;
-  icon: typeof Power;
-  tone: string;
-}> = [
-  {
-    value: 'ACTIVE',
-    label: 'Active',
-    hint: 'Serving requests. Activating a deactivated project restores it exactly as it was.',
-    icon: Power,
-    tone: 'text-success-text',
-  },
-  {
-    value: 'PAUSED',
-    label: 'Deactivated',
-    hint: 'Its API, sign-in, storage and realtime answer 423 until a team member activates it again; requests do not activate it. Nothing is deleted, ever.',
-    icon: Moon,
-    tone: 'text-muted-foreground',
-  },
-  {
-    value: 'DELETE',
-    label: 'Delete',
-    hint: 'Move the project to the trash. You will be asked to type its name first.',
-    icon: Trash2,
-    tone: 'text-danger-text',
-  },
+// The words of an option are the messages of `projectsOverview.status.options.<value>`.
+const STATUS_OPTIONS: Array<{ value: StatusChoice; icon: typeof Power; tone: string }> = [
+  { value: 'ACTIVE', icon: Power, tone: 'text-success-text' },
+  { value: 'PAUSED', icon: Moon, tone: 'text-muted-foreground' },
+  { value: 'DELETE', icon: Trash2, tone: 'text-danger-text' },
 ];
 
 interface ProjectDetailProps {
@@ -114,21 +86,23 @@ interface ProjectDetailProps {
 }
 
 
-function CopyValueButton({ value, label }: { value: string; label: string }) {
+/** `what` names the value: a group of `projectsOverview.copy`. */
+function CopyValueButton({ value, what }: { value: string; what: 'databaseName' | 'host' | 'authRealm' | 'anonKey' }) {
+  const t = useTranslations('projectsOverview.copy');
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon"
       className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
-      title={`Copy ${label.toLowerCase()}`}
-      aria-label={`Copy ${label.toLowerCase()}`}
+      title={t(`${what}.button`)}
+      aria-label={t(`${what}.button`)}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
-          toast.success(`${label} copied`);
+          toast.success(t(`${what}.done`));
         } catch {
-          toast.error('Could not copy to clipboard');
+          toast.error(t('failed'));
         }
       }}
     >
@@ -138,6 +112,11 @@ function CopyValueButton({ value, label }: { value: string; label: string }) {
 }
 
 export function ProjectDetail({ project }: ProjectDetailProps) {
+  const t = useTranslations('projectsOverview');
+  const tErrors = useTranslations('errors');
+  const tState = useTranslations('common.projectState');
+  const format = useFormatter();
+  const timeAgo = (date: string) => elapsed(format, date, Date.now(), { justNow: t('cards.justNow') });
   const router = useRouter();
   const { refreshProject } = useProject();
 
@@ -173,15 +152,15 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
     try {
       if (statusChoice === 'ACTIVE') {
         const res = await api.projects.reactivate(project.id);
-        toast.success(res?.message || 'Project is active again');
+        toast.success(res?.authRecreated ? tState('authRecreated') : t('status.activated'));
       } else {
         await api.projects.sleep(project.id);
-        toast.success('Project deactivated. Its API answers 423 until a team member activates it.');
+        toast.success(t('status.deactivated'));
       }
       setStatusDialogOpen(false);
       await refreshProject?.();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to change the project status');
+      toast.error(errorText(err, tErrors, { fallback: t('status.failed') }));
     } finally {
       setStatusSaving(false);
     }
@@ -213,12 +192,12 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
     if (nameSaving) return;
     const next = nameDraft.trim();
     if (!next) {
-      toast.error('Name is required');
+      toast.error(t('name.required'));
       setNameDraft(project.name);
       return;
     }
-    if (next.length > 200) {
-      toast.error('Name is too long (max 200 characters)');
+    if (next.length > NAME_MAX) {
+      toast.error(t('name.tooLong', { max: NAME_MAX }));
       return;
     }
     if (next === project.name) {
@@ -228,12 +207,11 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
     setNameSaving(true);
     try {
       await api.projects.update(project.id, { name: next });
-      toast.success('Project renamed');
+      toast.success(t('name.renamed'));
       setNameEditing(false);
       await refreshProject?.();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to rename project';
-      toast.error(message);
+      toast.error(errorText(err, tErrors, { fallback: t('name.renameFailed') }));
       setNameDraft(project.name);
     } finally {
       setNameSaving(false);
@@ -261,30 +239,21 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
   useEffect(() => { loadIntegrationTiles(); }, [loadIntegrationTiles]);
   useLiveArea({ project: project.id }, ['integrations'], loadIntegrationTiles);
 
-  async function handleCopyConfirmName() {
-    try {
-      await navigator.clipboard.writeText(project.name);
-      toast.success('Project name copied');
-    } catch {
-      toast.error('Failed to copy project name');
-    }
-  }
-
   async function handleMoveToTeam() {
     if (!selectedTeam) return;
     setMovingTeam(true);
     try {
       await api.projects.moveToTeam(project.id, selectedTeam.id);
-      toast.success(`"${project.name}" moved to "${selectedTeam.name}"`);
+      toast.success(t('moveToTeam.moved', { name: project.name, team: selectedTeam.name }));
       router.push('/dashboard/projects');
     } catch (err: any) {
-      toast.error(err.message || 'Failed to move project');
+      toast.error(errorText(err, tErrors, { fallback: t('moveToTeam.failed') }));
     } finally {
       setMovingTeam(false);
     }
   }
 
-  const otherTeams = teams.filter((t) => t.id !== project.teamId);
+  const otherTeams = teams.filter((team) => team.id !== project.teamId);
 
   const gh = githubStatus?.connected ? githubStatus : project.github;
   const vc = vercelStatus?.connected ? vercelStatus : project.vercel;
@@ -303,7 +272,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
         ? 'zip'
         : null;
   const reimportLabel =
-    reimportSource === 'zip' ? 'Re-import from ZIP' : 'Re-import Supabase';
+    reimportSource === 'zip' ? t('actions.reimportZip') : t('actions.reimportSupabase');
 
   return (
     <div className="space-y-5">
@@ -338,7 +307,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 }
               }}
               className="h-10 max-w-xl font-display text-title-lg tracking-normal"
-              aria-label="Project name"
+              aria-label={t('name.label')}
               autoComplete="off"
             />
           ) : (
@@ -355,7 +324,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                     'rounded-md px-1 -mx-1',
                     'transition-colors hover:bg-accent/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   )}
-                  title="Rename"
+                  title={t('name.rename')}
                   data-tour="project-overview-name"
                 >
                   {project.name}
@@ -365,7 +334,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 className="pointer-events-none absolute -top-7 left-0 whitespace-nowrap rounded-md border border-border bg-muted/95 px-2 py-0.5 text-xs font-medium text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100"
                 aria-hidden
               >
-                Rename
+                {t('name.rename')}
               </span>
             </div>
           )}
@@ -373,16 +342,18 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             <p className="mt-1 text-body-sm text-muted-foreground">{project.description}</p>
           )}
           <p className="mt-1 text-xs text-muted-foreground">
-            Created {formatDateTime(project.createdAt)}
+            {t('created', { date: formatDateTime(project.createdAt) })}
           </p>
           {project.previewBranch && (
             <Link
               href={`/dashboard/projects/${project.previewBranch.parentProjectId}`}
-              title={`Preview branch "${project.previewBranch.branchName}" — open the parent project`}
+              title={t('previewBranch.hint', { branch: project.previewBranch.branchName })}
               className="mt-2 inline-flex items-center gap-1 rounded-xs border border-info-border bg-info-subtle px-2.5 py-0.5 text-xs font-semibold text-info-text transition-colors hover:bg-info-subtle"
             >
               <GitBranch className="h-3 w-3" />
-              Preview branch of {project.previewBranch.parentName ?? 'another project'}
+              {project.previewBranch.parentName == null
+                ? t('previewBranch.ofAnother')
+                : t('previewBranch.of', { parent: project.previewBranch.parentName })}
             </Link>
           )}
         </div>
@@ -390,7 +361,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
           <button
             type="button"
             onClick={openStatusDialog}
-            title="Change project status"
+            title={t('actions.changeStatus')}
             data-tour="project-overview-status"
             className="rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -399,7 +370,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               className={cn(projectStatusBadgeClass(project.status), 'h-6 cursor-pointer gap-1.5 px-2 pr-1.5')}
             >
               <StatusDot />
-              {projectStatusLabel(project.status).toUpperCase()}
+              {projectStatusText(project.status, tState)}
               <ChevronDown className="h-3 w-3" />
             </Badge>
           </button>
@@ -411,16 +382,16 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 setReimportMode('sync');
                 setReimportOpen(true);
               }}
-              title="Fetch only what the source has gained since the last import"
+              title={t('actions.syncHint')}
             >
               <GitCompareArrows className="mr-2 h-4 w-4 max-sm:mr-0" />
-              <span className="max-sm:sr-only">Sync Changes</span>
+              <span className="max-sm:sr-only">{t('actions.sync')}</span>
             </Button>
           )}
           {/* Non-modal: the items open dialogs, which then own focus and the page. */}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" className="h-8 w-8" aria-label="More project actions" title="More actions">
+              <Button variant="outline" size="icon" className="h-8 w-8" aria-label={t('actions.menuLabel')} title={t('actions.menuTitle')}>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -428,7 +399,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               {otherTeams.length > 0 && (
                 <DropdownMenuItem onSelect={() => setMoveTeamOpen(true)}>
                   <ArrowRightLeft className="mr-2 h-4 w-4" />
-                  Move to Team
+                  {t('actions.moveToTeam')}
                 </DropdownMenuItem>
               )}
               {reimportSource && (
@@ -451,7 +422,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 }}
               >
                 <Power className="mr-2 h-4 w-4" />
-                {project.status === 'PAUSED' ? 'Activate' : 'Deactivate'}
+                {project.status === 'PAUSED' ? t('actions.activate') : t('actions.deactivate')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -473,41 +444,41 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
         <div className="rounded-md border bg-card p-4" data-tour="project-overview-database">
           <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
             <IconTile icon={Database} tone="brand" size="sm" />
-            Database
+            {t('cards.database')}
           </div>
           <div className="mt-3 flex items-center gap-1">
             <p className="min-w-0 flex-1 truncate font-mono text-sm" title={project.dbName}>{project.dbName}</p>
-            <CopyValueButton value={project.dbName} label="Database name" />
+            <CopyValueButton value={project.dbName} what="databaseName" />
           </div>
           <div className="mt-1 flex items-center gap-1">
             <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
               {project.dbHost}:{project.dbPort}
             </p>
-            <CopyValueButton value={`${project.dbHost}:${project.dbPort}`} label="Host" />
+            <CopyValueButton value={`${project.dbHost}:${project.dbPort}`} what="host" />
           </div>
         </div>
 
         <div className="rounded-md border bg-card p-4">
           <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
             <IconTile icon={Shield} tone="success" size="sm" />
-            Auth Realm
+            {t('cards.authRealm')}
           </div>
           <div className="mt-3 flex items-center gap-1">
             <p className="min-w-0 flex-1 truncate font-mono text-sm" title={project.keycloakRealm}>{project.keycloakRealm}</p>
-            <CopyValueButton value={project.keycloakRealm} label="Auth realm" />
+            <CopyValueButton value={project.keycloakRealm} what="authRealm" />
           </div>
         </div>
 
         <div className="rounded-md border bg-card p-4" data-tour="project-overview-anon-key">
           <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
             <IconTile icon={Key} tone="gold" size="sm" />
-            Anon Key
+            {t('cards.anonKey')}
           </div>
           <div className="mt-3 flex items-center gap-1">
             <p className="min-w-0 flex-1 truncate font-mono text-sm" title={project.anonKey}>
               {project.anonKey}
             </p>
-            <CopyValueButton value={project.anonKey} label="Anon key" />
+            <CopyValueButton value={project.anonKey} what="anonKey" />
           </div>
         </div>
 
@@ -539,7 +510,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 {gh.owner}/{gh.repo}
               </a>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">Loading...</p>
+              <p className="mt-2 text-sm text-muted-foreground">{t('cards.loading')}</p>
             )}
             {gh?.branch && (
               <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -551,7 +522,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             {commits.length > 0 && (
               <div className="mt-3 space-y-1.5 border-t pt-3">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Recent Commits
+                  {t('cards.commits')}
                 </p>
                 {commits.map((c) => (
                   <a
@@ -580,6 +551,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
                 <IconTile icon={Triangle} tone="neutral" size="sm" />
+                {/* i18n-lint-disable-next-line -- the name of a company */}
                 Vercel
               </div>
               {vercelDashboardUrl && (
@@ -603,7 +575,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 {vc.projectName}
               </a>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">Loading...</p>
+              <p className="mt-2 text-sm text-muted-foreground">{t('cards.loading')}</p>
             )}
             {vc?.projectUrl && (
               <a
@@ -619,7 +591,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             {deployments.length > 0 && (
               <div className="mt-3 space-y-1.5 border-t pt-3">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Recent Deployments
+                  {t('cards.deployments')}
                 </p>
                 {deployments.map((d) => (
                   <a
@@ -632,7 +604,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                     <Circle className={`h-2.5 w-2.5 mt-1 shrink-0 fill-current ${deployStateColor(d.state)}`} />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs truncate">
-                        {d.commitMessage || 'No commit message'}
+                        {d.commitMessage || t('cards.noCommitMessage')}
                       </p>
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Badge
@@ -669,9 +641,9 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
       <Dialog open={moveTeamOpen} onOpenChange={setMoveTeamOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Move Project to Team</DialogTitle>
+            <DialogTitle>{t('moveToTeam.title')}</DialogTitle>
             <DialogDescription>
-              Select a team to move <strong>&quot;{project.name}&quot;</strong> to. The project will be removed from the current team and its folder assignment will be cleared.
+              {t.rich('moveToTeam.description', { name: project.name, strong: (words) => <strong>{words}</strong> })}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2 max-h-64 overflow-y-auto">
@@ -693,14 +665,14 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setMoveTeamOpen(false); setSelectedTeam(null); }}>
-              Cancel
+              {t('moveToTeam.cancel')}
             </Button>
             <Button
               onClick={handleMoveToTeam}
               disabled={!selectedTeam || movingTeam}
             >
               <ArrowRightLeft className="mr-2 h-4 w-4" />
-              {movingTeam ? 'Moving…' : 'Move Project'}
+              {movingTeam ? t('moveToTeam.moving') : t('moveToTeam.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -714,10 +686,9 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Change project status</DialogTitle>
+            <DialogTitle>{t('status.title')}</DialogTitle>
             <DialogDescription>
-              &ldquo;{project.name}&rdquo; is {projectStatusLabel(project.status).toLowerCase()}. Choose what it
-              should be.
+              {t('status.description', { status: project.status, name: project.name })}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -740,12 +711,12 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                   <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', opt.tone)} />
                   <span>
                     <span className="block text-sm font-medium">
-                      {opt.label}
+                      {t(`status.options.${opt.value}.label`)}
                       {current && (
-                        <span className="ml-2 text-xs font-normal text-muted-foreground">current</span>
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">{t('status.current')}</span>
                       )}
                     </span>
-                    <span className="block text-xs text-muted-foreground">{opt.hint}</span>
+                    <span className="block text-xs text-muted-foreground">{t(`status.options.${opt.value}.hint`)}</span>
                   </span>
                 </button>
               );
@@ -753,14 +724,14 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setStatusDialogOpen(false)} disabled={statusSaving}>
-              Cancel
+              {t('status.cancel')}
             </Button>
             <Button
               variant={statusChoice === 'DELETE' ? 'destructive' : 'default'}
               onClick={applyStatus}
               disabled={statusSaving || statusChoice === project.status}
             >
-              {statusSaving ? 'Applying…' : statusChoice === 'DELETE' ? 'Continue to delete' : 'Apply'}
+              {statusSaving ? t('status.applying') : statusChoice === 'DELETE' ? t('status.continueToDelete') : t('status.apply')}
             </Button>
           </DialogFooter>
         </DialogContent>

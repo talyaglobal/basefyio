@@ -1,0 +1,674 @@
+{
+  "delete.confirm": [
+    "8fea5d97d856",
+    "5d5cbd7751c3"
+  ],
+  "delete.description": [
+    "11095ad0a52d",
+    "f090f5b663d0"
+  ],
+  "delete.descriptionNamed": [
+    "562e28fcf247",
+    "f159009b083c"
+  ],
+  "delete.done": [
+    "e856b124df54",
+    "da4eb5fd4d2c"
+  ],
+  "delete.failed": [
+    "1e03bcc2080e",
+    "9834662eabae"
+  ],
+  "delete.title": [
+    "8fea5d97d856",
+    "5d5cbd7751c3"
+  ],
+  "githubToken.connecting": [
+    "5f04ae9ed6a8",
+    "8be0ea36a9bb"
+  ],
+  "githubToken.failed": [
+    "775ae89018a6",
+    "c229184538f0"
+  ],
+  "githubToken.help": [
+    "99aa0c597dff",
+    "5fe2f4624862"
+  ],
+  "githubToken.label": [
+    "a6d0f740e426",
+    "704e6ae12b41"
+  ],
+  "githubToken.open": [
+    "2c3a58f346ca",
+    "e83ff9ad5f88"
+  ],
+  "githubToken.submit": [
+    "53e688c0a30a",
+    "dae4a4971a01"
+  ],
+  "incoming.accept": [
+    "89713b9c9c1b",
+    "329fcec61856"
+  ],
+  "incoming.accepted": [
+    "cde7a4affb8d",
+    "eea2829523e5"
+  ],
+  "incoming.date": [
+    "c1210da1d653",
+    "1ed22e7d6a07"
+  ],
+  "incoming.decline": [
+    "a2d285b35287",
+    "136de7a8c46f"
+  ],
+  "incoming.declined": [
+    "9af9c9097312",
+    "f1b4e432e8d9"
+  ],
+  "incoming.email": [
+    "8374261b7c6b",
+    "63435026922e"
+  ],
+  "incoming.invitedBy": [
+    "d86c728b5d42",
+    "7f36fba9450e"
+  ],
+  "incoming.invitedByWithEmail": [
+    "8915b188c471",
+    "68768cd6bdd4"
+  ],
+  "incoming.notAvailable": [
+    "e2f79e5b6033",
+    "2746d995801b"
+  ],
+  "incoming.title": [
+    "c5751f8fef6f",
+    "ef17d89fb44d"
+  ],
+  "incoming.validUntil": [
+    "fb5f0c619ceb",
+    "e61c06f5b754"
+  ],
+  "integrationError.cancelled": [
+    "a96da82e46d3",
+    "abcb39496ccd"
+  ],
+  "integrationError.failed": [
+    "25e5518b3e77",
+    "4e06e0c1562b"
+  ],
+  "integrationError.forbidden": [
+    "b6d78fb1e5fb",
+    "43e2299d5f10"
+  ],
+  "integrationError.invalidState": [
+    "7bb1690f96ff",
+    "abb778cd7bd1"
+  ],
+  "integrationError.noGrant": [
+    "14d7f01d42f4",
+    "591f01982409"
+  ],
+  "integrationError.notConfigured": [
+    "12ed91f971ba",
+    "99c52498ca7c"
+  ],
+  "integrationError.wrongUser": [
+    "1e00bb214871",
+    "804dcf1bc287"
+  ],
+  "integrations.askConnect": [
+    "a730d1bc5571",
+    "2bae222c9542"
+  ],
+  "integrations.askReconnect": [
+    "efe4b0b96b83",
+    "ac567cb35224"
+  ],
+  "integrations.buildfyioConnectFailed": [
+    "aa01ebe253d7",
+    "d7ea3bcbd360"
+  ],
+  "integrations.buildfyioConnected": [
+    "ba0556334216",
+    "2766e9636af1"
+  ],
+  "integrations.buildfyioConnectedAs": [
+    "0f06adb7d296",
+    "8305b6e28af5"
+  ],
+  "integrations.buildfyioDisconnected": [
+    "05cfb9deaf36",
+    "8c485a137eb4"
+  ],
+  "integrations.buildfyioEnded": [
+    "e01bf152814f",
+    "217909e24ce3"
+  ],
+  "integrations.buildfyioStartFailed": [
+    "47b2416855c9",
+    "96679c956fb4"
+  ],
+  "integrations.connect": [
+    "1a2303ede074",
+    "a5574109f020"
+  ],
+  "integrations.connectBuildfyio": [
+    "7a6fe52a8421",
+    "cc4324c923ec"
+  ],
+  "integrations.connectGitHub": [
+    "6f2b4e53fd6b",
+    "7f6c661eb101"
+  ],
+  "integrations.connectVercel": [
+    "884b417ed49b",
+    "d5a44950bfba"
+  ],
+  "integrations.connected": [
+    "22965568d22a",
+    "5be0323e8adc"
+  ],
+  "integrations.connectedOAuth": [
+    "af9715659c16",
+    "68f8fec345d7"
+  ],
+  "integrations.connectedToast": [
+    "8c97aeb2ec78",
+    "b46c4f070c79"
+  ],
+  "integrations.connectedToken": [
+    "e40877024905",
+    "3daa182b0d4f"
+  ],
+  "integrations.connecting": [
+    "5f04ae9ed6a8",
+    "8be0ea36a9bb"
+  ],
+  "integrations.description": [
+    "08898be0e451",
+    "843997c3f755"
+  ],
+  "integrations.disconnect": [
+    "acfc5be785a9",
+    "a33f3804768e"
+  ],
+  "integrations.disconnectBuildfyio": [
+    "16d33b450c74",
+    "cf526a559a13"
+  ],
+  "integrations.disconnectBuildfyioConfirm": [
+    "e0c9c09c57b6",
+    "c650fd0c71ba"
+  ],
+  "integrations.disconnectGitHub": [
+    "6c47b175b49c",
+    "d683fe862faa"
+  ],
+  "integrations.disconnectGitHubConfirm": [
+    "7be99a14849f",
+    "979b93cd90b2"
+  ],
+  "integrations.disconnectVercel": [
+    "7d80ada88dc8",
+    "0011c13b9e0d"
+  ],
+  "integrations.disconnectVercelConfirm": [
+    "be7d69c28cf7",
+    "72bb28e148a5"
+  ],
+  "integrations.disconnecting": [
+    "cb5a85cad9bd",
+    "71f67bf651b1"
+  ],
+  "integrations.expired": [
+    "424a2551d356",
+    "2fe0e3339ac4"
+  ],
+  "integrations.gitHubDisconnected": [
+    "f0f1d3a13cdd",
+    "0c69aa31c88a"
+  ],
+  "integrations.gitHubStartFailed": [
+    "127d74fa13e0",
+    "03ba6acffa79"
+  ],
+  "integrations.notConnected": [
+    "0303e1824670",
+    "3d52574ce150"
+  ],
+  "integrations.reconnectBuildfyio": [
+    "f07f8a2bbcec",
+    "d0ba7adc5f73"
+  ],
+  "integrations.reconnectGitHub": [
+    "aadacdac70c2",
+    "715e2e45ed9b"
+  ],
+  "integrations.reconnectNeeded": [
+    "2b0211b3421a",
+    "2a7573e8891b"
+  ],
+  "integrations.redirecting": [
+    "cd23991b4e02",
+    "7a530032361c"
+  ],
+  "integrations.refresh": [
+    "83a05b1e2b33",
+    "7ca9ff64a9af"
+  ],
+  "integrations.removeConnection": [
+    "5faa9d2c901b",
+    "142213190378"
+  ],
+  "integrations.removing": [
+    "60d18e42fd5a",
+    "1722f3de9db8"
+  ],
+  "integrations.title": [
+    "090512d93fcc",
+    "4115d63bd549"
+  ],
+  "integrations.tokenHelp": [
+    "15964c689a4f",
+    "f1d7ee7ebf56"
+  ],
+  "integrations.tokenLabel": [
+    "b20d1e011675",
+    "1d06e133b8cf"
+  ],
+  "integrations.useToken": [
+    "4f053c9c724d",
+    "fb0cea3315c5"
+  ],
+  "integrations.vercelDisconnected": [
+    "4a028aa3a34e",
+    "fe28e75e572e"
+  ],
+  "integrations.vercelStartFailed": [
+    "b1f2be6af423",
+    "da8ba193cc39"
+  ],
+  "inviteDialog.cancel": [
+    "19766ed6ccb2",
+    "2cd0f3be8738"
+  ],
+  "inviteDialog.description": [
+    "fbe578e13c54",
+    "35ab6002bbca"
+  ],
+  "inviteDialog.email": [
+    "969ccbd3cf63",
+    "73075237fd0f"
+  ],
+  "inviteDialog.invalidEmail": [
+    "8a966af884a0",
+    "558cb9d9b2bb"
+  ],
+  "inviteDialog.send": [
+    "c1ad5dcf2e05",
+    "3a3bcf41a1ab"
+  ],
+  "inviteDialog.sending": [
+    "286a3af7348e",
+    "364970d8168c"
+  ],
+  "inviteDialog.sent": [
+    "b40a57c0c9b1",
+    "a28e27c440ef"
+  ],
+  "inviteDialog.title": [
+    "8e8a0b88543c",
+    "addfc25ab35b"
+  ],
+  "leave.button": [
+    "3449a77ab69f",
+    "b18e9b71e129"
+  ],
+  "leave.confirm": [
+    "fc6e4a408d56",
+    "498e1d59b4d7"
+  ],
+  "leave.description": [
+    "bdf716de8236",
+    "1ba48e8031fc"
+  ],
+  "leave.done": [
+    "cc68eb451797",
+    "2f5e66163fd7"
+  ],
+  "leave.failed": [
+    "9b71f3f35f22",
+    "817762ad1f41"
+  ],
+  "leave.hint": [
+    "d3ef926ec494",
+    "8b21ee5e5969"
+  ],
+  "leave.title": [
+    "3449a77ab69f",
+    "b18e9b71e129"
+  ],
+  "members.count": [
+    "143303a50664",
+    "634578fa57ef"
+  ],
+  "members.madeAdmin": [
+    "eec0bfe9644f",
+    "39b101eb3a5d"
+  ],
+  "members.madeMember": [
+    "451b7666f607",
+    "a2e600c12fe3"
+  ],
+  "members.projects": [
+    "545fa88a7061",
+    "7ebe72d3daf9"
+  ],
+  "members.remove": [
+    "e6a3c4a1250a",
+    "8a73a4332e20"
+  ],
+  "members.teamRole": [
+    "72f194b1e697",
+    "0d8cdd4d453d"
+  ],
+  "members.title": [
+    "1044a4c056d0",
+    "6e6d6ddbb7c1"
+  ],
+  "members.transfer": [
+    "4d9a9c2999e3",
+    "20f0fab6e178"
+  ],
+  "members.you": [
+    "08b041935798",
+    "a0c7716669b5"
+  ],
+  "name.cancel": [
+    "d07a5a690b14",
+    "4b29ce8e4093"
+  ],
+  "name.delete": [
+    "232ec08ce4a5",
+    "5d5cbd7751c3"
+  ],
+  "name.edit": [
+    "464c4ffd019e",
+    "051836569928"
+  ],
+  "name.hint": [
+    "7574ac42a087",
+    "ad0ee2603c7d"
+  ],
+  "name.save": [
+    "b7297226fd1f",
+    "a759dd2529f1"
+  ],
+  "name.title": [
+    "f46086ea3e7e",
+    "d274911b47a0"
+  ],
+  "name.updateFailed": [
+    "2e1f6b5a7fef",
+    "f955e60a8d8c"
+  ],
+  "name.updated": [
+    "2727fae56269",
+    "96e28cd50059"
+  ],
+  "oauth.finishing": [
+    "4206c29ed064",
+    "f7970889112f"
+  ],
+  "page.count": [
+    "47e1fdb35820",
+    "351ff7cbe907"
+  ],
+  "page.countFull": [
+    "87c407b75a7f",
+    "0e0555a79aa9"
+  ],
+  "page.invite": [
+    "1fd9ae1607aa",
+    "1955b265d568"
+  ],
+  "page.limitReached": [
+    "ace60f030730",
+    "7f3e33a20684"
+  ],
+  "page.loadFailed": [
+    "308371c526ed",
+    "823f8d8ab64a"
+  ],
+  "page.planLimit": [
+    "3ca70b0171bc",
+    "1cd093189361"
+  ],
+  "page.planLimitNamed": [
+    "56c3d4b6ec17",
+    "20ceb1421c0f"
+  ],
+  "page.refresh": [
+    "0e9161011702",
+    "aee887434131"
+  ],
+  "page.title": [
+    "098abbbae5db",
+    "d44e0d633b14"
+  ],
+  "page.titleOrg": [
+    "74794b934713",
+    "4c8d95ca6a99"
+  ],
+  "pending.cancel": [
+    "d1a5371a1e08",
+    "57be5396614d"
+  ],
+  "pending.cancelled": [
+    "db80b7fb2e02",
+    "3e36b026fa1c"
+  ],
+  "pending.expired": [
+    "424a2551d356",
+    "2fe0e3339ac4"
+  ],
+  "pending.expiredHint": [
+    "bf77ba1afc07",
+    "c2d8d9cdfe80"
+  ],
+  "pending.notRegistered": [
+    "ca374c23ed92",
+    "7b89c50978de"
+  ],
+  "pending.pending": [
+    "331551b0de41",
+    "999a459c3f3f"
+  ],
+  "pending.reinvite": [
+    "cd66489a3fa1",
+    "a55a79fc218b"
+  ],
+  "pending.remindTitle": [
+    "81a45ff431a0",
+    "6e626bf86bff"
+  ],
+  "pending.reminderFailed": [
+    "0cf9dcff1d69",
+    "2d188568a289"
+  ],
+  "pending.reminderSent": [
+    "8decb9ce5891",
+    "26c53219df1f"
+  ],
+  "pending.sent": [
+    "b40a57c0c9b1",
+    "a28e27c440ef"
+  ],
+  "pending.sentAt": [
+    "ee45b1d56acd",
+    "62f46452e14c"
+  ],
+  "pending.sentAtValidUntil": [
+    "37ff656075a6",
+    "34548c843df2"
+  ],
+  "permissions.billing": [
+    "3ac8bbca9a74",
+    "251d9be11de0"
+  ],
+  "permissions.column": [
+    "229efc8f5263",
+    "978cbca6265d"
+  ],
+  "permissions.createProjects": [
+    "8a9c329c4ebc",
+    "43d7d2b51d75"
+  ],
+  "permissions.database": [
+    "fa7fe67124e9",
+    "263200d7d529"
+  ],
+  "permissions.deleteProjects": [
+    "b3ec0fccb38f",
+    "f6dc6a110d09"
+  ],
+  "permissions.description": [
+    "21f9a19247bb",
+    "6e2164f2e567"
+  ],
+  "permissions.integrations": [
+    "b2a63b82e202",
+    "787c00ce8c0a"
+  ],
+  "permissions.invite": [
+    "aa207952ab89",
+    "fa51214cc50c"
+  ],
+  "permissions.manageBilling": [
+    "868da4b56145",
+    "5ccc8e8c1782"
+  ],
+  "permissions.moveProjects": [
+    "6576b8152aab",
+    "e3cb92829c28"
+  ],
+  "permissions.ownerAlways": [
+    "8855e3b0e861",
+    "9718d07ca485"
+  ],
+  "permissions.projects": [
+    "04e2a9728af7",
+    "79f326be4409"
+  ],
+  "permissions.removeMembers": [
+    "2b256d4a9a5c",
+    "d7e57c297a69"
+  ],
+  "permissions.rename": [
+    "ab2669217135",
+    "4973006ed43e"
+  ],
+  "permissions.resetPassword": [
+    "7fbe6379237b",
+    "656bff8f3c65"
+  ],
+  "permissions.restoreProjects": [
+    "b21ed03f0964",
+    "953d352f7938"
+  ],
+  "permissions.roleSwitch": [
+    "c7e69dff6683",
+    "bb4255531430"
+  ],
+  "permissions.save": [
+    "35322b5bb5a2",
+    "ecf0ea01192d"
+  ],
+  "permissions.saved": [
+    "d5221364a548",
+    "191d070ca978"
+  ],
+  "permissions.saving": [
+    "dc85af8f2b1d",
+    "ff509c9ba052"
+  ],
+  "permissions.settings": [
+    "af35ae2847b9",
+    "f16af1a2c78a"
+  ],
+  "permissions.title": [
+    "5e5bec566284",
+    "a7319ccf54c3"
+  ],
+  "permissions.viewBilling": [
+    "1ef7d4fd948d",
+    "81bc0bc08d50"
+  ],
+  "projectsDialog.count": [
+    "d287df2e753c",
+    "2f4c7e477b2e"
+  ],
+  "projectsDialog.empty": [
+    "26e92309ba5b",
+    "e7a8ed6af22a"
+  ],
+  "projectsDialog.size": [
+    "55aa0a3318ad",
+    "55aa0a3318ad"
+  ],
+  "projectsDialog.title": [
+    "c5ada60404ee",
+    "0e804230f666"
+  ],
+  "remove.confirm": [
+    "c3812fc4acb8",
+    "6135d4159e89"
+  ],
+  "remove.description": [
+    "249f3b729b21",
+    "f2cdd7c0c1c8"
+  ],
+  "remove.done": [
+    "bd422d509b12",
+    "e06b34732693"
+  ],
+  "remove.title": [
+    "9438e0ba8e63",
+    "d7e57c297a69"
+  ],
+  "transfer.cancel": [
+    "19766ed6ccb2",
+    "2cd0f3be8738"
+  ],
+  "transfer.confirm": [
+    "299aece817ad",
+    "5140fe34d4ef"
+  ],
+  "transfer.done": [
+    "931bf238731c",
+    "21dadf757d3f"
+  ],
+  "transfer.failed": [
+    "b37288814357",
+    "7c18d08c01e8"
+  ],
+  "transfer.submit": [
+    "f49cda3a003c",
+    "1816f4986f52"
+  ],
+  "transfer.submitting": [
+    "c24da486da99",
+    "f239f2436eca"
+  ],
+  "transfer.title": [
+    "f49cda3a003c",
+    "1816f4986f52"
+  ],
+  "transfer.warning": [
+    "9e97d4d3ca15",
+    "f2a3aabfe60e"
+  ]
+}

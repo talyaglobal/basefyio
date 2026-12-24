@@ -1,0 +1,77 @@
+{
+  "title": "Overview",
+  "description": "Your team's activity at a glance.",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "Turn an Excel or CSV file into database tables for a project",
+  "newProject": "New Project",
+  "teamSwitched": "Switched to a different team — previous team was inaccessible.",
+  "scope": {
+    "all": "{org, select, organization {All Organizations} other {All Teams}}",
+    "select": "{org, select, organization {Select organization} other {Select team}}",
+    "none": "{org, select, organization {No organizations found.} other {No teams found.}}"
+  },
+  "search": {
+    "placeholder": "Search projects across all your teams...",
+    "clear": "Clear search",
+    "loading": "Loading projects…",
+    "noMatch": "No projects match that name.",
+    "none": "No projects in your teams yet."
+  },
+  "loading": "Loading projects",
+  "stats": {
+    "total": "Total Projects",
+    "byStatus": {
+      "ACTIVE": "{count, plural, one {# active} other {# active}}",
+      "PAUSED": "{count, plural, one {# deactivated} other {# deactivated}}",
+      "DEACTIVATED": "{count, plural, one {# deactivated} other {# deactivated}}",
+      "DELETED": "{count, plural, one {# deleted} other {# deleted}}",
+      "PROVISIONING": "{count, plural, one {# provisioning} other {# provisioning}}",
+      "FAILED": "{count, plural, one {# failed} other {# failed}}"
+    },
+    "active": "Active Projects",
+    "activeShare": "{percent}% of total",
+    "members": "Team Members",
+    "owners": "{count, plural, one {# owner} other {# owners}} · active team",
+    "activeTeam": "active team",
+    "thisMonth": "This month",
+    "trend": {
+      "more": "↑ more than last month",
+      "less": "↓ less than last month",
+      "same": "Same as last month",
+      "none": "No projects last month"
+    }
+  },
+  "creation": {
+    "title": "Project Creation",
+    "description": "Last 6 months",
+    "projects": "Projects",
+    "month": "{month}: {count, plural, one {# project} other {# projects}}",
+    "createdIn": "Created in {month}",
+    "clear": "Clear",
+    "none": "No projects were created in {month}."
+  },
+  "status": {
+    "title": "By Status",
+    "description": "Current distribution",
+    "none": "No projects yet",
+    "projects": "Projects",
+    "name": {
+      "ACTIVE": "Active",
+      "DEACTIVATED": "Deactivated",
+      "DELETED": "Deleted"
+    },
+    "view": {
+      "ACTIVE": "View Active projects",
+      "DEACTIVATED": "View Deactivated projects",
+      "DELETED": "View Deleted projects"
+    }
+  },
+  "recent": {
+    "title": "Recent Projects",
+    "description": "Last updated",
+    "viewAll": "View all",
+    "none": "No projects yet",
+    "createFirst": "Create first project",
+    "updated": "Updated {date}"
+  }
+}

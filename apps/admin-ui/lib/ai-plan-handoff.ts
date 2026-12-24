@@ -7,6 +7,7 @@
  * everything that changes data or schema waits for approval, as in any agent turn.
  */
 
+import type { Translator } from '@/lib/i18n/translator';
 import { parseMarkdown, sqlBlocksOf } from './ai-markdown';
 
 /** At most this many statements per handoff (the saved history keeps 10 agent steps per turn). */
@@ -46,19 +47,18 @@ export type HandoffPrepared =
  * Everything a handoff needs, or why it cannot happen. `text` is the user turn
  * shown in the conversation; `request` is what the agent's answer is written for.
  */
-export function prepareHandoff(turns: HandoffTurn[], planIndex: number): HandoffPrepared {
+export function prepareHandoff(turns: HandoffTurn[], planIndex: number, t: Translator<'assistant.handoff'>): HandoffPrepared {
   const plan = turns[planIndex];
-  if (!canHandOffPlan(plan)) return { ok: false, reason: 'Only a finished plan can be handed to Agent mode.' };
+  if (!canHandOffPlan(plan)) return { ok: false, reason: t('notAPlan') };
   const sql = planSqlStatements(plan.content);
   if (sql.length > HANDOFF_MAX_STATEMENTS) {
     return {
       ok: false,
-      reason: `This plan has ${sql.length} SQL blocks; Agent mode takes at most ${HANDOFF_MAX_STATEMENTS} at a time. Ask for a shorter plan, or run the blocks one by one.`,
+      reason: t('tooMany', { count: String(sql.length), max: String(HANDOFF_MAX_STATEMENTS) }),
     };
   }
   const request = planRequestFor(turns, planIndex);
-  const text = sql.length
-    ? `Run the plan above in Agent mode (${sql.length} SQL ${sql.length === 1 ? 'block' : 'blocks'}).`
-    : 'Carry out the plan above in Agent mode.';
+  const text = sql.length ? t('runPlan', { count: sql.length }) : t('carryOut');
+  // The fallback request goes to the model, so it stays English like the rest of the prompt.
   return { ok: true, sql, request: request || 'Carry out the plan above.', text };
 }

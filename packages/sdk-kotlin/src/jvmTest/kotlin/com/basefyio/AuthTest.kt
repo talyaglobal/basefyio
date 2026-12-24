@@ -85,6 +85,36 @@ class AuthTest {
         assertNull(c.auth.session)
     }
 
+    @Test fun aRateLimitOrAnOutageDoesNotEndTheSession() = test {
+        for (status in listOf(403, 429, 503)) {
+            fake.handler = { req ->
+                if (req.url.encodedPath.endsWith("/signin")) reply(200, json, """{"accessToken":"a","refreshToken":"r","expiresIn":3600}""")
+                else reply(status, json, """{"message":"later"}""")
+            }
+            val c = fake.client()
+            c.auth.signIn("a@b.co", "pw")
+            assertFailsWith<BasefyioException> { c.auth.refresh() }
+            assertEquals("a", c.auth.session?.accessToken, "$status")
+        }
+    }
+
+    @Test fun aRefreshThatAnswersAfterSignOutDoesNotSignBackIn() = test {
+        var auth: AuthClient? = null
+        fake.handler = { req ->
+            if (req.url.encodedPath.endsWith("/signin")) {
+                reply(200, json, """{"accessToken":"a","refreshToken":"r","expiresIn":3600}""")
+            } else {
+                auth?.signOut()
+                reply(200, json, """{"accessToken":"late","refreshToken":"r2","expiresIn":3600}""")
+            }
+        }
+        val c = fake.client()
+        auth = c.auth
+        c.auth.signIn("a@b.co", "pw")
+        assertFailsWith<BasefyioException> { c.auth.refresh() }
+        assertNull(c.auth.session)
+    }
+
     @Test fun aRefreshThatFailsInTransitKeepsTheSession() = test {
         fake.handler = { req ->
             if (req.url.encodedPath.endsWith("/signin")) reply(200, json, """{"accessToken":"a","refreshToken":"r","expiresIn":3600}""")
@@ -94,6 +124,20 @@ class AuthTest {
         c.auth.signIn("a@b.co", "pw")
         assertFailsWith<BasefyioException> { c.auth.refresh() }
         assertEquals("a", c.auth.session?.accessToken)
+    }
+
+    @Test fun aTokenSetOverASessionIsNotRefreshedBackToTheOldUser() = test {
+        val json = mapOf("Content-Type" to "application/json")
+        fake.handler = { req ->
+            if (req.url.encodedPath.endsWith("/signin")) reply(200, json, """{"accessToken":"a","refreshToken":"r","expiresIn":0}""")
+            else reply(200, json, "[]")
+        }
+        val c = fake.client()
+        c.auth.signIn("a@b.co", "pw")
+        c.auth.setAccessToken("ext")
+        c.from("t").execute()
+        assertEquals("Bearer ext", fake.last.header("Authorization"))
+        assertEquals(2, fake.requests.size)
     }
 
     @Test fun aTokenSetFromOutsideIsNeverRefreshed() = test {

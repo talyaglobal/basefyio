@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "将 {name} 移至回收站",
+    "description": "{hours, plural, other {项目会立即停止运行，并在回收站中保留 # 小时。在此期间，团队所有者可以从“项目 → 回收站”恢复它；之后它将连同所有数据被永久删除。}}",
+    "warning": "{hours, plural, other {在回收站中超过 # 小时后，{name} 的数据库、文件、用户和设置将无法恢复。}}",
+    "branches": "{count, plural, other {# 个预览分支将随之移至回收站：}}",
+    "branchesNote": "之后恢复项目不会带回这些分支；每个分支需单独恢复。",
+    "why": "为什么要删除它？（可选）",
+    "details": "还有什么想告诉我们的",
+    "detailsPlaceholder": "还有什么想告诉我们的（可选）",
+    "typeName": "输入 <strong>{name}</strong> 进行确认。",
+    "namePlaceholder": "项目名称",
+    "cancel": "取消",
+    "confirm": "移至回收站",
+    "moving": "移动中…",
+    "moved": "“{name}”已移至回收站",
+    "failed": "项目移至回收站失败"
+  },
+  "reasons": {
+    "performance": "性能或可靠性不足。",
+    "trust": "我对公司或其未来方向失去了信心。",
+    "exploring": "我只是在试用，或者这是兴趣/学生项目。",
+    "cancelled": "我的项目已取消或搁置。",
+    "support": "我对收到的客户支持不满意。",
+    "pricing_unpredictable": "定价难以预测，不便做预算。",
+    "too_expensive": "价格太高",
+    "missing_feature": "basefyio 缺少我需要的某项功能。",
+    "company_closed": "我的公司已倒闭或被收购。",
+    "difficult": "我觉得很难使用或用它进行开发。",
+    "none": "以上都不是"
+  }
+}

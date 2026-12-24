@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { Pool, QueryResult } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
+import { exactValueTypes } from '../../common/pg/exact-values';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -19,7 +20,7 @@ import {
 import { EmbeddingService } from '../embedding/embedding.service';
 import { ProjectsService } from '../projects/projects.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
-import { findForbiddenSqlPattern, findNonReadStatement, SqlCallerRole } from './sql-guard';
+import { findForbiddenSqlPattern, findNonReadStatement, nonReadKind, SqlCallerRole } from './sql-guard';
 import {
   ANON_DEFINER_FUNCTIONS_SQL,
   ANON_SQL_DEFINER_CHECK_ENV,
@@ -50,6 +51,7 @@ import { findTransactionControl } from './sql-transaction-control';
 import { writeTargetOf } from './sql-write-target';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The application_name a dashboard run carries while it runs (#41), so
@@ -310,6 +312,8 @@ export class SqlService implements OnModuleDestroy {
       separateStatements?: boolean;
       /** Client-made id that lets the dashboard cancel this run (#41); owner access only. */
       runId?: string;
+      /** Values without the driver's losses (see common/pg/exact-values.ts). */
+      exactValues?: boolean;
     },
   ) {
     // Containment switch (security report 2026-12-02): when SQL_PUBLIC_KEYS_BLOCKED=on a
@@ -328,7 +332,7 @@ export class SqlService implements OnModuleDestroy {
     });
 
     if (!project) {
-      throw new NotFoundException('Project not found');
+      throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
 
     if (userId) {
@@ -336,7 +340,7 @@ export class SqlService implements OnModuleDestroy {
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
       if (!membership) {
-        throw new NotFoundException('Project not found');
+        throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
       }
     }
 
@@ -354,7 +358,7 @@ export class SqlService implements OnModuleDestroy {
       if (found.length) {
         const installed = await this.installedExtensions(project, found.map((f) => f.name));
         const missing = found.find((f) => !installed.has(f.name));
-        if (missing) throw new BadRequestException(extensionNotEnabledMessage(missing.name));
+        if (missing) throw new BadRequestException(coded('SQL_EXTENSION_NOT_ENABLED', extensionNotEnabledMessage(missing.name), { extension: missing.name }));
         query = blankStatements(query, found);
         for (const name of new Set(found.map((f) => f.name))) leadNotices.push(extensionAlreadyEnabledNotice(name));
         if (!query.trim()) {
@@ -391,11 +395,11 @@ export class SqlService implements OnModuleDestroy {
     if (!separate) this.validateQuery(query, callerRole);
     const readOnly = opts?.readOnly === true;
     if (readOnly) {
-      if (opts?.rls) throw new BadRequestException('Read-only SQL runs with owner access only.');
+      if (opts?.rls) throw new BadRequestException(coded('SQL_READ_ONLY_OWNER', 'Read-only SQL runs with owner access only.'));
       const notRead = findNonReadStatement(query);
       if (notRead) {
         throw new BadRequestException(
-          `Read-only SQL accepts one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead}).`,
+          coded('SQL_READ_ONLY_STATEMENT', `Read-only SQL accepts one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead}).`, { found: notRead, kind: nonReadKind(notRead) }),
         );
       }
     }
@@ -410,7 +414,7 @@ export class SqlService implements OnModuleDestroy {
     const values = opts?.params?.length ? opts.params : undefined;
 
     if (separate) {
-      return this.executeSeparately(project, projectId, query, userId, leadNotices, runId);
+      return this.executeSeparately(project, projectId, query, userId, leadNotices, runId, opts?.exactValues);
     }
 
     const trimmed = query.replace(/--[^\r\n]*/g, '').trim();
@@ -434,14 +438,14 @@ export class SqlService implements OnModuleDestroy {
     // statement" reads like a syntax error in the caller's own SQL.
     if (values && multi) {
       throw new BadRequestException(
-        'Parameters can only be used with a single statement. Send one statement per call.',
+        coded('SQL_PARAMETERS_SINGLE_STATEMENT', 'Parameters can only be used with a single statement. Send one statement per call.'),
       );
     }
     // Postgres binds at most 65535 parameters per statement; past that the
     // driver raises a protocol error with no advice in it.
     if (values && values.length > 65535) {
       throw new BadRequestException(
-        `Too many parameters (${values.length}); Postgres binds at most 65535 per statement. Send the rows in batches.`,
+        coded('SQL_TOO_MANY_PARAMETERS', `Too many parameters (${values.length}); Postgres binds at most 65535 per statement. Send the rows in batches.`, { count: values.length }),
       );
     }
 
@@ -475,7 +479,12 @@ export class SqlService implements OnModuleDestroy {
       // Result rows come back as arrays: pg builds an object row by column name,
       // so two columns of one name would collapse into one (see objectRows).
       const send = (client: import('pg').PoolClient, text: string, asArrays = false) => {
-        const config = { text, values, ...(asArrays ? { rowMode: 'array' } : {}) };
+        const config = {
+          text,
+          values,
+          ...(asArrays ? { rowMode: 'array' } : {}),
+          ...(opts?.exactValues ? { types: exactValueTypes } : {}),
+        };
         return readOnly
           ? client.query({ ...config, queryMode: 'extended' } as import('pg').QueryConfig)
           : client.query(config as import('pg').QueryConfig);
@@ -515,6 +524,7 @@ export class SqlService implements OnModuleDestroy {
             client.removeListener('notice', onNotice);
           }
           const dur = Date.now() - t0;
+          if (!opts?.rls && !readOnly) await this.refuseOpenTransaction(client, query);
           let count: QueryResult | null = null;
           if (countSql) {
             try {
@@ -686,20 +696,19 @@ export class SqlService implements OnModuleDestroy {
       // A refusal of this service (#534) is not an SQL error and keeps its 403.
       if (refused) throw err;
       if (runId && err?.code === PG_QUERY_CANCELED) {
-        throw new BadRequestException({
-          message: 'Query cancelled.',
-          details: { cancelled: true },
-        });
+        throw new BadRequestException(coded('SQL_CANCELLED', 'Query cancelled.', { cancelled: true }));
       }
       // An error position counts in the statement sent; give it in the caller's own text.
       const posErr =
         invokerApplied && invokerRewrite && err?.position !== undefined && Number.isFinite(Number(err.position))
           ? { ...err, message: err.message, position: originalPosition(Number(err.position), invokerRewrite.insertions) }
           : err;
-      throw new BadRequestException({
-        message: `SQL error: ${err.message}`,
-        details: sqlErrorDetails(posErr, query, canPaginate ? PAGED_PREFIX.length : 0),
-      });
+      throw new BadRequestException(
+        coded('SQL_ERROR', `SQL error: ${err.message}`, {
+          ...sqlErrorDetails(posErr, query, canPaginate ? PAGED_PREFIX.length : 0),
+          reason: err.message,
+        }),
+      );
     }
   }
 
@@ -717,13 +726,14 @@ export class SqlService implements OnModuleDestroy {
     userId?: string,
     leadNotices: SqlNotice[] = [],
     runId?: string,
+    exactValues = false,
   ) {
     const plan = planSeparateRun(query);
     const statements = plan.entries.map((e) => e.statement);
-    if (statements.length === 0) throw new BadRequestException('The script has no statements to run.');
+    if (statements.length === 0) throw new BadRequestException(coded('SQL_SCRIPT_EMPTY', 'The script has no statements to run.'));
     if (statements.length > MAX_SEPARATE_STATEMENTS) {
       throw new BadRequestException(
-        `Run at most ${MAX_SEPARATE_STATEMENTS} statements separately at once; split the script.`,
+        coded('SQL_TOO_MANY_STATEMENTS', `At most ${MAX_SEPARATE_STATEMENTS} statements can be run separately in one go. Split the script into smaller parts.`, { max: MAX_SEPARATE_STATEMENTS }),
       );
     }
     if (plan.refuseScript) this.refuseForbidden(plan.refuseScript, 'owner');
@@ -785,7 +795,11 @@ export class SqlService implements OnModuleDestroy {
           const started = Date.now();
           try {
             const r = this.objectRows(
-              (await client.query({ text, rowMode: 'array' } as import('pg').QueryConfig)) as QueryResult,
+              (await client.query({
+                text,
+                rowMode: 'array',
+                ...(exactValues ? { types: exactValueTypes } : {}),
+              } as import('pg').QueryConfig)) as QueryResult,
             );
             for (const view of rewrite?.views ?? []) {
               if (notices.length < MAX_NOTICES) notices.push(viewInvokerAppliedNotice(view));
@@ -821,10 +835,15 @@ export class SqlService implements OnModuleDestroy {
         }
       } finally {
         client.removeListener('notice', onNotice);
-        // An open transaction (a BEGIN with no COMMIT, or one a failed statement aborted).
-        await client.query('ROLLBACK').catch(() => undefined);
-        if (runId) await client.query('RESET application_name').catch(() => undefined);
       }
+      // A BEGIN with no COMMIT, or one a failed statement aborted: runWithRole rolls it back,
+      // and the statements above that report success inside it kept nothing.
+      await this.refuseOpenTransaction(client, query).catch(() => {
+        notices.push({
+          severity: 'WARNING',
+          message: 'The script left a transaction open, so the statements after its BEGIN were rolled back. End it with COMMIT to keep them.',
+        });
+      });
       return out;
     });
     const duration = Date.now() - t0;
@@ -893,11 +912,11 @@ export class SqlService implements OnModuleDestroy {
     results: { name: string; ok: boolean; skipped?: boolean; error?: string; duration?: number; notices?: SqlNotice[] }[];
   }> {
     const project = await this.prisma.project.findFirst({ where: { id: projectId, status: 'ACTIVE' } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!membership) throw new NotFoundException('Project not found');
+    if (!membership) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     // Checked up front, for every script, before a connection is opened.
     const prepared: { name: string; sql: string; notices: SqlNotice[] }[] = [];
@@ -907,7 +926,10 @@ export class SqlService implements OnModuleDestroy {
       const tx = findTransactionControl(sql);
       if (tx) {
         throw new BadRequestException(
-          `${script.name}: remove the ${tx} statement. Each file runs in its own transaction already; a file that opens or ends one cannot be dry-run.`,
+          coded('SQL_FILE_TRANSACTION', `${script.name}: remove the ${tx} statement. Each file runs in its own transaction already; a file that opens or ends one cannot be dry-run.`, {
+            file: script.name,
+            statement: tx,
+          }),
         );
       }
       const found = createExtensionIfNotExistsStatements(sql);
@@ -921,7 +943,7 @@ export class SqlService implements OnModuleDestroy {
       try {
         this.validateQuery(sql, 'owner');
       } catch (err: any) {
-        throw new BadRequestException(`${script.name}: ${err?.message ?? err}`);
+        throw new BadRequestException(coded('SQL_FILE_ERROR', `${script.name}: ${err?.message ?? err}`, { file: script.name, reason: String(err?.message ?? err) }));
       }
       prepared.push({ name: script.name, sql, notices });
     }
@@ -984,6 +1006,21 @@ export class SqlService implements OnModuleDestroy {
     return { ok: results.every((r) => r.ok), results };
   }
 
+  /**
+   * A script that opened a transaction and never closed it has saved nothing: its
+   * connection is rolled back before anyone else uses it. Reported as an error, because
+   * "success" would tell the caller that the changes are there.
+   */
+  private async refuseOpenTransaction(client: import('pg').PoolClient, query: string): Promise<void> {
+    if (!findTransactionControl(query)) return;
+    // Outside a transaction block both are the start of this very statement.
+    const { rows } = await client.query<{ open: boolean }>('SELECT now() <> statement_timestamp() AS open');
+    if (rows[0]?.open !== true) return;
+    throw new Error(
+      'the script opened a transaction and did not end it, so its changes were rolled back. Add COMMIT at the end to keep them, or ROLLBACK to discard them.',
+    );
+  }
+
   /** Postgres 15 or later (views take security_invoker), remembered per project once seen. */
   private readonly invokerSupport = new Map<string, boolean>();
 
@@ -1034,11 +1071,11 @@ export class SqlService implements OnModuleDestroy {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { in: ['ACTIVE', 'PAUSED'] } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!membership) throw new NotFoundException('Project not found');
+    if (!membership) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const res = await this.getPool(project).query<{ cancelled: boolean }>(
       `SELECT pg_cancel_backend(pid) AS cancelled
          FROM pg_stat_activity
@@ -1085,8 +1122,8 @@ export class SqlService implements OnModuleDestroy {
    * Run `fn` against the project database under the right authority.
    *
    * With no RLS context the caller is a dashboard team member: the statement
-   * runs as the database owner, on a pooled connection, with no transaction —
-   * byte for byte what the SQL editor did before.
+   * runs as the database owner, on a pooled connection, with no transaction of
+   * ours; the session is put back to how it logged in afterwards.
    *
    * With an RLS context the caller authenticated by API key. The work runs in a
    * transaction that first switches to the key's role and publishes the JWT
@@ -1115,7 +1152,20 @@ export class SqlService implements OnModuleDestroy {
       const client = await pool.connect();
       let broken = false;
       try {
-        if (!readOnly) return await fn(client);
+        if (!readOnly) {
+          try {
+            return await fn(client);
+          } finally {
+            // The pool is shared: a transaction the script left open (no COMMIT, or a
+            // statement that failed after its BEGIN) would refuse the next caller's
+            // statements, or take in their writes and lose them. A SET or a temp table
+            // would change what the next caller's statement means. So the connection goes
+            // back as it logged in, and one that cannot be put back is destroyed.
+            await client.query(`ROLLBACK; ${SqlService.SESSION_RESET_SQL}`).catch(() => {
+              broken = true;
+            });
+          }
+        }
         // Postgres refuses every write in this transaction, and it is never
         // committed. A connection whose ROLLBACK failed is destroyed, not reused.
         await client.query('BEGIN READ ONLY');
@@ -1279,6 +1329,9 @@ export class SqlService implements OnModuleDestroy {
   }
 
   private refuseForbidden(pattern: string, role: SqlCallerRole): never {
-    throw new BadRequestException(forbiddenMessage(pattern, role));
+    // The hint after the operation is English prose of many kinds: only the plain refusal has a code.
+    const message = forbiddenMessage(pattern, role);
+    const plain = message === `Forbidden SQL operation: ${pattern}`;
+    throw new BadRequestException(plain ? coded('SQL_FORBIDDEN_OPERATION', `Forbidden SQL operation: ${pattern}`, { operation: pattern }) : message);
   }
 }

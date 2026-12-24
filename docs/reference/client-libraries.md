@@ -17,10 +17,11 @@ The Go, Dart, Swift and Kotlin clients are new and do not cover realtime or pass
 
 - **Base URL.** `https://api.basefyio.com` and `https://api.basefyio.com/api/` both become `https://api.basefyio.com/api`.
 - **Keys.** The project key travels in the `apikey` header on every request. After sign-in the user's token is added as `Authorization: Bearer …`, so the data API runs as that user; the key itself is never copied into that header.
-- **Token refresh.** A token about to expire is refreshed right before it is used. A refresh the server refuses (4xx) ends the session; a network failure keeps it so you can retry. A token you set yourself is never refreshed.
+- **Token refresh.** A token about to expire is refreshed right before it is used. A refresh token the server refuses (400 or 401) ends the session; any other failure (no connection, 429, 5xx) keeps it so you can retry. A token you set yourself is never refreshed.
 - **Errors.** A failed request becomes the language's error type with the HTTP `status` (absent for a network failure), the API's `message`, `code` and `details`. A list of validation messages is joined with `"; "`.
 - **Mistakes in a query** (an unknown filter operator, a negative limit) are reported before any request is sent.
 - **SQL values** go in the parameters (`$1`, `$2` …), never inside the query text.
+- **Writes return the rows they changed.** `select(columns)` after an insert, update or delete names the columns to return. `limit`, `offset` and `range` do not apply to an update or delete, and the Python, Dart, Go, Swift and Kotlin libraries refuse them there: the write changes every row its filters match.
 - **Limits.** A read returns at most 1000 rows per request; page with a range or offset. One storage upload is capped by the platform's single-request ceiling (500 MB by default, `STORAGE_MAX_UPLOAD_MB`); a bucket's own file size limit lowers it for that bucket.
 
 ## Quick start

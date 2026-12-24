@@ -1,0 +1,346 @@
+{
+  "cancel": "रद्द करें",
+  "adding": "जोड़ रहे हैं...",
+  "columnNameRule": "कॉलम नाम: सिर्फ़ अक्षर, अंक और underscore, अंक से शुरू नहीं",
+  "column": {
+    "name": "नाम",
+    "type": "प्रकार",
+    "defaultValue": "डिफ़ॉल्ट वैल्यू",
+    "nullable": "खाली हो सकता है",
+    "unique": "यूनीक"
+  },
+  "addColumn": {
+    "title": "कॉलम जोड़ें",
+    "description": "<table>{name}</table> में नया कॉलम जोड़ें",
+    "nameRequired": "कॉलम का नाम ज़रूरी है",
+    "optional": "वैकल्पिक",
+    "submit": "कॉलम जोड़ें",
+    "added": "कॉलम \"{name}\" जोड़ा गया"
+  },
+  "columns": {
+    "title": "कॉलम",
+    "add": "कॉलम जोड़ें",
+    "close": "बंद करें",
+    "editing": "कॉलम बदल रहे हैं",
+    "back": "वापस",
+    "noDefault": "कोई नहीं",
+    "primaryKey": "प्राइमरी key",
+    "saving": "सेव हो रहा है...",
+    "save": "बदलाव सेव करें",
+    "confirmDelete": "डिलीट करने की पुष्टि करें",
+    "delete": "कॉलम डिलीट करें",
+    "updated": "कॉलम \"{name}\" अपडेट हुआ",
+    "deleted": "कॉलम \"{name}\" डिलीट हुआ",
+    "flags": {
+      "generated": "जनरेटेड",
+      "nullable": "खाली हो सकता है",
+      "unique": "यूनीक"
+    }
+  },
+  "relations": {
+    "title": "संबंध",
+    "add": "फ़ॉरेन key जोड़ें",
+    "none": "कोई फ़ॉरेन key नहीं",
+    "remove": "फ़ॉरेन key हटाएँ",
+    "removed": "फ़ॉरेन key हटाई गई"
+  },
+  "addForeignKey": {
+    "title": "फ़ॉरेन key जोड़ें",
+    "description": "<table>{name}</table> से किसी दूसरी टेबल, या खुद से (जैसे पैरेंट रो) संबंध जोड़ें।",
+    "columnsFailed": "\"{name}\" के कॉलम लोड नहीं हो सके",
+    "required": "कॉलम, फ़ॉरेन टेबल और फ़ॉरेन कॉलम ज़रूरी हैं",
+    "added": "फ़ॉरेन key जोड़ी गई",
+    "column": "कॉलम",
+    "selectColumn": "कॉलम चुनें",
+    "table": "रेफ़रेंस टेबल",
+    "selectTable": "टेबल चुनें",
+    "thisTable": "{name} (यही टेबल)",
+    "foreignColumn": "रेफ़रेंस कॉलम",
+    "submit": "फ़ॉरेन key जोड़ें"
+  },
+  "list": {
+    "loadFailed": "टेबल लोड नहीं हो सकीं।",
+    "loadFailedHint": "आपकी टेबल अब भी मौजूद हैं; बस सूची लोड नहीं हुई।",
+    "retry": "फिर कोशिश करें",
+    "gone": "\"{name}\" अब मौजूद नहीं है; उसे डिलीट किया गया या उसका नाम बदला गया।",
+    "searchPlaceholder": "खोजें…",
+    "search": "नाम से टेबल और कलेक्शन खोजें",
+    "clearSearch": "टेबल खोज साफ़ करें",
+    "filter": "डेटा प्रकार से फ़िल्टर करें",
+    "all": "सब",
+    "entities": "एंटिटी",
+    "noMatch": "\"{search}\" से कोई आइटम मेल नहीं खाता।",
+    "noneOfType": "इस प्रकार का अभी कोई आइटम नहीं।",
+    "resize": "आकार बदलने के लिए खींचें",
+    "sqlTable": "SQL टेबल",
+    "collection": "NoSQL कलेक्शन",
+    "entity": "Data Engine एंटिटी",
+    "entityBadge": "एंटिटी",
+    "select": "साइडबार से कोई आइटम चुनें"
+  },
+  "menu": {
+    "table": "टेबल विकल्प",
+    "collection": "कलेक्शन विकल्प",
+    "entity": "एंटिटी विकल्प",
+    "optionsFor": "{name} के विकल्प",
+    "vectors": "वेक्टर",
+    "renameEntity": "एंटिटी का नाम बदलें",
+    "deleteEntity": "एंटिटी डिलीट करें",
+    "useSqlEditor": "इस टेबल को SQL एडिटर में बदलें",
+    "editColumns": "कॉलम बदलें",
+    "renameTable": "टेबल का नाम बदलें",
+    "policies": "सिक्योरिटी पॉलिसी",
+    "deleteTable": "टेबल डिलीट करें",
+    "deleteCollection": "कलेक्शन डिलीट करें"
+  },
+  "start": {
+    "title": "अभी कोई डेटा ऑब्जेक्ट नहीं",
+    "description": "शुरू करने के लिए SQL टेबल, NoSQL कलेक्शन या Data Engine एंटिटी बनाएँ।",
+    "create": "नया बनाएँ"
+  },
+  "tabs": {
+    "close": "{name} बंद करें",
+    "refresh": "रीफ़्रेश करें",
+    "import": "डेटा इम्पोर्ट करें",
+    "dedupe": "डुप्लीकेट साफ़ करें",
+    "dedupeNoTable": "पहले साइडबार में टेबल चुनें",
+    "dedupeHint": "चुने कॉलम पर मेल खाने वाली रो हटाएँ",
+    "new": "नया",
+    "help": "मदद दिखाएँ"
+  },
+  "toolbar": {
+    "rows": "{count, plural, one {# रो} other {# रो}}",
+    "rowsMany": "{count, plural, one {#+ रो} other {#+ रो}}",
+    "rowsMatch": "{count, plural, one {# रो मेल खाती है} other {# रो मेल खाती हैं}}",
+    "rowsMatchMany": "{count, plural, one {#+ रो मेल खाती है} other {#+ रो मेल खाती हैं}}",
+    "openPolicies": "row-level security पॉलिसी खोलें",
+    "rlsOn": "चालू · {count, plural, one {{count} पॉलिसी} other {{count} पॉलिसी}}",
+    "rlsOff": "बंद",
+    "filterPlaceholder": "रो फ़िल्टर करें...",
+    "filter": "रो फ़िल्टर करें",
+    "column": "कॉलम",
+    "export": "एक्सपोर्ट करें",
+    "exportCsv": "CSV के रूप में एक्सपोर्ट",
+    "exportJson": "JSON के रूप में एक्सपोर्ट",
+    "row": "रो",
+    "reload": "टेबल डेटा रीलोड करें"
+  },
+  "rls": {
+    "enable": "RLS चालू करें",
+    "enabling": "चालू हो रहा है…",
+    "confirmTitle": "\"{name}\" पर row-level security चालू करें"
+  },
+  "grid": {
+    "label": "{name} की रो",
+    "selected": "{count, plural, one {# रो चुनी} other {# रो चुनी}}",
+    "deleteSelected": "चुनी हुई डिलीट करें",
+    "clear": "चयन रद्द करें",
+    "selectAll": "सभी रो चुनें",
+    "selectRow": "रो {number} चुनें",
+    "sortNone": "A→Z क्रम के लिए क्लिक करें",
+    "sortAsc": "A→Z क्रम में। पलटने के लिए क्लिक करें।",
+    "sortDesc": "Z→A क्रम में। हटाने के लिए क्लिक करें।",
+    "editColumns": "कॉलम बदलें",
+    "actions": "कार्रवाई",
+    "newRow": "नया",
+    "auto": "auto",
+    "generated": "डेटाबेस बनाता है",
+    "saveRow": "नई रो सेव करें",
+    "cancelRow": "नई रो रद्द करें",
+    "editCell": "{name} बदलें",
+    "readOnlyKey": "प्राइमरी key (सिर्फ़ पढ़ने के लिए)",
+    "readOnlyGenerated": "डेटाबेस बनाता है (सिर्फ़ पढ़ने के लिए)",
+    "editHint": "बदलने के लिए डबल-क्लिक करें या Enter दबाएँ",
+    "deleteRow": "रो डिलीट करें",
+    "noMatch": "आपके फ़िल्टर से कोई रो मेल नहीं खाती",
+    "empty": "यह टेबल खाली है",
+    "emptyHint": "CSV फ़ाइल से डेटा इम्पोर्ट करें या खुद रो जोड़ें",
+    "addRow": "रो जोड़ें",
+    "importCsv": "CSV से डेटा इम्पोर्ट करें",
+    "template": "टेम्पलेट डाउनलोड करें",
+    "drop": "या CSV फ़ाइल यहाँ खींचकर छोड़ें"
+  },
+  "pages": {
+    "position": "{count, plural, one {# रो} other {# रो}} — पेज {page, number}/{pages, number}",
+    "positionMany": "{count, plural, one {#+ रो} other {#+ रो}} — पेज {page, number}/{pages, number}+",
+    "matching": "\"{filter}\" से मेल खाती {count, plural, one {# रो} other {# रो}} — पेज {page, number}/{pages, number}",
+    "matchingMany": "\"{filter}\" से मेल खाती {count, plural, one {#+ रो} other {#+ रो}} — पेज {page, number}/{pages, number}+",
+    "size": "प्रति पेज रो",
+    "perPage": "{count, number} / पेज",
+    "previous": "पिछला पेज",
+    "next": "अगला पेज"
+  },
+  "cell": {
+    "generated": "कॉलम \"{name}\" डेटाबेस बनाता है और इसे बदला नहीं जा सकता।",
+    "noPrimaryKey": "बदल नहीं सकते: टेबल में प्राइमरी key नहीं है",
+    "wholeNumber": "कॉलम \"{name}\" ({type}) पूर्ण संख्या होनी चाहिए",
+    "number": "कॉलम \"{name}\" ({type}) संख्या होनी चाहिए",
+    "notNull": "कॉलम \"{name}\" खाली नहीं हो सकता (NOT NULL)",
+    "updated": "सेल अपडेट हुआ"
+  },
+  "insert": {
+    "missing": "ज़रूरी (NOT NULL, कोई डिफ़ॉल्ट नहीं): {columns}",
+    "empty": "कम से कम एक कॉलम की वैल्यू लिखें",
+    "done": "रो डाली गई"
+  },
+  "deleteRow": {
+    "unidentified": "डिलीट नहीं कर सकते: रो में पहचानने योग्य कॉलम नहीं",
+    "title": "रो डिलीट करें",
+    "description": "\"{table}\" से यह रो डिलीट करें?",
+    "descriptionWhere": "\"{table}\" से वह रो डिलीट करें जहाँ {row}?",
+    "descriptionNamed": "\"{table}\" से वह रो डिलीट करें जहाँ {row} (\"{name}\")?",
+    "confirm": "डिलीट करें",
+    "done": "रो डिलीट हुई"
+  },
+  "deleteRows": {
+    "title": "रो डिलीट करें",
+    "description": "{count, plural, one {# रो डिलीट करें?} other {# रो डिलीट करें?}}",
+    "failed": "{failed, plural, one {# रो डिलीट नहीं हो सकी। {reason}} other {# रो डिलीट नहीं हो सकीं। {reason}}}",
+    "failedSome": "{failed, plural, one {# रो डिलीट नहीं हो सकी, {deleted} डिलीट हुईं। {reason}} other {# रो डिलीट नहीं हो सकीं, {deleted} डिलीट हुईं। {reason}}}",
+    "done": "{count, plural, one {# रो डिलीट हुई} other {# रो डिलीट हुईं}}"
+  },
+  "dropTable": {
+    "title": "टेबल डिलीट करें",
+    "description": "टेबल \"{name}\" डिलीट करें? इससे सारा डेटा हमेशा के लिए डिलीट हो जाएगा। इसे पहले जैसा नहीं किया जा सकता।",
+    "descriptionRows": "टेबल \"{name}\" डिलीट करें? इससे सारा डेटा हमेशा के लिए डिलीट हो जाएगा। {count, plural, one {इसमें # रो है।} other {इसमें # रो हैं।}} इसे पहले जैसा नहीं किया जा सकता।",
+    "done": "टेबल \"{name}\" डिलीट हुई"
+  },
+  "dropCollection": {
+    "title": "कलेक्शन डिलीट करें",
+    "description": "कलेक्शन \"{name}\" डिलीट करें? इसके सारे डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएँगे।",
+    "done": "कलेक्शन \"{name}\" डिलीट हुआ"
+  },
+  "export": {
+    "running": "{name} एक्सपोर्ट हो रहा है...",
+    "done": "{count, plural, one {{name} से # रो एक्सपोर्ट हुई} other {{name} से # रो एक्सपोर्ट हुईं}}",
+    "truncated": "{count, plural, one {{name} की पहली # रो एक्सपोर्ट हुई; इसमें और हैं} other {{name} की पहली # रो एक्सपोर्ट हुईं; इसमें और हैं}}"
+  },
+  "rename": {
+    "newName": "नया नाम",
+    "submit": "नाम बदलें",
+    "renaming": "नाम बदल रहे हैं..."
+  },
+  "renameTable": {
+    "title": "टेबल का नाम बदलें",
+    "description": "<table>{name}</table> का नाम बदलें। पॉलिसी, इंडेक्स और फ़ॉरेन key टेबल के साथ रहती हैं; पुराना नाम इस्तेमाल करने वाली क्वेरी और API कॉल अपडेट करनी होंगी।",
+    "nameRule": "टेबल नाम: सिर्फ़ अक्षर, अंक और underscore, अंक से शुरू नहीं",
+    "tooLong": "टेबल नाम अधिकतम {max} अक्षर का हो सकता है",
+    "taken": "\"{name}\" नाम की टेबल पहले से है",
+    "done": "टेबल \"{from}\" का नाम \"{to}\" हुआ"
+  },
+  "renameEntity": {
+    "title": "एंटिटी का नाम बदलें",
+    "description": "<entity>{name}</entity> का नाम बदलें। उसके डॉक्यूमेंट, वेक्टर और फ़ील्ड साथ रहते हैं; API पाथ नए नाम पर बदलता है, इसलिए पुराना नाम इस्तेमाल करने वाली कॉल अपडेट करनी होंगी।",
+    "required": "एंटिटी का नाम ज़रूरी है",
+    "tooLong": "एंटिटी नाम अधिकतम {max} अक्षर का हो सकता है",
+    "taken": "\"{name}\" नाम की एंटिटी पहले से है",
+    "done": "एंटिटी \"{from}\" का नाम \"{to}\" हुआ"
+  },
+  "dbError": {
+    "syntax": "{place, select, column {\"{value}\" \"{column}\" के लिए मान्य नहीं है।} other {\"{value}\" मान्य नहीं है।}} {expected, select, timestamp {तारीख और समय लिखें, जैसे 2026-12-31 14:30।} date {तारीख लिखें, जैसे 2026-12-31।} time {समय लिखें, जैसे 14:30।} wholeNumber {पूर्ण संख्या लिखें।} number {संख्या लिखें।} boolean {true या false लिखें।} uuid {UUID लिखें, जैसे 123e4567-e89b-12d3-a456-426614174000।} json {मान्य JSON लिखें, जैसे {json}।} other {मान्य {type} लिखें।}}",
+    "syntaxNoValue": "{place, select, column {वह वैल्यू \"{column}\" के लिए मान्य नहीं है।} other {वह वैल्यू मान्य नहीं है।}} {expected, select, timestamp {तारीख और समय लिखें, जैसे 2026-12-31 14:30।} date {तारीख लिखें, जैसे 2026-12-31।} time {समय लिखें, जैसे 14:30।} wholeNumber {पूर्ण संख्या लिखें।} number {संख्या लिखें।} boolean {true या false लिखें।} uuid {UUID लिखें, जैसे 123e4567-e89b-12d3-a456-426614174000।} json {मान्य JSON लिखें, जैसे {json}।} other {मान्य {type} लिखें।}}",
+    "enum": "{place, select, column {\"{value}\" \"{column}\" (प्रकार {type}) के अनुमत मानों में नहीं है।} other {\"{value}\" अनुमत मानों में नहीं है (प्रकार {type})।}}",
+    "notADate": "{place, select, column {\"{value}\" \"{column}\" के लिए असली तारीख या समय नहीं है। साल-महीना-दिन इस्तेमाल करें, जैसे 2026-12-31।} other {\"{value}\" असली तारीख या समय नहीं है। साल-महीना-दिन इस्तेमाल करें, जैसे 2026-12-31।}}",
+    "outOfRange": "{place, select, column {\"{value}\" \"{column}\" ({type}) के लिए बहुत बड़ा या बहुत छोटा है।} other {\"{value}\" बहुत बड़ा या बहुत छोटा है ({type})।}}",
+    "tooManyDigits": "{place, select, column {उस संख्या में \"{column}\" के लिए बहुत ज़्यादा अंक हैं।} other {उस संख्या में बहुत ज़्यादा अंक हैं।}}",
+    "tooLong": "{place, select, column {टेक्स्ट \"{column}\" के लिए बहुत लंबा है: अधिकतम {max} अक्षर।} other {टेक्स्ट बहुत लंबा है: अधिकतम {max} अक्षर।}}",
+    "duplicate": "किसी दूसरी रो में यह वैल्यू पहले से है, और इसे यूनीक होना चाहिए (कंस्ट्रेंट {constraint})।",
+    "empty": "कॉलम \"{name}\" खाली नहीं हो सकता।",
+    "noReferencedRow": "रेफ़र की गई रो मौजूद नहीं है। ऐसी वैल्यू लिखें जो जुड़ी टेबल में हो (कंस्ट्रेंट {constraint})।",
+    "stillReferenced": "\"{table}\" की रो अब भी इस रो की ओर इशारा करती हैं। पहले उन्हें बदलें या डिलीट करें।",
+    "check": "यह वैल्यू टेबल के नियम \"{constraint}\" को तोड़ती है।"
+  },
+  "fieldTypes": {
+    "select": "प्रकार चुनें...",
+    "search": "प्रकार खोजें...",
+    "none": "कोई प्रकार नहीं मिला।",
+    "list": "सुझाव",
+    "category": {
+      "id": "ID और Keys",
+      "numbers": "संख्याएँ",
+      "text": "टेक्स्ट",
+      "dateTime": "तारीख और समय",
+      "boolean": "Boolean",
+      "json": "JSON",
+      "binary": "बाइनरी"
+    },
+    "type": {
+      "uuid": {
+        "label": "UUID",
+        "description": "अपने-आप बनी अनोखी ID"
+      },
+      "serial": {
+        "label": "Serial",
+        "description": "अपने-आप बढ़ने वाला integer (1, 2, 3...)"
+      },
+      "bigserial": {
+        "label": "Big Serial",
+        "description": "अपने-आप बढ़ने वाला बड़ा integer"
+      },
+      "integer": {
+        "label": "पूर्णांक",
+        "description": "पूर्ण संख्या (-2B से 2B)"
+      },
+      "bigint": {
+        "label": "बड़ा पूर्णांक",
+        "description": "बड़ी पूर्ण संख्या"
+      },
+      "smallint": {
+        "label": "छोटा पूर्णांक",
+        "description": "छोटी पूर्ण संख्या (-32K से 32K)"
+      },
+      "numeric": {
+        "label": "Numeric",
+        "description": "सटीक दशमलव (पैसा, सटीक गणित)"
+      },
+      "real": {
+        "label": "Float",
+        "description": "लगभग दशमलव (6 अंक)"
+      },
+      "double": {
+        "label": "Double",
+        "description": "उच्च सटीकता वाला दशमलव (15 अंक)"
+      },
+      "text": {
+        "label": "टेक्स्ट",
+        "description": "असीमित लंबाई का टेक्स्ट"
+      },
+      "varchar": {
+        "label": "Varchar(255)",
+        "description": "255 अक्षर तक का टेक्स्ट"
+      },
+      "timestamptz": {
+        "label": "Timestamp (TZ)",
+        "description": "टाइम ज़ोन के साथ तारीख + समय"
+      },
+      "timestamp": {
+        "label": "Timestamp",
+        "description": "बिना टाइम ज़ोन के तारीख + समय"
+      },
+      "date": {
+        "label": "तारीख",
+        "description": "सिर्फ़ तारीख (साल-महीना-दिन)"
+      },
+      "time": {
+        "label": "समय",
+        "description": "सिर्फ़ समय (घंटा:मिनट:सेकंड)"
+      },
+      "boolean": {
+        "label": "बूलियन",
+        "description": "True या false"
+      },
+      "jsonb": {
+        "label": "JSONB",
+        "description": "बाइनरी JSON (खोजने योग्य, इंडेक्स वाला)"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "कच्चा JSON टेक्स्ट"
+      },
+      "bytea": {
+        "label": "बाइनरी",
+        "description": "कच्चा बाइनरी डेटा"
+      }
+    }
+  }
+}

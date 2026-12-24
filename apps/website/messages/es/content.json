@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "notFound": "No encontrado"
+  },
+  "breadcrumbs": {
+    "home": "Inicio",
+    "learn": "Aprender"
+  },
+  "hubIntro": {
+    "title": "Qué encontrarás aquí"
+  },
+  "faq": "Preguntas frecuentes",
+  "sources": "Fuentes",
+  "englishOnly": "Esta página solo está disponible en inglés.",
+  "stack": "Base de datos, autenticación, almacenamiento y API REST, en un solo proyecto.",
+  "blog": {
+    "meta": {
+      "title": "Guías de backend, tutoriales y notas de ingeniería",
+      "description": "Guías, tutoriales y notas de ingeniería sobre cómo crear backends con basefyio: base de datos, autenticación, almacenamiento, API REST, SDK y CLI.",
+      "name": "Blog de basefyio"
+    },
+    "title": "Blog",
+    "intro": {
+      "topics": "El blog reúne tutoriales y notas de ingeniería del equipo de basefyio: API REST, seguridad a nivel de fila, multitenencia, autoalojamiento y notas de versión.",
+      "posts": "Cada artículo muestra su autor y fecha, y empieza por la idea que defiende.",
+      "order": "Los artículos más recientes aparecen primero."
+    },
+    "empty": "Aún no hay artículos.",
+    "latest": "Lo último · ",
+    "readingTime": "{minutes} min de lectura",
+    "tags": "Etiquetas: <list></list>",
+    "keepReading": "Sigue leyendo",
+    "back": "Volver al blog"
+  },
+  "changelog": {
+    "meta": {
+      "title": "Changelog",
+      "description": "Todas las versiones de basefyio con sus notas: qué hay de nuevo, qué se ha corregido y qué saber antes de actualizar.",
+      "releaseNotFound": "Versión no encontrada",
+      "releaseDescription": "{title}, una versión de basefyio.",
+      "releaseNotes": "Notas de la versión",
+      "aRelease": "Una versión de basefyio."
+    },
+    "lead": "Todas las versiones, de la más reciente a la más antigua. Cada una dice qué ha cambiado y si tienes que hacer algo.",
+    "unavailable": "No se ha podido leer la lista de versiones. Inténtalo de nuevo en un minuto.",
+    "kind": {
+      "feature": "Novedad",
+      "bugfix": "Corrección",
+      "improvement": "Mejora",
+      "breaking": "Cambio incompatible"
+    },
+    "otherReleases": "Otras versiones",
+    "older": "Anterior: {title}",
+    "newer": "Siguiente: {title}",
+    "all": "Todas las versiones",
+    "notesUnavailable": "No se han podido leer las notas de esta versión en este momento. Inténtalo de nuevo en un minuto."
+  },
+  "compare": {
+    "breadcrumb": "vs. {competitor}",
+    "written": "Escrito por el equipo de basefyio. Última actualización: <time>{date}</time>",
+    "verdict": "Veredicto resumido",
+    "different": "En qué se diferencia basefyio",
+    "comparison": "Comparación de funciones",
+    "caption": "basefyio y {competitor}, función por función",
+    "sourcePages": "Las páginas de la competencia que figuran en Fuentes",
+    "sourceDocs": "La documentación pública de la competencia, enlazada en la tabla",
+    "feature": "Función",
+    "chooseCompetitor": "Cuándo elegir {competitor}",
+    "chooseBasefyio": "Cuándo elegir basefyio",
+    "sourcesNote": "Los datos de la competencia proceden de su documentación pública y pueden cambiar. Revisa sus páginas para conocer la situación actual. Consulta también <guide>la guía del mejor backend para startups</guide> y <home>qué es basefyio</home>.",
+    "more": "Más comparaciones",
+    "versus": "basefyio vs. {competitor}",
+    "trademark": "{competitor} y su logotipo son marcas comerciales de sus respectivos propietarios. basefyio no está afiliado a {competitor} ni cuenta con su respaldo.",
+    "nextTitle": "Prueba basefyio en tu próximo proyecto"
+  },
+  "guide": {
+    "written": "Última actualización: <time>{date}</time>. Escrito por el equipo de basefyio.",
+    "sourcePages": "Las páginas que figuran en Fuentes",
+    "sourceDocs": "Documentación de basefyio",
+    "sourcesNote": "Los datos sobre otros productos proceden de su documentación pública y pueden cambiar.",
+    "related": "Relacionado",
+    "all": "Todas las guías",
+    "nextTitle": "Prueba basefyio con el plan Free",
+    "nextText": "Crea un proyecto y obtén base de datos, autenticación, almacenamiento y API REST."
+  },
+  "integration": {
+    "install": "Instalación",
+    "others": "Otras integraciones",
+    "nextTitle": "Crea tu backend para {name} en basefyio"
+  },
+  "term": {
+    "meta": {
+      "title": "¿Qué es {term}?"
+    },
+    "written": "Escrito por el equipo de basefyio. Última actualización: <time>{date}</time>.",
+    "summary": "En resumen",
+    "related": "Términos relacionados",
+    "numbers": "basefyio en cifras",
+    "pricing": "Consulta <link>precios y límites</link>.",
+    "inBasefyio": "{term} en basefyio",
+    "nextTitle": "Míralo en la práctica",
+    "nextText": "basefyio te da base de datos, autenticación, almacenamiento y API REST en un solo proyecto."
+  },
+  "useCase": {
+    "more": "Más casos de uso",
+    "nextTitle": "Empieza a crear",
+    "nextText": {
+      "saas-applications": "Un backend completo para tu app SaaS: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "mobile-apps": "Un backend completo para tu app móvil: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "ecommerce": "Un backend completo para tu tienda online: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "internal-tools": "Un backend completo para tus herramientas internas: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "ai-applications": "Un backend completo para tu app de IA: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "realtime-chat": "Un backend completo para tu app de chat: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "analytics-dashboards": "Un backend completo para tus paneles de analítica: base de datos, autenticación, almacenamiento y API REST en un solo proyecto."
+    }
+  },
+  "useCases": {
+    "meta": {
+      "title": "Casos de uso",
+      "description": "Qué crean los equipos con basefyio: SaaS, backends móviles, herramientas internas y más. Base de datos, autenticación, archivos y API REST para cada producto.",
+      "name": "Casos de uso de basefyio"
+    },
+    "windowTitle": "Editor de tablas · proyecto de ejemplo",
+    "shotAlt": "El editor de tablas de un proyecto de ejemplo en el panel",
+    "intro": {
+      "scope": "Estas páginas describen lo que crean los equipos con basefyio, agrupado por tipo de aplicación, y en qué funciones se apoya cada una.",
+      "blocks": "Cada proyecto tiene su propia base de datos SQL, ámbito de autenticación, almacenamiento de archivos y API REST, así que las mismas piezas cubren la mayoría de los casos de uso.",
+      "start": "Empieza por el caso de uso más parecido a tu producto y sigue sus enlaces a la documentación."
+    },
+    "usesLabel": "Usa",
+    "uses": "Usa:"
+  },
+  "comparisons": {
+    "meta": {
+      "title": "Compara basefyio",
+      "description": "Comparaciones honestas de basefyio con Supabase, Firebase y más: qué ofrece su base de datos en aislamiento, consultas y dependencia del proveedor.",
+      "name": "Comparaciones de basefyio"
+    },
+    "windowTitle": "Resumen del proyecto · proyecto de ejemplo",
+    "shotAlt": "El resumen de un proyecto de ejemplo en el panel",
+    "intro": {
+      "scope": "Estas páginas comparan basefyio con otras plataformas backend, una plataforma por página. Cada una tiene una tabla de funciones, un veredicto breve y una lista de casos en los que la otra plataforma es la mejor opción.",
+      "sources": "Los datos de la competencia proceden de sus páginas públicas, con las fuentes al final de cada comparación. Cuando basefyio es la opción más débil, la página lo dice.",
+      "plans": "El plan Free de basefyio incluye {projects, plural, one {# proyecto} many {# de proyectos} other {# proyectos}} y una base de datos de {databaseGb, number} GB por organización; Pro cuesta {price} al mes."
+    }
+  },
+  "guides": {
+    "meta": {
+      "title": "Guías de basefyio",
+      "description": "Guías para elegir y operar un backend: autoalojamiento, base de datos por proyecto, recuperación, tiempo real, búsqueda con IA y paso desde Supabase.",
+      "name": "Guías de basefyio"
+    },
+    "windowTitle": "Editor SQL · proyecto de ejemplo",
+    "shotAlt": "El editor SQL de un proyecto de ejemplo en el panel",
+    "intro": {
+      "scope": "Estas guías responden preguntas prácticas sobre cómo elegir y operar un backend: qué software de base de datos conviene a un equipo pequeño, en qué fijarse al autoalojar y cómo funcionan la recuperación y la seguridad.",
+      "structure": "Cada guía empieza con una respuesta directa y después da el razonamiento, una comparación cuando ayuda y las fuentes de lo que se afirma sobre otros productos.",
+      "updates": "Las guías llevan fecha y se actualizan cuando cambian los datos."
+    }
+  },
+  "integrations": {
+    "meta": {
+      "title": "Integraciones",
+      "description": "Usa basefyio con tu stack: Next.js, React, Vue, SvelteKit, React Native, Node.js y más. Base de datos, autenticación y almacenamiento con el SDK basefyio-js.",
+      "name": "Integraciones de basefyio"
+    },
+    "windowTitle": "REST API · proyecto de ejemplo",
+    "shotAlt": "El explorador de la API REST de un proyecto de ejemplo",
+    "intro": {
+      "scope": "Cada guía muestra cómo usar el SDK basefyio-js con un framework o entorno de ejecución, desde la instalación hasta la primera consulta.",
+      "steps": "Todas las guías siguen los mismos tres pasos: crear un proyecto, copiar su URL y su clave anon y llamar a la API REST mediante el SDK.",
+      "choose": "Elige tu framework abajo. Si falta el tuyo, el SDK funciona en cualquier entorno de ejecución de JavaScript o TypeScript."
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "Aprender — Glosario de backend y bases de datos",
+      "description": "Definiciones claras de conceptos de backend, bases de datos y API: REST, seguridad a nivel de fila, multitenencia, OAuth, ACID y más. Glosario de basefyio.",
+      "name": "Glosario de basefyio"
+    },
+    "windowTitle": "Resumen del proyecto · proyecto de ejemplo",
+    "shotAlt": "El resumen de un proyecto de ejemplo en el panel",
+    "intro": {
+      "scope": "Este glosario define términos de backend, bases de datos y API en lenguaje sencillo. Cada entrada empieza con un resumen breve que puedes citar por sí solo.",
+      "product": "Las entradas también muestran cómo aparece el concepto en basefyio, con los límites predeterminados de los planes cuando corresponde.",
+      "browse": "Explora por orden alfabético abajo o sigue los términos relacionados al final de cada entrada."
+    }
+  }
+}

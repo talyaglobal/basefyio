@@ -318,6 +318,8 @@ export class MssqlSession implements SourceSession {
   private inTransaction = false;
   private tableInfo = new Map<string, MssqlTableInfo>();
   private byId = new Map<number, MssqlTableInfo>();
+  /** Picked tables whose foreign keys the server did not list, also not on a second try; the report names them. */
+  readonly foreignKeysUnread: string[] = [];
   private collisions: string[] = [];
   private loaded = false;
   private version: MssqlVersion | null = null;
@@ -765,7 +767,12 @@ export class MssqlSession implements SourceSession {
         ix.columns.push({ name: col, desc: num(r.dsc) === 1, included });
       }
       const fks = new Map<string, MssqlForeignKey>();
-      for (const r of await this.run(foreignKeysSql(chunk)).catch(() => [] as Row[])) {
+      const readKeys = () => this.run(foreignKeysSql(chunk));
+      const keyRows = await readKeys().catch(readKeys).catch(() => {
+        for (const id of chunk) this.foreignKeysUnread.push(out.get(id)!.name);
+        return [] as Row[];
+      });
+      for (const r of keyRows) {
         const t = out.get(Number(r.id));
         const name = str(r.name);
         if (!t || !plausibleName(name)) continue;

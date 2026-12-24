@@ -1,0 +1,130 @@
+{
+  "title": "Genel bakış",
+  "description": "{days, plural, one {Takvim ayı {month} · {days} gün kaldı · {updated} güncellendi} other {Takvim ayı {month} · {days} gün kaldı · {updated} güncellendi}}",
+  "refresh": "Yenile",
+  "loadFailed": "Genel bakış yüklenemedi",
+  "stats": {
+    "mrr": {
+      "label": "Sözleşmeli MRR",
+      "hint": "Yalnızca müşteri organizasyonları · plan liste fiyatı, tahsil edilen değil · {teams, plural, one {{teams} organizasyondan {paying} ödeme yapan (ücretli planda ACTIVE, TRIALING veya PAST_DUE)} other {{teams} organizasyondan {paying} ödeme yapan (ücretli planda ACTIVE, TRIALING veya PAST_DUE)}}",
+      "pastDue": "{count, plural, one {{count} gecikmiş} other {{count} gecikmiş}}",
+      "pastDueWithAmount": "{count, plural, one {{count} gecikmiş, bunun {amount} kadarı} other {{count} gecikmiş, bunun {amount} kadarı}}",
+      "billedNote": "faturalananı ödeme sağlayıcısı gösterir"
+    },
+    "bill": {
+      "label": "Altyapı faturası",
+      "hint": "Bu ay bunun {amount} kadarı projelere ait (projelerin payı, faturayı asla aşmaz)"
+    },
+    "margin": {
+      "label": "Faturaya göre marj",
+      "hint": "Sözleşmeli MRR (liste fiyatı) eksi aylık altyapı faturası"
+    },
+    "priced": {
+      "label": "Fiyatlanan kullanım",
+      "hint": "{markup}× kâr çarpanıyla kullanımın öngörülen değeri"
+    },
+    "users": {
+      "label": "Kullanıcılar",
+      "hint": "Tüm kayıtlı kullanıcılar · 30 günde +{recent} · son 30 günde {active} giriş yapan"
+    },
+    "projects": {
+      "label": "Etkin projeler",
+      "hint": "Yalnızca gerçek projeler, önizlemeler hariç · {deactivated} devre dışı · {deleted} çöp kutusunda · {gone} kalıcı olarak silinmiş"
+    },
+    "databases": {
+      "label": "Veritabanları",
+      "hint": "ACTIVE + PAUSED projeler · bu takvim ayında {requests} API isteği (aynı projeler)"
+    },
+    "storage": {
+      "label": "Dosya depolama",
+      "hint": "{bucketCount, plural, one {Tek bucket ({buckets}):} other {Toplam {buckets} bucket:}} {live} etkin ve devre dışı projeler, {deleted} silinmiş projeler, {backups} yedekler, {platform} platform, {orphan} sahipsiz · {egress} giden trafik"
+    }
+  },
+  "internalLine": "İç (göstergelere dahil değil): {teams, plural, one {{teams} organizasyon} other {{teams} organizasyon}} · {projects, plural, one {{projects} proje} other {{projects} proje}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} ücretli abonelik} other {{subscriptions} ücretli abonelik}}} other {}}. Yukarıdaki para, organizasyon, proje, veritabanı ve kullanım rakamları yalnızca müşteri organizasyonlarını kapsar.",
+  "growth": {
+    "title": "Büyüme",
+    "description": "Aylık yeni kullanıcı ve yeni proje sayısı",
+    "newUsers": "Yeni kullanıcılar",
+    "newProjects": "Yeni projeler"
+  },
+  "fileStorage": {
+    "title": "Dosya depolama nereye gidiyor",
+    "measured": "Tüm bucket’lar, ölçüm: {when}",
+    "notMeasured": "Henüz ölçülmedi",
+    "bucketsLink": "Bucket’lar",
+    "categories": {
+      "project": "Etkin ve devre dışı projeler",
+      "deleted_project": "Silinmiş projeler",
+      "backups": "Yedekler ve WAL arşivi",
+      "platform": "Platform bucket’ları",
+      "orphan": "Sahibi olan proje yok"
+    },
+    "reclaimable": "{size}, silinmiş projelerin bucket’larında veya hiçbir projeye ait olmayan bucket’larda duruyor ve büyük olasılıkla geri kazanılabilir. Devre dışı projeler, platform bucket’ları ve yedekler sayılmaz.",
+    "empty": "Bucket envanteri bir sonraki depolama taramasından sonra dolar. Depolama sayfasından bir tarama başlatın."
+  },
+  "top": {
+    "costTitle": "En pahalı projeler",
+    "costDescription": "Ham maliyetimiz, ay sonuna öngörülen",
+    "sizeTitle": "En büyük projeler",
+    "sizeDescription": "Veritabanı artı dosya depolama",
+    "ourCost": "Maliyetimiz",
+    "priced": "Fiyatlanan",
+    "total": "Toplam",
+    "database": "Veritabanı",
+    "project": "Proje",
+    "empty": "Henüz faturalandırılabilir proje yok."
+  },
+  "plans": {
+    "title": "Plan dağılımı",
+    "description": "Organizasyonlarını görmek için bir plana tıklayın",
+    "plan": "Plan",
+    "price": "Fiyat",
+    "teams": "Organizasyonlar",
+    "paying": "Ödeyen",
+    "revenue": "Aylık gelir"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, one {{count} organizasyon} other {{count} organizasyon}}",
+    "description": "{paying, plural, one {Aylık {price} · {paying} ödeyen · projelerinin bu ayki öngörülen maliyeti {cost}} other {Aylık {price} · {paying} ödeyen · projelerinin bu ayki öngörülen maliyeti {cost}}}",
+    "team": "Organizasyon",
+    "owner": "Sahip",
+    "status": "Durum",
+    "projects": "Projeler",
+    "members": "Üyeler",
+    "footprint": "Disk alanı",
+    "ourCost": "Maliyetimiz",
+    "since": "Plana geçiş",
+    "renews": "Yenilenme",
+    "showProjects": "Bu organizasyonun projelerini göster",
+    "lapsedHint": "Fatura dönemi sona erdi ve yenilenmedi",
+    "lapsed": "{date} tarihinde doldu"
+  },
+  "disk": {
+    "title": "Sunucu diski",
+    "overLine": "Uyarı sınırının üzerinde",
+    "filling": "Doluyor",
+    "measuredLive": "Sunucudan canlı ölçülür",
+    "guard": "Canlı ölçülür · koruma görevi derleme önbelleğini ve eski imajları {schedule} temizler ve %{percent} düzeyinde uyarır",
+    "guardWithBreakdown": "Canlı ölçülür · koruma görevi derleme önbelleğini ve eski imajları {schedule} temizler ve %{percent} düzeyinde uyarır · döküm: {when}",
+    "alertAt": "Uyarı sınırı %{percent}",
+    "used": "{total} alanın {used} kadarı dolu",
+    "free": "{size} boş",
+    "notMeasured": "Ölçülmedi",
+    "refresh": "Yenile",
+    "reading": "Dosya sistemleri okunuyor…",
+    "readFailed": "Disk kullanımı okunamadı",
+    "fills": "Veri birimini ne dolduruyor",
+    "loading": "Yükleniyor…",
+    "pending": "Birimi neyin doldurduğu ölçülüyor… ilk seferde birkaç saniye sürer.",
+    "other": {
+      "label": "Diğer her şey",
+      "hintDocker": "Tek tek ölçülmeyen {volumes, plural, one {{volumes} Docker volume} other {{volumes} Docker volume}} ({dedicated, plural, one {{dedicated} ayrılmış veritabanı volume’ü} other {{dedicated} ayrılmış veritabanı volume’ü}}), MongoDB, Redis, Postgres WAL, günlükler",
+      "hint": "Volume’ler, WAL, günlükler"
+    },
+    "objectStorageS3": "Nesne depolama (S3 uyumlu depo, bu birimde değil) · {size}",
+    "objectStorageMinio": "Nesne depolama (MinIO, bu birimde değil) · {size}",
+    "unreadable": "Okunamadı: {items}.",
+    "unreadableNoDocker": "Bu kurulumda ölçülmüyor (Docker sunucusu yok): {items}.",
+    "everyHours": "{hours, plural, one {her saat} other {# saatte bir}}"
+  }
+}

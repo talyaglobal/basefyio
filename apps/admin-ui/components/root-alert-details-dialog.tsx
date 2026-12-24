@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Check, Loader2, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -10,6 +11,7 @@ import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { formatDateTime, humanizeCode } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 import { alertMessage, notifyRootAlertsChanged } from '@/lib/root-alerts';
 
 export function alertSeverityClass(severity: string) {
@@ -19,8 +21,9 @@ export function alertSeverityClass(severity: string) {
   return 'bg-muted text-muted-foreground';
 }
 
-function renderJson(value: unknown) {
-  if (value === null || value === undefined) return '(none — legacy row or field not stored)';
+/** `notStored` stands in for a value the row does not have. */
+function renderJson(value: unknown, notStored: string) {
+  if (value === null || value === undefined) return notStored;
   try {
     return JSON.stringify(value, null, 2);
   } catch {
@@ -45,7 +48,16 @@ export function RootAlertDetailsDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useTranslations('consoleAlerts.details');
+  const tAudit = useTranslations('consoleAlerts.audit');
+  const tAlerts = useTranslations('consoleAlerts');
+  const tErrors = useTranslations('errors');
+  // Read by the effect: as dependencies they would open the alert again after a change of language.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const [current, setCurrent] = useState<RootAlert | null>(alert);
+  // Marked done in this dialog: “by you”.
+  const [doneHere, setDoneHere] = useState(false);
   const [audit, setAudit] = useState<AuditLogEntry | null>(null);
   const [auditLoading, setAuditLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,6 +69,7 @@ export function RootAlertDetailsDialog({
     if (!open || !alert) return;
     let alive = true;
     setCurrent(alert);
+    setDoneHere(false);
     setAudit(null);
     setNote('');
     if (!alert.isRead) {
@@ -76,7 +89,7 @@ export function RootAlertDetailsDialog({
         .getAuditLog(alert.relatedAuditLogId)
         .then((row) => alive && setAudit(row))
         .catch((err: any) => {
-          if (alive && err?.status !== 404) toast.error(err?.message || 'Failed to load alert details');
+          if (alive && err?.status !== 404) toast.error(errorText(err, text.current.tErrors, { fallback: text.current.t('loadFailed') }));
         })
         .finally(() => alive && setAuditLoading(false));
     } else {
@@ -111,17 +124,18 @@ export function RootAlertDetailsDialog({
           isResolved: true,
           resolvedAt: row?.resolvedAt ?? new Date().toISOString(),
           resolutionNote: row?.resolutionNote ?? (trimmed || null),
-          resolvedByDisplay: 'you',
+          resolvedByDisplay: null,
         });
+        setDoneHere(true);
       } else {
         await api.observability.reopenRootAlert(current.id);
         setCurrent({ ...current, isResolved: false, resolvedAt: null, resolvedById: null, resolutionNote: null, resolvedByDisplay: null });
+        setDoneHere(false);
         setNote('');
       }
       changed.current = true;
     } catch (err: any) {
-      const what = action === 'read' ? 'mark the alert as read' : action === 'done' ? 'mark the alert as done' : 'reopen the alert';
-      toast.error(err?.message || `Failed to ${what}`);
+      toast.error(errorText(err, tErrors, { fallback: tAlerts(`failed.${action}`) }));
     } finally {
       setBusy(false);
     }
@@ -129,12 +143,20 @@ export function RootAlertDetailsDialog({
 
   const a = current;
 
+  function doneText({ isResolved, resolvedByDisplay: name, resolvedAt }: RootAlert): string {
+    if (!isResolved) return t('no');
+    const date = resolvedAt ? formatDateTime(resolvedAt) : null;
+    if (doneHere && date) return t('doneByYouAt', { date });
+    if (name) return date ? t('doneByAt', { name, date }) : t('doneBy', { name });
+    return date ? t('doneAt', { date }) : t('yes');
+  }
+
   return (
     <Dialog open={open && !!a} onOpenChange={close}>
       <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>ROOT Alert Details</DialogTitle>
-          <DialogDescription>Full warning/error context including related audit trail.</DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 
         {a && (
@@ -147,24 +169,22 @@ export function RootAlertDetailsDialog({
               <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{alertMessage(a.message)}</p>
 
               <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
-                <div><span className="text-muted-foreground">Kind:</span> <span className="ml-1" title={a.kind}>{humanizeCode(a.kind)}</span></div>
-                <div><span className="text-muted-foreground">Created:</span> <span className="ml-1">{formatDateTime(a.createdAt)}</span></div>
-                <div><span className="text-muted-foreground">Read:</span> <span className="ml-1">{a.isRead ? 'Yes' : 'No'}</span></div>
+                <div><span className="text-muted-foreground">{t('kind')}</span> <span className="ml-1" title={a.kind}>{humanizeCode(a.kind)}</span></div>
+                <div><span className="text-muted-foreground">{t('created')}</span> <span className="ml-1">{formatDateTime(a.createdAt)}</span></div>
+                <div><span className="text-muted-foreground">{t('read')}</span> <span className="ml-1">{a.isRead ? t('yes') : t('no')}</span></div>
                 <div>
-                  <span className="text-muted-foreground">Done:</span>{' '}
+                  <span className="text-muted-foreground">{t('done')}</span>{' '}
                   <span className="ml-1">
-                    {a.isResolved
-                      ? `Yes${a.resolvedByDisplay ? `, by ${a.resolvedByDisplay}` : ''}${a.resolvedAt ? `, ${formatDateTime(a.resolvedAt)}` : ''}`
-                      : 'No'}
+                    {doneText(a)}
                   </span>
                 </div>
                 {a.resolutionNote && (
-                  <div className="md:col-span-2"><span className="text-muted-foreground">Note:</span> <span className="ml-1">{a.resolutionNote}</span></div>
+                  <div className="md:col-span-2"><span className="text-muted-foreground">{t('note')}</span> <span className="ml-1">{a.resolutionNote}</span></div>
                 )}
-                <div><span className="text-muted-foreground">ID:</span> <span className="ml-1 font-mono text-xs">{a.id}</span></div>
+                <div><span className="text-muted-foreground">{t('id')}</span> <span className="ml-1 font-mono text-xs">{a.id}</span></div>
                 <div>
-                  <span className="text-muted-foreground">Related Audit ID:</span>{' '}
-                  <span className="ml-1 font-mono text-xs">{a.relatedAuditLogId || '(none)'}</span>
+                  <span className="text-muted-foreground">{t('auditId')}</span>{' '}
+                  <span className="ml-1 font-mono text-xs">{a.relatedAuditLogId || t('noAuditId')}</span>
                 </div>
               </div>
 
@@ -172,12 +192,12 @@ export function RootAlertDetailsDialog({
                 <div className="mt-3 rounded-md border border-border/80 bg-muted/30 px-3 py-2 text-xs">
                   {a.relatedActorDisplay && (
                     <p>
-                      <span className="font-medium text-muted-foreground">Who acted:</span> {a.relatedActorDisplay}
+                      <span className="font-medium text-muted-foreground">{t('whoActed')}</span> {a.relatedActorDisplay}
                     </p>
                   )}
                   {a.relatedTargetDisplay && (
                     <p className="mt-1">
-                      <span className="font-medium text-muted-foreground">Who / what was affected:</span> {a.relatedTargetDisplay}
+                      <span className="font-medium text-muted-foreground">{t('whoAffected')}</span> {a.relatedTargetDisplay}
                     </p>
                   )}
                 </div>
@@ -187,7 +207,7 @@ export function RootAlertDetailsDialog({
                 {!a.isResolved && (
                   <div className="space-y-1">
                     <Label htmlFor={`root-alert-note-${a.id}`} className="text-xs text-muted-foreground">
-                      Note when marking done (optional)
+                      {t('noteLabel')}
                     </Label>
                     <Textarea
                       id={`root-alert-note-${a.id}`}
@@ -195,25 +215,25 @@ export function RootAlertDetailsDialog({
                       maxLength={NOTE_MAX}
                       rows={2}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="What was done about it"
+                      placeholder={t('notePlaceholder')}
                     />
                   </div>
                 )}
                 <div className="flex flex-wrap justify-end gap-2">
                   {!a.isRead && !a.isResolved && (
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void act('read')}>
-                      Mark read
+                      {tAlerts('markRead')}
                     </Button>
                   )}
                   {a.isResolved ? (
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => void act('reopen')}>
                       <RotateCcw className="mr-1" aria-hidden />
-                      Reopen
+                      {tAlerts('reopen')}
                     </Button>
                   ) : (
                     <Button size="sm" disabled={busy} onClick={() => void act('done')}>
                       <Check className="mr-1" aria-hidden />
-                      Mark done
+                      {tAlerts('markDone')}
                     </Button>
                   )}
                 </div>
@@ -227,12 +247,12 @@ export function RootAlertDetailsDialog({
             ) : a.relatedAuditLogId ? (
               audit ? (
                 <div className="space-y-3 rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Related Audit</p>
+                  <p className="text-xs text-muted-foreground">{tAudit('title')}</p>
                   <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                    <div><span className="text-muted-foreground">Trace ID:</span> <span className="ml-1 font-mono text-xs">{audit.traceId}</span></div>
-                    <div><span className="text-muted-foreground">Action:</span> <span className="ml-1" title={audit.action}>{humanizeCode(audit.action)}</span></div>
+                    <div><span className="text-muted-foreground">{tAudit('traceId')}</span> <span className="ml-1 font-mono text-xs">{audit.traceId}</span></div>
+                    <div><span className="text-muted-foreground">{tAudit('action')}</span> <span className="ml-1" title={audit.action}>{humanizeCode(audit.action)}</span></div>
                     <div className="md:col-span-2">
-                      <span className="text-muted-foreground">Actor:</span>
+                      <span className="text-muted-foreground">{tAudit('actor')}</span>
                       {audit.actorDisplayName ? (
                         <div className="mt-0.5 text-foreground">
                           <span className="text-sm">{audit.actorDisplayName}</span>
@@ -241,9 +261,9 @@ export function RootAlertDetailsDialog({
                         <span className="ml-1 font-mono text-xs">{audit.actorUserId}</span>
                       )}
                     </div>
-                    <div><span className="text-muted-foreground">Role:</span> <span className="ml-1">{audit.actorRole}</span></div>
+                    <div><span className="text-muted-foreground">{tAudit('role')}</span> <span className="ml-1">{audit.actorRole}</span></div>
                     <div className="md:col-span-2">
-                      <span className="text-muted-foreground">Resource:</span>
+                      <span className="text-muted-foreground">{tAudit('resource')}</span>
                       {audit.resourceDisplayName ? (
                         <div className="mt-0.5">
                           <span className="text-sm text-foreground">{audit.resourceDisplayName}</span>
@@ -259,34 +279,34 @@ export function RootAlertDetailsDialog({
                         </span>
                       )}
                     </div>
-                    <div><span className="text-muted-foreground">Result:</span> <span className="ml-1">{audit.success ? 'SUCCESS' : 'FAIL'}</span></div>
-                    <div><span className="text-muted-foreground">Severity:</span> <span className="ml-1">{audit.severity}</span></div>
-                    <div><span className="text-muted-foreground">Time:</span> <span className="ml-1">{formatDateTime(audit.createdAt)}</span></div>
+                    <div><span className="text-muted-foreground">{tAudit('result')}</span> <span className="ml-1">{audit.success ? tAudit('success') : tAudit('fail')}</span></div>
+                    <div><span className="text-muted-foreground">{tAudit('severity')}</span> <span className="ml-1">{audit.severity}</span></div>
+                    <div><span className="text-muted-foreground">{tAudit('time')}</span> <span className="ml-1">{formatDateTime(audit.createdAt)}</span></div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <div>
-                      <p className="mb-1 text-xs text-muted-foreground">Before</p>
-                      <pre className="max-h-52 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(audit.beforeJson)}</pre>
+                      <p className="mb-1 text-xs text-muted-foreground">{tAudit('before')}</p>
+                      <pre className="max-h-52 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(audit.beforeJson, tAudit('notStored'))}</pre>
                     </div>
                     <div>
-                      <p className="mb-1 text-xs text-muted-foreground">After</p>
-                      <pre className="max-h-52 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(audit.afterJson)}</pre>
+                      <p className="mb-1 text-xs text-muted-foreground">{tAudit('after')}</p>
+                      <pre className="max-h-52 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(audit.afterJson, tAudit('notStored'))}</pre>
                     </div>
                   </div>
 
                   <div>
-                    <p className="mb-1 text-xs text-muted-foreground">Metadata</p>
-                    <pre className="max-h-56 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(audit.metadataJson)}</pre>
+                    <p className="mb-1 text-xs text-muted-foreground">{tAudit('metadata')}</p>
+                    <pre className="max-h-56 overflow-auto rounded border bg-muted/30 p-2 text-xs">{renderJson(audit.metadataJson, tAudit('notStored'))}</pre>
                   </div>
                 </div>
               ) : (
                 <div className="rounded-lg border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
-                  Related audit log could not be found in the recent records window.
+                  {t('auditMissing')}
                 </div>
               )
             ) : (
-              <div className="rounded-lg border p-3 text-xs text-muted-foreground">This alert has no related audit log.</div>
+              <div className="rounded-lg border p-3 text-xs text-muted-foreground">{t('noAudit')}</div>
             )}
           </div>
         )}

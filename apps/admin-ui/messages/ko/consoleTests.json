@@ -1,0 +1,53 @@
+{
+  "title": "테스트",
+  "description": "스프린트별 계획된 검사와 기록된 모든 테스트 실행입니다. 30초마다 새로고침됩니다.",
+  "refresh": "새로고침",
+  "loadFailed": "테스트 결과를 불러올 수 없습니다",
+  "status": {
+    "passed": "통과",
+    "fixed": "수정됨",
+    "failed": "실패",
+    "running": "실행 중",
+    "blocked": "차단됨",
+    "planned": "계획됨"
+  },
+  "stats": {
+    "lastRun": "최근 실행",
+    "noneYet": "아직 없음",
+    "skipped": "{count, plural, other {테스트 #개 건너뜀}}",
+    "version": "버전 {version}",
+    "plannedDone": "완료된 계획 검사",
+    "sprints": "{count, plural, other {스프린트 #개}}"
+  },
+  "runs": {
+    "title": "실행",
+    "description": "최신순입니다. 실행을 열면 스위트와 실패 항목을 볼 수 있습니다.",
+    "empty": "아직 기록된 실행이 없습니다.",
+    "caption": "테스트 실행",
+    "loadFailed": "이 실행을 불러올 수 없습니다"
+  },
+  "columns": {
+    "run": "실행",
+    "result": "결과",
+    "where": "환경",
+    "passed": "통과",
+    "failed": "실패",
+    "skipped": "건너뜀",
+    "took": "소요 시간",
+    "started": "시작",
+    "check": "검사",
+    "area": "영역",
+    "proves": "증명하는 내용",
+    "status": "상태"
+  },
+  "sprint": {
+    "progress": "{total}개 중 {done}개 완료",
+    "progressFailed": "{total}개 중 {done}개 완료, {failed}개 실패"
+  },
+  "suiteSummary": "{passed, plural, other {통과 #}}, {failed, plural, other {실패 #}}, {skipped, plural, other {건너뜀 #}} · {duration}",
+  "flaky": "두 번째 시도에서 통과: {name}",
+  "duration": {
+    "seconds": "{seconds}초",
+    "minutes": "{minutes}분 {seconds}초"
+  }
+}

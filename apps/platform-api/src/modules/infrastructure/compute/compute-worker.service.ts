@@ -126,7 +126,7 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
   /** Run one claimed job to its end. Never throws: the outcome lands on the row. */
   async run(job: ComputeJobRow): Promise<void> {
     this.running.add(job.id);
-    const beat = setInterval(() => void this.jobs.heartbeat(job.id).catch(() => undefined), COMPUTE_HEARTBEAT_MS);
+    const beat = setInterval(() => void this.jobs.heartbeat(job).catch(() => undefined), COMPUTE_HEARTBEAT_MS);
     beat.unref();
     try {
       const driver = this.driver;
@@ -141,30 +141,32 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
             out = await driver.provision(job.projectId, tier);
           } catch (err) {
             // Fail closed: what a failed or timed-out provision made is removed before the job fails.
-            if (!/belongs to another project/.test(String((err as any)?.message))) {
+            // Not when another attempt holds the job by now: the cluster is that attempt's.
+            const held = await this.jobs.owns(job).catch(() => false);
+            if (held && !/belongs to another project/.test(String((err as any)?.message))) {
               await driver.delete(job.clusterName).catch((e) => this.logger.warn(`Discard of ${job.clusterName} failed: ${e?.message}`));
             }
             throw err;
           }
           const { adminPassword, ...result } = out;
-          await this.jobs.succeed(job.id, result, adminPassword);
+          await this.jobs.succeed(job.id, result, adminPassword, job);
           break;
         }
         case 'resize':
           if (!isDedicatedTier(tier)) throw new Error(`invalid tier "${tier}"`);
           await driver.resize(job.clusterName, tier);
-          await this.jobs.succeed(job.id, { tier });
+          await this.jobs.succeed(job.id, { tier }, undefined, job);
           break;
         case 'hibernate':
           await driver.hibernate(job.clusterName);
           // Capacity accounting reads this: a hibernated instance holds its volume only.
           await this.markInfrastructure(job.clusterName, 'STOPPED');
-          await this.jobs.succeed(job.id, {});
+          await this.jobs.succeed(job.id, {}, undefined, job);
           break;
         case 'wake':
           await driver.wake(job.clusterName);
           await this.markInfrastructure(job.clusterName, 'ACTIVE');
-          await this.jobs.succeed(job.id, {});
+          await this.jobs.succeed(job.id, {}, undefined, job);
           break;
         case 'delete': {
           // Without `purge`: only what no project uses (a refused create, an orphan). With it: the
@@ -178,11 +180,11 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
           if (purge && !this.settingsFn().deleteVolumes) {
             await driver.retain(job.clusterName);
             await this.markInfrastructure(job.clusterName, 'STOPPED');
-            await this.jobs.succeed(job.id, { retained: true });
+            await this.jobs.succeed(job.id, { retained: true }, undefined, job);
             break;
           }
           await driver.delete(job.clusterName);
-          await this.jobs.succeed(job.id, { retained: false });
+          await this.jobs.succeed(job.id, { retained: false }, undefined, job);
           break;
         }
         default:
@@ -192,7 +194,7 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
     } catch (err: any) {
       const detail = String(err?.message ?? err);
       this.logger.error(`Compute job ${job.id} (${job.kind} ${job.clusterName}) failed: ${detail}`);
-      await this.jobs.fail(job.id, detail).catch((e) => this.logger.error(`Could not record failure of ${job.id}: ${e?.message}`));
+      await this.jobs.fail(job.id, detail, job).catch((e) => this.logger.error(`Could not record failure of ${job.id}: ${e?.message}`));
     } finally {
       clearInterval(beat);
       this.running.delete(job.id);

@@ -1,0 +1,119 @@
+{
+  "homeLink": "Beranda basefyio",
+  "beta": "beta",
+  "nav": {
+    "main": "Utama",
+    "groups": {
+      "product": "Produk",
+      "developers": "Developer",
+      "resources": "Sumber daya",
+      "company": "Perusahaan",
+      "legal": "Legal"
+    },
+    "items": {
+      "database": { "label": "Database", "description": "Database SQL tersendiri per proyek" },
+      "auth": { "label": "Autentikasi", "description": "Login untuk pengguna aplikasi Anda" },
+      "storage": { "label": "Penyimpanan", "description": "Bucket, folder, dan signed URL" },
+      "realtime": { "label": "Waktu nyata", "description": "Perubahan baris, broadcast, presence" },
+      "functions": { "label": "Fungsi", "description": "TypeScript buatan Anda di server" },
+      "documents": { "label": "Penyimpanan dokumen", "description": "Koleksi dokumen JSON" },
+      "vectors": { "label": "AI dan vektor", "description": "Embedding dan pencarian vektor" },
+      "flows": { "label": "Alur", "description": "Eksekusi terjadwal dan webhook" },
+      "backups": { "label": "Backup", "description": "Backup tiap malam, disimpan 14 hari" },
+      "limits": { "label": "Semua kemampuan dan batasnya" },
+      "compare": { "label": "Bandingkan", "description": "basefyio disandingkan dengan platform backend lain" },
+      "useCases": { "label": "Use case", "description": "Apa yang dibangun tim, per jenis aplikasi" },
+      "integrations": { "label": "Integrasi", "description": "Panduan setup per framework" },
+      "guides": { "label": "Panduan", "description": "Penjelasan lebih panjang dan keputusan" },
+      "glossary": { "label": "Glosarium", "description": "Istilah backend dan database" },
+      "docs": { "label": "Docs", "description": "Panduan dan referensi tiap bagian" },
+      "restApi": { "label": "REST API", "description": "Query tabel Anda lewat HTTP" },
+      "sdk": { "label": "SDK JavaScript", "description": "basefyio-js, dan klien lainnya" },
+      "cli": { "label": "CLI", "description": "Proyek, migrasi, dan tipe" },
+      "mcp": { "label": "Server MCP", "description": "Hubungkan agen AI dengan token" },
+      "selfHosting": { "label": "Self-hosting", "description": "Jalankan di server Anda sendiri" },
+      "status": { "label": "Status", "description": "Pemeriksaan langsung dan ketersediaan" },
+      "changelog": { "label": "Changelog", "description": "Setiap rilis, beserta catatannya" },
+      "github": { "label": "GitHub", "description": "Kode sumber, issue, dan rilis" },
+      "about": { "label": "Tentang", "description": "Siapa yang membangun basefyio, dan caranya" },
+      "blog": { "label": "Blog", "description": "Rilis, keputusan, dan catatan" },
+      "careers": { "label": "Karier", "description": "Posisi terbuka dan cara kami merekrut" },
+      "contact": { "label": "Kontak" },
+      "pricing": { "label": "Harga", "description": "Paket, batas, dan tarif penggunaan" },
+      "signIn": { "label": "Masuk" },
+      "start": { "label": "Mulai proyek" },
+      "dashboard": { "label": "Dashboard" },
+      "privacy": { "label": "Privasi" },
+      "terms": { "label": "Ketentuan" },
+      "kvkk": { "label": "Pemberitahuan KVKK" },
+      "subprocessors": { "label": "Sub-pemroses" }
+    }
+  },
+  "header": {
+    "github": "basefyio di GitHub"
+  },
+  "desktopNav": {
+    "platform": "Platform",
+    "buildMore": "Bangun lebih banyak",
+    "explore": "Jelajahi",
+    "build": "Bangun",
+    "run": "Jalankan",
+    "learn": "Pelajari",
+    "latestRelease": "Rilis terbaru",
+    "readChangelog": "Baca changelog",
+    "selfHostTitle": "Self-host dengan satu perintah",
+    "selfHostWhere": "Di dalam clone repositori.",
+    "selfHostGuide": "Panduan self-hosting"
+  },
+  "mobileMenu": {
+    "open": "Buka menu",
+    "title": "Menu",
+    "close": "Tutup menu"
+  },
+  "hiring": "Lowongan",
+  "status": {
+    "operational": "Semua sistem beroperasi",
+    "degraded": "Sebagian sistem tidak optimal",
+    "outage": "Gangguan layanan"
+  },
+  "closing": {
+    "title": "Mulai dengan satu proyek",
+    "freePlan": "Paket Free: {price}, {projects, plural, other {# proyek}}, database {database}. Tanpa kartu.",
+    "freePlanUnknown": "Paket Free tidak memerlukan kartu.",
+    "docs": "Baca docs"
+  },
+  "footer": {
+    "tagline": "Setiap proyek mendapat database SQL tersendiri, lengkap dengan autentikasi, penyimpanan, waktu nyata, dan pencarian vektor.",
+    "source": "Kode sumber di GitHub",
+    "status": "Status",
+    "licences": "Server AGPL-3.0, klien MIT",
+    "sendFeedback": "Kirim masukan",
+    "cookieSettings": "Pengaturan cookie",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "Hak privasi AS",
+      "other": "Privasi regional"
+    }
+  },
+  "theme": {
+    "label": "Tema",
+    "system": "Sistem",
+    "light": "Terang",
+    "dark": "Gelap"
+  },
+  "cookies": {
+    "label": "Pengaturan cookie",
+    "body": "Kami menggunakan cookie analitik (Google Analytics dan DataFast) untuk mengukur kunjungan.",
+    "gpc": "Browser Anda mengirim sinyal Global Privacy Control, sehingga analitik tetap nonaktif.",
+    "policy": "Kebijakan privasi",
+    "kvkkNotice": "Pemberitahuan privasi (KVKK)",
+    "accept": "Terima",
+    "reject": "Tolak",
+    "close": "Tutup"
+  },
+  "newVersion": {
+    "message": "Versi baru tersedia.",
+    "reload": "Muat ulang",
+    "dismiss": "Abaikan"
+  }
+}

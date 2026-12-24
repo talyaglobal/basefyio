@@ -3,6 +3,8 @@ import { Pool, PoolClient } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { projectDbPassword } from '../../common/pg/project-password';
+import { coded } from '../../common/errors/coded';
 
 export type ProjectDbRole = 'anon' | 'authenticated' | 'service_role';
 
@@ -153,7 +155,7 @@ export class ProjectRlsRunner implements OnModuleDestroy {
       select: { dbHost: true, dbPort: true, dbUser: true, dbPassword: true, dbName: true },
     });
     if (!project) {
-      throw new ForbiddenException('Project not found or inactive');
+      throw new ForbiddenException(coded('PROJECT_NOT_ACTIVE', 'Project not found or inactive'));
     }
 
     const pool = new Pool({
@@ -161,7 +163,7 @@ export class ProjectRlsRunner implements OnModuleDestroy {
       ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
-      password: project.dbPassword,
+      password: projectDbPassword(this.prisma, projectId, project.dbPassword),
       database: project.dbName,
       statement_timeout: 15_000,
       // Direct connections to a cluster near its connection limit: few per project, and a

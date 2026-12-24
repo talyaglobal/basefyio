@@ -1,0 +1,70 @@
+{
+  "label": "Proje",
+  "sections": "Proje bölümleri",
+  "nav": {
+    "overview": "Genel bakış",
+    "data": "Veri",
+    "sqlEditor": "SQL editörü",
+    "query": "Sorgu",
+    "database": "Veritabanı",
+    "advisors": "Öneriler",
+    "storage": "Depolama",
+    "auth": "Kimlik doğrulama",
+    "restApi": "REST API",
+    "realtime": "Gerçek zamanlı",
+    "connection": "Bağlantı",
+    "backup": "Yedek ve dışa aktarma",
+    "branches": "Branch’ler",
+    "integrations": "Entegrasyonlar",
+    "flows": "Akışlar",
+    "functions": "Fonksiyonlar",
+    "embeddings": "Yapay zekâ / Embedding",
+    "settings": "Ayarlar",
+    "logs": "Proje günlükleri",
+    "documentation": "Dokümantasyon"
+  },
+  "heading": "{page} · {project}",
+  "headingFallback": "Proje",
+  "apiKeys": {
+    "title": "API anahtarları",
+    "copy": "Anon anahtarını kopyala",
+    "copied": "Anon anahtarı kopyalandı",
+    "copyFailed": "Panoya kopyalanamadı"
+  },
+  "menu": {
+    "open": "Proje menüsünü aç",
+    "button": "Menü",
+    "resize": "Kenar çubuğunu boyutlandır"
+  },
+  "refreshFailed": "Proje yenilenemedi",
+  "movedToTrash": "Bu proje çöp kutusuna taşındı",
+  "missing": {
+    "title": "Proje bulunamadı",
+    "description": "Bu proje yok veya projeye erişiminiz yok."
+  },
+  "loadFailed": {
+    "title": "Proje yüklenemedi",
+    "description": "Bu proje yüklenirken bir şeyler ters gitti. Biraz sonra tekrar deneyin."
+  },
+  "allProjects": "Tüm projeler",
+  "wake": {
+    "title": "Bu proje devre dışı",
+    "byMember": "Bir ekip üyesi “{name}” projesini devre dışı bıraktı. Etkinleştirilene kadar API, giriş, depolama ve gerçek zamanlı hizmetleri yanıt vermez. Hiçbir şey silinmedi. Şimdi etkinleştirmek ister misiniz?",
+    "idle": "“{name}” projesi bir süredir istek almadığı için devre dışı bırakıldı. Hiçbir şey silinmedi. Şimdi etkinleştirmek ister misiniz?",
+    "confirm": "Evet, etkinleştir",
+    "cancel": "Hayır, şimdi değil",
+    "done": "Proje yeniden etkin",
+    "failed": "Proje etkinleştirilemedi"
+  },
+  "paused": {
+    "notice": "<strong>Bu proje devre dışı.</strong> API, giriş, depolama ve gerçek zamanlı hizmetleri yanıt vermiyor. Ekip üyeleri projeyi buradan açıp panelden SQL çalıştırabilir.",
+    "activate": "Etkinleştir",
+    "activating": "Etkinleştiriliyor…"
+  },
+  "crashed": "Bu proje yüklenirken bir şeyler ters gitti.",
+  "dbTlsNotice": {
+    "title": "Veritabanı bağlantınız için TLS’i açın.",
+    "text": "db.basefyio.com’a veritabanı bağlantıları artık TLS gerektiriyor. Şifrelemesiz bağlanan uygulamalar reddedilir. Bağlantı dizenize <code>sslmode=require</code> ekleyin; ana makine, port, kullanıcı ve parola aynı kalır.",
+    "guide": "Bağlantı rehberi"
+  }
+}

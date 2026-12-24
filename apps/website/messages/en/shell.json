@@ -1,0 +1,119 @@
+{
+  "homeLink": "basefyio home",
+  "beta": "beta",
+  "nav": {
+    "main": "Main",
+    "groups": {
+      "product": "Product",
+      "developers": "Developers",
+      "resources": "Resources",
+      "company": "Company",
+      "legal": "Legal"
+    },
+    "items": {
+      "database": { "label": "Database", "description": "Its own SQL database per project" },
+      "auth": { "label": "Auth", "description": "Sign-in for the users of your app" },
+      "storage": { "label": "Storage", "description": "Buckets, folders and signed URLs" },
+      "realtime": { "label": "Realtime", "description": "Row changes, broadcast, presence" },
+      "functions": { "label": "Functions", "description": "Your own TypeScript on the server" },
+      "documents": { "label": "Document stores", "description": "Collections of JSON documents" },
+      "vectors": { "label": "AI and vectors", "description": "Embeddings and vector search" },
+      "flows": { "label": "Flows", "description": "Scheduled and webhook runs" },
+      "backups": { "label": "Backups", "description": "Nightly backups, kept for 14 days" },
+      "limits": { "label": "Every capability and its limits" },
+      "compare": { "label": "Compare", "description": "basefyio next to other backend platforms" },
+      "useCases": { "label": "Use cases", "description": "What teams build, by kind of application" },
+      "integrations": { "label": "Integrations", "description": "Setup guides per framework" },
+      "guides": { "label": "Guides", "description": "Longer walk-throughs and decisions" },
+      "glossary": { "label": "Glossary", "description": "Backend and database terms" },
+      "docs": { "label": "Docs", "description": "Guides and reference for every part" },
+      "restApi": { "label": "REST API", "description": "Query your tables over HTTP" },
+      "sdk": { "label": "JavaScript SDK", "description": "basefyio-js, and the other clients" },
+      "cli": { "label": "CLI", "description": "Projects, migrations and types" },
+      "mcp": { "label": "MCP server", "description": "Connect an AI agent with a token" },
+      "selfHosting": { "label": "Self-hosting", "description": "Run it on your own servers" },
+      "status": { "label": "Status", "description": "Live checks and availability" },
+      "changelog": { "label": "Changelog", "description": "Every release, with its notes" },
+      "github": { "label": "GitHub", "description": "The source, issues and releases" },
+      "about": { "label": "About", "description": "Who builds basefyio, and how" },
+      "blog": { "label": "Blog", "description": "Releases, decisions and notes" },
+      "careers": { "label": "Careers", "description": "Open roles and how we hire" },
+      "contact": { "label": "Contact" },
+      "pricing": { "label": "Pricing", "description": "Plans, limits and usage rates" },
+      "signIn": { "label": "Sign in" },
+      "start": { "label": "Start a project" },
+      "dashboard": { "label": "Dashboard" },
+      "privacy": { "label": "Privacy" },
+      "terms": { "label": "Terms" },
+      "kvkk": { "label": "KVKK notice" },
+      "subprocessors": { "label": "Sub-processors" }
+    }
+  },
+  "header": {
+    "github": "basefyio on GitHub"
+  },
+  "desktopNav": {
+    "platform": "Platform",
+    "buildMore": "Build more",
+    "explore": "Explore",
+    "build": "Build",
+    "run": "Run",
+    "learn": "Learn",
+    "latestRelease": "Latest release",
+    "readChangelog": "Read the changelog",
+    "selfHostTitle": "Self-host in one command",
+    "selfHostWhere": "In a clone of the repository.",
+    "selfHostGuide": "Self-hosting guide"
+  },
+  "mobileMenu": {
+    "open": "Open menu",
+    "title": "Menu",
+    "close": "Close menu"
+  },
+  "hiring": "Hiring",
+  "status": {
+    "operational": "All systems operational",
+    "degraded": "Some systems are degraded",
+    "outage": "Service disruption"
+  },
+  "closing": {
+    "title": "Start with one project",
+    "freePlan": "Free plan: {price}, {projects, plural, one {# project} other {# projects}}, {database} database. No card needed.",
+    "freePlanUnknown": "The Free plan needs no card.",
+    "docs": "Read the docs"
+  },
+  "footer": {
+    "tagline": "Every project gets its own SQL database, with auth, storage, realtime and vector search on top.",
+    "source": "Source on GitHub",
+    "status": "Status",
+    "licences": "Server AGPL-3.0, clients MIT",
+    "sendFeedback": "Send feedback",
+    "cookieSettings": "Cookie settings",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "US privacy rights",
+      "other": "Regional privacy"
+    }
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "cookies": {
+    "label": "Cookie settings",
+    "body": "We use analytics cookies (Google Analytics and DataFast) to measure visits.",
+    "gpc": "Your browser sends a Global Privacy Control signal, so analytics stay off.",
+    "policy": "Privacy policy",
+    "kvkkNotice": "Privacy notice (KVKK)",
+    "accept": "Accept",
+    "reject": "Reject",
+    "close": "Close"
+  },
+  "newVersion": {
+    "message": "A new version is available.",
+    "reload": "Reload",
+    "dismiss": "Dismiss"
+  }
+}

@@ -7,12 +7,14 @@
  * through `redactSecrets` before it is shown or copied, so a key or password
  * that a server message happened to echo never reaches the screen.
  */
+import { formatNumber } from '@/lib/format';
+import type { Translator } from '@/lib/i18n/translator';
 import type {
   ImportJobProgressEvent,
   ImportProgressData,
   SupabaseValidateResult,
 } from './types';
-import type { SelectionSummary } from './migration-tables';
+import type { CutReference, SelectionSummary } from './migration-tables';
 
 export type ConsoleLevel = 'info' | 'step' | 'success' | 'warn' | 'error';
 
@@ -20,6 +22,9 @@ export interface ConsoleEntry {
   level: ConsoleLevel;
   text: string;
 }
+
+/** The words of the console: every helper that writes a line takes them. */
+export type ConsoleTranslator = Translator<'migrationConsole'>;
 
 export interface ConsoleLine extends ConsoleEntry {
   id: number;
@@ -58,12 +63,21 @@ export function redactSecrets(text: string, secrets: readonly (string | null | u
 export const SOURCE_CONNECT_FAILED =
   'Could not connect to the server. Check the address, that it accepts connections from basefyio, and its certificate.';
 
-export const CERTIFICATE_HINT =
-  'If the server uses a private or self-signed certificate, add its CA certificate or tick Trust this certificate.';
+/** True for the server's own text of that one failure. A translated text never matches: ask `sourceFailureOf`. */
+export function isConnectFailure(message: string | null | undefined): boolean {
+  return typeof message === 'string' && message.includes(SOURCE_CONNECT_FAILED);
+}
 
-/** The certificate line to show under a failure message, or '' when the message is not the connection failure. */
-export function connectFailureHint(message: string | null | undefined): string {
-  return typeof message === 'string' && message.includes(SOURCE_CONNECT_FAILED) ? CERTIFICATE_HINT : '';
+/** A failed connection test or start: the text the form shows, and whether it is that one failure. */
+export interface SourceFailure {
+  text: string;
+  connect: boolean;
+}
+
+/** `text` is what the person reads, in their language; what failed is decided from the error (its text for an API without codes). */
+export function sourceFailureOf(err: unknown, text: string): SourceFailure {
+  const { code, message } = (err ?? {}) as { code?: unknown; message?: unknown };
+  return { text, connect: code === 'SOURCE_CONNECT_FAILED' || (typeof message === 'string' && isConnectFailure(message)) };
 }
 
 /** The host of a source URL, never its path, query or credentials. */
@@ -113,14 +127,8 @@ export function levelTag(level: ConsoleLevel): string {
   return '';
 }
 
-const PHASE_LABEL: Record<ImportJobProgressEvent['step'], string> = {
-  database: 'Database: schema, tables, indexes and keys',
-  auth: 'Users',
-  storage: 'Storage',
-  verify: 'Reconciliation',
-  completed: 'Finished',
-  failed: 'Failed',
-};
+/** The phases that get a heading; an end (completed, failed) writes its own line. */
+const PHASES = ['database', 'auth', 'storage', 'verify'] as const;
 
 /** Where the progress stream was, so only what changed is written. */
 export interface ProgressCursor {
@@ -137,6 +145,7 @@ export interface ProgressCursor {
 export function progressEventLines(
   event: Pick<ImportJobProgressEvent, 'step' | 'detail' | 'strategy' | 'error'>,
   cursor: ProgressCursor | null,
+  t: ConsoleTranslator,
 ): { lines: ConsoleEntry[]; cursor: ProgressCursor } {
   const lines: ConsoleEntry[] = [];
   const step = String(event.step ?? '');
@@ -150,16 +159,16 @@ export function progressEventLines(
 
   if (step === 'failed') {
     if (cursor?.step !== 'failed') {
-      lines.push({ level: 'error', text: `Migration failed: ${event.error || detail || 'no reason given'}` });
+      const reason = event.error || detail;
+      lines.push({ level: 'error', text: reason ? t('progress.failed', { reason }) : t('progress.failedNoReason') });
     }
     return { lines, cursor: next };
   }
 
-  if (step !== cursor?.step && step !== 'completed' && step in PHASE_LABEL) {
-    lines.push({ level: 'step', text: `${PHASE_LABEL[step as ImportJobProgressEvent['step']]}` });
-  }
+  const phase = PHASES.find((p) => p === step);
+  if (phase && step !== cursor?.step) lines.push({ level: 'step', text: t(`progress.${phase}`) });
   if (strategy && strategy !== cursor?.strategy) {
-    lines.push({ level: 'info', text: `Reading the source with ${strategy}` });
+    lines.push({ level: 'info', text: t('progress.strategy', { strategy }) });
   }
   if (detail && (detail !== cursor?.detail || step !== cursor?.step)) {
     lines.push({ level: step === 'completed' ? 'success' : 'info', text: detail });
@@ -168,134 +177,164 @@ export function progressEventLines(
 }
 
 /** A queue state from the job stream, worded. */
-export function queueStateLine(state: string): ConsoleEntry | null {
-  if (state === 'waiting' || state === 'delayed') return { level: 'info', text: 'Queued, waiting for a worker' };
-  if (state === 'active') return { level: 'info', text: 'A worker picked up the job' };
+export function queueStateLine(state: string, t: ConsoleTranslator): ConsoleEntry | null {
+  if (state === 'waiting' || state === 'delayed') return { level: 'info', text: t('progress.queued') };
+  if (state === 'active') return { level: 'info', text: t('progress.active') };
   return null;
+}
+
+/** The two lines about TLS: the certificate was checked, or accepted unchecked. */
+export function certificateLine(verified: boolean, t: ConsoleTranslator): ConsoleEntry {
+  return verified
+    ? { level: 'info', text: t('connected.certificateVerified') }
+    : { level: 'warn', text: t('connected.certificateTrusted') };
+}
+
+/** Which of two optional figures a line prints: the message has a whole sentence for each case. */
+export function knownFigures(rows: number | null | undefined, size: number | null | undefined): 'both' | 'rows' | 'size' | 'none' {
+  if (rows != null) return size != null ? 'both' : 'rows';
+  return size != null ? 'size' : 'none';
 }
 
 export function validationLines(
   result: Pick<SupabaseValidateResult, 'tableCount' | 'projectName'> & Partial<SupabaseValidateResult>,
   host: string,
   passwordGiven: boolean,
+  t: ConsoleTranslator,
 ): ConsoleEntry[] {
+  const source = { host: host ? 'known' : 'unknown', address: host, tables: result.tableCount };
   const out: ConsoleEntry[] = [
     {
       level: 'success',
-      text: `Connected to ${host || 'the source'}: ${result.tableCount} table${result.tableCount === 1 ? '' : 's'} found${result.projectName ? ` (project ${result.projectName})` : ''}`,
+      text: result.projectName
+        ? t('connected.supabaseNamed', { ...source, project: result.projectName })
+        : t('connected.supabase', source),
     },
   ];
   if (result.catalog === 'direct') {
-    out.push({ level: 'success', text: 'Direct database connection opened: row estimates, indexes and keys read from the source catalogue' });
+    out.push({ level: 'success', text: t('connected.direct') });
   } else if (passwordGiven) {
     out.push({
       level: 'warn',
-      text: `The database password did not open a direct connection${result.directError ? `: ${result.directError}` : ''}. Tables are listed from the API only.`,
+      text: result.directError ? t('connected.directFailedReason', { reason: result.directError }) : t('connected.directFailed'),
     });
   } else {
-    out.push({
-      level: 'info',
-      text: 'Listed through the API. Add the database password and validate again to read row estimates, indexes and foreign keys.',
-    });
+    out.push({ level: 'info', text: t('connected.apiOnly') });
   }
   return out;
 }
 
-const n = (v: number) => v.toLocaleString('en-US');
+/** How many of the source's tables were picked, with the rows the source gave a number for. */
+export function pickedTablesLine(
+  sum: SelectionSummary,
+  total: number,
+  key: 'plan.tables' | 'plan.appwriteCollections' | 'plan.pocketbaseCollections',
+  t: ConsoleTranslator,
+): ConsoleEntry {
+  const known = sum.rowsUnknown === sum.tables ? 'none' : sum.rowsUnknown ? 'partly' : 'all';
+  return { level: 'info', text: t(key, { known, count: sum.tables, total, rows: sum.rows, unknown: sum.rowsUnknown }) };
+}
+
+/** The foreign keys that point at a table left out (the first 20). */
+export function cutReferenceLines(cuts: readonly CutReference[], t: ConsoleTranslator): ConsoleEntry[] {
+  return cuts.slice(0, 20).map((cut) => ({ level: 'warn', text: t('plan.cutReference', { from: cut.from, to: cut.to }) }));
+}
 
 /** The plan's line about indexes and foreign keys: a count, or "skipped" for what the person chose not to copy. */
-export function schemaPlanLines(sum: Pick<SelectionSummary, 'indexes' | 'foreignKeys'>): ConsoleEntry[] {
-  const keys =
-    sum.foreignKeys === 'skipped'
-      ? 'foreign keys: skipped (by choice)'
-      : `foreign keys between the selected tables: ${sum.foreignKeys}`;
-  const text =
-    sum.indexes === 'skipped'
-      ? `Indexes: skipped (by choice); ${keys}`
-      : sum.indexes != null
-        ? `Indexes: ${sum.indexes}; ${keys}`
-        : keys.charAt(0).toUpperCase() + keys.slice(1);
+export function schemaPlanLines(sum: Pick<SelectionSummary, 'indexes' | 'foreignKeys'>, t: ConsoleTranslator): ConsoleEntry[] {
+  const text = t('plan.schema', {
+    indexState: sum.indexes === 'skipped' ? 'skipped' : sum.indexes != null ? 'known' : 'unknown',
+    keyState: sum.foreignKeys === 'skipped' ? 'skipped' : 'copied',
+    indexes: sum.indexes ?? '',
+    keys: sum.foreignKeys,
+  });
   const out: ConsoleEntry[] = [{ level: 'info', text }];
   if (sum.indexes === 'skipped' || sum.foreignKeys === 'skipped') {
-    out.push({ level: 'info', text: 'Primary keys and unique constraints are always copied.' });
+    out.push({ level: 'info', text: t('plan.keysAlwaysCopied') });
   }
   return out;
 }
 
+// The kind is the server's English word ("index"), so its plural is English too.
 const plural = (kind: string, count: number) => (count === 1 ? kind : /(x|s|ch|sh)$/.test(kind) ? `${kind}es` : `${kind}s`);
 
 /** One line per table of the report (source count, rows sent, rows here, key state) and one per table that failed. */
-export function tableReportLines(progress: ImportProgressData, opts: { sync?: boolean } = {}): ConsoleEntry[] {
+export function tableReportLines(progress: ImportProgressData, t: ConsoleTranslator, opts: { sync?: boolean } = {}): ConsoleEntry[] {
   const out: ConsoleEntry[] = [];
-  const verb = opts.sync ? 'added' : 'copied';
   if (progress.tables && progress.tables.length > 0) {
-    out.push({ level: 'step', text: `Tables (${progress.tables.length})` });
-    for (const t of progress.tables) {
+    out.push({ level: 'step', text: t('report.tables', { count: progress.tables.length }) });
+    for (const row of progress.tables) {
       const parts = [
-        `source ${t.sourceRows == null ? 'unknown' : n(t.sourceRows)}`,
-        `${verb} ${n(t.importedRows)}`,
+        row.sourceRows == null ? t('report.sourceUnknown') : t('report.source', { count: row.sourceRows }),
+        opts.sync ? t('report.added', { count: row.importedRows }) : t('report.copied', { count: row.importedRows }),
       ];
-      if (t.destinationRows != null) parts.push(`here ${n(t.destinationRows)}`);
-      if (t.strategy) parts.push(t.strategy);
-      if (t.primaryKey === 'missing') parts.push('no primary key');
-      if (t.primaryKey === 'added') parts.push('primary key added');
-      const text = `${t.table}: ${parts.join(' · ')}${t.note ? ` (${t.note})` : ''}`;
-      out.push({ level: t.rowCountMismatch || t.note ? 'warn' : 'info', text: t.rowCountMismatch ? `${text}: row counts differ` : text });
+      if (row.destinationRows != null) parts.push(t('report.here', { count: row.destinationRows }));
+      if (row.strategy) parts.push(row.strategy);
+      if (row.primaryKey === 'missing') parts.push(t('report.primaryKeyMissing'));
+      if (row.primaryKey === 'added') parts.push(t('report.primaryKeyAdded'));
+      const line = `${row.table}: ${parts.join(' · ')}${row.note ? ` (${row.note})` : ''}`;
+      out.push({
+        level: row.rowCountMismatch || row.note ? 'warn' : 'info',
+        text: row.rowCountMismatch ? t('report.countsDiffer', { line }) : line,
+      });
     }
   }
   for (const name of progress.database.failedTables) {
-    out.push({ level: 'error', text: `Table ${name} could not be copied` });
+    out.push({ level: 'error', text: t('report.tableFailed', { name }) });
   }
   return out;
 }
 
 /** What was read back from the new database after the copy. */
-export function verificationLines(v: ImportProgressData['verification']): ConsoleEntry[] {
+export function verificationLines(v: ImportProgressData['verification'], t: ConsoleTranslator): ConsoleEntry[] {
   if (!v) return [];
+  const counts = { tables: v.tablesInTarget, rows: v.rowsInTarget };
   const out: ConsoleEntry[] = [
-    {
-      level: v.matchesReported ? 'success' : 'warn',
-      text: `Reconciliation: ${n(v.tablesInTarget)} tables and ${n(v.rowsInTarget)} rows read back from the new database${v.matchesReported ? ', matching the copy' : ', not matching what was sent'}`,
-    },
+    v.matchesReported
+      ? { level: 'success', text: t('report.reconciled', counts) }
+      : { level: 'warn', text: t('report.notReconciled', counts) },
   ];
   if (v.emptyTables.length > 0) {
-    out.push({ level: 'warn', text: `Empty after the copy: ${v.emptyTables.slice(0, 20).join(', ')}${v.emptyTables.length > 20 ? ', …' : ''}` });
+    const tables = `${v.emptyTables.slice(0, 20).join(', ')}${v.emptyTables.length > 20 ? ', …' : ''}`;
+    out.push({ level: 'warn', text: t('report.emptyTables', { tables }) });
   }
   return out;
 }
 
 /** The run's report as console lines: each table, users, storage, reconciliation, issues and a summary. */
-export function resultLines(progress: ImportProgressData, opts: { sync?: boolean } = {}): ConsoleEntry[] {
-  const out: ConsoleEntry[] = [...tableReportLines(progress, opts)];
+export function resultLines(progress: ImportProgressData, t: ConsoleTranslator, opts: { sync?: boolean } = {}): ConsoleEntry[] {
+  const out: ConsoleEntry[] = [...tableReportLines(progress, t, opts)];
+  const sync = opts.sync ? 'yes' : 'no';
 
   const auth = progress.auth;
-  out.push({
-    level: auth.skipped > 0 ? 'warn' : 'info',
-    text: `Users: ${n(auth.users)} ${opts.sync ? 'new' : 'added'}${auth.passwords ? `, ${n(auth.passwords)} passwords kept` : ''}${auth.skipped ? `, ${n(auth.skipped)} skipped` : ''}`,
-  });
+  const users = [t('report.users', { sync, count: auth.users })];
+  if (auth.passwords) users.push(t('report.passwordsKept', { count: auth.passwords }));
+  if (auth.skipped) users.push(t('report.usersSkipped', { count: auth.skipped }));
+  out.push({ level: auth.skipped > 0 ? 'warn' : 'info', text: users.join(', ') });
 
   const st = progress.storage;
   const expected = st.expectedObjects;
+  const stored = { buckets: st.buckets, files: st.objects };
   out.push({
     level: expected != null && expected > st.objects ? 'warn' : 'info',
-    text: `Storage: ${n(st.buckets)} bucket${st.buckets === 1 ? '' : 's'}, ${n(st.objects)} file${st.objects === 1 ? '' : 's'}${expected != null && expected !== st.objects ? ` of ${n(expected)} listed at the source` : ''}`,
+    text: expected != null && expected !== st.objects ? t('report.storageOf', { ...stored, expected }) : t('report.storage', stored),
   });
 
-  out.push(...verificationLines(progress.verification));
+  out.push(...verificationLines(progress.verification, t));
 
   // What the run left out, such as indexes the person chose not to copy: "12 indexes not copied (by choice)".
   for (const e of progress.notMigrated ?? []) {
-    out.push({ level: 'info', text: `${e.name ? `${e.name}: ` : ''}${n(e.count)} ${plural(e.kind, e.count)} ${e.reason}` });
+    out.push({ level: 'info', text: `${e.name ? `${e.name}: ` : ''}${formatNumber(e.count)} ${plural(e.kind, e.count)} ${e.reason}` });
   }
 
   for (const w of progress.warnings) out.push({ level: 'warn', text: w });
 
   const issues = progress.warnings.length + progress.database.failedTables.length + (auth.skipped > 0 ? 1 : 0);
-  const summary = `${n(progress.database.tables)} tables, ${n(progress.database.rows)} rows, ${n(auth.users)} users, ${n(st.objects)} files`;
+  const totals = { sync, tables: progress.database.tables, rows: progress.database.rows, users: auth.users, files: st.objects };
   out.push(
     issues > 0
-      ? { level: 'warn', text: `${opts.sync ? 'Sync' : 'Migration'} finished with ${issues} issue${issues === 1 ? '' : 's'}: ${summary}` }
-      : { level: 'success', text: `${opts.sync ? 'Sync' : 'Migration'} finished: ${summary}` },
+      ? { level: 'warn', text: t('finished.supabaseIssues', { ...totals, issues }) }
+      : { level: 'success', text: t('finished.supabase', totals) },
   );
   return out;
 }

@@ -1,0 +1,862 @@
+{
+  "application.addNote": [
+    "63565c0485fe",
+    "7dd7ae94da92"
+  ],
+  "application.anythingElse": [
+    "03b5814aeb3e",
+    "6555f838d418"
+  ],
+  "application.clearRating": [
+    "e6a47e47fbed",
+    "622e8216336a"
+  ],
+  "application.consent": [
+    "5bca75fde632",
+    "000a8448528e"
+  ],
+  "application.couldStart": [
+    "921304092e37",
+    "89c5ba6b7a46"
+  ],
+  "application.cvFailed": [
+    "bbd9e29ceb17",
+    "92d99850d9f4"
+  ],
+  "application.delete": [
+    "0e0e391e6892",
+    "60d1086bb7ce"
+  ],
+  "application.deleteDialog.confirm": [
+    "0e0e391e6892",
+    "60d1086bb7ce"
+  ],
+  "application.deleteDialog.description": [
+    "a0e370e5c978",
+    "7df5938d81cd"
+  ],
+  "application.deleteDialog.title": [
+    "0e0e391e6892",
+    "60d1086bb7ce"
+  ],
+  "application.deleteFailed": [
+    "ae6f39c44cb8",
+    "194416b40e83"
+  ],
+  "application.deleted": [
+    "95b5cc5ed25a",
+    "3ef881a12a98"
+  ],
+  "application.downloadCv": [
+    "1a2d45a28b06",
+    "2c279fd6f0fa"
+  ],
+  "application.email": [
+    "2550d962e536",
+    "969ccbd3cf63"
+  ],
+  "application.failed": [
+    "93a20328f104",
+    "2d2e85fa2e4f"
+  ],
+  "application.heardFrom": [
+    "c64a92a459fc",
+    "66ba2dc3fd7c"
+  ],
+  "application.history": [
+    "0e7696009337",
+    "73656611822e"
+  ],
+  "application.interest": [
+    "1d58e33edac9",
+    "0cfd88df571b"
+  ],
+  "application.loadFailed": [
+    "431843b33469",
+    "7d8784fe5b47"
+  ],
+  "application.loading": [
+    "ff96f768f22d",
+    "da10c014c345"
+  ],
+  "application.location": [
+    "15b61974b270",
+    "31cd96413c32"
+  ],
+  "application.noCv": [
+    "d3897fc27958",
+    "8e907d822125"
+  ],
+  "application.noHistory": [
+    "15f6e9920d44",
+    "f1e8106e84b9"
+  ],
+  "application.noNotes": [
+    "57bde4deb215",
+    "5257ea96c6c4"
+  ],
+  "application.noTalentPool": [
+    "dc38eb6e9091",
+    "93b873ce848c"
+  ],
+  "application.notRated": [
+    "f5ad08711247",
+    "dd1653f0ddaa"
+  ],
+  "application.noteAdded": [
+    "a7886ebc4ffd",
+    "3fce0b3331ca"
+  ],
+  "application.notePlaceholder": [
+    "3246307414ea",
+    "8fed99a143de"
+  ],
+  "application.notes": [
+    "8a7525b1492f",
+    "c8c88633c99e"
+  ],
+  "application.phone": [
+    "63dceb8800b2",
+    "46901fd58bb1"
+  ],
+  "application.proudOf": [
+    "7f436f0acd5b",
+    "97f58d1ceb97"
+  ],
+  "application.rate": [
+    "afe86e48245c",
+    "d4f17d91c481"
+  ],
+  "application.rated": [
+    "c59318ed2ce5",
+    "d14c5247624a"
+  ],
+  "application.rating": [
+    "9f29530464f7",
+    "a41872fc7178"
+  ],
+  "application.ratingCleared": [
+    "a6042349d278",
+    "7c7f303c977a"
+  ],
+  "application.retention": [
+    "9f201e1cc4cd",
+    "531caa1fecb6"
+  ],
+  "application.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "application.statusChanged": [
+    "dfc845b4d254",
+    "e074c6bd0189"
+  ],
+  "application.subtitle": [
+    "5aa54fc1184e",
+    "3f9363b9078b"
+  ],
+  "application.talentPool": [
+    "c3fbc847737e",
+    "a7f6eb23a4cf"
+  ],
+  "application.teamActor": [
+    "5985039f106d",
+    "aac09a648fc3"
+  ],
+  "application.title": [
+    "e7ad522ea327",
+    "6bd5a73ad56a"
+  ],
+  "application.website": [
+    "b5a229ac8bec",
+    "78c286071d31"
+  ],
+  "applicationStatus.HIRED": [
+    "3493e099abdc",
+    "bb88b6c67058"
+  ],
+  "applicationStatus.INTERVIEW": [
+    "4effe447355c",
+    "531a172fccd1"
+  ],
+  "applicationStatus.NEW": [
+    "18fdd549b2ed",
+    "e318575cb739"
+  ],
+  "applicationStatus.OFFER": [
+    "0cf57c63eb97",
+    "11b1a34cc0d1"
+  ],
+  "applicationStatus.REJECTED": [
+    "aea4a04a8042",
+    "bc8deb4b4a91"
+  ],
+  "applicationStatus.REVIEWING": [
+    "f25c17d74655",
+    "eaf28216afb9"
+  ],
+  "applicationStatus.WITHDRAWN": [
+    "00c0b03fcfa2",
+    "1aa607e96666"
+  ],
+  "applications.all": [
+    "a52ace420f21",
+    "72c349094479"
+  ],
+  "applications.allPostings": [
+    "08fe31d84d44",
+    "56a166edb5f5"
+  ],
+  "applications.clearFilters": [
+    "7179ea0035fc",
+    "ef99cdca2d59"
+  ],
+  "applications.columns.applicant": [
+    "0a1ce1152694",
+    "25ce283cf0c2"
+  ],
+  "applications.columns.location": [
+    "15b61974b270",
+    "31cd96413c32"
+  ],
+  "applications.columns.rating": [
+    "9f29530464f7",
+    "a41872fc7178"
+  ],
+  "applications.columns.received": [
+    "49f19beeecf4",
+    "bb88b6c67058"
+  ],
+  "applications.columns.retention": [
+    "3b1f58d94eac",
+    "eecff5dca2ba"
+  ],
+  "applications.columns.role": [
+    "14736a2eb9f4",
+    "20df801e2478"
+  ],
+  "applications.columns.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "applications.expiredNotice": [
+    "149a3697f2d3",
+    "0bf4e7c2d433"
+  ],
+  "applications.filterByPosting": [
+    "e2f373ac1c78",
+    "76b7327dccde"
+  ],
+  "applications.filterByStatus": [
+    "94d5a7703a82",
+    "877eff1733cd"
+  ],
+  "applications.loadFailed": [
+    "d756b008a7f5",
+    "d9e90cbd37a1"
+  ],
+  "applications.loadMore": [
+    "ac8991ef0101",
+    "e27d9c1e4f8a"
+  ],
+  "applications.moreFailed": [
+    "aa3130116cac",
+    "d185abd2c9fb"
+  ],
+  "applications.noMatchDescription": [
+    "17d1eaec3096",
+    "b79f19ba5967"
+  ],
+  "applications.noMatchTitle": [
+    "0cb1bdc2679b",
+    "50405ea4be50"
+  ],
+  "applications.noneTitle": [
+    "8e8ce9c9f16c",
+    "cb256adeb74b"
+  ],
+  "applications.notRated": [
+    "f5ad08711247",
+    "dd1653f0ddaa"
+  ],
+  "applications.openApplications": [
+    "dda0ec2731a9",
+    "2205d5741da2"
+  ],
+  "applications.purgeButton": [
+    "e87f56ce6655",
+    "c28d68280daf"
+  ],
+  "applications.purgeDialog.confirm": [
+    "067df8b0ad73",
+    "832e7a0b2434"
+  ],
+  "applications.purgeDialog.description": [
+    "74b4e36eaad8",
+    "88a18f096b94"
+  ],
+  "applications.purgeDialog.title": [
+    "e87f56ce6655",
+    "c28d68280daf"
+  ],
+  "applications.purgeFailed": [
+    "9a3ab1ee58a7",
+    "31519e6a3d07"
+  ],
+  "applications.purgePartly": [
+    "94ec25a032f7",
+    "cd8803e9cae4"
+  ],
+  "applications.purged": [
+    "606326253a7f",
+    "0d284fd866b3"
+  ],
+  "applications.ratedTitle": [
+    "c59318ed2ce5",
+    "d14c5247624a"
+  ],
+  "applications.searchLabel": [
+    "874477240d69",
+    "044528aae1da"
+  ],
+  "applications.searchPlaceholder": [
+    "b63be56ec85b",
+    "f6a7868e7a20"
+  ],
+  "applications.showing": [
+    "5d0d10e09a6d",
+    "702807e93f7c"
+  ],
+  "applications.showingOf": [
+    "dee392a879d8",
+    "7834993a0b45"
+  ],
+  "applications.tableCaption": [
+    "d81d50928a26",
+    "158fd7d8206a"
+  ],
+  "editor.addSlug": [
+    "75a5f46843a1",
+    "6a1c0b984f3f"
+  ],
+  "editor.addSummary": [
+    "6f6d10aab422",
+    "d2c13084f1a2"
+  ],
+  "editor.addTeam": [
+    "2278cf9b0b9a",
+    "9b03777d28c8"
+  ],
+  "editor.addTitle": [
+    "a1d38e84441a",
+    "0662d7752080"
+  ],
+  "editor.badSlug": [
+    "dbf0876abd27",
+    "7c5de2b3a801"
+  ],
+  "editor.closeDialog.confirm": [
+    "41b78e06d34e",
+    "36d6b173ef0f"
+  ],
+  "editor.closeDialog.description": [
+    "b1885ab05714",
+    "68e2793acfcf"
+  ],
+  "editor.closeDialog.title": [
+    "41b78e06d34e",
+    "36d6b173ef0f"
+  ],
+  "editor.closeFailed": [
+    "2cb9cc467df6",
+    "8b5b6f9b53e7"
+  ],
+  "editor.closePosting": [
+    "41b78e06d34e",
+    "36d6b173ef0f"
+  ],
+  "editor.closed": [
+    "2f0c558b2393",
+    "7313a419b5c5"
+  ],
+  "editor.createDraft": [
+    "07d07af20760",
+    "2546957f0f26"
+  ],
+  "editor.createdDraft": [
+    "9fc61527609e",
+    "20ffab8ef6c9"
+  ],
+  "editor.delete": [
+    "e2d0a54968ea",
+    "10725a56892e"
+  ],
+  "editor.deleteDialog.confirm": [
+    "b0924e40a7c9",
+    "f04a7458b2d4"
+  ],
+  "editor.deleteDialog.description": [
+    "025d50bcb2ed",
+    "88724d2bc087"
+  ],
+  "editor.deleteDialog.title": [
+    "b0924e40a7c9",
+    "f04a7458b2d4"
+  ],
+  "editor.deleteFailed": [
+    "f013e65afc3a",
+    "fe9234d7ec55"
+  ],
+  "editor.deleted": [
+    "fa76968a9f4d",
+    "d6df0e61aab4"
+  ],
+  "editor.fields.about": [
+    "6d87d6249548",
+    "46faefbad7b1"
+  ],
+  "editor.fields.closesAt": [
+    "17e3c0a53a63",
+    "78d6416a197b"
+  ],
+  "editor.fields.closesAtHint": [
+    "69d41ec9859f",
+    "45be8ee58f6e"
+  ],
+  "editor.fields.compensation": [
+    "4372bea8d8e4",
+    "872d222efa52"
+  ],
+  "editor.fields.compensationHint": [
+    "e4200b3b5cf3",
+    "2b2c91e9682e"
+  ],
+  "editor.fields.employmentType": [
+    "ea8972863d1c",
+    "f9ac0467d1a9"
+  ],
+  "editor.fields.location": [
+    "15b61974b270",
+    "31cd96413c32"
+  ],
+  "editor.fields.locationHint": [
+    "2496e9f6c4f9",
+    "b8508ebb56f6"
+  ],
+  "editor.fields.niceToHave": [
+    "b019274657cb",
+    "b31dbce4ee9c"
+  ],
+  "editor.fields.notSet": [
+    "4895f73177ab",
+    "23c12092a847"
+  ],
+  "editor.fields.offer": [
+    "a7f50a84a46a",
+    "b4edff00a3c5"
+  ],
+  "editor.fields.requirements": [
+    "e0cdd07f6a27",
+    "e5443dd10f9b"
+  ],
+  "editor.fields.responsibilities": [
+    "57506a3c066f",
+    "a62fff34274d"
+  ],
+  "editor.fields.slug": [
+    "d15387ecc6c5",
+    "d15387ecc6c5"
+  ],
+  "editor.fields.slugHintEditable": [
+    "17e20b117849",
+    "e509d345794b"
+  ],
+  "editor.fields.slugHintFixed": [
+    "68411d490143",
+    "6977f00107ad"
+  ],
+  "editor.fields.sortOrder": [
+    "3c9b30285f90",
+    "3d57d781482c"
+  ],
+  "editor.fields.sortOrderHint": [
+    "d011f11f37a1",
+    "65a3d97918d7"
+  ],
+  "editor.fields.summary": [
+    "8e76a94ac832",
+    "e0da1b2254ed"
+  ],
+  "editor.fields.summaryHint": [
+    "1b6128f566d0",
+    "8794db81d1fb"
+  ],
+  "editor.fields.team": [
+    "5985039f106d",
+    "aac09a648fc3"
+  ],
+  "editor.fields.title": [
+    "7e8cd2056da7",
+    "93b404918e8f"
+  ],
+  "editor.fields.workMode": [
+    "b4c4aec3bb3a",
+    "98e3090f77d3"
+  ],
+  "editor.fix": [
+    "19674dcd5de3",
+    "bbe78c1367c1"
+  ],
+  "editor.fixFields": [
+    "f48c240f2280",
+    "5a9371e3698e"
+  ],
+  "editor.fixFirst": [
+    "81ebfe152709",
+    "f20115f01739"
+  ],
+  "editor.loadFailed": [
+    "f23cc9e51a04",
+    "4772c7f59ce7"
+  ],
+  "editor.markdownHint": [
+    "e1a77857544b",
+    "8013d17b2113"
+  ],
+  "editor.newTitle": [
+    "07b3877a6520",
+    "355e1d728ba4"
+  ],
+  "editor.notReady": [
+    "a21a69833c90",
+    "03aad4165252"
+  ],
+  "editor.publish": [
+    "859390eb495b",
+    "371405e7ccda"
+  ],
+  "editor.publishDialog.confirm": [
+    "859390eb495b",
+    "371405e7ccda"
+  ],
+  "editor.publishDialog.description": [
+    "daf1ee3159ff",
+    "92b33b45017f"
+  ],
+  "editor.publishDialog.title": [
+    "01b9e759fbbc",
+    "f9291686aeb7"
+  ],
+  "editor.published": [
+    "7db90248ac44",
+    "565285180a3b"
+  ],
+  "editor.reopen": [
+    "a886d1dc4f12",
+    "34113174d766"
+  ],
+  "editor.reopenDialog.confirm": [
+    "a886d1dc4f12",
+    "34113174d766"
+  ],
+  "editor.reopenDialog.description": [
+    "021acdc995b5",
+    "b6543d9961ea"
+  ],
+  "editor.reopenDialog.title": [
+    "b7ee031334a2",
+    "e1fa7f297185"
+  ],
+  "editor.reopenFailed": [
+    "600cca0333f5",
+    "8320f361de05"
+  ],
+  "editor.reopened": [
+    "d6f648e874c0",
+    "df8c6f0c60ae"
+  ],
+  "editor.save": [
+    "1509f561f241",
+    "051093df9158"
+  ],
+  "editor.saveFailed": [
+    "9fc302679d27",
+    "b128b4bf55d6"
+  ],
+  "editor.saved": [
+    "8221ba3f0d27",
+    "7f97e00c5f2a"
+  ],
+  "editor.stateClosed": [
+    "bc156482334f",
+    "871b84b55e4a"
+  ],
+  "editor.stateDraft": [
+    "7760210bc332",
+    "8aff5063f8a9"
+  ],
+  "editor.stateNew": [
+    "fe1f4b0fb39f",
+    "e668bc0bdcfa"
+  ],
+  "editor.statePublished": [
+    "f7a33b8dee1e",
+    "0738f240fdfc"
+  ],
+  "editor.thisPosting": [
+    "fc5129245cac",
+    "d02c37556bd3"
+  ],
+  "editor.untitled": [
+    "c634dcb25574",
+    "c0efc4210d38"
+  ],
+  "employmentType.CONTRACT": [
+    "a6f5b0e592fa",
+    "20e30d72ec9f"
+  ],
+  "employmentType.FULL_TIME": [
+    "fb2ed58e2ce8",
+    "541e127fbe69"
+  ],
+  "employmentType.INTERNSHIP": [
+    "98ffa2feca3e",
+    "64a9074530fa"
+  ],
+  "employmentType.PART_TIME": [
+    "d3db42c62378",
+    "8f3b7b245fe4"
+  ],
+  "emptyHint.nothingPublished": [
+    "6c83b99de90f",
+    "6c6805290de8"
+  ],
+  "emptyHint.nothingPublishedAndOff": [
+    "a1ed0a93b622",
+    "39d42cfcb7a0"
+  ],
+  "emptyHint.off": [
+    "759f51e567c0",
+    "3c01a5c46718"
+  ],
+  "emptyHint.waiting": [
+    "ebf6564003c8",
+    "b233ef988271"
+  ],
+  "event.ratingChanged": [
+    "01d70ecbfc0b",
+    "215644a37a9e"
+  ],
+  "event.ratingSet": [
+    "11d1b9c26b91",
+    "3662c94a53c2"
+  ],
+  "event.received": [
+    "c24896c755bd",
+    "73b25624d741"
+  ],
+  "event.statusChanged": [
+    "a4ad5734881a",
+    "0b1f8aaaebc1"
+  ],
+  "event.statusSet": [
+    "c10f2871c027",
+    "d68ef9b0cbae"
+  ],
+  "fieldError.location": [
+    "dbc687940d68",
+    "2c88fea86192"
+  ],
+  "fieldError.required": [
+    "30c63fdc6151",
+    "3d79834cbb23"
+  ],
+  "page.accepting": [
+    "87ba905e735c",
+    "f437b71bed74"
+  ],
+  "page.description": [
+    "3cf850f578a0",
+    "257a5d938bf9"
+  ],
+  "page.newCount": [
+    "733d4c95ec6c",
+    "6fee0d2a2a35"
+  ],
+  "page.nowAccepting": [
+    "d8a16e9b5683",
+    "757cdc100428"
+  ],
+  "page.postingsFailed": [
+    "75750197d3e5",
+    "27110974b10d"
+  ],
+  "page.settingFailed": [
+    "41cfae8a219c",
+    "4f4afd0b3d93"
+  ],
+  "page.summaryFailed": [
+    "45b1e6b9d1bf",
+    "7971434acc15"
+  ],
+  "page.switchedOff": [
+    "163c10010af0",
+    "0570d686da9d"
+  ],
+  "page.tabApplications": [
+    "98e33b0f3104",
+    "6bd5a73ad56a"
+  ],
+  "page.tabPostings": [
+    "e7e8cb43f7e2",
+    "c0efc4210d38"
+  ],
+  "page.title": [
+    "7e658675b5ca",
+    "4e506178c64f"
+  ],
+  "page.turnOnDialog.confirm": [
+    "5a1f096a0d8d",
+    "7b5269a9e554"
+  ],
+  "page.turnOnDialog.description": [
+    "08b8a4e5d7ea",
+    "da0ec8c81bd6"
+  ],
+  "page.turnOnDialog.title": [
+    "6899c06a1fe6",
+    "b6f994a072b6"
+  ],
+  "page.viewPublic": [
+    "1509c71df048",
+    "1d75ebf08316"
+  ],
+  "postingStatus.CLOSED": [
+    "c21ead0614e7",
+    "c530c9224488"
+  ],
+  "postingStatus.DRAFT": [
+    "ebf12ef47cf5",
+    "2edad08e5ed8"
+  ],
+  "postingStatus.PUBLISHED": [
+    "2ef42ec21d93",
+    "c530e949c381"
+  ],
+  "postings.columns.actions": [
+    "ff8059dc6752",
+    "5b3062c5bcc9"
+  ],
+  "postings.columns.applications": [
+    "98e33b0f3104",
+    "6bd5a73ad56a"
+  ],
+  "postings.columns.new": [
+    "18fdd549b2ed",
+    "e318575cb739"
+  ],
+  "postings.columns.posting": [
+    "c634dcb25574",
+    "c0efc4210d38"
+  ],
+  "postings.columns.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "postings.columns.team": [
+    "5985039f106d",
+    "aac09a648fc3"
+  ],
+  "postings.columns.updated": [
+    "3a5ecca188c0",
+    "685f2a67430b"
+  ],
+  "postings.edit": [
+    "464c4ffd019e",
+    "464c4ffd019e"
+  ],
+  "postings.editLabel": [
+    "6f0fc0844904",
+    "6f0fc0844904"
+  ],
+  "postings.intro": [
+    "d03e170663f1",
+    "f314d8dfa597"
+  ],
+  "postings.new": [
+    "07b3877a6520",
+    "355e1d728ba4"
+  ],
+  "postings.noneDescription": [
+    "f3ae0e4f11c6",
+    "237af7752819"
+  ],
+  "postings.noneTitle": [
+    "edb218e6f245",
+    "1c248c96e926"
+  ],
+  "postings.tableCaption": [
+    "92b161eb56c5",
+    "82d87c0609f8"
+  ],
+  "publishHint.about": [
+    "3dcad512cb22",
+    "1d412243ce5f"
+  ],
+  "publishHint.location": [
+    "b9a8419691a8",
+    "185be3485688"
+  ],
+  "publishHint.other": [
+    "34eb30b52924",
+    "e91659a6e1bc"
+  ],
+  "publishHint.requirements": [
+    "478a06217286",
+    "b223aeacf510"
+  ],
+  "publishHint.responsibilities": [
+    "f9fbcc23a9c2",
+    "349cdbea9f6b"
+  ],
+  "publishHint.sentence": [
+    "565129dc27f0",
+    "926ea20b8d88"
+  ],
+  "publishHint.summary": [
+    "ae28b3c59d7b",
+    "e0a67dec7464"
+  ],
+  "publishHint.team": [
+    "a595c417922c",
+    "c0d19e448357"
+  ],
+  "publishHint.title": [
+    "09cb2aa33cd8",
+    "c9b81b25fb18"
+  ],
+  "publishHint.workMode": [
+    "62875eb04298",
+    "01dee29efdb6"
+  ],
+  "retention.due": [
+    "4d6f13b6fbb6",
+    "84a1574bf187"
+  ],
+  "retention.inDays": [
+    "c650d0e32dc0",
+    "6d94b61c7694"
+  ],
+  "workMode.HYBRID": [
+    "6c67dc13f839",
+    "4dbfa1757de5"
+  ],
+  "workMode.ONSITE": [
+    "4e66c3af6ea5",
+    "14005be8a546"
+  ],
+  "workMode.REMOTE": [
+    "ffa98e02f7ce",
+    "ea4749fe71f3"
+  ]
+}

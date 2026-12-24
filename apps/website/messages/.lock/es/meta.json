@@ -1,0 +1,42 @@
+{
+  "defaultDescription": [
+    "04e4834f81dc",
+    "618fbe4dd9a1"
+  ],
+  "defaultTitle": [
+    "12ab893ce93c",
+    "7f92ca0c6fc0"
+  ],
+  "schema.features.auth": [
+    "4b9853a471b6",
+    "d6593f112fe1"
+  ],
+  "schema.features.database": [
+    "eddd56921554",
+    "4a8506af354f"
+  ],
+  "schema.features.restApi": [
+    "63253e121b73",
+    "8bebfb6e9dd0"
+  ],
+  "schema.features.storage": [
+    "6e951742eb77",
+    "687ef1447c03"
+  ],
+  "schema.offers": [
+    "e43e985a6468",
+    "989b0e01e4d2"
+  ],
+  "schema.organization": [
+    "f0a3de1f59f9",
+    "6ade300c0cb8"
+  ],
+  "schema.product": [
+    "dcc767d6d864",
+    "22c73f076355"
+  ],
+  "schema.webSite": [
+    "f36c32750093",
+    "30caa477e739"
+  ]
+}

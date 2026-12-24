@@ -3,6 +3,7 @@ import { readdirSync, statSync } from 'fs';
 import { join } from 'path';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { API_KEY_SCOPE_KEY } from '../common/decorators/api-key-scope.decorator';
+import { MANAGEMENT_PERMISSION_KEY } from '../common/decorators/management-permission.decorator';
 
 /**
  * Reads the guards off every controller in the source tree, so a route cannot be added without an access decision:
@@ -11,9 +12,12 @@ import { API_KEY_SCOPE_KEY } from '../common/decorators/api-key-scope.decorator'
  * 2. a guarded route that names a project or team in its path must take the caller (or be bound by ProjectMemberGuard
  *    or a root guard), otherwise nothing can check that the caller belongs to it;
  * 3. a dashboard route that also accepts a project key must state which key: without @ServiceKeyOnly the anon key,
- *    which ships in browsers, would reach it. ANON_ALLOWED lists the exceptions.
+ *    which ships in browsers, would reach it. ANON_ALLOWED lists the exceptions;
+ * 4. a route of the root console carries a root or management guard, and the management guard is told which permission.
  */
 const OPEN_ROUTES = new Set([
+  // Takes a refresh token; limited per token and per address by RefreshLimitInterceptor.
+  'AuthController.refresh',
   'AuthController.cliExchange',
   'AuthController.getLoginCaptcha',
   'AuthController.getOAuthProviders',
@@ -97,11 +101,13 @@ const LIMITED_OPEN_ROUTES = new Set<string>([
   'AuthController.verifySignupOtp',
   'AuthController.resendSignupOtp',
   'AuthController.login',
-  'AuthController.refresh',
   'AuthController.forgotPassword',
   'AuthController.cliLogin',
   'AuthController.cliLoginState',
   'CareersPublicController.apply',
+  // The app has no session yet. start stores its nonce; exchange takes a one-time code plus that nonce, as cliExchange.
+  'MobileAuthController.startMobileLogin',
+  'MobileAuthController.exchangeMobileCode',
   'StorageV1PublicController.signedUpload',
 ]);
 
@@ -111,6 +117,7 @@ interface Route {
   guards: string[];
   takesCaller: boolean;
   scope: unknown;
+  permission: unknown;
 }
 
 const files = (dir: string): string[] =>
@@ -137,6 +144,7 @@ function routes(): Route[] {
           // `0:` is @Req(); custom decorators (@CurrentUser() and the like) carry a marker.
           takesCaller: args.some((k) => k.startsWith('0:') || k.includes('__customRouteArgs__')),
           scope: Reflect.getMetadata(API_KEY_SCOPE_KEY, handler) ?? Reflect.getMetadata(API_KEY_SCOPE_KEY, C),
+          permission: Reflect.getMetadata(MANAGEMENT_PERMISSION_KEY, handler) ?? Reflect.getMetadata(MANAGEMENT_PERMISSION_KEY, C),
         });
       }
     }
@@ -170,6 +178,17 @@ describe('every API route has an access decision', () => {
   it('keeps the anon key out of dashboard routes', () => {
     const open = all.filter((r) => r.guards.includes('JwtOrApiKeyGuard') && r.scope === undefined && !ANON_ALLOWED.has(r.id));
     expect(open.map((r) => r.id)).toEqual([]);
+  });
+
+  it('names the permission wherever the management guard is used', () => {
+    expect(all.filter((r) => r.guards.includes('ManagementPermissionGuard') && !r.permission).map((r) => r.id)).toEqual([]);
+  });
+
+  it('keeps the root console for the people who run the platform', () => {
+    const console_ = all.filter((r) => /^\/?(admin|auth\/management|billing\/management|features\/management)(\/|$)/.test(r.path) && !OPEN_ROUTES.has(r.id));
+    expect(console_.length).toBeGreaterThan(80);
+    const loose = console_.filter((r) => !r.guards.some((g) => g === 'ManagementPermissionGuard' || /^Root\w*Guard$/.test(g)));
+    expect(loose.map((r) => r.id)).toEqual([]);
   });
 
   it('keeps no stale entry in the lists', () => {

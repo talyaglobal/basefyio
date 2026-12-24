@@ -5,14 +5,16 @@
 // (view + active organization + cookie), so the two always agree, and then shows the page.
 import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { ArrowRight, Building2, CreditCard, Gauge, Users } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { Team } from '@/lib/types';
+import { errorText } from '@/lib/i18n/error-text';
 import { customerPlanLabel } from '@/lib/plan-label';
 import { hasOrganizationActionQuery, organizationChoice, type OrganizationChoice } from '@/lib/organization-choice';
-import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
+import { useDashboard, useOrgNoun, orgPath } from '@/lib/dashboard-context';
 import { OrganizationKindIcon } from '@/components/organization-kind';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,17 +37,15 @@ export function useOrganizationChoice(): OrganizationChoice {
 }
 
 // Gold is kept for the Feedback label alone; roles use the brand and neutral tones.
-const ROLE: Record<Team['role'], { label: string; variant: 'brand' | 'info' | 'neutral' }> = {
-  OWNER: { label: 'Owner', variant: 'brand' },
-  ADMIN: { label: 'Admin', variant: 'info' },
-  MEMBER: { label: 'Member', variant: 'neutral' },
-};
+const ROLE_VARIANT: Record<Team['role'], 'brand' | 'info' | 'neutral'> = { OWNER: 'brand', ADMIN: 'info', MEMBER: 'neutral' };
 
 export function OrganizationChooser({ section }: { section: 'organization' | 'billing' | 'usage' }) {
+  const t = useTranslations('organizations');
+  const tErrors = useTranslations('errors');
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const { teams, setViewTeamId, setActiveTeamId, profile } = useDashboard();
-  const { on: orgUi, lower, lowers } = useOrgNoun();
+  const { on: orgUi, org } = useOrgNoun();
   const [busy, setBusy] = useState<string | null>(null);
   const sorted = useMemo(() => [...teams].sort((a, b) => a.name.localeCompare(b.name)), [teams]);
 
@@ -55,7 +55,7 @@ export function OrganizationChooser({ section }: { section: 'organization' | 'bi
     try {
       await api.teams.setActive(team.id);
     } catch (err: any) {
-      toast.error(err?.message || `Could not switch to this ${lower}`);
+      toast.error(errorText(err, tErrors, { fallback: t('chooser.switchFailed', { org }) }));
       setBusy(null);
       return;
     }
@@ -81,14 +81,9 @@ export function OrganizationChooser({ section }: { section: 'organization' | 'bi
       <div className="flex items-start gap-4">
         <IconTile icon={section === 'usage' ? Gauge : isBilling ? CreditCard : Building2} tone="brand" size="lg" />
         <div className="min-w-0 space-y-1">
-          <h1 className="font-display text-title-lg tracking-normal text-foreground">{orgUi ? 'Choose an organization' : 'Choose a team'}</h1>
+          <h1 className="font-display text-title-lg tracking-normal text-foreground">{t('chooser.title', { org })}</h1>
           <p className="max-w-2xl text-body text-muted-foreground">
-            {section === 'usage'
-              ? `Usage is measured per ${lower}. Pick the one whose usage you want to see.`
-              : isBilling
-              ? `Plans, cards and invoices are kept per ${lower}. Pick the one whose billing you want to open.`
-              : `Members, roles and settings belong to one ${lower}. Pick the one you want to open.`}{' '}
-            The {lower} menu in the top bar follows your choice.
+            {t(`chooser.${section}`, { org })}
           </p>
         </div>
       </div>
@@ -98,10 +93,10 @@ export function OrganizationChooser({ section }: { section: 'organization' | 'bi
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-md" />)}
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3" aria-label={`Your ${lowers}`}>
+        <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3" aria-label={t('chooser.list', { org })}>
           {sorted.map((team) => {
             const plan = customerPlanLabel(team.plan, profile?.role === 'ROOT');
-            const role = ROLE[team.role] ?? ROLE.MEMBER;
+            const role = team.role in ROLE_VARIANT ? team.role : 'MEMBER';
             return (
               <li key={team.id}>
                 <Button
@@ -122,11 +117,11 @@ export function OrganizationChooser({ section }: { section: 'organization' | 'bi
                     </span>
                     <span className="flex flex-wrap items-center gap-1.5">
                       {plan && <Badge variant="brand" dot>{plan}</Badge>}
-                      <Badge variant={role.variant} dot>{role.label}</Badge>
-                      {team.isPersonal && <Badge variant="neutral" icon={false}>Personal</Badge>}
+                      <Badge variant={ROLE_VARIANT[role]} dot>{t(`role.${role}`)}</Badge>
+                      {team.isPersonal && <Badge variant="neutral" icon={false}>{t('chooser.personal')}</Badge>}
                     </span>
                     <span className="text-caption font-normal text-muted-foreground">
-                      {team.projectCount} project{team.projectCount === 1 ? '' : 's'} · {team.memberCount} member{team.memberCount === 1 ? '' : 's'}
+                      {t('chooser.counts', { projects: team.projectCount, members: team.memberCount })}
                     </span>
                   </span>
                 </Button>

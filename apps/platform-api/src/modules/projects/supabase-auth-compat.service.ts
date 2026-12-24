@@ -1,5 +1,5 @@
 import { OAuthPrompt, parseOAuthPrompt } from './oauth-return.util';
-import { classifyKeycloakUserError } from './project-signup-validation';
+import { classifyKeycloakUserError, setRealmPassword } from './project-signup-validation';
 import {
   BadRequestException,
   ConflictException,
@@ -37,6 +37,7 @@ import {
   oauthProviderDisabled,
 } from './project-sdk-auth.service';
 import { ProjectMfaService } from './project-mfa.service';
+import { AuthBanExpiryService } from './auth-ban-expiry.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { resolveOAuthRedirect } from './oauth-redirect.util';
 import { GoTrueError } from './supabase-auth-compat.filter';
@@ -58,6 +59,7 @@ import {
   sha256Hex,
   toSession,
 } from './gotrue-shapes';
+import { coded } from '../../common/errors/coded';
 
 /**
  * GoTrue (Supabase Auth) over a project's Keycloak realm — what
@@ -85,6 +87,8 @@ interface StoredLink {
   newEmail?: string;
   otp: string;
   eotpKey: string;
+  /** The code of an address change under the new address, where it was mailed. */
+  eotpNewKey?: string;
   createdAt: number;
 }
 
@@ -136,6 +140,9 @@ const ENROLL_CHALLENGE_TTL_SECONDS = 300;
  */
 export { MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV };
 
+/** The realm's password policy refused it. */
+const weakPassword = (message: string) => new GoTrueError(422, 'weak_password', message, { reasons: ['policy'] });
+
 const SUPPORTED_PROVIDERS = ['google', 'microsoft', 'apple', 'github', 'gitlab', 'linkedin', 'facebook', 'twitter'];
 
 @Injectable()
@@ -151,6 +158,7 @@ export class SupabaseAuthCompatService {
     private readonly authConfig: ProjectAuthConfigService,
     private readonly verifier: ProjectJwtVerifier,
     private readonly importedPasswords: ImportedPasswordService,
+    private readonly bans: AuthBanExpiryService,
   ) {}
 
   /** Records what a sign-out ended, so the REST API refuses its tokens too (#445). Never fails the sign-out. */
@@ -448,7 +456,7 @@ export class SupabaseAuthCompatService {
       if (typeof body.password !== 'string' || body.password.length < cfg.minPasswordLength) {
         throw new GoTrueError(422, 'weak_password', `Password should be at least ${cfg.minPasswordLength} characters.`, { reasons: ['length'] });
       }
-      await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+      await setRealmPassword(this.keycloak, realm, userId, body.password, weakPassword);
       // The session that changed the password stays; every other one ends.
       await this.sdkAuth.endSessionsAfterCredentialChange(realm, userId, claims ? sessionIdOf(claims) : null);
     }
@@ -469,6 +477,7 @@ export class SupabaseAuthCompatService {
       const wanted = wantedEmail;
       const taken = await this.keycloak.findUserInRealm(realm, wanted);
       if (taken) throw new GoTrueError(422, 'email_exists', 'A user with this email address has already been registered');
+      await this.assertMailLimit('verify_resend', projectId, wanted, undefined);
       newEmail = wanted;
       const link = await this.issueLink(project, {
         type: 'email_change',
@@ -617,7 +626,7 @@ export class SupabaseAuthCompatService {
     const cfg = await this.authConfig.getOrCreate(projectId);
     const realm = project.keycloakRealm;
 
-    if (!cfg.allowSignup) throw new ForbiddenException('Self-signup is disabled for this project');
+    if (!cfg.allowSignup) throw new ForbiddenException(coded('SELF_SIGNUP_DISABLED', 'Self-signup is disabled for this project'));
     if (await this.keycloak.findUserInRealm(realm, email)) throw new ConflictException('Email already registered');
     if (body.password.length < cfg.minPasswordLength) {
       throw new GoTrueError(422, 'weak_password', `Password should be at least ${cfg.minPasswordLength} characters.`, { reasons: ['length'] });
@@ -756,6 +765,8 @@ export class SupabaseAuthCompatService {
       if (!stored) return;
       const link = JSON.parse(stored) as StoredLink;
       if (!link.newEmail) return;
+      // Counted on the address the mail goes to, so nobody can have it sent there without end.
+      await this.assertMailLimit('verify_resend', projectId, link.newEmail, clientIp);
       // The stored token stays valid; only the mail goes out again.
       const fresh = await this.issueLink(project, {
         type: 'email_change', userId: link.userId, email, redirectTo: link.redirectTo, newEmail: link.newEmail,
@@ -781,6 +792,7 @@ export class SupabaseAuthCompatService {
     const raw = randomBytes(32).toString('hex');
     const otp = String(randomInt(100000, 999999));
     const eotpKey = this.eotpKey(project.id, input.type, input.email);
+    const eotpNewKey = input.type === 'email_change' && input.newEmail ? this.eotpKey(project.id, 'email_change_new', input.newEmail) : undefined;
     const tokenKey = this.tokKey(project.id, raw);
     const ttl = LINK_TTL[input.type];
     const entry: StoredLink = {
@@ -793,10 +805,12 @@ export class SupabaseAuthCompatService {
       newEmail: input.newEmail,
       otp,
       eotpKey,
+      eotpNewKey,
       createdAt: Date.now(),
     };
     await this.redis.set(tokenKey, JSON.stringify(entry), ttl);
     await this.redis.set(eotpKey, JSON.stringify({ otp, tokenKey }), ttl);
+    if (eotpNewKey) await this.redis.set(eotpNewKey, JSON.stringify({ otp, tokenKey }), ttl);
     const apiBase = this.sdkAuth.getPublicApiBase();
     const params = new URLSearchParams({
       token: raw,
@@ -828,7 +842,7 @@ export class SupabaseAuthCompatService {
       redirect_to: link.redirect_to,
       site_url: link.redirect_to,
       [urlVar[type]]: link.action_link,
-      default_html: this.defaultMailBody(type, project.name),
+      default_html: this.defaultMailBody(type),
       ...extra,
     };
     this.sdkAuth
@@ -836,13 +850,13 @@ export class SupabaseAuthCompatService {
       .catch((err: any) => this.logger.warn(`${type} mail to ${to} on ${project.id} failed: ${err?.message ?? err}`));
   }
 
-  /** The body used when the project has no template for the mail: the link, and the code for apps that ask for one. */
-  private defaultMailBody(type: GoTrueLinkType, projectName: string): string {
+  /** The body used when the project has no template for the mail: the link, and the code for apps that ask for one. Its placeholders are filled, and escaped, by `sendProjectEmail`. */
+  private defaultMailBody(type: GoTrueLinkType): string {
     const title: Record<GoTrueLinkType, [string, string]> = {
       signup: ['Confirm your email', 'Confirm your email address to finish signing up.'],
       magiclink: ['Sign in', 'Use the link below to sign in.'],
       recovery: ['Reset your password', 'Use the link below to choose a new password.'],
-      invite: ['You have been invited', `You have been invited to ${projectName}. Accept the invitation to set up your account.`],
+      invite: ['You have been invited', 'You have been invited to {{project_name}}. Accept the invitation to set up your account.'],
       email_change: ['Confirm your new email', 'Confirm that this is your new email address.'],
     };
     const [heading, lead] = title[type];
@@ -863,11 +877,16 @@ export class SupabaseAuthCompatService {
     const stored = await this.redis.getdel(this.tokKey(project.id, rawToken));
     if (!stored) throw new GoTrueError(403, 'otp_expired', 'Email link is invalid or has expired');
     const link = JSON.parse(stored) as StoredLink;
-    await this.redis.del(link.eotpKey).catch(() => undefined);
+    await this.forgetCodes(link);
     if (!linkTypeMatches(requestedType, link.type)) {
       throw new GoTrueError(403, 'otp_expired', 'Email link is invalid or has expired');
     }
     return link;
+  }
+
+  /** The mailed codes of a redeemed link stop working with it. */
+  private async forgetCodes(link: StoredLink): Promise<void> {
+    for (const key of [link.eotpKey, link.eotpNewKey]) if (key) await this.redis.del(key).catch(() => undefined);
   }
 
   /** A link redeemed by the six-digit code mailed with it, with a per-address attempt limit. */
@@ -877,21 +896,26 @@ export class SupabaseAuthCompatService {
       linkTypeMatches(requestedType, t),
     );
     const attemptsKey = this.eotpAttemptsKey(project.id, requestedType, email);
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, OTP_ATTEMPT_WINDOW_SECONDS);
+    const attempts = await this.redis.hit(attemptsKey, OTP_ATTEMPT_WINDOW_SECONDS);
     if (attempts > OTP_ATTEMPT_LIMIT) {
       throw new GoTrueError(429, 'over_request_rate_limit', 'Too many attempts, request a new code');
     }
-    for (const type of storedTypes) {
-      const pointer = await this.redis.get(this.eotpKey(project.id, type, email));
+    // The code of an address change is mailed to the new address, so apps verify it with that one; the old works too.
+    const keys = storedTypes.flatMap((t) => [
+      this.eotpKey(project.id, t, email),
+      ...(t === 'email_change' ? [this.eotpKey(project.id, 'email_change_new', email)] : []),
+    ]);
+    for (const key of keys) {
+      const pointer = await this.redis.get(key);
       if (!pointer) continue;
       const { otp: expected, tokenKey } = JSON.parse(pointer) as { otp: string; tokenKey: string };
       if (expected !== String(otp).trim()) continue;
       const stored = await this.redis.getdel(tokenKey);
       if (!stored) continue;
-      await this.redis.del(this.eotpKey(project.id, type, email)).catch(() => undefined);
+      const link = JSON.parse(stored) as StoredLink;
+      await this.forgetCodes(link);
       await this.redis.del(attemptsKey).catch(() => undefined);
-      return JSON.parse(stored) as StoredLink;
+      return link;
     }
     throw new GoTrueError(403, 'otp_expired', 'Token has expired or is invalid');
   }
@@ -929,8 +953,14 @@ export class SupabaseAuthCompatService {
         await this.sdkAuth.endSessionsAfterCredentialChange(realm, link.userId);
         return;
       }
-      case 'recovery':
+      case 'recovery': {
+        // Opening the mail proves the address, as a sign-in link does; a password set before that was never proven.
+        const rep = await this.keycloak.getRealmUserRepresentation(realm, link.userId);
+        if (!rep?.id || rep.emailVerified || rep.email?.toLowerCase() !== link.email.toLowerCase()) return;
+        await this.sdkAuth.dropUnprovenPassword(realm, link.userId);
+        await this.keycloak.setEmailVerified(realm, link.userId);
         return;
+      }
     }
   }
 
@@ -1184,7 +1214,7 @@ export class SupabaseAuthCompatService {
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     if (await this.keycloak.findUserInRealm(realm, email)) {
-      throw new ConflictException('User already exists in this project');
+      throw new ConflictException(coded('PROJECT_USER_EXISTS', 'User already exists in this project'));
     }
     const userId = await this.keycloak.createProjectUser(
       realm,
@@ -1229,7 +1259,7 @@ export class SupabaseAuthCompatService {
     if (Object.keys(update).length) await this.keycloak.updateRealmUser(realm, userId, update);
 
     if (body.password) {
-      await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+      await setRealmPassword(this.keycloak, realm, userId, body.password, weakPassword);
       // #585: a password set by the service key ends every session the user had; the caller is
       // not one of them, so none is kept.
       await this.sdkAuth.endSessionsAfterCredentialChange(realm, userId);
@@ -1258,14 +1288,17 @@ export class SupabaseAuthCompatService {
    */
   private async applyBan(realm: string, userId: string, duration: string): Promise<void> {
     if (duration === 'none') {
+      // Removes `banned_until` as well.
       await this.keycloak.updateRealmUser(realm, userId, { enabled: true });
-      await this.keycloak.setRealmUserAttributes(realm, userId, { banned_until: [] });
+      await this.bans.forget(realm, userId).catch(() => undefined);
       return;
     }
     const ms = parseGoDuration(duration);
     if (ms === null) throw new GoTrueError(400, 'validation_failed', 'invalid format for ban duration');
+    const endsAt = Date.now() + ms;
     await this.keycloak.updateRealmUser(realm, userId, { enabled: false });
-    await this.keycloak.setRealmUserAttributes(realm, userId, { banned_until: [new Date(Date.now() + ms).toISOString()] });
+    await this.keycloak.setRealmUserAttributes(realm, userId, { banned_until: [new Date(endsAt).toISOString()] });
+    await this.bans.schedule(realm, userId, endsAt);
   }
 
   async generateLink(
@@ -1286,7 +1319,7 @@ export class SupabaseAuthCompatService {
 
     switch (type) {
       case 'signup':
-        if (userId) throw new ConflictException('User already exists in this project');
+        if (userId) throw new ConflictException(coded('PROJECT_USER_EXISTS', 'User already exists in this project'));
         if (!body.password) throw new GoTrueError(400, 'validation_failed', 'signup requires a password');
         userId = await this.keycloak.createProjectUser(realm, { email, password: body.password, ...namesFromMetadata(data) }, false, { user_metadata: data });
         linkType = 'signup';
@@ -1303,12 +1336,12 @@ export class SupabaseAuthCompatService {
         linkType = 'magiclink';
         break;
       case 'recovery':
-        if (!userId) throw new NotFoundException('User not found');
+        if (!userId) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
         linkType = 'recovery';
         break;
       case 'email_change_current':
       case 'email_change_new':
-        if (!userId) throw new NotFoundException('User not found');
+        if (!userId) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
         if (!body.new_email) throw new GoTrueError(400, 'validation_failed', 'email change requires a new_email');
         newEmail = body.new_email.trim();
         linkType = 'email_change';
@@ -1334,7 +1367,7 @@ export class SupabaseAuthCompatService {
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     if (await this.keycloak.findUserInRealm(realm, email)) {
-      throw new ConflictException('User already exists in this project');
+      throw new ConflictException(coded('PROJECT_USER_EXISTS', 'User already exists in this project'));
     }
     const data = body.data && typeof body.data === 'object' ? body.data : undefined;
     const userId = await this.keycloak.createProjectUser(realm, { email, ...namesFromMetadata(data) }, false, { user_metadata: data });

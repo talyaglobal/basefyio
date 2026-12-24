@@ -1,0 +1,98 @@
+# Indonesian (id)
+
+- Register: "Anda" with a capital A; avoid "kamu".
+- Buttons: verb root or short active verb: "Simpan", "Hapus tabel", "Buat proyek". Instructions in text: "Masukkan nama".
+- Sentence case. Prefer what developers write ("database", "kata sandi", "file"); keep English for terms developers use untranslated (see Terms).
+- No plural by doubling after a number: "3 proyek". Only the ICU `other` branch exists.
+- Quotation marks: “…”. No space before punctuation or the percent sign.
+- Numbers `1.234,5`. Dates `5 Jan 2027`, 24-hour time.
+
+## Terms
+
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Autentikasi, Penyimpanan, Waktu nyata, Saran, Alur, Fungsi.
+
+- project → proyek
+- table, row, column → tabel, baris, kolom; a form field → isian ("kolom" would read as a database column); a field of data (document, source, entity) → field
+- database → database (what developers write; "basis data" reads as textbook)
+- schema → skema (the verify warning on "schema" is expected)
+- query → query (verb: "melakukan query")
+- backup, restore → backup (verb "di-backup"), pulihkan / pemulihan
+- branch → branch ("cabang" is not used for database branches)
+- deploy → deploy ("men-deploy", "di-deploy"; not "penyebaran")
+- release, changelog → rilis, changelog
+- dashboard → dashboard
+- team, organization → tim, organisasi (never swap: limits are per organization)
+- team member → anggota tim
+- plan → paket (what Indonesian SaaS pricing pages write); "Paket Free", "paket Pro"
+- limit → batas
+- usage → pemakaian / penggunaan ("tarif penggunaan" for usage rates)
+- billing, invoice, quote → penagihan, tagihan, penawaran harga
+- price, pricing → harga; "Harga" as page and menu name
+- launch price, regular price → harga peluncuran, harga normal
+- sign in, sign up → masuk / login ("Masuk" on buttons, "login" as noun and verb in prose), daftar
+- authentication → autentikasi; "auth" in feature lists → autentikasi
+- session → sesi
+- OAuth provider → penyedia OAuth
+- magic link, passkey → magic link, passkey
+- API key, anon key, token → API key / key, anon key, token
+- function, edge function → fungsi, edge function
+- vector search, embeddings → pencarian vektor, embedding
+- realtime → realtime
+- broadcast, presence → broadcast, presence
+- storage, file storage → penyimpanan, penyimpanan file
+- storage bucket → bucket
+- signed URL → signed URL
+- row level security → row level security (kept in English; RLS)
+- document store → penyimpanan dokumen
+- e-mail, link, file, password → email, tautan, file, kata sandi
+- docs, documentation → "Docs" on short labels, menu items and buttons; "dokumentasi" in sentences and source lines
+- self-host, self-hosting, self-hosted → self-host, self-hosting, self-hosted ("di server Anda sendiri" in prose)
+- hosted → hosted
+- open source → open source
+- backend, REST API, SDK, CLI, webhook, endpoint, secret, framework, stack → unchanged
+- request, response → request, response (HTTP); a request a person sends us → permintaan
+- migration, migrate → migrasi, memigrasikan
+- uptime, availability → uptime, ketersediaan
+- incident → insiden
+- outage, disruption, down → gangguan; down (state badge) → down
+- degraded → "tidak optimal" (not "terganggu": it shares its root with "gangguan", which is the outage word)
+- impact minor / major / critical → dampak rendah / tinggi / kritis
+- enforce (a limit) → menerapkan batas / penerapan batas; the setting positions "warn" and "enforce" → "hanya memberi peringatan" / "menerapkan batas"
+- maintenance → pemeliharaan
+- status, status page → status, halaman status
+- probe, vantage point → pemeriksaan otomatis, titik pemantauan
+- bandwidth, egress → bandwidth, egress
+- assessment → asesmen
+- work sample (hiring step) → tes kerja
+- careers, role, apply, application (job) → karier, posisi, lamar, lamaran
+- application (software), app → aplikasi
+- use case → use case ("kasus penggunaan" reads as translated)
+- integration, guide, glossary → integrasi, panduan, glosarium
+- AI, coding agent → AI, agen koding
+- min, h, s → mnt, jam, dtk
+- sign out, sign-in (noun) → logout ("login lagi" for "sign in again"); headings and buttons use "Masuk" / "Daftar", sign-up (noun) → pendaftaran
+- password reset, reset link → reset kata sandi (verb "mereset"), tautan reset
+- verification code, authenticator code / app → kode verifikasi, kode / aplikasi autentikator
+- two-factor authentication → autentikasi dua faktor
+- human check → verifikasi manusia; captcha → captcha
+- account, invitation → akun, undangan
+- Terms of Use, Privacy Policy, Data Notice → Ketentuan Penggunaan, Kebijakan Privasi, Pemberitahuan Data (KVKK)
+- feedback → masukan
+- subscribe, unsubscribe → berlangganan, berhenti berlangganan
+- deactivate, activate (project) → menonaktifkan, mengaktifkan
+- trash → sampah; delete permanently → menghapus permanen
+- frozen, grace period, outstanding amount → dibekukan, masa tenggang, jumlah yang masih terutang
+- function calls, alert, schedule → panggilan fungsi, peringatan, jadwal
+- reference (application, request) → nomor referensi
+- incident states → Diselidiki, Teridentifikasi, Dipantau, Teratasi, Pemeliharaan
+- e-mail greeting → "Halo {name}," (no name: "Halo,"); contact support → "hubungi dukungan"; no sign-off line
+- overview (page, tab) → Ringkasan; settings → Pengaturan; workspace → workspace
+- owner, admin, member, user → pemilik, admin, anggota, pengguna; role, permission → peran (database role: "role"), izin; ownership → kepemilikan
+- remove a member → keluarkan (delete is "hapus"); leave a team → keluar dari
+- provider (sign-in, AI) → penyedia; folder, tag → folder, tag; alert → peringatan; notification → notifikasi
+- project states: Active, Deactivated, Deleted, Provisioning, Failed, Paused, Healthy → Aktif, Nonaktif, Dihapus, Disiapkan, Gagal, Dijeda, Sehat
+- feedback issue, idea, comment → Masalah, Ide, Komentar; states Open, In progress, Awaiting reply, Done, Closed → Terbuka, Dikerjakan, Menunggu balasan, Selesai, Ditutup
+- move to trash, delete forever, restore → Pindahkan ke Sampah, Hapus Permanen, Pulihkan
+- page guide, guided tour → panduan halaman, tur terpandu; collection, entity (data) → koleksi, entitas
+- upgrade (a plan) → upgrade; audit log → log audit; live database → database produksi
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/id/`

@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "basefyioステータス",
+    "description": "basefyioの稼働状況：API、ダッシュボード、認証、データベースエンドポイント、ストレージ、リアルタイムを30秒ごとに計測。月次履歴とインシデントも掲載。"
+  },
+  "header": {
+    "eyebrow": "basefyioステータス",
+    "lastKnown": "最後に確認された状態",
+    "updated": "更新：{time}",
+    "measured": "{count, plural, other {#か所の監視拠点}}から30秒ごとに計測",
+    "report": "問題を報告"
+  },
+  "notice": {
+    "done": "完了",
+    "invalid": "無効",
+    "confirmed": "購読を確認しました。インシデントの発生、状況の変化、解決の際にお知らせします。",
+    "confirmInvalid": "この確認リンクは無効になりました。もう一度購読して、新しいリンクを取得してください。",
+    "unsubscribed": "購読を解除しました。今後、このアドレスにインシデントのメールは送信されません。",
+    "unsubscribeInvalid": "この購読解除リンクは無効になりました。"
+  },
+  "state": {
+    "operational": "正常",
+    "degraded": "機能低下",
+    "down": "停止",
+    "unknown": "データなし"
+  },
+  "overall": {
+    "operational": {
+      "title": "全システム正常",
+      "text": "すべての指標が直近のチェックに合格しました。"
+    },
+    "degraded": {
+      "title": "一部システムで機能低下",
+      "text": "直近数分間にチェックの失敗があったか、未解決のインシデントがあります。詳細は以下をご覧ください。"
+    },
+    "down": {
+      "title": "サービス障害",
+      "text": "現在、少なくとも1つの指標が停止しています。以下の未解決のインシデントをご確認ください。"
+    },
+    "unknown": {
+      "title": "計測データがまだありません",
+      "text": "直近5分間に報告した自動チェックはありません。以下の数値は最後に記録されたものです。"
+    }
+  },
+  "unavailable": "現在、ステータスのデータを読み込めません。1分後にもう一度お試しください。",
+  "sections": {
+    "open": "未解決のインシデント",
+    "maintenance": "予定されているメンテナンス",
+    "system": "システムステータス",
+    "history": "インシデント履歴"
+  },
+  "system": {
+    "last90": "直近90日間",
+    "tracked": "インシデントで追跡：以下は自動チェックの対象外のため、状態はチームの報告に基づきます。"
+  },
+  "component": {
+    "checks": "{count, plural, other {#件のチェック}}",
+    "areas": "{count, plural, other {#件の領域}}",
+    "target": "目標 {target}%",
+    "met": "目標{target}%を達成",
+    "missed": "目標{target}%未達",
+    "last90": "90日間 {availability}"
+  },
+  "days": {
+    "chart": "{component}：1日を1マスで表示",
+    "future": "{day}：まだ先の日付",
+    "none": "{day}：計測なし",
+    "measured": "{day}：{availability}% · 計測{total}分中{down}分停止"
+  },
+  "legend": {
+    "good": "99.9%以上",
+    "bad": "99%未満",
+    "none": "計測なし"
+  },
+  "month": {
+    "previous": "前へ",
+    "previousLabel": "前の月",
+    "next": "次へ",
+    "nextLabel": "次の月",
+    "current": "今月"
+  },
+  "numbers": {
+    "title": "数字で見る{month}",
+    "final": "確定",
+    "inProgress": "集計中の月",
+    "caption": "コンポーネント別の稼働率、{month}",
+    "component": "コンポーネント",
+    "availability": "稼働率",
+    "target": "目標",
+    "down": "停止時間",
+    "incidents": "インシデント",
+    "p95": "日次p95の最悪値",
+    "downMinutes": "{minutes}分",
+    "observedHours": "/ 計測{hours}時間"
+  },
+  "history": {
+    "noneIn": "{month}に報告されたインシデントはありません。",
+    "noneThisMonth": "今月報告されたインシデントはありません。"
+  },
+  "incident": {
+    "maintenance": "メンテナンス",
+    "status": {
+      "INVESTIGATING": "調査中",
+      "IDENTIFIED": "原因特定",
+      "MONITORING": "監視中",
+      "RESOLVED": "解決済み"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "調査中",
+      "IDENTIFIED": "原因特定",
+      "MONITORING": "監視中",
+      "RESOLVED": "解決済み"
+    },
+    "impact": {
+      "MINOR": "影響：小",
+      "MAJOR": "影響：大",
+      "CRITICAL": "影響：重大"
+    },
+    "impactOther": "影響：{impact}",
+    "ongoing": "{duration}継続中",
+    "auto": "自動チェックにより起票",
+    "postmortem": "ポストモーテム"
+  },
+  "duration": {
+    "minutes": "{minutes}分",
+    "hours": "{hours}時間",
+    "hoursMinutes": "{hours}時間{minutes}分"
+  },
+  "footer": {
+    "method": "公開インターネットからではなく、プラットフォームのネットワーク内から30秒ごとに計測しています。過半数の監視拠点でチェックが失敗した1分間は、停止として数えます。暦月ごとの目標は、API、認証、データベースエンドポイントが99.97%、ダッシュボード、ストレージ、リアルタイムが99.9%です。事前に告知したメンテナンスは除外しますが、デプロイは除外しません。各月の記録は月末に確定し、このページに残ります。",
+    "wrong": "このページに表示されていない問題がありますか？<link>問題を報告</link>してください。"
+  },
+  "subscribe": {
+    "button": "更新情報を購読",
+    "formLabel": "ステータス更新を購読",
+    "title": "インシデントメール",
+    "intro": "インシデントの発生、状況の変化、解決の際にメールを1通お送りします。どのメールからでも購読を解除できます。",
+    "email": "メールアドレス",
+    "sending": "送信中…",
+    "send": "確認メールを送信",
+    "close": "閉じる",
+    "failed": "現在、購読できませんでした。1分後にもう一度お試しください。",
+    "already": "このアドレスはすでに更新情報を受け取っています。",
+    "check": "受信トレイを確認してください。アドレスを確認すると購読が完了します。",
+    "unreachable": "APIに接続できませんでした。1分後にもう一度お試しください。"
+  }
+}

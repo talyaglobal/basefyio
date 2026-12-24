@@ -1,0 +1,25 @@
+{
+  "title": "Einführungspreise",
+  "description": "Solange das Enddatum in der Zukunft liegt, zeigt die Preisseite der Website die Einführungspreise mit dem regulären Preis daneben. Danach zeigen die Karten die regulären Preise. Der Preis des Pro-Tarifs selbst (was Stripe abbucht) wird am Tarif bearbeitet, nicht hier.",
+  "chargedPrices": "Die abgerechneten Preise der Tarife Enterprise und Pro werden im Tab „Tarife“ festgelegt; wenn die Einführung endet, setzen Sie sie dort auf die regulären Preise.",
+  "loadFailedTitle": "Laden fehlgeschlagen.",
+  "loadFailed": "Einführungspreise konnten nicht geladen werden.",
+  "nowWithEnd": "Jetzt: {state, select, launch {Einführungspreise werden angezeigt} other {reguläre Preise werden angezeigt}} (Ende {end} UTC).",
+  "nowWithoutEnd": "Jetzt: {state, select, launch {Einführungspreise werden angezeigt} other {reguläre Preise werden angezeigt}} (kein Enddatum).",
+  "endDate": "Enddatum (UTC)",
+  "noEndDate": "Kein Enddatum",
+  "price": {
+    "proRegularUsd": "Regulärer Pro-Preis (USD/Monat)",
+    "enterpriseLaunchFromUsd": "Enterprise-Einführungspreis ab (USD/Monat)",
+    "enterpriseRegularFromUsd": "Regulärer Enterprise-Preis ab (USD/Monat)"
+  },
+  "endMissing": "Geben Sie Datum und Uhrzeit (UTC) ein oder aktivieren Sie „Kein Enddatum“.",
+  "endInFuture": "Das Enddatum muss in der Zukunft liegen.",
+  "priceRange": "Geben Sie einen ganzen USD-Betrag von 1 bis {max} ein.",
+  "notSavedTitle": "Nicht gespeichert.",
+  "saveFailed": "Einführungspreise konnten nicht gespeichert werden.",
+  "savedTitle": "Gespeichert.",
+  "saved": "Die Website zeigt die Änderung innerhalb von etwa zwei Minuten.",
+  "saving": "Wird gespeichert...",
+  "save": "Einführungspreise speichern"
+}

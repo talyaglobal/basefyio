@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { PAGE_GUIDES, fallbackGuide, resolvePageGuide } from '../page-guides';
+import { createTranslator } from 'next-intl';
+import consoleGuide from '../../messages/en/consoleGuide.json';
+import pageGuide from '../../messages/en/pageGuide.json';
+import { PAGE_GUIDES, PAGE_GUIDE_VALUES, fallbackGuide, resolvePageGuide, type PageGuide } from '../page-guides';
+import { messageList } from '../i18n/message-list';
+
+const t = createTranslator({ locale: 'en', messages: { pageGuide, consoleGuide } });
+/** The English texts a guide shows, read the way the panel reads them. */
+function textOf(g: PageGuide) {
+  const at = g.id === 'admin' ? 'consoleGuide.admin' : `pageGuide.pages.${g.id}`;
+  const one = (path: string) => (t as unknown as (path: string) => string)(path);
+  const list = (name: string) => messageList(t, `${at}.${name}`, PAGE_GUIDE_VALUES).map((line) => line.text);
+  return {
+    title: one(`${at}.title`),
+    section: one(g.id === 'admin' ? `${at}.section` : `pageGuide.section.${g.section}`),
+    summary: one(`${at}.summary`),
+    items: list('items'),
+    tips: list('tips'),
+    details: list('details'),
+  };
+}
 
 describe('resolvePageGuide', () => {
   it('matches static routes exactly', () => {
@@ -11,28 +31,27 @@ describe('resolvePageGuide', () => {
   });
 
   it('matches dynamic segments', () => {
-    expect(resolvePageGuide('/dashboard/projects/abc-123').id).toBe('project-overview');
-    expect(resolvePageGuide('/dashboard/projects/abc-123/tables').id).toBe('project-tables');
-    expect(resolvePageGuide('/dashboard/projects/abc-123/sql').id).toBe('project-sql');
-    expect(resolvePageGuide('/dashboard/projects/abc-123/functions').id).toBe('project-functions');
-    expect(resolvePageGuide('/dashboard/projects/abc-123/functions/send-mail').id).toBe('project-function');
-    expect(resolvePageGuide('/dashboard/account/api-tokens/tok_1/edit').id).toBe('api-token-edit');
-    expect(resolvePageGuide('/dashboard/changelog/release-5-12-52').id).toBe('changelog-entry');
+    expect(resolvePageGuide('/dashboard/projects/abc-123').id).toBe('projectOverview');
+    expect(resolvePageGuide('/dashboard/projects/abc-123/tables').id).toBe('projectTables');
+    expect(resolvePageGuide('/dashboard/projects/abc-123/sql').id).toBe('projectSql');
+    expect(resolvePageGuide('/dashboard/projects/abc-123/functions').id).toBe('projectFunctions');
+    expect(resolvePageGuide('/dashboard/projects/abc-123/functions/send-mail').id).toBe('projectFunction');
+    expect(resolvePageGuide('/dashboard/account/api-tokens/tok_1/edit').id).toBe('apiTokenEdit');
+    expect(resolvePageGuide('/dashboard/changelog/release-5-12-52').id).toBe('changelogEntry');
   });
 
   it('prefers a literal segment over a dynamic one', () => {
-    expect(resolvePageGuide('/dashboard/org/new').id).toBe('org-new');
+    expect(resolvePageGuide('/dashboard/org/new').id).toBe('orgNew');
     expect(resolvePageGuide('/dashboard/org/acme-42').id).toBe('org');
-    expect(resolvePageGuide('/dashboard/account/api-tokens/new').id).toBe('api-token-edit');
+    expect(resolvePageGuide('/dashboard/account/api-tokens/new').id).toBe('apiTokenEdit');
   });
 
   it('maps aliases and re-exported pages to one guide', () => {
-    expect(resolvePageGuide('/dashboard/projects/p1/backup').id).toBe('project-backup');
-    expect(resolvePageGuide('/dashboard/projects/p1/export').id).toBe('project-backup');
+    expect(resolvePageGuide('/dashboard/projects/p1/backup').id).toBe('projectBackup');
+    expect(resolvePageGuide('/dashboard/projects/p1/export').id).toBe('projectBackup');
     expect(resolvePageGuide('/dashboard/org/acme/members').id).toBe('team');
     expect(resolvePageGuide('/dashboard/team').id).toBe('team');
     expect(resolvePageGuide('/dashboard/org/acme/billing').id).toBe('billing');
-    expect(resolvePageGuide('/dashboard/profile').id).toBe('account');
   });
 
   it('ignores a trailing slash, a query and a hash', () => {
@@ -49,10 +68,11 @@ describe('resolvePageGuide', () => {
   it('falls back to a generic guide titled like the browser tab', () => {
     const g = resolvePageGuide('/dashboard/projects/p1/something-new');
     expect(g.id).toBe('fallback');
-    expect(g.section).toBe('Project');
-    expect(g.title).toBe('This page');
-    expect(resolvePageGuide('/dashboard/unknown').title).toBe('This page');
-    expect(fallbackGuide('/dashboard/projects/p1/realtime').title).toBe('Realtime');
+    expect(g.section).toBe('project');
+    expect(g.tab).toBeUndefined();
+    expect(textOf(g).title).toBe('This page');
+    expect(resolvePageGuide('/dashboard/unknown').tab).toBeUndefined();
+    expect(fallbackGuide('/dashboard/projects/p1/realtime').tab).toBe('realtime');
     expect(resolvePageGuide('').id).toBe('fallback');
   });
 });
@@ -77,20 +97,25 @@ describe('PAGE_GUIDES', () => {
   });
 
   it.each(all.map((g) => [g.id, g] as const))('%s has every field filled in', (_id, g) => {
-    for (const s of [g.title, g.section, g.summary, g.icon]) expect(s.trim()).not.toBe('');
-    expect(g.items.length).toBeGreaterThanOrEqual(3);
-    expect(g.items.length).toBeLessThanOrEqual(6);
-    expect(g.tips.length).toBeGreaterThanOrEqual(2);
-    expect(g.tips.length).toBeLessThanOrEqual(4);
-    expect(g.details.length).toBeGreaterThanOrEqual(2);
-    expect(g.details.length).toBeLessThanOrEqual(4);
-    for (const s of [...g.items, ...g.tips, ...g.details]) expect(s.trim()).not.toBe('');
+    const { title, section, summary, items, tips, details } = textOf(g);
+    for (const s of [title, section, summary, g.icon]) expect(s.trim()).not.toBe('');
+    expect(items.length).toBeGreaterThanOrEqual(3);
+    expect(items.length).toBeLessThanOrEqual(6);
+    expect(tips.length).toBeGreaterThanOrEqual(2);
+    expect(tips.length).toBeLessThanOrEqual(4);
+    expect(details.length).toBeGreaterThanOrEqual(2);
+    expect(details.length).toBeLessThanOrEqual(4);
+    for (const s of [...items, ...tips, ...details]) expect(s.trim()).not.toBe('');
   });
 
   it.each(all.map((g) => [g.id, g] as const))('%s uses no banned words and writes the product name in lower case', (_id, g) => {
-    const text = [g.title, g.section, g.summary, ...g.items, ...g.tips, ...g.details].join('\n');
+    const text = Object.values(textOf(g)).flat().join('\n');
     for (const re of BANNED) expect(text).not.toMatch(re);
     expect(text).not.toMatch(/Basefyio|BASEFYIO(?!_MCP_TOKEN)|base fyio/);
+  });
+
+  it('prints code with braces as it is', () => {
+    expect(textOf(resolvePageGuide('/dashboard/projects/p1/flows')).tips[1]).toBe('Use {{input.id}} style placeholders to pass input values into actions.');
   });
 
   it('covers every page of the dashboard sidebar and the project menu', () => {

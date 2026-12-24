@@ -136,12 +136,19 @@ function makeService(settings: Record<string, unknown>, users: U[], log: { userI
     announcementMailLog: {
       findMany: jest.fn(async ({ where }: any) => log.filter((l) => where.entrySlug.in.includes(l.entrySlug))),
       createMany: jest.fn(async ({ data }: any) => {
-        for (const d of data) if (!log.some((l) => l.userId === d.userId && l.entrySlug === d.entrySlug)) log.push(d);
-        return { count: data.length };
+        const fresh = data.filter((d: any) => !log.some((l) => l.userId === d.userId && l.entrySlug === d.entrySlug));
+        log.push(...fresh);
+        return { count: fresh.length };
+      }),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        for (const l of log) if (l.userId === where.userId && where.entrySlug.in.includes(l.entrySlug)) Object.assign(l, data);
+      }),
+      deleteMany: jest.fn(async ({ where }: any) => {
+        for (let i = log.length - 1; i >= 0; i--) if (log[i].userId === where.userId && where.entrySlug.in.includes(log[i].entrySlug)) log.splice(i, 1);
       }),
     },
   };
-  const email = { sendAnnouncement: jest.fn(async () => ({ id: 'msg-1' })) };
+  const email = { sendAnnouncement: jest.fn(async () => ({ id: 'msg-1' })), languageFor: jest.fn(async () => 'en') };
   const values: Record<string, unknown> = {
     appUrl: 'https://app.basefyio.com',
     publicApiUrl: 'https://api.basefyio.com',
@@ -191,6 +198,28 @@ describe('AnnouncementMailService', () => {
     expect(call.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     expect(call.headers['List-Unsubscribe']).toMatch(/^<https:\/\/api\.basefyio\.com\/api\/mail\/unsubscribe\?token=v1\./);
     expect(call.html).toContain('https://app.basefyio.com/unsubscribe?token=v1.');
+  });
+
+  it('sends nothing when the send cannot be recorded, so nobody gets the same digest twice', async () => {
+    const { svc, email, prisma } = makeService({}, [user('u1', 'a@gmail.com')]);
+    prisma.announcementMailLog.createMany.mockRejectedValueOnce(new Error('database unavailable'));
+    await expect(svc.run({ now: NOW, changelog: CHANGELOG })).rejects.toThrow('database unavailable');
+    expect(email.sendAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it('skips a person another run has just recorded', async () => {
+    const { svc, email, prisma } = makeService({}, [user('u1', 'a@gmail.com')]);
+    prisma.announcementMailLog.createMany.mockResolvedValueOnce({ count: 0 });
+    expect((await svc.run({ now: NOW, changelog: CHANGELOG })).sent).toBe(0);
+    expect(email.sendAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it('forgets a failed send, so the next run tries again', async () => {
+    const { svc, email, log } = makeService({}, [user('u1', 'a@gmail.com')]);
+    email.sendAnnouncement.mockResolvedValueOnce(null as any);
+    expect(await svc.run({ now: NOW, changelog: CHANGELOG })).toMatchObject({ sent: 0, failed: 1 });
+    expect(log).toHaveLength(0);
+    expect((await svc.run({ now: NOW, changelog: CHANGELOG })).sent).toBe(1);
   });
 
   it('is idempotent: a second run sends nothing new', async () => {

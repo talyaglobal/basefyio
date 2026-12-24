@@ -1,0 +1,218 @@
+{
+  "homeLink": "basefyio 首页",
+  "beta": "beta",
+  "nav": {
+    "main": "主导航",
+    "groups": {
+      "product": "产品",
+      "developers": "开发者",
+      "resources": "资源",
+      "company": "公司",
+      "legal": "法律信息"
+    },
+    "items": {
+      "database": {
+        "label": "数据库",
+        "description": "每个项目独立的 SQL 数据库"
+      },
+      "auth": {
+        "label": "认证",
+        "description": "为你应用的用户提供登录"
+      },
+      "storage": {
+        "label": "存储",
+        "description": "存储桶、文件夹和签名 URL"
+      },
+      "realtime": {
+        "label": "实时",
+        "description": "行变更、广播、在线状态"
+      },
+      "functions": {
+        "label": "函数",
+        "description": "在服务端运行你自己的 TypeScript"
+      },
+      "documents": {
+        "label": "文档存储",
+        "description": "JSON 文档集合"
+      },
+      "vectors": {
+        "label": "AI 与向量",
+        "description": "向量嵌入和向量搜索"
+      },
+      "flows": {
+        "label": "流程",
+        "description": "定时和 webhook 触发运行"
+      },
+      "backups": {
+        "label": "备份",
+        "description": "每晚备份，保留 14 天"
+      },
+      "limits": {
+        "label": "全部功能及其限额"
+      },
+      "compare": {
+        "label": "对比",
+        "description": "basefyio 与其他后端平台对比"
+      },
+      "useCases": {
+        "label": "应用场景",
+        "description": "按应用类型看团队在构建什么"
+      },
+      "integrations": {
+        "label": "集成",
+        "description": "各框架的配置指南"
+      },
+      "guides": {
+        "label": "指南",
+        "description": "更详细的实操讲解与选型决策"
+      },
+      "glossary": {
+        "label": "术语表",
+        "description": "后端和数据库术语"
+      },
+      "docs": {
+        "label": "文档",
+        "description": "各部分的指南和参考"
+      },
+      "restApi": {
+        "label": "REST API",
+        "description": "通过 HTTP 查询你的表"
+      },
+      "sdk": {
+        "label": "JavaScript SDK",
+        "description": "basefyio-js 及其他客户端"
+      },
+      "cli": {
+        "label": "CLI",
+        "description": "项目、迁移和类型"
+      },
+      "mcp": {
+        "label": "MCP 服务器",
+        "description": "用令牌连接 AI 智能体"
+      },
+      "selfHosting": {
+        "label": "自托管",
+        "description": "在你自己的服务器上运行"
+      },
+      "status": {
+        "label": "状态",
+        "description": "实时检查与可用性"
+      },
+      "changelog": {
+        "label": "更新日志",
+        "description": "每个版本及其发布说明"
+      },
+      "github": {
+        "label": "GitHub",
+        "description": "源代码、issue 和版本"
+      },
+      "about": {
+        "label": "关于",
+        "description": "谁在构建 basefyio，如何构建"
+      },
+      "blog": {
+        "label": "博客",
+        "description": "版本发布、决策和笔记"
+      },
+      "careers": {
+        "label": "招聘",
+        "description": "开放职位与招聘流程"
+      },
+      "contact": {
+        "label": "联系我们"
+      },
+      "pricing": {
+        "label": "定价",
+        "description": "套餐、限额和用量费率"
+      },
+      "signIn": {
+        "label": "登录"
+      },
+      "start": {
+        "label": "创建项目"
+      },
+      "dashboard": {
+        "label": "控制台"
+      },
+      "privacy": {
+        "label": "隐私"
+      },
+      "terms": {
+        "label": "条款"
+      },
+      "kvkk": {
+        "label": "KVKK 声明"
+      },
+      "subprocessors": {
+        "label": "子处理方"
+      }
+    }
+  },
+  "header": {
+    "github": "GitHub 上的 basefyio"
+  },
+  "desktopNav": {
+    "platform": "平台",
+    "buildMore": "构建更多",
+    "explore": "探索",
+    "build": "开发",
+    "run": "运维",
+    "learn": "学习",
+    "latestRelease": "最新版本",
+    "readChangelog": "查看更新日志",
+    "selfHostTitle": "一条命令完成自托管",
+    "selfHostWhere": "在仓库的克隆目录中执行。",
+    "selfHostGuide": "自托管指南"
+  },
+  "mobileMenu": {
+    "open": "打开菜单",
+    "title": "菜单",
+    "close": "关闭菜单"
+  },
+  "hiring": "招聘中",
+  "status": {
+    "operational": "所有系统运行正常",
+    "degraded": "部分系统性能下降",
+    "outage": "服务中断"
+  },
+  "closing": {
+    "title": "从一个项目开始",
+    "freePlan": "Free 套餐：{price}，{projects, plural, other {# 个项目}}，{database} 数据库。无需绑卡。",
+    "freePlanUnknown": "Free 套餐无需绑卡。",
+    "docs": "阅读文档"
+  },
+  "footer": {
+    "tagline": "每个项目都有独立的 SQL 数据库，并配有认证、存储、实时功能和向量搜索。",
+    "source": "GitHub 源代码",
+    "status": "状态",
+    "licences": "服务端 AGPL-3.0，客户端 MIT",
+    "sendFeedback": "发送反馈",
+    "cookieSettings": "Cookie 设置",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "美国隐私权利",
+      "other": "地区隐私"
+    }
+  },
+  "theme": {
+    "label": "主题",
+    "system": "跟随系统",
+    "light": "浅色",
+    "dark": "深色"
+  },
+  "cookies": {
+    "label": "Cookie 设置",
+    "body": "我们使用分析类 Cookie（Google Analytics 和 DataFast）统计访问情况。",
+    "gpc": "你的浏览器发送了 Global Privacy Control 信号，因此分析跟踪保持关闭。",
+    "policy": "隐私政策",
+    "kvkkNotice": "隐私声明（KVKK）",
+    "accept": "接受",
+    "reject": "拒绝",
+    "close": "关闭"
+  },
+  "newVersion": {
+    "message": "有新版本可用。",
+    "reload": "重新加载",
+    "dismiss": "忽略"
+  }
+}

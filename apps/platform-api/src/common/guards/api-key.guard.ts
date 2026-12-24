@@ -45,6 +45,7 @@ import {
   azpCheckMode,
   screenProjectToken,
 } from '../auth/project-token-client';
+import { coded } from '../errors/coded';
 
 /** The project columns the guard decides on (and the Data API guard reads after it). */
 const KEY_PROJECT_SELECT = {
@@ -145,7 +146,7 @@ export class ApiKeyGuard implements CanActivate {
       : this.loadKey(apiKey));
 
     if (!project || (project.status !== 'ACTIVE' && project.status !== 'PAUSED')) {
-      throw new UnauthorizedException('Invalid API key');
+      throw new UnauthorizedException(coded('API_KEY_INVALID', 'Invalid API key'));
     }
 
     // A project a team member deactivated stays closed until someone activates it (#314);
@@ -225,7 +226,7 @@ export class ApiKeyGuard implements CanActivate {
           // they cannot prove. Reject instead of silently demoting to anon,
           // otherwise the policy engine would see a request with no Bearer
           // header and possibly grant broader access than the forged one.
-          throw new UnauthorizedException('Invalid or expired access token');
+          throw new UnauthorizedException(coded('ACCESS_TOKEN_INVALID', 'Invalid or expired access token'));
         }
       }
     }

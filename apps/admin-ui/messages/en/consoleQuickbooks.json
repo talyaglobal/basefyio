@@ -1,0 +1,85 @@
+{
+  "loadFailed": "Failed to load QuickBooks",
+  "connected": "QuickBooks connected",
+  "connectionFailed": "QuickBooks connection failed: {reason}",
+  "startFailed": "Could not start connection",
+  "disconnectDialog": {
+    "title": "Disconnect QuickBooks",
+    "description": "Sales Receipts stop being created for new sales until you connect again. Existing receipts stay in QuickBooks.",
+    "confirm": "Disconnect"
+  },
+  "disconnected": "Disconnected",
+  "retryDialog": {
+    "title": "Retry this sync",
+    "description": "This sends one Sales Receipt for invoice {invoice} ({amount}) to QuickBooks. If a receipt for this invoice already exists, nothing new is created.",
+    "confirm": "Retry sync"
+  },
+  "receiptCreated": "Sales Receipt created",
+  "alreadyInQuickbooks": "Already in QuickBooks, nothing new was created",
+  "retryFailed": "Retry failed",
+  "testDialog": {
+    "title": "Create a test receipt",
+    "description": "This creates a real Sales Receipt in the connected QuickBooks company.",
+    "confirm": "Create test receipt"
+  },
+  "testCreated": "Test Sales Receipt created (#{number})",
+  "testFailed": "Test failed",
+  "notConfigured": "QuickBooks is not configured",
+  "notConfiguredHint": "Set QUICKBOOKS_CLIENT_ID / SECRET / REDIRECT_URI on the API, then connect.",
+  "redirecting": "Redirecting…",
+  "connect": "Connect QuickBooks",
+  "connectedTo": "Connected to <b>{company}</b>",
+  "connectedToYours": "Connected to <b>your company</b>",
+  "since": "since {date}",
+  "creating": "Creating…",
+  "runTest": "Run test receipt",
+  "refresh": "Refresh",
+  "reconnect": "Reconnect",
+  "disconnect": "Disconnect",
+  "stats": {
+    "inQuickbooks": "In QuickBooks",
+    "deleted": "Deleted in QB",
+    "failed": "Failed",
+    "total": "Total synced amount"
+  },
+  "autoCreate": "Create a Sales Receipt on every sale",
+  "autoCreateHint": "When off, no documents are pushed to QuickBooks. Last sync: {date}",
+  "autoCreateLabel": "Create QuickBooks records automatically",
+  "receiptsTitle": "Sales Receipts in QuickBooks",
+  "shown": "{count, plural, one {{count} shown} other {{count} shown}}",
+  "liveUnavailableReason": "Could not read live QuickBooks data: {error}.",
+  "liveUnavailable": "Could not read live QuickBooks data.",
+  "noReceipts": "No Sales Receipts in QuickBooks yet. Use “Run test receipt” or wait for the next paid sale.",
+  "columns": {
+    "date": "Date",
+    "docNumber": "Doc #",
+    "customer": "Customer",
+    "amount": "Amount",
+    "note": "Note",
+    "when": "When",
+    "invoice": "Invoice",
+    "status": "Status",
+    "receipt": "Receipt"
+  },
+  "openInQuickbooks": "Open in QuickBooks ↗",
+  "suspect": {
+    "title": "{count, plural, one {Suspect past sync: # ({amount})} other {Suspect past syncs: # ({amount})}}",
+    "description": "These were logged as success but have no QuickBooks receipt id, so no receipt was created. This list is read-only; nothing is resent automatically. Check each invoice in QuickBooks and book it by hand if needed.",
+    "latest": "{count, plural, one {Showing the latest # sync.} other {Showing the latest # syncs.}}",
+    "receiptElsewhere": "Another log row has a receipt for this invoice",
+    "noReceipt": "No receipt on record"
+  },
+  "invoiceId": "Invoice id",
+  "intuitId": "Intuit id",
+  "activity": "Sync activity (basefyio → QuickBooks)",
+  "noActivity": "No sync activity yet.",
+  "status": {
+    "success": "success",
+    "deleted": "deleted in QuickBooks",
+    "failed": "failed"
+  },
+  "noReason": "No reason recorded",
+  "retrying": "Retrying…",
+  "retry": "Retry",
+  "intro": "A <b>Sales Receipt</b> is created in QuickBooks for every successful, paid sale (the correct US-accounting document for an already-paid charge). Live data below is pulled directly from QuickBooks."
+}

@@ -1,0 +1,15 @@
+{
+  "offTitle": "Turn Functions off?",
+  "offDescription": "Every function of this project stops answering at once, and its schedules stop running. Code, versions and secrets are kept; turning it back on restores them.",
+  "offConfirm": "Turn off",
+  "turnedOn": "Functions turned on",
+  "turnedOff": "Functions turned off",
+  "changeFailed": "Could not change Functions",
+  "title": "Functions",
+  "description": "Run your own TypeScript at <code>{address}</code>. Your plan ({plan}) allows {functions, plural, other {# functions}}, {calls, plural, other {# calls a month}}, {seconds} s per call and {concurrency, plural, other {# calls at once}}. At a limit, calls are refused until the counter resets on the 1st or you upgrade; nothing is billed for Functions.",
+  "suspended": "Functions is suspended for this project. Contact {email}.",
+  "suspendedReason": "Functions is suspended for this project: {reason}. Contact {email}.",
+  "notInPlan": "This team's plan does not include Functions.",
+  "freeTier": "On the Free plan, {cap, plural, other {Functions can be on in # projects per account}} ({used} in other projects now).",
+  "enabled": "Enable Functions for this project"
+}

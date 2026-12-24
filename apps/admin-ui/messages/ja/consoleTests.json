@@ -1,0 +1,53 @@
+{
+  "title": "テスト",
+  "description": "スプリントごとの予定チェックと、記録されたすべてのテスト実行です。30秒ごとに更新します。",
+  "refresh": "更新",
+  "loadFailed": "テスト結果を読み込めませんでした",
+  "status": {
+    "passed": "成功",
+    "fixed": "修正済み",
+    "failed": "失敗",
+    "running": "実行中",
+    "blocked": "ブロック中",
+    "planned": "予定"
+  },
+  "stats": {
+    "lastRun": "前回の実行",
+    "noneYet": "まだなし",
+    "skipped": "{count, plural, other {スキップしたテスト#件}}",
+    "version": "バージョン {version}",
+    "plannedDone": "完了した予定チェック",
+    "sprints": "{count, plural, other {#スプリント}}"
+  },
+  "runs": {
+    "title": "実行履歴",
+    "description": "新しい順です。実行を開くとスイートと失敗を確認できます。",
+    "empty": "記録された実行はまだありません。",
+    "caption": "テスト実行",
+    "loadFailed": "この実行を読み込めませんでした"
+  },
+  "columns": {
+    "run": "実行",
+    "result": "結果",
+    "where": "環境",
+    "passed": "成功",
+    "failed": "失敗",
+    "skipped": "スキップ",
+    "took": "所要時間",
+    "started": "開始",
+    "check": "チェック",
+    "area": "領域",
+    "proves": "検証内容",
+    "status": "ステータス"
+  },
+  "sprint": {
+    "progress": "{total}件中{done}件完了",
+    "progressFailed": "{total}件中{done}件完了、{failed}件失敗"
+  },
+  "suiteSummary": "{passed, plural, other {成功#}}、{failed, plural, other {失敗#}}、{skipped, plural, other {スキップ#}}・{duration}",
+  "flaky": "2回目で成功：{name}",
+  "duration": {
+    "seconds": "{seconds}秒",
+    "minutes": "{minutes}分{seconds}秒"
+  }
+}

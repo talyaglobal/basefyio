@@ -58,6 +58,15 @@ const settled = (prisma: ReturnType<typeof build>['prisma']) =>
   );
 
 describe('ImportedPasswordService.isSupportedHash', () => {
+  it('refuses a cost that would keep the server busy, at import and at sign-in', async () => {
+    const costly = HASH.replace('$05$', '$31$');
+    expect(ImportedPasswordService.isSupportedHash(HASH.replace('$05$', '$14$'))).toBe(true);
+    expect(ImportedPasswordService.isSupportedHash(costly)).toBe(false);
+    const { svc, keycloak } = build({ row: { ...ROW, passwordHash: costly } });
+    await expect(svc.adoptOnSignIn('p1', 'r1', 'ada@example.com', PASSWORD)).resolves.toBe(false);
+    expect(keycloak.resetRealmUserPassword).not.toHaveBeenCalled();
+  });
+
   it('accepts the bcrypt forms and nothing else', () => {
     expect(ImportedPasswordService.isSupportedHash(HASH)).toBe(true);
     expect(ImportedPasswordService.isSupportedHash(HASH.replace('$2a$', '$2b$'))).toBe(true);

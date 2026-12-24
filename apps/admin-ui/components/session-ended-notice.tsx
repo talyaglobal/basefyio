@@ -8,11 +8,13 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { LogIn } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { hasSession } from '@/lib/auth';
 import { SESSION_ENDED_EVENT, signInHref } from '@/lib/session-ended';
 
 export function SessionEndedNotice() {
+  const t = useTranslations('shell.sessionEnded');
   const [shown, setShown] = useState(false);
   const pathname = usePathname();
 
@@ -39,11 +41,11 @@ export function SessionEndedNotice() {
       role="alert"
       className="fixed left-1/2 top-3 z-[1000] flex w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-text shadow-float"
     >
-      <p className="min-w-0 flex-1">Your session has ended. Sign in again to save; what you typed here is kept until you do.</p>
+      <p className="min-w-0 flex-1">{t('message')}</p>
       <Button asChild size="sm">
         <a href={href} target="_blank" rel="noopener noreferrer">
           <LogIn className="mr-1.5 h-3.5 w-3.5" />
-          Sign in
+          {t('signIn')}
         </a>
       </Button>
     </div>

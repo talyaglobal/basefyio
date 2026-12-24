@@ -1,0 +1,77 @@
+{
+  "title": "Ringkasan",
+  "description": "Aktivitas tim Anda sekilas.",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "Ubah file Excel atau CSV menjadi tabel database untuk proyek",
+  "newProject": "Proyek Baru",
+  "teamSwitched": "Beralih ke tim lain — tim sebelumnya tidak dapat diakses.",
+  "scope": {
+    "all": "{org, select, organization {Semua Organisasi} other {Semua Tim}}",
+    "select": "{org, select, organization {Pilih organisasi} other {Pilih tim}}",
+    "none": "{org, select, organization {Organisasi tidak ditemukan.} other {Tim tidak ditemukan.}}"
+  },
+  "search": {
+    "placeholder": "Cari proyek di semua tim Anda...",
+    "clear": "Hapus pencarian",
+    "loading": "Memuat proyek…",
+    "noMatch": "Tidak ada proyek dengan nama itu.",
+    "none": "Belum ada proyek di tim Anda."
+  },
+  "loading": "Memuat proyek",
+  "stats": {
+    "total": "Total Proyek",
+    "byStatus": {
+      "ACTIVE": "{count, plural, other {# aktif}}",
+      "PAUSED": "{count, plural, other {# nonaktif}}",
+      "DEACTIVATED": "{count, plural, other {# nonaktif}}",
+      "DELETED": "{count, plural, other {# dihapus}}",
+      "PROVISIONING": "{count, plural, other {# disiapkan}}",
+      "FAILED": "{count, plural, other {# gagal}}"
+    },
+    "active": "Proyek Aktif",
+    "activeShare": "{percent}% dari total",
+    "members": "Anggota Tim",
+    "owners": "{count, plural, other {# pemilik}} · tim aktif",
+    "activeTeam": "tim aktif",
+    "thisMonth": "Bulan ini",
+    "trend": {
+      "more": "↑ naik dari bulan lalu",
+      "less": "↓ turun dari bulan lalu",
+      "same": "Sama dengan bulan lalu",
+      "none": "Bulan lalu tidak ada"
+    }
+  },
+  "creation": {
+    "title": "Pembuatan Proyek",
+    "description": "6 bulan terakhir",
+    "projects": "Proyek",
+    "month": "{month}: {count, plural, other {# proyek}}",
+    "createdIn": "Dibuat pada {month}",
+    "clear": "Bersihkan",
+    "none": "Tidak ada proyek yang dibuat pada {month}."
+  },
+  "status": {
+    "title": "Menurut Status",
+    "description": "Sebaran saat ini",
+    "none": "Belum ada proyek",
+    "projects": "Proyek",
+    "name": {
+      "ACTIVE": "Aktif",
+      "DEACTIVATED": "Nonaktif",
+      "DELETED": "Dihapus"
+    },
+    "view": {
+      "ACTIVE": "Lihat proyek Aktif",
+      "DEACTIVATED": "Lihat proyek Nonaktif",
+      "DELETED": "Lihat proyek Dihapus"
+    }
+  },
+  "recent": {
+    "title": "Proyek Terbaru",
+    "description": "Terakhir diperbarui",
+    "viewAll": "Lihat semua",
+    "none": "Belum ada proyek",
+    "createFirst": "Buat proyek pertama",
+    "updated": "Diperbarui {date}"
+  }
+}

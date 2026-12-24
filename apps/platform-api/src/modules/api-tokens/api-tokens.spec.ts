@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { ApiTokensService } from './api-tokens.service';
 import { generateToken, hashToken, isPlatformToken } from './platform-token.util';
 
@@ -82,7 +82,8 @@ describe('ApiTokensService', () => {
     prisma.user.findUnique.mockResolvedValueOnce(null);
     await expect(svc.verify('bf_pat_x')).rejects.toThrow('not found');
     prisma.user.findUnique.mockRejectedValueOnce(new Error('db down'));
-    await expect(svc.verify('bf_pat_x')).rejects.toThrow('db down');
+    // The database not answering says nothing about the token: 503, not "invalid".
+    await expect(svc.verify('bf_pat_x')).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(prisma.platformApiToken.update).not.toHaveBeenCalled();
     expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: 'u1' }, select: { disabledAt: true } });
     // Active again: the same token works.
@@ -122,7 +123,9 @@ describe('ApiTokensService — revocation is final (feedback #8)', () => {
     const prisma = makePrisma({ platformApiToken: { findFirst: jest.fn().mockResolvedValue(tokenRow('active')), update } });
     const res = await new ApiTokensService(prisma).roll('u1', 't1');
     expect(res.token).toMatch(/^bf_pat_/);
-    expect(update.mock.calls[0][0].data.status).toBe('active');
+    // Only while it is still active: a revocation in the meantime stays.
+    expect(update.mock.calls[0][0].where).toEqual({ id: 't1', status: 'active' });
+    expect(update.mock.calls[0][0].data).not.toHaveProperty('status');
   });
 
   it('revokes an active token, and removes an already revoked one from the list', async () => {

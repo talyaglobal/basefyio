@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "title": "basefyio — Backend Platform",
+    "description": "Backend platform with a dedicated database per project, authentication, storage, real-time APIs, and team collaboration — run it in the cloud or on your own server.",
+    "socialDescription": "Backend platform with database management, authentication, storage, real-time APIs, and team collaboration."
+  },
+  "notifications": "Notifications",
+  "newVersion": {
+    "message": "A new version is available.",
+    "reload": "Reload",
+    "dismiss": "Dismiss"
+  },
+  "language": {
+    "label": "Language",
+    "current": "Language: {name}",
+    "settingDescription": "The language of the interface. It is saved to your account, so it follows you to every device.",
+    "saveFailed": "The language changed in this browser, but it could not be saved to your account. Choose it again to retry."
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "beta release"
+  },
+  "passwordInput": {
+    "show": "Show value",
+    "hide": "Hide value"
+  },
+  "planOption": {
+    "launchPrice": "Launch special price",
+    "startingAt": "Starting at",
+    "regularStartingPrice": "Regular starting price",
+    "perMonth": "per month",
+    "regularPrice": "Regular price {price} per month",
+    "needMore": "Need more than these limits? The price grows with what you need. <link>Request an assessment</link>",
+    "limit": {
+      "projects": "Projects",
+      "database": "Database size",
+      "storage": "File storage",
+      "mau": "Monthly active users",
+      "none": "No limit",
+      "requests": "API requests per month",
+      "bandwidth": "Bandwidth per month"
+    }
+  },
+  "sessions": {
+    "othersNotEnded": "We could not sign out your other devices. Use Sign out of all devices."
+  },
+  "loading": "Loading",
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "current": "Theme: {name}",
+    "title": "Theme: {current} (click for {next})",
+    "label": "Theme: {current}. Switch to {next}"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or has moved.",
+    "code": "Error {code}",
+    "dashboard": "Go to dashboard",
+    "projects": "All projects",
+    "retry": "Try again",
+    "back": "Go back"
+  },
+  "crash": {
+    "updating": "Updating to the latest version…",
+    "message": "Something went wrong. Please try again.",
+    "retry": "Retry"
+  },
+  "confirm": {
+    "title": "Are you sure?",
+    "promptTitle": "Enter a value",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "typeToConfirm": "Type <strong>{text}</strong> to confirm.",
+    "typePlaceholder": "Type the name here"
+  },
+  "copy": {
+    "done": "{label} copied",
+    "failed": "Couldn’t copy",
+    "failedHint": "Select the text and press ⌘C.",
+    "code": "Code",
+    "copyCode": "Copy code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy {label}",
+    "copyValue": "Copy {label} {value}",
+    "clickToCopy": "{value} (click to copy)",
+    "failedClipboard": "Could not copy to the clipboard",
+    "failedByHand": "Could not copy. Select the text and copy it by hand.",
+    "reveal": "Reveal {label}",
+    "hide": "Hide {label}"
+  },
+  "ui": {
+    "close": "Close",
+    "breadcrumb": "Breadcrumb",
+    "loadingPage": "Loading…",
+    "remove": "Remove {label}",
+    "used": "{label} used",
+    "selectDate": "Select date",
+    "select": "Select...",
+    "search": "Search...",
+    "noResults": "No results found.",
+    "suggestions": "Suggestions",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen"
+  },
+  "saveBar": {
+    "label": "Unsaved changes",
+    "count": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+    "discard": "Discard",
+    "saving": "Saving",
+    "save": "Save changes"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Active",
+      "PAUSED": "Deactivated",
+      "DEACTIVATED": "Deactivated",
+      "DELETED": "Deleted",
+      "PROVISIONING": "Provisioning",
+      "FAILED": "Setup failed"
+    },
+    "authRecreated": "Project activated. Authentication was recreated; previous users and settings could not be restored."
+  },
+  "projectStatus": {
+    "ACTIVE": "Healthy",
+    "PAUSED": "Paused",
+    "PROVISIONING": "Provisioning",
+    "ERROR": "Error"
+  },
+  "importToast": {
+    "running": "Importing...",
+    "finishedWithIssues": "Finished with issues",
+    "complete": "Import Complete",
+    "failed": "Import Failed",
+    "open": "Open import details",
+    "minimize": "Minimize",
+    "dismiss": "Dismiss",
+    "clickToOpen": "Click to open details",
+    "tables": "{count, plural, one {{count} tables} other {{count} tables}}",
+    "usersAdded": "{count, plural, one {{count} users added} other {{count} users added}}",
+    "passwordsKept": " · {count, plural, one {{count} passwords kept} other {{count} passwords kept}}",
+    "files": "{count, plural, one {{count} files} other {{count} files}}",
+    "differ": "{count, plural, one {{count} table(s) differ from the source} other {{count} table(s) differ from the source}}",
+    "warnings": "Errors & warnings ({count})",
+    "warningsLabel": "Import warnings",
+    "tablesNotImported": "Tables not fully imported: {tables}",
+    "usersSkipped": "{count, plural, one {Auth: {count} user(s) skipped.} other {Auth: {count} user(s) skipped.}}",
+    "autoCancelled": "Previous stuck import was auto-cancelled",
+    "autoCancelledDescription": "Your import worker recovered old queue items. Please retry this import.",
+    "gone": "This import can no longer be followed. Open the project to see what was imported."
+  },
+  "leaveGuard": {
+    "title": "Discard unsaved changes?",
+    "text": "You have changes that are not saved. They are lost if you leave this page.",
+    "confirm": "Discard changes"
+  },
+  "exportToast": {
+    "title": "Export queue running",
+    "count": "{count, plural, one {# active export} other {# active exports}}",
+    "open": "Open export status",
+    "more": "+{count} more in queue",
+    "show": "Show export status",
+    "current": "Current: {name}",
+    "gone": "This export is no longer available. Start a new one."
+  },
+  "toast": {
+    "cancel": "Cancel",
+    "undo": "Undo"
+  },
+  "planLimit": {
+    "message": "Your plan limit is reached.",
+    "upgrade": "Upgrade"
+  }
+}

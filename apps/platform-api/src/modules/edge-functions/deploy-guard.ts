@@ -80,7 +80,7 @@ function rateLimited(): HttpException {
     {
       statusCode: 429,
       code: DEPLOY_RATE_LIMITED_CODE,
-      message: `A project can deploy at most ${DEPLOYS_PER_PROJECT_PER_HOUR} times an hour. Try again later.`,
+      message: `A project can deploy at most ${DEPLOYS_PER_PROJECT_PER_HOUR} times an hour. Try again later.`, details: { max: DEPLOYS_PER_PROJECT_PER_HOUR },
     },
     429,
   );

@@ -10,6 +10,8 @@
  */
 
 import type { RealtimeProjectStatus } from './realtime-types';
+import type { Translator } from '@/lib/i18n/translator';
+import { formatNumber } from './format';
 
 /** How many rows the inspector keeps; older ones fall off the end. */
 export const INSPECTOR_MAX_EVENTS = 100;
@@ -22,8 +24,10 @@ export interface InspectorEvent {
   kind: InspectorEventKind;
   /** When the event happened according to the server, else when it arrived. */
   time: string;
-  /** Table, collection or broadcast channel name. */
+  /** Table, collection or broadcast channel name; '' when the frame names none. */
   target: string;
+  /** The target is a collection. */
+  collection?: true;
   /** INSERT / UPDATE / DELETE, the broadcast event name, or join / leave / sync. */
   operation: string;
   /** What the preview and the expanded view show. */
@@ -33,8 +37,9 @@ export interface InspectorEvent {
 export type InspectorConnection =
   | { state: 'connecting' }
   | { state: 'live' }
-  | { state: 'reconnecting'; message: string }
-  | { state: 'error'; message: string };
+  | { state: 'reconnecting'; message: 'restarting' | 'lost' }
+  | { state: 'error'; message: 'noAccess' }
+  | { state: 'error'; message: 'refused'; status: number };
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -48,7 +53,7 @@ function str(v: unknown, fallback: string): string {
 function channelName(channel: unknown): string {
   const c = str(channel, '');
   const i = c.indexOf(':');
-  return i > 0 ? c.slice(i + 1) : c || '(unknown)';
+  return i > 0 ? c.slice(i + 1) : c;
 }
 
 /**
@@ -75,12 +80,13 @@ export function parseInspectorFrame(
 
   if (type === 'data_change') {
     const kind = str(body.kind, 'table');
-    const entity = str(body.entity, '(unknown)');
+    const entity = str(body.entity, '');
     return {
       key,
       kind: 'data_change',
       time: str(body.commitTimestamp, received),
-      target: kind === 'collection' ? `${entity} (collection)` : entity,
+      target: entity,
+      ...(kind === 'collection' && { collection: true as const }),
       operation: str(body.type, 'CHANGE'),
       // DELETE has no new row; the old one (the whole row) is what matters.
       payload: body.type === 'DELETE' ? body.old : body.type === 'UPDATE' ? { new: body.new, old: body.old } : body.new,
@@ -172,12 +178,12 @@ export function inspectorReducer(
  */
 export function connectionAfterError(status?: number): InspectorConnection {
   if (status === 401 || status === 403) {
-    return { state: 'error', message: 'You do not have access to this project’s realtime stream.' };
+    return { state: 'error', message: 'noAccess' };
   }
   if (status && status >= 400 && status < 500) {
-    return { state: 'error', message: `The realtime stream was refused (HTTP ${status}).` };
+    return { state: 'error', message: 'refused', status };
   }
-  return { state: 'reconnecting', message: 'Connection lost. Reconnecting…' };
+  return { state: 'reconnecting', message: 'lost' };
 }
 
 /** `HH:MM:SS.mmm` in the viewer's time zone; the raw value if it does not parse. */
@@ -194,66 +200,76 @@ export interface RealtimeLimitRow {
   hint?: string;
 }
 
-function formatBytes(n: number): string {
+type Texts = Translator<'realtime.limits'>;
+
+function formatBytes(n: number, t: Texts): string {
   if (n >= 1024 * 1024 && n % (1024 * 1024) === 0) return `${n / (1024 * 1024)} MB`;
   if (n >= 1024 && n % 1024 === 0) return `${n / 1024} KB`;
-  return `${n.toLocaleString('en-US')} bytes`;
+  return t('bytes', { count: formatNumber(n) });
 }
 
-function formatSeconds(s: number): string {
-  if (s >= 60 && s % 60 === 0) return `${s / 60} min`;
-  return `${s} s`;
+function formatSeconds(s: number, t: Texts): string {
+  if (s >= 60 && s % 60 === 0) return t('minutes', { count: String(s / 60) });
+  return t('seconds', { count: String(s) });
 }
-
-const RLS_FILTER_LABEL: Record<RealtimeProjectStatus['rlsFilter'], string> = {
-  all: 'Every subscriber',
-  jwt: 'Signed-in subscribers only',
-  off: 'Off',
-};
 
 /**
  * The status endpoint's numbers as label / value rows. Only fields the server
  * returned are listed: no plan quota exists for realtime, so none is shown.
  */
-export function describeRealtimeLimits(status: RealtimeProjectStatus): RealtimeLimitRow[] {
+export function describeRealtimeLimits(status: RealtimeProjectStatus, t: Texts): RealtimeLimitRow[] {
+  const known = ['all', 'jwt', 'off'].includes(status.rlsFilter);
   const rows: RealtimeLimitRow[] = [
     {
-      label: 'Open streams (this server)',
+      label: t('openStreams'),
       value: String(status.connectionsOnThisServer),
-      hint: 'Streams for this project on the API server that answered, this page included. Each server counts its own.',
+      hint: t('openStreamsHint'),
     },
     {
-      label: 'Row-level security filter',
-      value: RLS_FILTER_LABEL[status.rlsFilter] ?? status.rlsFilter,
-      hint: 'Which subscribers have change events filtered by the table\u2019s SELECT policies.',
+      label: t('rls'),
+      value: known ? t(`rlsValue.${status.rlsFilter}`) : status.rlsFilter,
+      hint: t('rlsHint'),
     },
   ];
   if (status.replay.windowSeconds > 0) {
     rows.push({
-      label: 'Resume after reconnect',
-      value: `${formatSeconds(status.replay.windowSeconds)}, up to ${status.replay.maxEvents.toLocaleString('en-US')} events`,
-      hint: 'A client that reconnects with Last-Event-ID receives what it missed within this window.',
+      label: t('resume'),
+      value: t('resumeValue', { window: formatSeconds(status.replay.windowSeconds, t), events: formatNumber(status.replay.maxEvents) }),
+      hint: t('resumeHint'),
     });
   } else {
-    rows.push({ label: 'Resume after reconnect', value: 'Off' });
+    rows.push({ label: t('resume'), value: t('off') });
   }
-  rows.push({ label: 'Heartbeat', value: `every ${formatSeconds(status.heartbeatSeconds)}` });
+  rows.push({ label: t('heartbeat'), value: t('every', { time: formatSeconds(status.heartbeatSeconds, t) }) });
   rows.push({
-    label: 'Presence expiry',
-    value: formatSeconds(status.presence.ttlSeconds),
-    hint: `Member keys up to ${status.presence.keyMaxLength} characters, metadata up to ${formatBytes(status.presence.metaMaxBytes)}.`,
+    label: t('presence'),
+    value: formatSeconds(status.presence.ttlSeconds, t),
+    hint: t('presenceHint', { length: String(status.presence.keyMaxLength), size: formatBytes(status.presence.metaMaxBytes, t) }),
   });
   if (status.broadcast) {
     const b = status.broadcast;
-    rows.push({ label: 'Broadcast payload', value: `up to ${formatBytes(b.maxBytes)}` });
+    rows.push({ label: t('payload'), value: t('upTo', { size: formatBytes(b.maxBytes, t) }) });
     rows.push({
-      label: 'Broadcast rate',
+      label: t('rate'),
       value:
         b.projectRatePerMin <= 0
-          ? 'Disabled'
-          : `${b.ratePerMin.toLocaleString('en-US')}/min per sender, ${b.projectRatePerMin.toLocaleString('en-US')}/min per project`,
-      hint: b.requireJwt ? 'Broadcasts need a signed-in user.' : undefined,
+          ? t('disabled')
+          : t('rateValue', { sender: formatNumber(b.ratePerMin), project: formatNumber(b.projectRatePerMin) }),
+      hint: b.requireJwt ? t('needsUser') : undefined,
     });
   }
   return rows;
+}
+
+/** The phrases in which the API names the writes that send no event -> keys of `realtime.limits.source`. */
+const SILENT_SOURCES: Record<string, 'sqlEditor' | 'rawSql' | 'databaseCode'> = {
+  'SQL editor': 'sqlEditor',
+  'raw SQL from outside the platform': 'rawSql',
+  'database triggers and functions': 'databaseCode',
+};
+
+/** One of those writes in the reader's language; a phrase of a newer API is shown as it came. */
+export function silentSource(source: string, t: Translator<'realtime.limits'>): string {
+  const key = Object.hasOwn(SILENT_SOURCES, source) ? SILENT_SOURCES[source] : undefined;
+  return key ? t(`source.${key}`) : source;
 }

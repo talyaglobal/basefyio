@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "title": "basefyio — 后端平台",
+    "description": "后端平台：每个项目独立的数据库、认证、存储、实时 API 和团队协作，可在云端运行，也可在你自己的服务器上运行。",
+    "socialDescription": "提供数据库管理、认证、存储、实时 API 和团队协作的后端平台。"
+  },
+  "notifications": "通知",
+  "newVersion": {
+    "message": "有新版本可用。",
+    "reload": "重新加载",
+    "dismiss": "忽略"
+  },
+  "language": {
+    "label": "语言",
+    "current": "语言：{name}",
+    "settingDescription": "界面显示语言。该设置保存在你的账户中，在任何设备上都会生效。",
+    "saveFailed": "此浏览器中的语言已更改，但未能保存到你的账户。请重新选择一次以重试。"
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "beta 版本"
+  },
+  "passwordInput": {
+    "show": "显示内容",
+    "hide": "隐藏内容"
+  },
+  "planOption": {
+    "launchPrice": "首发特惠价",
+    "startingAt": "起价",
+    "regularStartingPrice": "标准起价",
+    "perMonth": "每月",
+    "regularPrice": "标准价每月 {price}",
+    "needMore": "需要超出这些限额？价格随你的需求增长。<link>申请评估</link>",
+    "limit": {
+      "projects": "项目",
+      "database": "数据库大小",
+      "storage": "文件存储",
+      "mau": "月活跃用户",
+      "none": "无限制",
+      "requests": "每月 API 请求",
+      "bandwidth": "每月带宽"
+    }
+  },
+  "sessions": {
+    "othersNotEnded": "无法退出你的其他设备。请使用“退出所有设备”。"
+  },
+  "loading": "加载中",
+  "theme": {
+    "light": "浅色",
+    "dark": "深色",
+    "system": "系统",
+    "current": "主题：{name}",
+    "title": "主题：{current}（点击切换为{next}）",
+    "label": "主题：{current}。切换为{next}"
+  },
+  "notFound": {
+    "title": "页面未找到",
+    "description": "你访问的页面不存在或已移动。",
+    "code": "错误 {code}",
+    "dashboard": "前往控制台",
+    "projects": "所有项目",
+    "retry": "重试",
+    "back": "返回"
+  },
+  "crash": {
+    "updating": "正在更新到最新版本…",
+    "message": "出错了，请重试。",
+    "retry": "重试"
+  },
+  "confirm": {
+    "title": "确定要继续吗？",
+    "promptTitle": "请输入值",
+    "confirm": "确认",
+    "delete": "删除",
+    "ok": "确定",
+    "cancel": "取消",
+    "typeToConfirm": "输入 <strong>{text}</strong> 进行确认。",
+    "typePlaceholder": "在此输入名称"
+  },
+  "copy": {
+    "done": "已复制 {label}",
+    "failed": "无法复制",
+    "failedHint": "请选中文本后按 ⌘C。",
+    "code": "代码",
+    "copyCode": "复制代码",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyLabel": "复制 {label}",
+    "copyValue": "复制 {label} {value}",
+    "clickToCopy": "{value}（点击复制）",
+    "failedClipboard": "无法复制到剪贴板",
+    "failedByHand": "无法复制。请选中文本后手动复制。",
+    "reveal": "显示 {label}",
+    "hide": "隐藏 {label}"
+  },
+  "ui": {
+    "close": "关闭",
+    "breadcrumb": "面包屑导航",
+    "loadingPage": "加载中…",
+    "remove": "移除 {label}",
+    "used": "{label} 已用量",
+    "selectDate": "选择日期",
+    "select": "请选择…",
+    "search": "搜索…",
+    "noResults": "未找到结果。",
+    "suggestions": "建议",
+    "chooseFile": "选择文件",
+    "noFile": "未选择文件"
+  },
+  "saveBar": {
+    "label": "未保存的更改",
+    "count": "{count, plural, other {# 项未保存的更改}}",
+    "discard": "放弃",
+    "saving": "保存中",
+    "save": "保存更改"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "运行中",
+      "PAUSED": "已停用",
+      "DEACTIVATED": "已停用",
+      "DELETED": "已删除",
+      "PROVISIONING": "开通中",
+      "FAILED": "设置失败"
+    },
+    "authRecreated": "项目已激活。认证已重新创建；之前的用户和设置无法恢复。"
+  },
+  "projectStatus": {
+    "ACTIVE": "正常",
+    "PAUSED": "已暂停",
+    "PROVISIONING": "开通中",
+    "ERROR": "错误"
+  },
+  "importToast": {
+    "running": "正在导入…",
+    "finishedWithIssues": "已完成，但存在问题",
+    "complete": "导入完成",
+    "failed": "导入失败",
+    "open": "打开导入详情",
+    "minimize": "最小化",
+    "dismiss": "忽略",
+    "clickToOpen": "点击查看详情",
+    "tables": "{count, plural, other {{count} 张表}}",
+    "usersAdded": "{count, plural, other {已添加 {count} 个用户}}",
+    "passwordsKept": " · {count, plural, other {保留了 {count} 个密码}}",
+    "files": "{count, plural, other {{count} 个文件}}",
+    "differ": "{count, plural, other {{count} 张表与来源不一致}}",
+    "warnings": "错误和警告（{count}）",
+    "warningsLabel": "导入警告",
+    "tablesNotImported": "未完整导入的表：{tables}",
+    "usersSkipped": "{count, plural, other {认证：已跳过 {count} 个用户。}}",
+    "autoCancelled": "之前卡住的导入已自动取消",
+    "autoCancelledDescription": "导入进程清理了旧的队列项目。请重新尝试此次导入。",
+    "gone": "无法再跟踪此导入。请打开项目查看已导入的内容。"
+  },
+  "leaveGuard": {
+    "title": "放弃未保存的更改？",
+    "text": "你有未保存的更改。离开此页面将丢失它们。",
+    "confirm": "放弃更改"
+  },
+  "exportToast": {
+    "title": "导出队列运行中",
+    "count": "{count, plural, other {# 个进行中的导出}}",
+    "open": "打开导出状态",
+    "more": "队列中还有 {count} 个",
+    "show": "显示导出状态",
+    "current": "当前：{name}",
+    "gone": "此导出已不可用。请重新开始一次。"
+  },
+  "toast": {
+    "cancel": "取消",
+    "undo": "撤销"
+  },
+  "planLimit": {
+    "message": "已达到当前套餐的上限。",
+    "upgrade": "升级"
+  }
+}

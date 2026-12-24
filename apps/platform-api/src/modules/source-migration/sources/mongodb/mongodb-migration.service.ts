@@ -26,6 +26,7 @@ import { ProjectsService } from '../../../projects/projects.service';
 import { ProjectActivityKind, ProjectActivityService } from '../../../projects/project-activity.service';
 import { RealtimeDataService } from '../../../realtime-data/realtime-data.service';
 import { migrationFeatureGate } from '../../features';
+import { enqueueMigration } from '../../job/enqueue';
 import { importCancelKey } from '../../job/cancel-flags';
 import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
 import { MIGRATIONS_UNAVAILABLE, SourceProbeClient, usesRemoteProbe } from '../../job/remote-probe';
@@ -84,6 +85,8 @@ import {
 import { openMongoInChild, type ChildEntry } from './mongodb-child-session';
 import { isOverLimit, SOURCE_SENT_TOO_MUCH } from './mongodb-child-protocol';
 import { createdAtOf, displayId, mongoDocumentToJson, rowIdFor, type MongoMappingIssue } from './mongodb-values';
+import { coded } from '../../../../common/errors/coded';
+import { migrationRefusal } from '../../migration-error-codes';
 
 export { MONGODB_JOB_NAME };
 
@@ -232,7 +235,7 @@ export class MongoMigrationService {
    */
   private remoteProbe(): SourceProbeClient | null {
     if (!usesRemoteProbe()) return null;
-    if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+    if (!this.probe) throw new ServiceUnavailableException(migrationRefusal(MIGRATIONS_UNAVAILABLE));
     return this.probe;
   }
 
@@ -255,11 +258,11 @@ export class MongoMigrationService {
 
   private async assertMember(teamId: string, userId: string): Promise<void> {
     const member = await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
-    if (!member) throw new NotFoundException('Team not found');
+    if (!member) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
   }
 
   private redisClient(): RedisLike {
-    if (!this.redis) throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+    if (!this.redis) throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     return this.redis.getClient() as unknown as RedisLike;
   }
 
@@ -268,7 +271,7 @@ export class MongoMigrationService {
     try {
       return Number(await this.redisClient().eval(COUNT_HIT, 1, key, String(windowS)));
     } catch {
-      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
     }
   }
 
@@ -284,18 +287,18 @@ export class MongoMigrationService {
         String(MongoMigrationService.TARGET_TEAM_MAX),
       );
     } catch {
-      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_CHECK_UNAVAILABLE', 'The connection cannot be checked right now. Try again shortly.'));
     }
-    if (Number(ok) !== 1) throw new HttpException(MongoMigrationService.TARGETS_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+    if (Number(ok) !== 1) throw new HttpException(migrationRefusal(MongoMigrationService.TARGETS_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
   }
 
   /** A source session slot: at most one per team and MAX_CONCURRENT_SESSIONS in all, in this process. */
   private takeSessionSlot(teamId: string, message: string): () => void {
     if (MongoMigrationService.teamsInFlight.has(teamId)) {
-      throw new HttpException(MongoMigrationService.TEAM_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(migrationRefusal(MongoMigrationService.TEAM_BUSY), HttpStatus.TOO_MANY_REQUESTS);
     }
     if (MongoMigrationService.sessionsInFlight >= MongoMigrationService.MAX_CONCURRENT_SESSIONS) {
-      throw new ServiceUnavailableException(message);
+      throw new ServiceUnavailableException(migrationRefusal(message));
     }
     MongoMigrationService.sessionsInFlight++;
     MongoMigrationService.teamsInFlight.add(teamId);
@@ -333,7 +336,7 @@ export class MongoMigrationService {
     try {
       return mongoCredentialsFromInput(dto, opts);
     } catch (err) {
-      if (err instanceof MongoCredentialsError) throw new BadRequestException(err.message);
+      if (err instanceof MongoCredentialsError) throw new BadRequestException(migrationRefusal(err.message));
       throw err;
     }
   }
@@ -368,18 +371,18 @@ export class MongoMigrationService {
   // ── Validate ─────────────────────────────────────────────
 
   async validate(dto: ValidateMongoDto, userId: string) {
-    if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_CHECK_MEMBER_ONLY', 'A connection can only be checked by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/mongodb/validate');
     // No database named: the check lists the server's databases for the user to pick one (database-list.ts).
     const creds = this.parseCredentials(dto, { allowNoDatabase: true });
     const users = MongoMigrationService.validatingUsers;
-    if (users.has(userId)) throw new HttpException(MongoMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+    if (users.has(userId)) throw new HttpException(migrationRefusal(MongoMigrationService.VALIDATE_BUSY), HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
     users.add(userId);
     try {
       if ((await this.count(`rl:mongodb-validate:user:${userId}`, MongoMigrationService.VALIDATE_WINDOW_S)) > MongoMigrationService.VALIDATE_USER_MAX) {
-        throw new HttpException(MongoMigrationService.VALIDATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(migrationRefusal(MongoMigrationService.VALIDATE_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
       const probe = this.remoteProbe();
@@ -414,7 +417,7 @@ export class MongoMigrationService {
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         timedOut = true;
-        reject(new HttpException(MongoMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT));
+        reject(new HttpException(migrationRefusal(MongoMigrationService.VALIDATE_TOO_SLOW), HttpStatus.GATEWAY_TIMEOUT));
       }, deadlineMs);
     });
     const work = (async () => {
@@ -431,7 +434,7 @@ export class MongoMigrationService {
     work.catch(() => undefined);
     try {
       const got = await Promise.race([work, deadline]);
-      if (!got) throw new HttpException(MongoMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT);
+      if (!got) throw new HttpException(migrationRefusal(MongoMigrationService.VALIDATE_TOO_SLOW), HttpStatus.GATEWAY_TIMEOUT);
       const host = describeMongoCredentials(creds).replace(/\/[^/]*$/, '').replace(/^[^@]*@/, '');
       if ('list' in got && got.list) {
         return databaseListAnswer({
@@ -481,7 +484,7 @@ export class MongoMigrationService {
     } catch (err) {
       this.logFailure(`MongoDB validate for ${describeMongoCredentials(creds)}`, err, [creds.password]);
       if (err instanceof HttpException) throw err;
-      throw new BadRequestException(err instanceof SourceError ? err.message : classifyMongoError(err).message);
+      throw new BadRequestException(migrationRefusal(err instanceof SourceError ? err.message : classifyMongoError(err).message));
     } finally {
       if (timer !== undefined) clearTimeout(timer);
       // Closing the client also ends a check that ran past its deadline; a connection still being opened is
@@ -506,13 +509,13 @@ export class MongoMigrationService {
     try {
       return parseApprovedDocumentProposal(raw, MONGODB_PROPOSAL_RULES);
     } catch (err) {
-      if (err instanceof ProposalError) throw new BadRequestException(err.message);
+      if (err instanceof ProposalError) throw new BadRequestException(migrationRefusal(err.message));
       throw err;
     }
   }
 
   async start(dto: StartMongoDto, userId: string) {
-    if (!userId) throw new ForbiddenException('A migration can only be started by a signed-in user');
+    if (!userId) throw new ForbiddenException(coded('MIGRATION_START_MEMBER_ONLY', 'A migration can only be started by a signed-in user'));
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/mongodb');
     const creds = this.parseCredentials(dto);
@@ -521,7 +524,7 @@ export class MongoMigrationService {
     try {
       if ((await this.count(`rl:mongodb-start:user:${userId}`, MongoMigrationService.START_WINDOW_S)) > MongoMigrationService.START_USER_MAX
         || (await this.count(`rl:mongodb-start:team:${dto.teamId}`, MongoMigrationService.START_WINDOW_S)) > MongoMigrationService.START_TEAM_MAX) {
-        throw new HttpException(MongoMigrationService.START_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(migrationRefusal(MongoMigrationService.START_LIMITED), HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
       // The team lock common to every source (job/team-lock.ts): never beside a PostgreSQL or another document run.
@@ -539,7 +542,7 @@ export class MongoMigrationService {
 
   /** One migration per team (owner decision 3), as the other sources do it: SET NX, a stale lock taken over. */
   private async acquireTeamLock(teamId: string): Promise<string> {
-    const busy = () => new ConflictException(MIGRATION_TEAM_BUSY);
+    const busy = () => new ConflictException(migrationRefusal(MIGRATION_TEAM_BUSY));
     const client = this.redisClient();
     const key = migrationTeamLockKey(teamId);
     const token = randomUUID();
@@ -560,7 +563,7 @@ export class MongoMigrationService {
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
-      throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('MIGRATION_START_UNAVAILABLE', 'The migration cannot be started right now. Try again shortly.'));
     }
     throw busy();
   }
@@ -586,12 +589,12 @@ export class MongoMigrationService {
     const byName = new Map(units.map((u) => [u.name, u]));
     const missing = proposal.units.filter((u) => !byName.has(u.source));
     if (missing.length === proposal.units.length) {
-      throw new BadRequestException('None of the approved collections exist at the source any more. Test the connection again.');
+      throw new BadRequestException(coded('MIGRATION_APPROVED_COLLECTIONS_GONE', 'None of the approved collections exist at the source any more. Test the connection again.'));
     }
     const bytes = proposal.units.reduce((n, u) => n + (byName.get(u.source)?.estimatedBytes ?? 0), 0);
     if (maxSourceBytes !== null && bytes > maxSourceBytes) {
       throw new BadRequestException(
-        `The approved collections hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Untick collections, or move to a larger plan.`,
+        coded('MIGRATION_APPROVED_TOO_LARGE_EXACT', `The approved collections hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Untick collections, or move to a larger plan.`, { size: formatBytes(bytes), max: formatBytes(maxSourceBytes) }),
       );
     }
 
@@ -614,11 +617,7 @@ export class MongoMigrationService {
       maxSourceBytes,
       lockToken,
     };
-    const job = await this.queue.add(MONGODB_JOB_NAME, data, {
-      attempts: 1,
-      removeOnComplete: { age: 3600 },
-      removeOnFail: { age: 7200 },
-    });
+    const job = await enqueueMigration(this.queue, MONGODB_JOB_NAME, data, () => this.projectsService.forceDelete(project.id));
     let named: unknown;
     try {
       named = await this.redisClient().eval(
@@ -637,7 +636,7 @@ export class MongoMigrationService {
       await this.projectsService.forceDelete(project.id).catch((err: any) => {
         this.logger.error(`Could not remove project ${project.id} after its MongoDB start lost the team lock: ${err?.message}`);
       });
-      throw new ConflictException('The migration could not hold its team lock, so it was not started. Start it again.');
+      throw new ConflictException(coded('MIGRATION_LOCK_FAILED', 'The migration could not hold its team lock, so it was not started. Start it again.'));
     }
     this.logger.log(`MongoDB migration job ${job.id} enqueued for project ${project.id} (${proposal.units.length} collection(s))`);
     return { jobId: job.id, project: { id: project.id, name: project.name, slug: project.slug }, reimport: false };
@@ -653,7 +652,7 @@ export class MongoMigrationService {
     } catch (err) {
       this.logFailure(`MongoDB start for ${describeMongoCredentials(creds)}`, err, [creds.password]);
       if (err instanceof HttpException) throw err;
-      throw new BadRequestException(err instanceof SourceError ? err.message : MONGO_ERROR_MESSAGES.unreachable);
+      throw new BadRequestException(migrationRefusal(err instanceof SourceError ? err.message : MONGO_ERROR_MESSAGES.unreachable));
     } finally {
       await session?.close().catch(() => undefined);
     }

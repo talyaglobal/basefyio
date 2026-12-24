@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "プロジェクト",
+    "description": "{total, plural, other {{total}件中{shown}件のプロジェクト・原価と顧客価格（月末までの予測）・バケット測定：{ago}}}",
+    "descriptionEmpty": "プラットフォーム上のすべてのプロジェクト",
+    "loadFailed": "プロジェクトを読み込めませんでした",
+    "csv": "CSV",
+    "refresh": "更新",
+    "searchPlaceholder": "プロジェクト、組織、オーナー",
+    "filter": {
+      "ALL": "すべて",
+      "ACTIVE": "稼働中",
+      "PAUSED": "無効",
+      "DELETED": "削除済み"
+    },
+    "columns": {
+      "project": "プロジェクト",
+      "teamOwner": "組織・オーナー",
+      "plan": "プラン",
+      "database": "データベース",
+      "files": "ファイル",
+      "total": "合計",
+      "buckets": "バケット",
+      "apiRequests": "APIリクエスト",
+      "egress": "送信量",
+      "costPrice": "原価・価格"
+    },
+    "loadingDeleted": "削除済みプロジェクトを読み込み中…",
+    "deletedFailed": "削除済みプロジェクトを読み込めませんでした。",
+    "noMatch": "一致するプロジェクトはありません。",
+    "totalRow": "{count, plural, other {合計・プロジェクト{count}件}}"
+  },
+  "detail": {
+    "loadFailed": "プロジェクトを読み込めませんでした",
+    "back": "プロジェクト",
+    "subtitle": "{hasOwner, select, yes {{slug}・{team}・{owner}・作成日 {date}} other {{slug}・{team}・作成日 {date}}}",
+    "remeasure": "再測定",
+    "footprint": "使用容量",
+    "footprintHint": "データベース{database}・ファイル{files}",
+    "fileStorage": "ファイルストレージ",
+    "fileStorageHint": "{buckets, plural, other {バケット{buckets}件}}・{objectCount, plural, other {オブジェクト{objects}件}}",
+    "ourCost": "今月の原価",
+    "costSoFar": "現時点で{amount}・{tier}",
+    "notBillable": "この状態では課金されません",
+    "priced": "今月の価格換算",
+    "teamPays": "組織は{plan}で{amount}を支払い",
+    "noSubscription": "サブスクリプションなし",
+    "breakdown": {
+      "title": "コストの内訳",
+      "description": "暦月。月末まで線形で予測",
+      "line": "項目",
+      "usage": "使用量",
+      "soFar": "原価（現時点）",
+      "projected": "原価（予測）",
+      "priced": "価格換算（予測）",
+      "total": "合計"
+    },
+    "buckets": {
+      "title": "バケット",
+      "live": "たった今リアルタイムで測定",
+      "fromPass": "ストレージ走査（{ago}）の結果",
+      "notMeasured": "未測定",
+      "none": "このプロジェクトにはバケットがありません。",
+      "bucket": "バケット",
+      "objects": "オブジェクト",
+      "size": "サイズ",
+      "public": "公開",
+      "private": "非公開"
+    },
+    "tables": {
+      "title": "大きいテーブル",
+      "description": "データベース{name}・{size}・測定：{ago}",
+      "readFailed": "テーブルサイズを読み取れませんでした：{error}",
+      "none": "テーブルはまだありません。",
+      "table": "テーブル",
+      "rows": "行数（推定）",
+      "indexes": "インデックス",
+      "total": "合計"
+    },
+    "team": {
+      "title": "組織",
+      "description": "{count, plural, other {{team}・プロジェクト{count}件}}",
+      "plan": "プラン：{plan}",
+      "planRenews": "プラン：{plan}・{date}に更新",
+      "noPlan": "なし"
+    },
+    "role": {
+      "owner": "オーナー",
+      "admin": "管理者",
+      "member": "メンバー"
+    },
+    "planStatus": {
+      "active": "有効",
+      "past_due": "支払い遅延",
+      "canceled": "キャンセル済み",
+      "trialing": "トライアル中"
+    },
+    "setup": {
+      "title": "構成",
+      "dataModel": "データモデル",
+      "origin": "作成元",
+      "compute": "コンピュート",
+      "shared": "共有",
+      "sharedTier": "共有・{tier}",
+      "apiRequests": "APIリクエスト",
+      "egress": "送信トラフィック",
+      "thisMonth": "今月 {value}",
+      "deactivated": "無効化日",
+      "deleted": "削除日"
+    },
+    "databaseType": {
+      "relational": "リレーショナル",
+      "nosql": "NoSQL"
+    },
+    "origin": {
+      "manual": "手動",
+      "branch": "ブランチ"
+    },
+    "history": {
+      "title": "月別の履歴",
+      "description": "使用量台帳の締め済みの月",
+      "none": "締め済みの月はまだありません。",
+      "month": "月",
+      "database": "DB",
+      "files": "ファイル",
+      "api": "API"
+    },
+    "activity": {
+      "title": "アクティビティ",
+      "description": "誰が何をしたか、新しい順（プロジェクトがごみ箱にある間は保持）",
+      "none": "アクティビティの記録はありません。",
+      "when": "日時",
+      "who": "実行者",
+      "what": "操作"
+    }
+  }
+}

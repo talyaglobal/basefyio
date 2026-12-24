@@ -1,0 +1,17 @@
+{
+  "title": "Name of an operator page listing automated test results (noun).",
+  "refresh": "Button (verb).",
+  "status": "Badge with the state of a test run, suite or planned check.",
+  "stats.lastRun": "Run is a noun: the latest test run.",
+  "stats.noneYet": "No test has been run yet.",
+  "runs.title": "Noun, plural: test runs.",
+  "columns.run": "Noun: a test run.",
+  "columns.where": "The environment the run was made in.",
+  "columns.took": "How long the run lasted.",
+  "columns.check": "Noun: one planned check.",
+  "columns.passed": "Number of tests that passed; also the title of a figure.",
+  "columns.failed": "Number of tests that failed; also the title of a figure.",
+  "duration": "Short running time of a test run: \"s\" is seconds, \"m\" is minutes.",
+  "stats.skipped": "Small line under the number of tests that passed.",
+  "suiteSummary": "Counts of tests in one suite; the noun left out is “test”. {duration} is how long it took."
+}

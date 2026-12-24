@@ -2,6 +2,7 @@ import { chromium, request, type FullConfig } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { apiBase, sleep } from './helpers/api';
+import { E2E_LOCALE, englishCookie } from './helpers/locale';
 
 /**
  * Signs the e2e account in once and keeps the browser state for every
@@ -52,7 +53,7 @@ export default async function globalSetup(config: FullConfig) {
   const email = process.env.E2E_EMAIL;
   const password = process.env.E2E_PASSWORD;
   if (!email || !password) {
-    writeFileSync(STATE_FILE, JSON.stringify({ cookies: [], origins: [] }));
+    writeFileSync(STATE_FILE, JSON.stringify({ cookies: [englishCookie(baseURL)], origins: [] }));
     process.env.E2E_NO_AUTH = '1';
     console.log('e2e: no E2E_EMAIL / E2E_PASSWORD, authenticated specs will be skipped');
     return;
@@ -96,7 +97,8 @@ export default async function globalSetup(config: FullConfig) {
 
   // 2. The browser: sign in through the real page and keep the state.
   const browser = await chromium.launch();
-  const context = await browser.newContext({ baseURL });
+  const context = await browser.newContext({ baseURL, locale: E2E_LOCALE });
+  await context.addCookies([englishCookie(baseURL)]);
   // Second safety net: this browser never starts a tour on its own, and the
   // saved state carries the key for every spec.
   await context.addInitScript(() => {
@@ -111,6 +113,9 @@ export default async function globalSetup(config: FullConfig) {
   });
   const page = await context.newPage();
   await page.goto('/login');
+  // The form is in the server's HTML before React is: a click that comes first sends it the browser's own
+  // way and the run never reaches the dashboard.
+  await page.waitForLoadState('networkidle');
   await page.locator('input[type="email"], input[name="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(password);
   await page.getByRole('button', { name: /^sign in$/i }).first().click();

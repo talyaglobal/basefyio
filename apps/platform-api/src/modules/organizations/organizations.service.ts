@@ -4,7 +4,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { TeamsService } from '../teams/teams.service';
 import { BillingService } from '../billing/billing.service';
 import { UsageService } from '../billing/usage.service';
+import { normaliseUrl } from '../../common/utils/http-url';
 import { isPublicId } from './public-id';
+import { coded } from '../../common/errors/coded';
 
 export const ORGANIZATION_KINDS = Object.values(OrganizationKind).filter((k) => k !== 'PERSONAL') as OrganizationKind[];
 
@@ -28,7 +30,7 @@ export class OrganizationsService {
     const team = isPublicId(publicIdOrTeamId)
       ? await this.prisma.team.findUnique({ where: { publicId: publicIdOrTeamId }, select: { id: true, publicId: true } })
       : await this.prisma.team.findUnique({ where: { id: publicIdOrTeamId }, select: { id: true, publicId: true } });
-    if (!team) throw new NotFoundException('Organization not found');
+    if (!team) throw new NotFoundException(coded('ORGANIZATION_NOT_FOUND', 'Organization not found'));
     return team;
   }
 
@@ -61,11 +63,11 @@ export class OrganizationsService {
   ) {
     const name = input.name.trim();
     if (name.length < 2 || name.length > 60) {
-      throw new BadRequestException('Name must be between 2 and 60 characters');
+      throw new BadRequestException(coded('ORGANIZATION_NAME_LENGTH', 'Name must be between 2 and 60 characters'));
     }
     const kind = input.kind ?? 'COMPANY';
     if (!ORGANIZATION_KINDS.includes(kind)) {
-      throw new BadRequestException('Unknown organization kind');
+      throw new BadRequestException(coded('ORGANIZATION_KIND_UNKNOWN', 'Unknown organization kind'));
     }
 
     // A paid plan is checked before anything is created. The organization
@@ -74,7 +76,7 @@ export class OrganizationsService {
     let paidPlan: string | null = null;
     if (input.planName && input.planName !== 'free') {
       const plan = await this.prisma.plan.findUnique({ where: { name: input.planName }, select: { name: true, isPublic: true } });
-      if (!plan || plan.isPublic === false) throw new BadRequestException('Unknown plan');
+      if (!plan || plan.isPublic === false) throw new BadRequestException(coded('ORGANIZATION_PLAN_UNKNOWN', 'Unknown plan'));
       paidPlan = plan.name;
     }
 
@@ -115,7 +117,7 @@ export class OrganizationsService {
         },
       },
     });
-    if (!team) throw new NotFoundException('Organization not found');
+    if (!team) throw new NotFoundException(coded('ORGANIZATION_NOT_FOUND', 'Organization not found'));
     const awake = await this.prisma.project.count({ where: { teamId: id, status: 'ACTIVE' } });
     const deactivated = await this.prisma.project.count({ where: { teamId: id, status: { in: ['PAUSED', 'DEACTIVATED'] } } });
     const usage = await this.usage.getTeamUsage(id).catch(() => null);
@@ -148,9 +150,12 @@ export class OrganizationsService {
     await this.teams.assertPermission(id, userId, 'canRenameTeam');
     const current = await this.prisma.team.findUnique({ where: { id }, select: { personalForUserId: true } });
     if (input.kind !== undefined) {
-      if (current?.personalForUserId) throw new ConflictException('A personal organization keeps its kind');
-      if (!ORGANIZATION_KINDS.includes(input.kind)) throw new BadRequestException('Unknown organization kind');
+      if (current?.personalForUserId) throw new ConflictException(coded('ORGANIZATION_PERSONAL_KIND', 'A personal organization keeps its kind'));
+      if (!ORGANIZATION_KINDS.includes(input.kind)) throw new BadRequestException(coded('ORGANIZATION_KIND_UNKNOWN', 'Unknown organization kind'));
     }
+    // Both are shown as links to every member, so only web addresses are stored. Checked before the rename.
+    const websiteUrl = this.webAddress(input.websiteUrl, 'Website', 512);
+    const logoUrl = this.webAddress(input.logoUrl, 'Logo URL', 1024);
     if (input.name !== undefined) {
       // The teams service owns renaming (slug, uniqueness, audit).
       await this.teams.updateTeamName(id, userId, input.name);
@@ -160,11 +165,21 @@ export class OrganizationsService {
       data: {
         ...(input.kind !== undefined ? { kind: input.kind } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.websiteUrl !== undefined ? { websiteUrl: input.websiteUrl } : {}),
-        ...(input.logoUrl !== undefined ? { logoUrl: input.logoUrl } : {}),
+        ...(websiteUrl !== undefined ? { websiteUrl } : {}),
+        ...(logoUrl !== undefined ? { logoUrl } : {}),
       },
     });
     return this.present(updated);
+  }
+
+  /** undefined leaves the field alone, an empty text clears it, `example.com` becomes `https://example.com`. */
+  private webAddress(value: string | null | undefined, field: 'Website' | 'Logo URL', maxLength: number): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || !value.trim()) return null;
+    const url = normaliseUrl(value, undefined, maxLength);
+    if (!url) throw new BadRequestException(coded('ORGANIZATION_URL_INVALID', `${field} must be a web address starting with http:// or https://`, { field: field === 'Website' ? 'website' : 'logo' }));
+    // As typed: no slash is added to a bare host.
+    return value.trim().endsWith('/') ? url : url.replace(/\/$/, '');
   }
 
   async switchTo(publicIdOrTeamId: string, userId: string) {

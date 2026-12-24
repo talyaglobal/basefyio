@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
@@ -12,7 +14,9 @@ import {
   mergeSupabaseImportLogSources,
   shouldShowSupabaseImportLog,
 } from '@/lib/import-log-storage';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { uniqueById } from '@/lib/latest-request';
 import { Input } from '@/components/ui/input';
 import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import { ProjectImportLogCard } from '@/components/project-import-log-card';
@@ -27,22 +31,27 @@ import { DateInput } from '@/components/ui/date-input';
 const PAGE_SIZE = 50;
 
 /** Event groups for the type filter: prefixes of the activity kinds. */
-const KIND_FILTERS: { value: string; label: string }[] = [
-  { value: '', label: 'All types' },
-  { value: 'sql.', label: 'SQL' },
-  { value: 'table.', label: 'Tables' },
-  { value: 'auth', label: 'Auth' },
-  { value: 'storage.', label: 'Storage' },
-  { value: 'flow.', label: 'Flows' },
-  { value: 'functions.', label: 'Functions' },
-  { value: 'embeddings.', label: 'Embeddings' },
-  { value: 'project', label: 'Project and backups' },
-  { value: 'collection.', label: 'Collections' },
-];
+const KIND_FILTERS = [
+  { value: '', label: 'all' },
+  { value: 'sql.', label: 'sql' },
+  { value: 'table.', label: 'table' },
+  { value: 'auth', label: 'auth' },
+  { value: 'storage.', label: 'storage' },
+  { value: 'flow.', label: 'flow' },
+  { value: 'functions.', label: 'functions' },
+  { value: 'embeddings.', label: 'embeddings' },
+  { value: 'project', label: 'project' },
+  { value: 'collection.', label: 'collection' },
+] as const;
 
 export default function ProjectLogsPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const t = useTranslations('projectLogs');
+  const tErrors = useTranslations('errors');
+  // Read through a ref by the live subscription, so that a new translator does not subscribe again.
+  const text = useRef(t);
+  text.current = t;
   const [project, setProject] = useState<Project | null>(null);
   const [activity, setActivity] = useState<ProjectActivityItem[]>([]);
   const [search, setSearch] = useState('');
@@ -59,10 +68,11 @@ export default function ProjectLogsPage() {
   async function exportCsv() {
     setExporting(true);
     try {
-      const rows: ProjectActivityItem[] = [];
+      let rows: ProjectActivityItem[] = [];
       for (let p = 1; p <= 10; p++) {
         const a = await api.projects.listActivity(id, { page: p, limit: 500, q: query, kind, from, to });
-        rows.push(...a.items);
+        // Events that arrive during the export move the pages: list each one once.
+        rows = uniqueById([...rows, ...a.items]);
         if (p >= a.totalPages) break;
       }
       // csvCell also neutralises formula cells (#586): titles and details carry user input.
@@ -79,9 +89,9 @@ export default function ProjectLogsPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(`${rows.length.toLocaleString('en-US')} events exported${rows.length >= 5000 ? ' (first 5,000)' : ''}`);
-    } catch (err: any) {
-      toast.error(err.message || 'Export failed');
+      toast.success(t('exported', { count: rows.length, capped: rows.length >= 5000 ? 'yes' : 'no' }));
+    } catch (err) {
+      toast.error(errorText(err, tErrors, { fallback: t('exportFailed') }));
     } finally {
       setExporting(false);
     }
@@ -99,6 +109,8 @@ export default function ProjectLogsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalActivity, setTotalActivity] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<{ failure: unknown } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [activityLoading, setActivityLoading] = useState(false);
   const [reimportOpen, setReimportOpen] = useState(false);
 
@@ -106,6 +118,7 @@ export default function ProjectLogsPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       api.projects.get(id),
       api.projects.listActivity(id, { page: 1, limit: PAGE_SIZE }),
@@ -121,8 +134,11 @@ export default function ProjectLogsPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          toast.error(err.message);
-          router.push('/dashboard/projects');
+          // Gone or not ours: back to the list. Anything else may pass, so stay and offer another try.
+          if (err?.status === 403 || err?.status === 404) {
+            toast.error(errorText(err, tErrors));
+            router.push('/dashboard/projects');
+          } else setLoadError({ failure: err });
         }
       })
       .finally(() => {
@@ -131,7 +147,7 @@ export default function ProjectLogsPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, router]);
+  }, [id, router, attempt, tErrors]);
 
   // Live updates: subscribe to the project channel and prepend new activity
   // events as they happen. We only mutate the list on page 1 — on deeper
@@ -162,7 +178,7 @@ export default function ProjectLogsPage() {
         const newItem: ProjectActivityItem = {
           id: event.entityId,
           kind: payload.kind || 'unknown',
-          title: payload.title || '(no title)',
+          title: payload.title || text.current('noTitle'),
           detail: payload.detail ?? null,
           metadata: null,
           createdAt: event.emittedAt,
@@ -171,7 +187,7 @@ export default function ProjectLogsPage() {
         };
         // A filtered view is refetched instead; a live row may not match it.
         if (filteredRef.current) return;
-        setTotalActivity((t) => t + 1);
+        setTotalActivity((n) => n + 1);
         setTotalPages(() => Math.max(1, Math.ceil((totalActivityRef.current + 1) / PAGE_SIZE)));
         if (pageRef.current !== 1) return;
         setActivity((prev) => {
@@ -202,7 +218,7 @@ export default function ProjectLogsPage() {
         topRef.current?.scrollIntoView({ block: 'start' });
       })
       .catch((err) => {
-        if (!cancelled) toast.error(err.message);
+        if (!cancelled) toast.error(errorText(err, tErrors));
       })
       .finally(() => {
         if (!cancelled) setActivityLoading(false);
@@ -213,6 +229,18 @@ export default function ProjectLogsPage() {
     // Intentionally exclude `loading` — only page, filter or refresh changes refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, page, query, kind, from, to, reloadTick]);
+
+  if (loadError) {
+    return (
+      <Alert
+        variant="danger"
+        title={t('loadFailedTitle')}
+        action={<Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>{t('tryAgain')}</Button>}
+      >
+        {errorText(loadError.failure, tErrors, { fallback: t('loadFailed') })}
+      </Alert>
+    );
+  }
 
   if (loading || !project) {
     return (
@@ -237,23 +265,21 @@ export default function ProjectLogsPage() {
     <div className="flex w-full max-w-full min-w-0 flex-col gap-8 overflow-x-hidden pb-8">
       <PageHeader
         className="shrink-0"
-        title="Project logs"
-        description="Timeline of actions on this project (imports, edits, SQL, GitHub, Vercel, auth settings). Supabase import detail appears below when available."
+        title={t('title')}
+        description={t('description')}
       />
 
       <section ref={topRef} className="scroll-mt-4 rounded-lg border bg-card p-5">
-        <h2 className="text-sm font-semibold text-foreground">Activity</h2>
+        <h2 className="text-sm font-semibold text-foreground">{t('activity')}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Newest first. {totalActivity.toLocaleString('en-US')}{' '}
-          {totalActivity === 1 ? 'event' : 'events'}{' '}recorded. Use the page
-          controls below to scroll back through the project&apos;s full history.
+          {t('summary', { count: totalActivity })}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2" data-tour="project-logs-filter">
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search all events (title, detail, type)..."
-            aria-label="Search all events"
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchLabel')}
             className="max-w-sm"
           />
           <FormSelect
@@ -262,28 +288,28 @@ export default function ProjectLogsPage() {
               setKind(e.target.value);
               setPage(1);
             }}
-            aria-label="Event type"
+            aria-label={t('typeLabel')}
             className="h-9"
 >
             {KIND_FILTERS.map((k) => (
               <option key={k.value} value={k.value}>
-                {k.label}
+                {t(`kind.${k.label}`)}
               </option>
             ))}
           </FormSelect>
           <label className="flex items-center gap-1 text-xs text-muted-foreground">
-            From
-            <DateInput aria-label="From date" value={from} onChange={(v) => { setFrom(v); setPage(1); }} />
+            {t('from')}
+            <DateInput aria-label={t('fromLabel')} value={from} onChange={(v) => { setFrom(v); setPage(1); }} />
           </label>
           <label className="flex items-center gap-1 text-xs text-muted-foreground">
-            To
-            <DateInput aria-label="To date" value={to} onChange={(v) => { setTo(v); setPage(1); }} />
+            {t('to')}
+            <DateInput aria-label={t('toLabel')} value={to} onChange={(v) => { setTo(v); setPage(1); }} />
           </label>
-          <Button type="button" variant="outline" size="sm" onClick={() => setReloadTick((t) => t + 1)}>
-            Refresh
+          <Button type="button" variant="outline" size="sm" onClick={() => setReloadTick((n) => n + 1)}>
+            {t('refresh')}
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => void exportCsv()} disabled={exporting} data-tour="project-logs-export">
-            {exporting ? 'Exporting…' : 'Export CSV'}
+            {exporting ? t('exporting') : t('export')}
           </Button>
           {filtered && (
             <Button
@@ -299,11 +325,11 @@ export default function ProjectLogsPage() {
                 setPage(1);
               }}
             >
-              Clear filters
+              {t('clearFilters')}
             </Button>
           )}
           <p className="ml-auto text-xs text-muted-foreground">
-            {totalActivity.toLocaleString('en-US')} {filtered ? 'matching' : 'total'}
+            {t(filtered ? 'matching' : 'total', { count: totalActivity })}
           </p>
         </div>
         <div className="relative mt-4" data-tour="project-logs-timeline">
@@ -314,12 +340,12 @@ export default function ProjectLogsPage() {
           )}
           <ProjectActivityTimeline
             items={pagedActivity}
-            emptyText={filtered ? 'No events match these filters.' : undefined}
+            emptyText={filtered ? t('emptyFiltered') : undefined}
           />
         </div>
         <div className="mt-4 flex items-center justify-between gap-2" data-tour="project-logs-pager">
           <p className="text-xs text-muted-foreground">
-            Page {safePage} / {totalPages}
+            {t('page', { page: String(safePage), total: String(totalPages) })}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -329,7 +355,7 @@ export default function ProjectLogsPage() {
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
-              Previous
+              {t('previous')}
             </Button>
             <Button
               type="button"
@@ -338,7 +364,7 @@ export default function ProjectLogsPage() {
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >
-              Next
+              {t('next')}
             </Button>
           </div>
         </div>
@@ -347,7 +373,7 @@ export default function ProjectLogsPage() {
       {showImportLog ? (
         <section className="flex min-h-0 min-w-0 flex-col gap-2" data-tour="project-logs-import-detail">
           <h2 className="text-sm font-semibold text-foreground">
-            Supabase import detail
+            {t('importDetail')}
           </h2>
           <ProjectImportLogCard
             importLog={importLog}

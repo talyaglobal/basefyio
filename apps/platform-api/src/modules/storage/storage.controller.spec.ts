@@ -544,7 +544,7 @@ describe('renderObject', () => {
     storage.getObject.mockResolvedValue({ stream, stat });
     const release = jest.fn();
     transforms.tryAcquire.mockReturnValue(release);
-    const out = { once: jest.fn(), pipe: jest.fn() };
+    const out = { once: jest.fn(), pipe: jest.fn(), destroy: jest.fn() };
     transforms.transform.mockReturnValue({ stream: out, contentType: 'image/webp', format: 'webp' });
     const res = fakeRes();
 
@@ -569,7 +569,7 @@ describe('renderObject', () => {
     storage.getObject.mockResolvedValue({ stream: sourceStream(), stat });
     const release = jest.fn();
     transforms.tryAcquire.mockReturnValue(release);
-    const out = { once: jest.fn(), pipe: jest.fn() };
+    const out = { once: jest.fn(), pipe: jest.fn(), destroy: jest.fn() };
     transforms.transform.mockReturnValue({ stream: out, contentType: 'image/jpeg', format: 'jpeg' });
     const res = fakeRes();
 
@@ -590,7 +590,7 @@ describe('renderObject', () => {
     const { storage, transforms, controller } = deps();
     storage.getObject.mockResolvedValue({ stream: sourceStream(), stat });
     transforms.tryAcquire.mockReturnValue(jest.fn());
-    const out = { once: jest.fn(), pipe: jest.fn() };
+    const out = { once: jest.fn(), pipe: jest.fn(), destroy: jest.fn() };
     transforms.transform.mockReturnValue({ stream: out, contentType: 'image/png', format: 'png' });
     const res = fakeRes();
     res.headersSent = true;
@@ -780,7 +780,7 @@ describe('read access matrix (download and render)', () => {
     if (route === 'download') await c.controller.downloadObject('p1', 'b', 'a.png', req, u, res);
     else {
       c.transforms.tryAcquire.mockReturnValue(jest.fn());
-      c.transforms.transform.mockReturnValue({ stream: { once: jest.fn(), pipe: jest.fn() }, contentType: 'image/png', format: 'png' });
+      c.transforms.transform.mockReturnValue({ stream: { once: jest.fn(), pipe: jest.fn(), destroy: jest.fn() }, contentType: 'image/png', format: 'png' });
       await c.controller.renderObject('p1', 'b', 'a.png', { width: '10' }, undefined, req, u, res);
     }
     return res;

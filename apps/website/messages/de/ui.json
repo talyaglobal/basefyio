@@ -1,0 +1,103 @@
+{
+  "skipLink": "Zum Inhalt springen",
+  "breadcrumb": {
+    "label": "Brotkrumennavigation"
+  },
+  "copy": {
+    "copy": "Kopieren<hidden>: {subject}</hidden>",
+    "copied": "Kopiert<hidden>: {subject}</hidden>",
+    "failed": "Kopierfehler<hidden>: {subject}</hidden>",
+    "copiedStatus": "In die Zwischenablage kopiert.",
+    "failedStatus": "Kopieren nicht möglich: Die Zwischenablage ist hier nicht verfügbar. Markieren Sie den Text und kopieren Sie ihn selbst."
+  },
+  "commandPill": {
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "failed": "Kopierfehler",
+    "copyCommand": "Befehl {command} kopieren",
+    "copiedCommand": "Befehl {command} kopiert",
+    "failedCommand": "Kopieren fehlgeschlagen: Befehl {command}"
+  },
+  "code": {
+    "terminal": "Terminal",
+    "text": "Text",
+    "files": "Dateien",
+    "request": "Anfrage",
+    "response": "Antwort",
+    "responseStatus": "Antwort <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "Zurück",
+    "next": "Weiter"
+  },
+  "callout": {
+    "note": "Hinweis",
+    "warning": "Warnung",
+    "danger": "Gefahr"
+  },
+  "statusLabel": {
+    "preview": "Vorschau",
+    "optIn": "Opt-in",
+    "planBound": "Tarifabhängig",
+    "planBoundTo": "Tarifabhängig<names>: {plans}</names>"
+  },
+  "sourceLine": {
+    "source": "Quelle: <link>{source}</link>",
+    "asOf": "Stand <time>{date}</time>",
+    "read": "Gelesen am <time>{date}</time>",
+    "recorded": "Erfasst am <time>{date}</time>",
+    "written": "Geschrieben am <time>{date}</time>",
+    "lastReviewed": "Zuletzt geprüft am <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "Version <link>{version}</link>",
+    "updated": "Aktualisiert am <time>{date}</time>",
+    "released": "Veröffentlicht am <time>{date}</time>",
+    "licence": "Lizenz <link>{licence}</link>",
+    "region": "Region {region}",
+    "appliesToBoth": "Gilt gehostet und selbst gehostet",
+    "hostedOnly": "Nur gehostet",
+    "selfHostedOnly": "Nur selbst gehostet",
+    "since": "Seit {version}",
+    "markdown": "Als Markdown ansehen",
+    "edit": "Seite auf GitHub bearbeiten"
+  },
+  "fact": {
+    "source": "(Quelle)",
+    "sourceNamed": "Quelle: {source}"
+  },
+  "limitsTable": {
+    "capability": "Bereich",
+    "limit": "Limit",
+    "plan": "Tarif",
+    "docs": "Doku",
+    "docsLink": "Doku",
+    "docsLinkFor": "{capability}: Doku",
+    "notIncluded": "Nicht enthalten"
+  },
+  "dataGrid": {
+    "row": "Zeile"
+  },
+  "proseTable": "Tabelle",
+  "field": {
+    "required": "(Pflichtfeld)"
+  },
+  "input": {
+    "prefix": "<hidden>Beginnt mit </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>Zeichen: </hidden>{count, number} von mindestens {min, number}",
+    "count": "<hidden>Zeichen: </hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, one {Korrigieren Sie # Feld, um fortzufahren} other {Korrigieren Sie # Felder, um fortzufahren}}"
+  },
+  "fileDrop": {
+    "prompt": "Datei hier ablegen oder <choose>Datei auswählen</choose>",
+    "release": "Loslassen, um die Datei hinzuzufügen",
+    "replace": "Ersetzen<hidden>: {name}</hidden>",
+    "remove": "Entfernen<hidden>: {name}</hidden>",
+    "unknownType": "DATEI",
+    "bytes": "{count, plural, one {{size} Byte} other {{size} Byte}}"
+  }
+}

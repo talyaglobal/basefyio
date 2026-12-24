@@ -1,0 +1,10 @@
+{
+  "common.run": "{key} is the keyboard shortcut.",
+  "sql.failed": "Lower case: how one run in the history ended.",
+  "sql.succeeded": "Lower case: how one run in the history ended.",
+  "sql.ok": "Lower case.",
+  "sql.outcome": "Lower case: how one statement ended.",
+  "sql.executed": "Lower case: how one statement ended.",
+  "page.jsQuery": "Segment button that switches to the JavaScript query editor. JS = JavaScript.",
+  "sql.duration": "Follows the row count in a query history line. Keep the leading space and dot; ms = milliseconds."
+}

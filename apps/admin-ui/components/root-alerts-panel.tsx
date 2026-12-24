@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AlertTriangle, Check, RotateCcw } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { RootAlert, RootAlertCounts, RootAlertList, RootAlertStatus } from '@/lib/types';
@@ -10,15 +11,23 @@ import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 import { ROOT_ALERTS_CHANGED_EVENT, alertMessage, notifyRootAlertsChanged } from '@/lib/root-alerts';
 import { toast } from 'sonner';
 import { formatDateTime } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 import { RootAlertDetailsDialog, alertSeverityClass as severityClass } from './root-alert-details-dialog';
 
 export function RootAlertsPanel({
   showRead = true,
-  title = 'ROOT Alerts',
+  title,
 }: {
   showRead?: boolean;
+  /** Without one: “Root Alerts”, or “Root Alerts (Unread)” when only unread ones are listed. */
   title?: string;
 }) {
+  const t = useTranslations('consoleAlerts.panel');
+  const tAlerts = useTranslations('consoleAlerts');
+  const tErrors = useTranslations('errors');
+  // Read by `load`: as dependencies they would load the alerts again after a change of language.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const [loading, setLoading] = useState(true);
   const [alerts, setAlerts] = useState<RootAlert[]>([]);
   const [counts, setCounts] = useState<RootAlertCounts | null>(null);
@@ -44,7 +53,7 @@ export function RootAlertsPanel({
           setCounts(res.counts);
         }
       } catch (err: any) {
-        if (!quiet) toast.error(err.message || 'Failed to load root alerts');
+        if (!quiet) toast.error(errorText(err, text.current.tErrors, { fallback: text.current.t('loadFailed') }));
       } finally {
         if (!quiet) setLoading(false);
       }
@@ -71,8 +80,7 @@ export function RootAlertsPanel({
       // Every view (this panel, the shell badge) reloads from the API.
       notifyRootAlertsChanged();
     } catch (err: any) {
-      const what = action === 'read' ? 'mark the alert as read' : action === 'done' ? 'mark the alert as done' : 'reopen the alert';
-      toast.error(err.message || `Failed to ${what}`);
+      toast.error(errorText(err, tErrors, { fallback: tAlerts(`failed.${action}`) }));
     } finally {
       setBusyId(null);
     }
@@ -82,10 +90,10 @@ export function RootAlertsPanel({
     setBulkBusy(true);
     try {
       const { count } = await api.observability.resolveReadRootAlerts();
-      toast.success(count === 1 ? '1 alert marked as done' : `${count} alerts marked as done`);
+      toast.success(t('bulkDone', { count }));
       notifyRootAlertsChanged();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to mark read alerts as done');
+      toast.error(errorText(err, tErrors, { fallback: t('bulkFailed') }));
     } finally {
       setBulkBusy(false);
     }
@@ -111,7 +119,7 @@ export function RootAlertsPanel({
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-title-sm">
           <AlertTriangle className="h-4 w-4 text-warning-text" />
-          {title}
+          {title ?? (showRead ? t('title') : t('titleUnread'))}
         </h2>
         <div className="flex items-center gap-2">
           {showRead && counts && status !== 'resolved' && (
@@ -120,30 +128,30 @@ export function RootAlertsPanel({
               size="sm"
               disabled={bulkBusy || readOpen <= 0}
               onClick={() => void resolveAllRead()}
-              title="Mark every alert that was read and is still open as done"
+              title={t('markAllReadDoneHint')}
             >
-              Mark read ones done
+              {t('markAllReadDone')}
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => void load()}>
-            Refresh
+            {t('refresh')}
           </Button>
         </div>
       </div>
 
       {showRead && (
         <Tabs variant="secondary" value={status} onValueChange={(v) => setStatus(v as RootAlertStatus)}>
-          <TabsList aria-label="Alert status">
-            <TabsTrigger value="open">Open{counts ? ` (${counts.open})` : ''}</TabsTrigger>
-            <TabsTrigger value="resolved">Done{counts ? ` (${counts.resolved})` : ''}</TabsTrigger>
-            <TabsTrigger value="all">All</TabsTrigger>
+          <TabsList aria-label={t('statusLabel')}>
+            <TabsTrigger value="open">{t('status.open')}{counts ? ` (${counts.open})` : ''}</TabsTrigger>
+            <TabsTrigger value="resolved">{t('status.resolved')}{counts ? ` (${counts.resolved})` : ''}</TabsTrigger>
+            <TabsTrigger value="all">{t('status.all')}</TabsTrigger>
           </TabsList>
         </Tabs>
       )}
 
       {loading ? (
         <div className="space-y-2" role="status">
-          <span className="sr-only">Loading alerts…</span>
+          <span className="sr-only">{t('loading')}</span>
           {[0, 1].map((i) => (
             <div key={i} className="flex h-[60px] items-center gap-3 rounded-lg border p-3">
               <div className="flex flex-1 flex-col gap-2">
@@ -156,7 +164,7 @@ export function RootAlertsPanel({
         </div>
       ) : visibleAlerts.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
-          {status === 'open' ? 'No open alerts.' : status === 'resolved' ? 'No alerts marked as done yet.' : 'No alerts.'}
+          {t(`none.${status}`)}
         </p>
       ) : (
         <div className="max-h-[20rem] space-y-2 overflow-y-auto">
@@ -173,12 +181,12 @@ export function RootAlertsPanel({
                     <div className="mt-2 space-y-0.5 rounded-md bg-muted/40 px-2 py-1.5 text-xs text-foreground/90">
                       {a.relatedActorDisplay && (
                         <p>
-                          <span className="text-muted-foreground">Actor:</span> {a.relatedActorDisplay}
+                          <span className="text-muted-foreground">{t('actor')}</span> {a.relatedActorDisplay}
                         </p>
                       )}
                       {a.relatedTargetDisplay && (
                         <p>
-                          <span className="text-muted-foreground">Target:</span> {a.relatedTargetDisplay}
+                          <span className="text-muted-foreground">{t('target')}</span> {a.relatedTargetDisplay}
                         </p>
                       )}
                     </div>
@@ -189,7 +197,7 @@ export function RootAlertsPanel({
                   {a.isResolved && (
                     <p className="mt-1 text-xs text-muted-foreground">
                       <Check className="mr-1 inline h-3 w-3" aria-hidden />
-                      Done{a.resolvedByDisplay ? ` by ${a.resolvedByDisplay}` : ''}
+                      {a.resolvedByDisplay ? t('resolvedBy', { name: a.resolvedByDisplay }) : t('resolved')}
                       {a.resolvedAt ? ` · ${formatDateTime(a.resolvedAt)}` : ''}
                       {a.resolutionNote ? ` · ${a.resolutionNote}` : ''}
                     </p>
@@ -200,22 +208,22 @@ export function RootAlertsPanel({
                     {a.severity}
                   </span>
                   <Button size="sm" variant="outline" onClick={() => openDetails(a)}>
-                    Details
+                    {t('details')}
                   </Button>
                   {!a.isRead && !a.isResolved && (
                     <Button size="sm" variant="outline" disabled={busyId === a.id} onClick={() => void act(a, 'read')}>
-                      Mark read
+                      {tAlerts('markRead')}
                     </Button>
                   )}
                   {a.isResolved ? (
                     <Button size="sm" variant="outline" disabled={busyId === a.id} onClick={() => void act(a, 'reopen')}>
                       <RotateCcw className="mr-1" aria-hidden />
-                      Reopen
+                      {tAlerts('reopen')}
                     </Button>
                   ) : (
                     <Button size="sm" variant="outline" disabled={busyId === a.id} onClick={() => void act(a, 'done')}>
                       <Check className="mr-1" aria-hidden />
-                      Done
+                      {t('done')}
                     </Button>
                   )}
                 </div>

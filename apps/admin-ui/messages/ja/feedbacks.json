@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "フィードバック",
+    "totalRoot": "{count, plural, other {フィードバック総数：{count}件}}",
+    "totalOwn": "自分のフィードバックと開発者の対応をすべて確認できます（{count}）",
+    "refresh": "更新",
+    "search": "フィードバックの説明、ユーザー、メールを検索…",
+    "empty": "フィードバックが見つかりません。",
+    "showMore": "さらに表示",
+    "showMoreRemaining": "さらに表示（残り{count}件）",
+    "loadFailed": "フィードバックを読み込めませんでした",
+    "loadMoreFailed": "さらにフィードバックを読み込めませんでした"
+  },
+  "filter": {
+    "all": "すべて（{count}）",
+    "allTypes": "すべての種類",
+    "issues": "問題（{count}）",
+    "ideas": "アイデア（{count}）",
+    "showDeleted": "削除済みを表示（{count}）",
+    "hideDeleted": "削除済みを隠す（{count}）",
+    "unread": "未読{count}件"
+  },
+  "status": {
+    "OPEN": "未対応",
+    "IN_PROGRESS": "対応中",
+    "AWAITING_REPLY": "返信待ち",
+    "DONE": "完了",
+    "CLOSED": "クローズ"
+  },
+  "type": {
+    "BUG": "問題",
+    "FEATURE": "アイデア",
+    "GENERAL": "問題"
+  },
+  "typeCounts": {
+    "every": "「問題」と「アイデア」は、すべての状態のフィードバックを数えています。",
+    "one": "{status, select, OPEN {「問題」と「アイデア」は、状態が「未対応」のフィードバックのみを数えています。} IN_PROGRESS {「問題」と「アイデア」は、状態が「対応中」のフィードバックのみを数えています。} AWAITING_REPLY {「問題」と「アイデア」は、状態が「返信待ち」のフィードバックのみを数えています。} DONE {「問題」と「アイデア」は、状態が「完了」のフィードバックのみを数えています。} CLOSED {「問題」と「アイデア」は、状態が「クローズ」のフィードバックのみを数えています。} other {「問題」と「アイデア」は、状態が「{status}」のフィードバックのみを数えています。}}"
+  },
+  "card": {
+    "deleted": "削除済み",
+    "title": "タイトル",
+    "description": "説明",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "showLess": "閉じる",
+    "showMore": "もっと見る",
+    "page": "ページ",
+    "history": "活動履歴を開く：{title}",
+    "developerAction": "開発者の対応：",
+    "statusLabel": "状態：{title}",
+    "close": "チケットを閉じる",
+    "markDone": "完了にする",
+    "edit": "編集",
+    "more": "その他の操作",
+    "moreFor": "その他の操作：{title}",
+    "delete": "削除",
+    "imagePreview": "添付画像のプレビューを開く",
+    "updated": "フィードバックを更新しました",
+    "updateFailed": "更新できませんでした",
+    "statusUpdated": "状態を更新しました",
+    "statusFailed": "状態を更新できませんでした",
+    "deleteTitle": "フィードバックの削除",
+    "deleteDescription": "このフィードバックを削除してもよろしいですか？",
+    "deletedToast": "フィードバックを削除しました",
+    "deleteFailed": "削除できませんでした"
+  },
+  "developerState": {
+    "deleted": "削除済み",
+    "OPEN": "確認待ち",
+    "IN_PROGRESS": "開発者が対応中",
+    "AWAITING_REPLY": "ご返信待ち",
+    "DONE": "完了としてマーク済み",
+    "CLOSED": "開発者がクローズ"
+  },
+  "comment": {
+    "heading": "コメント",
+    "edited": "編集済み",
+    "reply": "返信",
+    "replyLabel": "{author}のコメントに返信",
+    "edit": "編集",
+    "editLabel": "{author}のコメントを編集",
+    "delete": "削除",
+    "deleteLabel": "{author}のコメントを削除",
+    "replyTo": "返信先：<strong>{author}</strong>",
+    "replyingTo": "<strong>{author}</strong>に返信中",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "placeholder": "このタスクにコメントを入力（Ctrl+Vでスクリーンショットを貼り付けできます）",
+    "addMedia": "メディアを追加",
+    "submit": "コメント",
+    "filesSelected": "{count, plural, other {{count}件のファイルを選択中}}",
+    "previewFile": "ファイルをプレビュー",
+    "previewNamed": "ファイル{name}をプレビュー",
+    "removeFile": "ファイル{name}を削除",
+    "remove": "削除",
+    "added": "コメントを追加しました",
+    "addFailed": "コメントできませんでした",
+    "updated": "コメントを更新しました",
+    "updateFailed": "コメントを更新できませんでした",
+    "deleteTitle": "コメントの削除",
+    "deleteDescription": "このコメントを削除してもよろしいですか？返信は残ります。",
+    "deleted": "コメントを削除しました",
+    "deleteFailed": "コメントを削除できませんでした"
+  },
+  "preview": {
+    "title": "添付ファイルのプレビュー",
+    "openTab": "新しいタブで開く",
+    "download": "ダウンロード"
+  },
+  "history": {
+    "title": "フィードバックの活動履歴",
+    "empty": "まだ活動はありません。",
+    "unknown": "不明",
+    "loadFailed": "活動履歴を読み込めませんでした"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "未対応",
+      "IN_PROGRESS": "対応中",
+      "AWAITING_REPLY": "返信待ち",
+      "DONE": "完了",
+      "CLOSED": "クローズ"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "フィードバックを作成",
+      "STATUS_CHANGED": "状態を変更",
+      "FEEDBACK_EDITED": "フィードバックを編集",
+      "FEEDBACK_DELETED": "フィードバックを削除",
+      "COMMENT_ADDED": "コメントを追加",
+      "COMMENT_REPLIED": "コメントに返信",
+      "COMMENT_EDITED": "コメントを編集",
+      "COMMENT_DELETED": "コメントを削除"
+    }
+  }
+}

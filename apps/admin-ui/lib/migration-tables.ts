@@ -149,11 +149,6 @@ export function summarizeSelection(
   return s;
 }
 
-/** "3 indexes", or "indexes skipped" when the person chose not to copy them. */
-export function countOrSkipped(value: number | 'skipped', one: string, many: string): string {
-  return value === 'skipped' ? `${many} skipped` : `${value} ${value === 1 ? one : many}`;
-}
-
 /**
  * What the start call sends: undefined when every listed table is picked or the
  * source lists none (the import then copies everything, as it always has), else

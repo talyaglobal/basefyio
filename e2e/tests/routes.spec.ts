@@ -49,7 +49,7 @@ function fill(route: string): string | null {
 // the deploy, so a 404 there is skipped (not failed). Remove an entry in the release after it is live.
 const NOT_LIVE_YET = new Set<string>(['/unsubscribe', '/dashboard/account/mcp', '/dashboard/projects/[id]/functions', '/dashboard/projects/[id]/functions/[slug]']);
 
-const PUBLIC_ONLY = new Set(['/', '/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth/handoff', '/cli-authorize']);
+const PUBLIC_ONLY = new Set(['/', '/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth/handoff', '/cli-authorize', '/mobile-authorize', '/mobile-callback']);
 
 // The component preview answers 404 unless a build sets NEXT_PUBLIC_MD_PREVIEW=1, so production has nothing to open there.
 const PREVIEW_ONLY = new Set(['/%5Fmd', '/_md']);
@@ -67,7 +67,11 @@ for (const route of inventory.dashboard) {
     // Give client-side redirects (legacy routes) a moment, then make sure we did not land on sign-in.
     await settled(20_000);
     await expect(page).not.toHaveURL(/\/login/);
-    const body = (await page.locator('body').innerText().catch(() => '')) || '';
+    let body = (await page.locator('body').innerText().catch(() => '')) || '';
+    // A release note may quote an error message; its own text is not an error page.
+    if (route.endsWith('changelog/[slug]')) {
+      for (const text of await page.locator('article').allInnerTexts()) body = body.replace(text, '');
+    }
     for (const marker of ERROR_MARKERS) expect(body, `${target} shows "${marker}"`).not.toContain(marker);
   });
 }

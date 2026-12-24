@@ -78,8 +78,8 @@ class AuthClient:
     def refresh(self) -> BasefyioResponse[AuthTokens]:
         """Exchange the refresh token for new tokens.
 
-        A refusal from the server (4xx) ends the session; a transport failure
-        keeps it so the caller can retry.
+        A refusal of the token (400 or 401) ends the session; any other failure
+        (no connection, 429, 5xx) keeps it so the caller can retry.
         """
         session = self._session
         if session is None or not session.refresh_token:
@@ -90,13 +90,19 @@ class AuthClient:
                 "POST", "/rest/v1/auth/refresh", json={"refreshToken": session.refresh_token}, auth=False
             )
         except BasefyioError as err:
-            if err.status is not None and 400 <= err.status < 500:
+            if err.status in (400, 401) and self._holds(session.refresh_token):
                 self._session = None
             return BasefyioResponse(data=None, error=err)
         finally:
             self._refreshing = False
+        if not self._holds(session.refresh_token):
+            # Signed out, or somebody else signed in, while the request was under way (another thread).
+            return BasefyioResponse(data=None, error=BasefyioError("The session has ended"))
         self._set_session(data)
         return BasefyioResponse(data=data, error=None)
+
+    def _holds(self, refresh_token: str) -> bool:
+        return self._session is not None and self._session.refresh_token == refresh_token
 
     def get_session(self) -> Optional[Session]:
         return self._session
@@ -106,11 +112,9 @@ class AuthClient:
 
     def set_access_token(self, token: str) -> None:
         """Use an access token obtained elsewhere (for example on a server that
-        received it from a browser). No expiry is known, so it is never refreshed."""
-        if self._session is None:
-            self._session = Session(access_token=token, refresh_token="", expires_at=float("inf"))
-        else:
-            self._session.access_token = token
+        received it from a browser). No expiry is known, so it is never refreshed. It replaces
+        the current session, whose refresh token belongs to another sign-in."""
+        self._session = Session(access_token=token, refresh_token="", expires_at=float("inf"))
 
     # ── internal ───────────────────────────────────────────────────────────
 

@@ -1,0 +1,15 @@
+{
+  "offTitle": "Fonksiyonlar kapatılsın mı?",
+  "offDescription": "Bu projenin her fonksiyonu hemen yanıt vermeyi bırakır ve zamanlamaları durur. Kod, sürümler ve secret’lar korunur; yeniden açınca geri gelirler.",
+  "offConfirm": "Kapat",
+  "turnedOn": "Fonksiyonlar açıldı",
+  "turnedOff": "Fonksiyonlar kapatıldı",
+  "changeFailed": "Fonksiyonlar ayarı değiştirilemedi",
+  "title": "Fonksiyonlar",
+  "description": "Kendi TypeScript’inizi <code>{address}</code> adresinde çalıştırın. Planınız ({plan}); {functions, plural, one {# fonksiyon} other {# fonksiyon}}, {calls, plural, one {ayda # çağrı} other {ayda # çağrı}}, çağrı başına {seconds} sn ve {concurrency, plural, one {aynı anda # çağrı} other {aynı anda # çağrı}} sunar. Limite ulaşıldığında çağrılar, sayaç ayın 1’inde sıfırlanana veya siz plan yükseltene kadar reddedilir; Fonksiyonlar için ücret kesilmez.",
+  "suspended": "Fonksiyonlar bu proje için askıya alındı. {email} adresine yazın.",
+  "suspendedReason": "Fonksiyonlar bu proje için askıya alındı: {reason}. {email} adresine yazın.",
+  "notInPlan": "Bu ekibin planında Fonksiyonlar yok.",
+  "freeTier": "Free planda, {cap, plural, one {Fonksiyonlar hesap başına # projede açık olabilir} other {Fonksiyonlar hesap başına # projede açık olabilir}} (şu anda diğer projelerde {used}).",
+  "enabled": "Bu projede Fonksiyonları etkinleştir"
+}

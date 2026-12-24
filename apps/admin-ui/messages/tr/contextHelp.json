@@ -1,0 +1,150 @@
+{
+  "close": "Yardımı kapat",
+  "quickStart": "Hızlı başlangıç",
+  "tips": "İpuçları",
+  "fullDocs": "Tüm dokümantasyonu oku",
+  "pages": {
+    "overview": {
+      "title": "Proje genel bakışı",
+      "description": "Projenizin özeti: veritabanı istatistikleri, son etkinlikler ve hızlı işlemler.",
+      "steps": {
+        "1": "Tablo sayınızı ve toplam satır sayınızı tek bakışta görün.",
+        "2": "Güvenlik ve performans ipuçları için Öneriler kartlarını inceleyin.",
+        "3": "Sık yapılan işlere geçmek için hızlı işlem düğmelerini kullanın."
+      },
+      "tips": {
+        "1": "Öneriler uyarılarını takip edin; eksik RLS politikalarını ve kullanılmayan indeksleri bildirirler."
+      }
+    },
+    "tables": {
+      "title": "Tablo editörü",
+      "description": "Veritabanı tablolarınızı ve satırlarınızı görsel olarak oluşturun, gezin ve değiştirin; SQL gerekmez.",
+      "steps": {
+        "1": "Sol panelden bir tablo seçin (veya yeni bir tane oluşturun).",
+        "2": "Sağ panelde sütunları görmek ve değiştirmek için “Sütunları düzenle” seçeneğine tıklayın.",
+        "3": "Satırları doğrudan veri ızgarasında ekleyin, düzenleyin veya silin.",
+        "4": "Satırları anında filtrelemek için arama çubuğunu kullanın."
+      },
+      "tips": {
+        "1": "Sütunları sıralamak veya gizlemek için sütun başlığına sağ tıklayın.",
+        "2": "Sütun paneli, tabloları birbirine bağlamak için yabancı anahtar eklemenizi sağlar."
+      }
+    },
+    "sql": {
+      "title": "SQL editörü",
+      "description": "SQL sorgularını doğrudan veritabanınızda yazın ve çalıştırın. Sonuçlar anında gösterilir.",
+      "steps": {
+        "1": "SQL’inizi editöre yazın (tablo/sütun adlarında otomatik tamamlama yardımcı olur).",
+        "2": "Çalıştırmak için Ctrl+Enter’a (veya “Çalıştır” düğmesine) basın.",
+        "3": "Sonuçları aşağıdaki tabloda görün; sıralamak için sütun başlığına tıklayın.",
+        "4": "İndirme düğmesiyle sonuçları CSV veya JSON olarak dışa aktarın."
+      },
+      "tips": {
+        "1": "Sık kullandığınız sorguları saklamak için kayıtlı sorgular özelliğini kullanın.",
+        "2": "Noktalı virgülle ayırarak birden fazla ifade çalıştırabilirsiniz."
+      }
+    },
+    "storage": {
+      "title": "Depolama",
+      "description": "S3 uyumlu nesne depolama ile dosya yükleyin, düzenleyin ve sunun (MinIO altyapısıyla).",
+      "steps": {
+        "1": "Dosyalarınızı düzenlemek için bir bucket oluşturun (ör. “avatars”, “documents”).",
+        "2": "Dosyaları bucket görünümüne sürükleyerek yükleyin.",
+        "3": "URL ile doğrudan erişime izin vermek için bir bucket’ı “Herkese açık” yapın.",
+        "4": "Özel dosyalara süreli erişim için ön imzalı URL’ler kullanın."
+      },
+      "tips": {
+        "1": "En büyük dosya boyutu 50 MB. Daha büyük dosyalar için ön imzalı URL’lerle doğrudan S3 yüklemesi kullanın.",
+        "2": "Herkese açık bucket’lar dosyaları doğrudan sunar; görseller ve statik dosyalar için idealdir."
+      }
+    },
+    "auth": {
+      "title": "Kimlik doğrulama",
+      "description": "Projenizin auth kullanıcılarını, OAuth sağlayıcılarını ve oturum ayarlarını yönetin (Keycloak altyapısıyla).",
+      "steps": {
+        "1": "Kayıtlı kullanıcıları kullanıcı tablosunda görün ve arayın.",
+        "2": "OAuth sağlayıcılarını (Google, GitHub vb.) “Sağlayıcılar” sekmesinden etkinleştirin.",
+        "3": "Her sağlayıcı için yönlendirme URL’lerini yapılandırın.",
+        "4": "Uygulamanızda giriş/kayıt işlemleri için SDK’yı veya REST API’yi kullanın."
+      },
+      "tips": {
+        "1": "Anon anahtarı + JWT birlikte, oturum açan kullanıcıya göre satır düzeyinde güvenlik sağlar.",
+        "2": "Kimlik doğrulama akışlarını yerleşik geri çağırma URL’si yardımcısıyla test edin."
+      }
+    },
+    "apiExplorer": {
+      "title": "REST API",
+      "description": "Projenizin otomatik üretilen REST endpoint’leri için etkileşimli başvuru. Kopyalayıp uygulamanıza yapıştırın.",
+      "steps": {
+        "1": "CRUD endpoint’lerini görmek için açılır listeden bir tablo seçin.",
+        "2": "Her kart tam URL’yi, başlıkları ve örnek gövdeyi gösterir.",
+        "3": "Çalıştırmaya hazır bir komut almak için “curl olarak kopyala” seçeneğine tıklayın.",
+        "4": "Sorgu söz dizimi için alttaki filtre başvurusuna bakın."
+      },
+      "tips": {
+        "1": "İstemci tarafındaki okumalar için anon anahtarını, sunucu tarafındaki yazmalar için service anahtarını kullanın.",
+        "2": "Yalnızca ihtiyacınız olan sütunları döndürmek için ?select=col1,col2 ekleyin."
+      }
+    },
+    "connect": {
+      "title": "Bağlantı",
+      "description": "Projeniz için bağlantı dizeleri, API anahtarları ve SDK yapılandırması.",
+      "steps": {
+        "1": "Framework’ünüze uygun bağlantı dizesini kopyalayın (Next.js, Vite vb.).",
+        "2": "HTTP tabanlı veri erişimi için REST URL + API anahtarını kullanın.",
+        "3": "ORM araçları (Prisma, Drizzle vb.) için doğrudan PostgreSQL URI’sini kullanın."
+      },
+      "tips": {
+        "1": "Pooler URI, sunucusuz ortamlarda daha iyi bağlantı yönetimi için PgBouncer kullanır.",
+        "2": "Service anahtarını istemci tarafı kodunda asla açığa çıkarmayın."
+      }
+    },
+    "backup": {
+      "title": "Yedekleme ve dışa aktarma",
+      "description": "Veritabanı yedekleri oluşturun, anlık görüntülerden geri yükleyin ve veri dışa aktarın.",
+      "steps": {
+        "1": "pg_dump anlık görüntüsü oluşturmak için “Dışa aktarmayı başlat” seçeneğine tıklayın.",
+        "2": "Saklamak için yedekleri SQL dosyası olarak indirin.",
+        "3": "Değişiklikleri geri almak için önceki bir yedekten geri yükleyin."
+      },
+      "tips": {
+        "1": "Büyük şema değişikliklerinden veya veri taşımalarından önce düzenli yedekler planlayın."
+      }
+    },
+    "integrations": {
+      "title": "Entegrasyonlar",
+      "description": "Projenizi migration’lar için GitHub’a, deploy’lar için Vercel veya Buildfyio’ya bağlayın.",
+      "steps": {
+        "1": "Şema migration’larınızı sürüm kontrolünde tutmak için bir GitHub deposu bağlayın.",
+        "2": "Branch’inize push yaptığınızda otomatik deploy için Vercel’i bağlayın.",
+        "3": "Deploy’larını görmek ve ortam değişkenlerini eşitlemek için Buildfyio’yu bağlayın (ekip bağlantısı veya API token ile).",
+        "4": "Her entegrasyonun durumunu aşağıdaki kartlardan kontrol edin."
+      }
+    },
+    "embeddings": {
+      "title": "Yapay zekâ / Embedding’ler",
+      "description": "Anlamsal arama ve yapay zekâ özellikleri için verilerinizden vektör embedding’leri üretin.",
+      "steps": {
+        "1": "Embedding’i çıkarılacak bir tablo ve metin sütunu seçin.",
+        "2": "Bir embedding modeli ve hedef vektör sütunu seçin.",
+        "3": "Embedding işini çalıştırın; ilerleme gerçek zamanlı gösterilir.",
+        "4": "Vektörleri SQL’de pgvector eklentisiyle sorgulayın."
+      },
+      "tips": {
+        "1": "Metniniz birden fazla alana yayılıyorsa kaynak olarak JSONB sütunları kullanın."
+      }
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "description": "Proje yapılandırması: projenizi yeniden adlandırın, duraklatın, bölgesini değiştirin veya silin.",
+      "steps": {
+        "1": "Proje adını veya slug’ı güncelleyin.",
+        "2": "Kullanılmadığında faturalandırmayı durdurmak için projeyi duraklatın.",
+        "3": "Kaynak kullanımını ve plan limitlerini görün."
+      },
+      "tips": {
+        "1": "Devre dışı bırakılan projeler tüm verilerini korur ancak yeniden etkinleştirilene kadar API isteklerine yanıt vermez."
+      }
+    }
+  }
+}

@@ -53,7 +53,7 @@ export class EnterpriseInquiriesService {
 
   settings(): EnterpriseSettings {
     const c = this.config.get<Partial<EnterpriseSettings>>('enterprise') ?? {};
-    return { notifyEmails: c.notifyEmails || 'support@talyasmart.com' };
+    return { notifyEmails: c.notifyEmails || 'support@basefyio.com' };
   }
 
   async submit(input: InquiryRequest): Promise<InquiryResult> {
@@ -104,7 +104,7 @@ export class EnterpriseInquiriesService {
 
     // 7. The requester's copy: a failure here does not fail the request (sales already has it).
     try {
-      const sent = await this.email.sendEnterpriseInquiryReceived(value.email, { reference });
+      const sent = await this.email.sendEnterpriseInquiryReceived(value.email, { reference }, { locale: value.locale });
       if (!sent) this.logger.warn(`Enterprise inquiry ${reference}: confirmation mail was not sent`);
     } catch (e) {
       this.logger.warn(`Enterprise inquiry ${reference}: confirmation mail failed: ${(e as Error)?.message ?? e}`);

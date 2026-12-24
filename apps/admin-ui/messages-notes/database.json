@@ -1,0 +1,14 @@
+{
+  "new": "Button: opens the dialog that creates this object. Database object names (index, trigger, function).",
+  "columns": "Column headings of a narrow table. args: arguments of a function; returns: its return type; language: its programming language.",
+  "empty": "Shown when a list of database objects has nothing in it.",
+  "install.done": "Toast. {names} is a list of Postgres extension names, {skipped} how many were skipped.",
+  "function.dropConfirm": "{signature} is a function name with its argument list.",
+  "roles.owner": "Small tag after a role name: the project's owner login.",
+  "roles.extra": "Small tag after a role name: an additional role made by the user.",
+  "roles.none": "In the Member of column: member of no group role.",
+  "listing.yes": "In the Nullable column.",
+  "listing.no": "In the Nullable column.",
+  "attributes.noInherit": "Attribute of a Postgres role: it does not inherit the rights of the roles it belongs to.",
+  "attributes.connectionsMax": "Attribute of a Postgres role: its connection limit."
+}

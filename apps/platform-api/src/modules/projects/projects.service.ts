@@ -33,6 +33,7 @@ import { randomBytes, randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { hostname } from 'os';
+import type { ProjectStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
@@ -114,6 +115,8 @@ import { S3KeysService } from '../storage/s3-keys.service';
 import { BootTaskService } from '../cluster/boot-task.service';
 import {
   grantedByRole,
+  isProjectAdmin,
+  projectAdminMode,
   requireProjectAdmin,
   requireRolePermission,
   roleAllows,
@@ -153,6 +156,7 @@ import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 import { DbSizeCache } from './db-size-cache';
+import { coded } from '../../common/errors/coded';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE' | 'POSTGRES' | 'MONGODB' | 'MYSQL' | 'MSSQL' | 'COUCHBASE' | 'POCKETBASE' | 'APPWRITE';
 
@@ -271,6 +275,12 @@ const SELECT_XR = { id: true, label: true, roleName: true, memberOf: true, setti
 /** Login roles per project, and group roles per project. */
 export const MAX_EXTRA_ROLES_PER_KIND = 10;
 type ExtraRoleAuditAction = 'created' | 'updated' | 'password_rotated' | 'dropped';
+
+/** Whether a refused rename had in fact been done before (the old name is gone, the new one is there). */
+function onlyNewNameExists(rows: { name: string }[], oldName: string, newName: string): boolean {
+  const names = new Set(rows.map((row) => row.name));
+  return names.has(newName) && !names.has(oldName);
+}
 
 @Injectable()
 export class ProjectsService implements OnApplicationBootstrap {
@@ -487,7 +497,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const branch = opts?.branch;
     const normalizedName = dto.name.trim();
     if (!normalizedName) {
-      throw new BadRequestException('Project name is required');
+      throw new BadRequestException(coded('PROJECT_NAME_REQUIRED', 'Project name is required'));
     }
     await timer.step('checks', async () => {
       const existingByName = await this.prisma.project.findFirst({
@@ -502,7 +512,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         select: { id: true, name: true },
       });
       if (existingByName) {
-        throw new BadRequestException('A project with this name already exists in this team');
+        throw new BadRequestException(coded('PROJECT_NAME_TAKEN', 'A project with this name already exists in this team'));
       }
 
       const creatorRole = await this.assertTeamMember(dto.teamId, userId);
@@ -613,7 +623,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       await this.infra.discardPostgresContainer(dedicatedPg.containerName, dedicatedPg.volumeName);
     }
     // The namespace quota refused the size (a create raced the capacity check): nothing was made.
-    if (err instanceof ComputeAtCapacityError) throw new BadRequestException(DEDICATED_AT_CAPACITY_MESSAGE);
+    if (err instanceof ComputeAtCapacityError) throw new BadRequestException(coded('COMPUTE_AT_CAPACITY', DEDICATED_AT_CAPACITY_MESSAGE));
     throw new ServiceUnavailableException({
       code: DEDICATED_PROVISION_FAILED_CODE,
       message: DEDICATED_PROVISION_FAILED_MESSAGE,
@@ -764,7 +774,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     const reason = err?.message || 'unknown error';
     this.logger.error(`Keycloak realm creation failed (${reason}), rolling back`, err);
-    throw new InternalServerErrorException(`Failed to provision authentication realm: ${reason}`);
+    throw new InternalServerErrorException(coded('PROJECT_REALM_FAILED', `Failed to provision authentication realm: ${reason}`, { reason }));
   }
 
   /**
@@ -1257,7 +1267,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       throw new ConflictException({
         code: 'SETUP_STILL_SETTLING',
         retryAfterSeconds: wait,
-        message: `The last setup attempt may still be finishing on the server. Try again in ${wait} seconds.`,
+        message: `The last setup attempt may still be finishing on the server. Try again in ${wait} seconds.`, details: { seconds: wait },
       });
     }
   }
@@ -1410,7 +1420,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id, status: { not: 'DELETED' } },
       select: { id: true, teamId: true, status: true, provisioningState: true, provisioningError: true },
     });
-    if (!row) throw new NotFoundException('Project not found');
+    if (!row) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.assertTeamMember(row.teamId, userId);
     return { id: row.id, ...publicProvisioning(row) };
   }
@@ -1421,11 +1431,12 @@ export class ProjectsService implements OnApplicationBootstrap {
    */
   async retryProvisioning(id: string, userId: string) {
     const row = await this.prisma.project.findFirst({ where: { id, status: { not: 'DELETED' } } });
-    if (!row) throw new NotFoundException('Project not found');
+    if (!row) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (row.status !== 'FAILED') {
       throw new ConflictException({
         code: 'PROJECT_NOT_FAILED',
         message: row.status === 'PROVISIONING' ? 'The project is still being set up.' : 'Only a project whose setup failed can be retried.',
+        details: { reason: row.status === 'PROVISIONING' ? 'setting_up' : 'not_failed' },
       });
     }
     // A branch is set up as a branch (its own realm defaults, no plan slot, a copy from the
@@ -1482,7 +1493,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id, status: 'FAILED' },
       data: { status: 'PROVISIONING', provisioningError: null, provisioningState: state as any },
     });
-    if (count === 0) throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'The project changed; reload and try again.' });
+    if (count === 0) throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'The project changed; reload and try again.', details: { reason: 'changed' } });
     this.usageService.incrementProjectCount(row.teamId).catch(() => {});
     this.startBackgroundProvisioning(plan, state, this.createTimer());
     return { id, ...publicProvisioning({ status: 'PROVISIONING', provisioningState: state }) };
@@ -1510,7 +1521,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       data: { status: 'DELETED', deletedAt: new Date() },
     });
     if (claim.count === 0) {
-      throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'This project was already removed or is being set up again.' });
+      throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'This project was already removed or is being set up again.', details: { reason: 'gone' } });
     }
     await this.deleteProjectRealm(project.keycloakRealm);
     const cleaned = await this.dropProvisionedDatabase(project, project.dbReadonlyUser);
@@ -1583,6 +1594,17 @@ export class ProjectsService implements OnApplicationBootstrap {
   async findAll(teamId: string, userId: string, opts: { sizes?: boolean } = {}) {
     await this.assertTeamMember(teamId, userId);
     return this.listProjects([teamId], false, opts.sizes !== false);
+  }
+
+  /** How many projects a team has in each status, the deactivated ones included. */
+  async countByStatus(teamId: string, userId: string): Promise<Partial<Record<ProjectStatus, number>>> {
+    await this.assertTeamMember(teamId, userId);
+    const groups = await this.prisma.project.groupBy({
+      by: ['status'],
+      where: { teamId, status: { not: 'DELETED' } },
+      _count: { _all: true },
+    });
+    return Object.fromEntries(groups.map((g) => [g.status, g._count._all]));
   }
 
   /**
@@ -1701,7 +1723,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const project = await this.prisma.project.findFirst({
       where: { id, status: { not: 'DELETED' } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const role = await this.assertTeamMember(project.teamId, userId);
     // Renaming and describing a project are project-administrator actions (#634), as far as
     // PROJECT_ADMIN_ACTIONS_ENFORCED reaches (off by default). Folders and tags stay with every member.
@@ -1712,6 +1734,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         role,
         createdBy: project.createdBy,
         action: "Changing a project's name or description",
+        actionId: 'rename',
       });
     }
 
@@ -1740,6 +1763,7 @@ export class ProjectsService implements OnApplicationBootstrap {
           code: 'PROJECT_EDIT_CONFLICT',
           fields: clashing,
           message: conflictMessage(clashing),
+          details: { count: clashing.length, field: clashing.length === 1 ? clashing[0] : 'many', changed: clashing },
         });
       }
     }
@@ -1758,7 +1782,7 @@ export class ProjectsService implements OnApplicationBootstrap {
           where: { id: data.folderId, teamId: project.teamId },
           select: { id: true },
         });
-        if (!folder) throw new BadRequestException('Folder not found in this project\'s team');
+        if (!folder) throw new BadRequestException(coded('PROJECT_FOLDER_NOT_FOUND', 'Folder not found in this project\'s team'));
       }
       updateData.folderId = data.folderId;
     }
@@ -1770,7 +1794,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       const owned = unique.length
         ? await this.prisma.projectTag.count({ where: { id: { in: unique }, teamId: project.teamId } })
         : 0;
-      if (owned !== unique.length) throw new BadRequestException('A tag does not belong to this project\'s team');
+      if (owned !== unique.length) throw new BadRequestException(coded('PROJECT_TAG_OTHER_TEAM', 'A tag does not belong to this project\'s team'));
     }
     if (data.name !== undefined && data.name.trim()) {
       updateData.name = data.name.trim();
@@ -1791,7 +1815,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         });
         if (dupe) {
           throw new BadRequestException(
-            'A project with this name already exists in this team',
+            coded('PROJECT_NAME_TAKEN', 'A project with this name already exists in this team'),
           );
         }
         const nextSlug = await this.uniqueSlug(this.toSlug(updateData.name));
@@ -1905,7 +1929,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       include: { infrastructure: DEDICATED_ADMIN_SELECT },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.assertTeamPermission(project.teamId, userId, 'canResetDbPassword');
 
     // The rule is for a password someone chose; a generated one (32 random base64url characters)
@@ -1924,10 +1948,18 @@ export class ProjectsService implements OnApplicationBootstrap {
         `ALTER USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`,
       );
 
-      await this.prisma.project.update({
-        where: { id: project.id },
-        data: { dbPassword: password },
-      });
+      try {
+        await this.prisma.project.update({
+          where: { id: project.id },
+          data: { dbPassword: password },
+        });
+      } catch (err) {
+        // The role must keep the password the platform has stored, or nothing could connect to the project any more.
+        await client
+          .query(`ALTER USER "${sanitizedUser}" WITH PASSWORD '${project.dbPassword.replace(/'/g, "''")}'`)
+          .catch((e: any) => this.logger.error(`Database password of ${project.id} was changed but not stored, and could not be put back: ${e?.code ?? 'no code'}`));
+        throw err;
+      }
 
       await this.activity.append(project.id, {
         userId,
@@ -1936,7 +1968,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     } catch (err: any) {
       throw new InternalServerErrorException(
-        `Failed to rotate database password: ${err.message}`,
+        coded('DB_PASSWORD_ROTATE_FAILED', `Failed to rotate database password: ${err.message}`, { reason: err.message }),
       );
     } finally {
       client.release();
@@ -1962,7 +1994,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       include: { infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.assertTeamPermission(project.teamId, userId, 'canResetDbPassword');
     return project;
   }
@@ -1992,7 +2024,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       }));
     } catch (err: any) {
       if (err instanceof BadRequestException) throw err;
-      throw new InternalServerErrorException(`Failed to create read-only role: ${err.message}`);
+      throw new InternalServerErrorException(coded('READ_ONLY_ROLE_CREATE_FAILED', `Failed to create read-only role: ${err.message}`, { reason: err.message }));
     }
 
     await this.prisma.project.update({
@@ -2015,7 +2047,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   async rotateReadonlyPassword(projectId: string, userId: string, nextPassword?: string) {
     const project = await this.loadProjectForDbCredentials(projectId, userId);
     if (!project.dbReadonlyUser) {
-      throw new BadRequestException('This project has no read-only role yet');
+      throw new BadRequestException(coded('READ_ONLY_ROLE_NOT_CREATED', 'This project has no read-only role yet'));
     }
     // The rule is for a password someone chose; a generated one (32 random base64url characters)
     // often has no special character, and refusing it made rotation fail at random.
@@ -2031,7 +2063,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     } catch (err: any) {
       throw new InternalServerErrorException(
-        `Failed to rotate read-only password: ${err.message}`,
+        coded('READ_ONLY_PASSWORD_ROTATE_FAILED', `Failed to rotate read-only password: ${err.message}`, { reason: err.message }),
       );
     }
     await this.prisma.project.update({
@@ -2052,7 +2084,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   async dropReadonlyRole(projectId: string, userId: string) {
     const project = await this.loadProjectForDbCredentials(projectId, userId);
     if (!project.dbReadonlyUser) {
-      throw new BadRequestException('This project has no read-only role');
+      throw new BadRequestException(coded('READ_ONLY_ROLE_NOT_FOUND', 'This project has no read-only role'));
     }
     const target = this.provisioning.resolveAdminTarget(project);
     const { warnings } = await this.readonlyRole.drop({
@@ -2147,13 +2179,13 @@ export class ProjectsService implements OnApplicationBootstrap {
     const prefix = assertRolePrefix(typeof input === 'string' ? input.trim() : input);
     if (project.rolePrefix === prefix) return { prefix, locked: await this.rolePrefixLocked(project) };
     if (await this.rolePrefixLocked(project)) {
-      throw new ConflictException(`The role prefix "${project.rolePrefix}" is in use by a role and can no longer change`);
+      throw new ConflictException(coded('DB_ROLE_PREFIX_LOCKED', `The role prefix "${project.rolePrefix}" is in use by a role and can no longer change`, { prefix: project.rolePrefix }));
     }
     const taken = await this.prisma.project.findFirst({
       where: { rolePrefix: { equals: prefix, mode: 'insensitive' }, NOT: { id: project.id } },
       select: { id: true },
     });
-    if (taken) throw new ConflictException(`The role prefix "${prefix}" is taken`);
+    if (taken) throw new ConflictException(coded('DB_ROLE_PREFIX_TAKEN', `The role prefix "${prefix}" is taken`, { prefix }));
     const own = await this.prisma.projectExtraRole.findMany({ where: { projectId: project.id }, select: { roleName: true } });
     const target = this.provisioning.resolveAdminTarget(project);
     const foreign = foreignPrefixRoles(
@@ -2161,12 +2193,12 @@ export class ProjectsService implements OnApplicationBootstrap {
       own.map((r) => r.roleName),
     );
     if (foreign.length) {
-      throw new ConflictException(`The role prefix "${prefix}" is taken: database roles with that name already exist`);
+      throw new ConflictException(coded('DB_ROLE_PREFIX_TAKEN_BY_ROLES', `The role prefix "${prefix}" is taken: database roles with that name already exist`, { prefix }));
     }
     try {
       await this.prisma.project.update({ where: { id: project.id }, data: { rolePrefix: prefix } });
     } catch (err: any) {
-      if (err?.code === 'P2002') throw new ConflictException(`The role prefix "${prefix}" is taken`);
+      if (err?.code === 'P2002') throw new ConflictException(coded('DB_ROLE_PREFIX_TAKEN', `The role prefix "${prefix}" is taken`, { prefix }));
       throw err;
     }
     await this.activity.append(project.id, {
@@ -2194,7 +2226,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       const builtIn = members.filter((m) => isBuiltInMember(m));
       if (builtIn.length) {
         throw new BadRequestException(
-          `A named role can only be a member of this project's group roles, not ${builtIn.join(', ')}`,
+          coded('DB_ROLE_MEMBER_OF_BUILT_IN', `A named role can only be a member of this project's group roles, not ${builtIn.join(', ')}`, { roles: builtIn.join(', ') }),
         );
       }
     }
@@ -2210,9 +2242,9 @@ export class ProjectsService implements OnApplicationBootstrap {
   ) {
     const project = await this.loadProjectForDbCredentials(projectId, userId);
     const row = await this.prisma.projectExtraRole.findFirst({ where: { id: roleId, projectId: project.id, kind: { not: 'function' } } });
-    if (!row) throw new NotFoundException('Extra role not found');
+    if (!row) throw new NotFoundException(coded('DB_ROLE_NOT_FOUND', 'Extra role not found'));
     if (row.kind === 'group') {
-      throw new BadRequestException('A group role has no memberships or limits to change; add login roles to it instead');
+      throw new BadRequestException(coded('DB_ROLE_GROUP_NO_LIMITS', 'A group role has no memberships or limits to change; add login roles to it instead'));
     }
     const members =
       input.memberOf === undefined
@@ -2241,9 +2273,12 @@ export class ProjectsService implements OnApplicationBootstrap {
         memberOf: members,
         settings,
       });
+      // A session that already did SET ROLE keeps that role until it ends, through the pooler too.
+      const removed = memberOfFromColumn(row.memberOf).filter((m) => isBuiltInMember(m) && !members.includes(m));
+      if (removed.length) await this.extraRole.endSessions({ ...target, roleName: row.roleName, keepLogin: true });
     } catch (err: any) {
       if (err instanceof BadRequestException) throw err;
-      throw new InternalServerErrorException(`Failed to update extra role: ${err.message}`);
+      throw new InternalServerErrorException(coded('DB_ROLE_UPDATE_FAILED', `Failed to update extra role: ${err.message}`, { reason: err.message }));
     }
     const updated = await this.prisma.projectExtraRole.update({
       where: { id: roleId },
@@ -2278,12 +2313,12 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     if (!project.rolePrefix) {
       throw new BadRequestException(
-        'Set a role prefix first (PUT /api/projects/:id/db-role-prefix), then name the role',
+        coded('DB_ROLE_PREFIX_REQUIRED', 'Set a role prefix first (PUT /api/projects/:id/db-role-prefix), then name the role'),
       );
     }
     const roleName = prefixedRoleName(project.rolePrefix, typeof nameInput === 'string' ? nameInput.trim() : nameInput);
     const dup = await this.prisma.projectExtraRole.findFirst({ where: { roleName }, select: { id: true } });
-    if (dup) throw new ConflictException(`A database role named "${roleName}" already exists; choose another name`);
+    if (dup) throw new ConflictException(coded('DB_ROLE_EXISTS', `A database role named "${roleName}" already exists; choose another name`, { name: roleName }));
     return { roleName, named: true };
   }
 
@@ -2301,11 +2336,11 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (kind !== 'login' && kind !== 'group') throw new BadRequestException('kind must be "login" or "group"');
     const trimmedLabel = label?.trim();
     if (!trimmedLabel || trimmedLabel.length > 80) {
-      throw new BadRequestException('Label must be 1–80 characters');
+      throw new BadRequestException(coded('DB_ROLE_LABEL_LENGTH', 'Label must be 1–80 characters'));
     }
     const existing = await this.prisma.projectExtraRole.count({ where: { projectId: project.id, kind } });
     if (existing >= MAX_EXTRA_ROLES_PER_KIND) {
-      throw new BadRequestException(`Maximum of ${MAX_EXTRA_ROLES_PER_KIND} extra database ${kind} roles per project`);
+      throw new BadRequestException(coded('DB_ROLE_LIMIT', `Maximum of ${MAX_EXTRA_ROLES_PER_KIND} extra database ${kind} roles per project`, { max: MAX_EXTRA_ROLES_PER_KIND, kind }));
     }
     const { roleName, named } = await this.extraRoleName(project, kind, nameInput);
     const target = this.provisioning.resolveAdminTarget(project);
@@ -2320,7 +2355,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         await this.extraRole.provisionGroup({ ...target, roleName, ownerRole: project.dbUser, mustNotExist: named });
       } catch (err: any) {
         if (err instanceof BadRequestException || err instanceof ConflictException) throw err;
-        throw new InternalServerErrorException(`Failed to create group role: ${err.message}`);
+        throw new InternalServerErrorException(coded('DB_ROLE_GROUP_CREATE_FAILED', `Failed to create group role: ${err.message}`, { reason: err.message }));
       }
       const row = await this.prisma.projectExtraRole.create({
         data: { projectId: project.id, label: trimmedLabel, roleName, password: '', memberOf: 'none', kind: 'group' },
@@ -2346,7 +2381,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     } catch (err: any) {
       if (err instanceof BadRequestException || err instanceof ConflictException) throw err;
-      throw new InternalServerErrorException(`Failed to create extra role: ${err.message}`);
+      throw new InternalServerErrorException(coded('DB_ROLE_CREATE_FAILED', `Failed to create extra role: ${err.message}`, { reason: err.message }));
     }
 
     const row = await this.prisma.projectExtraRole.create({
@@ -2371,8 +2406,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     const row = await this.prisma.projectExtraRole.findFirst({
       where: { id: roleId, projectId: project.id, kind: { not: 'function' } },
     });
-    if (!row) throw new NotFoundException('Extra role not found');
-    if (row.kind === 'group') throw new BadRequestException('A group role cannot log in, so it has no password');
+    if (!row) throw new NotFoundException(coded('DB_ROLE_NOT_FOUND', 'Extra role not found'));
+    if (row.kind === 'group') throw new BadRequestException(coded('DB_ROLE_GROUP_NO_PASSWORD', 'A group role cannot log in, so it has no password'));
 
     // The rule is for a password someone chose; a generated one (32 random base64url characters)
     // often has no special character, and refusing it made rotation fail at random.
@@ -2383,7 +2418,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     try {
       await this.extraRole.setPassword({ ...target, roleName: row.roleName, rolePassword: password });
     } catch (err: any) {
-      throw new InternalServerErrorException(`Failed to rotate extra role password: ${err.message}`);
+      throw new InternalServerErrorException(coded('DB_ROLE_PASSWORD_ROTATE_FAILED', `Failed to rotate extra role password: ${err.message}`, { reason: err.message }));
     }
     await this.prisma.projectExtraRole.update({
       where: { id: roleId },
@@ -2401,7 +2436,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const row = await this.prisma.projectExtraRole.findFirst({
       where: { id: roleId, projectId: project.id, kind: { not: 'function' } },
     });
-    if (!row) throw new NotFoundException('Extra role not found');
+    if (!row) throw new NotFoundException(coded('DB_ROLE_NOT_FOUND', 'Extra role not found'));
 
     const target = this.provisioning.resolveAdminTarget(project);
     const group = row.kind === 'group';
@@ -2493,13 +2528,13 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (value !== null) {
       if (!Number.isInteger(value) || value < 1) {
         throw new BadRequestException(
-          'Connection limit must be a whole number of at least 1, or null for the plan default',
+          coded('CONNECTION_LIMIT_INVALID', 'Connection limit must be a whole number of at least 1, or null for the plan default'),
         );
       }
       if (value > planCeiling) {
         throw new ForbiddenException(
-          `Your current plan allows up to ${planCeiling} pooled connections per database. ` +
-            'Upgrade your plan to raise this limit.',
+          coded('PLAN_CONNECTION_LIMIT', `Your current plan allows up to ${planCeiling} pooled connections per database. ` +
+            'Upgrade your plan to raise this limit.', { max: planCeiling }),
         );
       }
     }
@@ -2532,7 +2567,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { not: 'DELETED' } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.assertTeamMember(project.teamId, userId);
     return {
       id: project.id,
@@ -2570,17 +2605,23 @@ export class ProjectsService implements OnApplicationBootstrap {
       },
     });
 
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     // Whether this caller may deactivate or delete the project (the dashboard disables the
     // buttons otherwise). Same rule the server enforces in sleep() and remove().
     let canManage = true;
+    let canAdminister = true;
     if (userId) {
       const role = await this.assertTeamMember(project.teamId, userId);
       canManage =
         role === 'OWNER' ||
         project.createdBy === userId ||
         (await grantedByRole(this.prisma, project.teamId, role, 'canDeleteProjects'));
+      // Renaming, describing and exporting have their own switch and also admit ADMIN, so the
+      // dashboard cannot read them from `canManage` (#634, #635).
+      canAdminister =
+        projectAdminMode() !== 'enforce' ||
+        (await isProjectAdmin(this.prisma, { teamId: project.teamId, userId, role, createdBy: project.createdBy }));
     }
 
     // No stored credential leaves the general read (#14): the database passwords, the service
@@ -2614,6 +2655,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       ...safe,
       lastImportAt: lastImport?.createdAt ?? null,
       canManage,
+      canAdminister,
       provisioning: settingUp ? publicProvisioning(project) : null,
       // Set while the project's app still connects to the pooler without TLS (dashboard notice).
       dbTlsNoticeAt: project.dbTlsNoticeAt ?? null,
@@ -2632,6 +2674,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   async moveToTeam(projectId: string, targetTeamId: string, userId: string) {
+    if (typeof targetTeamId !== 'string' || !targetTeamId) throw new BadRequestException('teamId is required');
     // Load project and verify caller is a member of source team
     const project = await this.findOne(projectId, userId);
 
@@ -2641,13 +2684,13 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
     if (!sourceMembership) {
-      throw new ForbiddenException('You are not a member of this team');
+      throw new ForbiddenException(coded('NOT_YOUR_TEAM', 'You are not a member of this team'));
     }
     if (
       sourceMembership.role !== 'OWNER' &&
       !(await grantedByRole(this.prisma, project.teamId, sourceMembership.role, 'canMoveProjects'))
     ) {
-      throw new ForbiddenException('Only the source team owner can move projects');
+      throw new ForbiddenException(coded('PROJECT_MOVE_SOURCE_OWNER_ONLY', 'Only the source team owner can move projects'));
     }
 
     // Caller must be a member of the target team
@@ -2655,11 +2698,11 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { teamId_userId: { teamId: targetTeamId, userId } },
     });
     if (!targetMembership) {
-      throw new ForbiddenException('You are not a member of the target team');
+      throw new ForbiddenException(coded('PROJECT_MOVE_TARGET_NOT_MEMBER', 'You are not a member of the target team'));
     }
 
     if (project.teamId === targetTeamId) {
-      throw new ForbiddenException('Project is already in this team');
+      throw new ForbiddenException(coded('PROJECT_ALREADY_IN_TEAM', 'Project is already in this team'));
     }
 
     // A project that holds a plan slot takes one in the target organization, so
@@ -2673,8 +2716,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       } catch (err) {
         if (err instanceof QuotaExceededException) {
           throw new QuotaExceededException(
-            `Moving "${project.name}" would exceed the target organization's project limit. ` +
-              `Upgrade that organization's plan, or delete or deactivate one of its projects first.`,
+            coded('PROJECT_MOVE_PLAN_LIMIT', `Moving "${project.name}" would exceed the target organization's project limit. ` +
+              `Upgrade that organization's plan, or delete or deactivate one of its projects first.`, { project: project.name }),
             'projects',
           );
         }
@@ -2727,7 +2770,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       include: { plan: true },
     });
     if (!isGrandfatheredPlan(sub?.plan as any)) {
-      throw new ForbiddenException('This setting is not available for this project.');
+      throw new ForbiddenException(coded('SETTING_NOT_AVAILABLE', 'This setting is not available for this project.'));
     }
     await this.prisma.project.update({ where: { id: projectId }, data: { autoSleep: enabled } });
     return { autoSleep: enabled };
@@ -2740,7 +2783,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   private async assertRowLimitAllowed(teamId: string, value: number): Promise<number> {
     const ALLOWED = [1000, 10000, 100000];
     if (!ALLOWED.includes(value)) {
-      throw new BadRequestException('Page size must be 1,000, 10,000, or 100,000 rows');
+      throw new BadRequestException(coded('PAGE_SIZE_INVALID', 'Page size must be 1,000, 10,000, or 100,000 rows'));
     }
     const sub = await this.prisma.subscription.findUnique({
       where: { teamId },
@@ -2753,8 +2796,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (value > ceiling) {
       const label = planName.charAt(0).toUpperCase() + planName.slice(1);
       throw new ForbiddenException(
-        `${value.toLocaleString('en-US')} rows per page is above the ${label} plan limit of ` +
-          `${ceiling.toLocaleString('en-US')} rows per page. Upgrade your plan to raise this limit.`,
+        coded('PLAN_PAGE_SIZE_LIMIT', `${value.toLocaleString('en-US')} rows per page is above the ${label} plan limit of ` +
+          `${ceiling.toLocaleString('en-US')} rows per page. Upgrade your plan to raise this limit.`, { rows: value, plan: label, max: ceiling }),
       );
     }
     return ceiling;
@@ -2802,7 +2845,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         infrastructure: { select: { status: true, pgMemoryMb: true, pgCpuMillis: true } },
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.assertTeamMember(project.teamId, userId);
 
     let usage = await this.prisma.projectUsage.findUnique({ where: { projectId } });
@@ -2866,10 +2909,10 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       include: { infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const role = await this.assertTeamMember(project.teamId, userId);
     if (role !== 'OWNER' && role !== 'ADMIN') {
-      throw new ForbiddenException('Only team owners and admins can change data access settings');
+      throw new ForbiddenException(coded('DATA_ACCESS_ROLE', 'Only team owners and admins can change data access settings'));
     }
 
     const before = dataAccessOf(project);
@@ -2896,7 +2939,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         await pool.query(renderDataAccessSql(owner, next, { reducedGrants: safeDataAccessDefaultsEnabled() }));
       } catch (err: any) {
         this.logger.error(`Data access update failed for ${project.slug}: ${err?.message ?? err}`);
-        throw new InternalServerErrorException(`Failed to apply data access settings: ${err?.message ?? err}`);
+        throw new InternalServerErrorException(coded('DATA_ACCESS_APPLY_FAILED', `Failed to apply data access settings: ${err?.message ?? err}`, { reason: err?.message ?? err }));
       } finally {
         await pool.end();
       }
@@ -2941,13 +2984,13 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       include: { infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const role = await this.assertTeamMember(project.teamId, userId);
     if (role !== 'OWNER' && role !== 'ADMIN') {
-      throw new ForbiddenException('Only team owners and admins can change data access settings');
+      throw new ForbiddenException(coded('DATA_ACCESS_ROLE', 'Only team owners and admins can change data access settings'));
     }
     if (project.databaseType !== 'RELATIONAL') {
-      throw new BadRequestException('Table grants exist only on relational projects');
+      throw new BadRequestException(coded('TABLE_GRANTS_RELATIONAL_ONLY', 'Table grants exist only on relational projects'));
     }
     const target = this.provisioning.resolveAdminTarget(project);
     const owner = project.dbUser.replace(/[^a-z0-9_]/g, '');
@@ -2963,7 +3006,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       await pool.query(renderTightenGrantsSql(owner));
     } catch (err: any) {
       this.logger.error(`Tightening grants failed for ${project.slug}: ${err?.message ?? err}`);
-      throw new InternalServerErrorException(`Failed to tighten table grants: ${err?.message ?? err}`);
+      throw new InternalServerErrorException(coded('TABLE_GRANTS_FAILED', `Failed to tighten table grants: ${err?.message ?? err}`, { reason: err?.message ?? err }));
     } finally {
       await pool.end();
     }
@@ -2985,7 +3028,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, teamId: true, restExposedSchemas: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.assertTeamMember(project.teamId, userId);
     return restSchemasView(project.restExposedSchemas);
   }
@@ -3001,16 +3044,16 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, teamId: true, restExposedSchemas: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const role = await this.assertTeamMember(project.teamId, userId);
     if (role !== 'OWNER' && role !== 'ADMIN') {
-      throw new ForbiddenException('Only team owners and admins can change the exposed REST schemas');
+      throw new ForbiddenException(coded('REST_SCHEMAS_ROLE', 'Only team owners and admins can change the exposed REST schemas'));
     }
     let next: string[];
     try {
       next = validateExposedSchemas(input);
     } catch (err) {
-      if (err instanceof ExposedSchemasError) throw new BadRequestException(err.message);
+      if (err instanceof ExposedSchemasError) throw new BadRequestException(err.refusal);
       throw err;
     }
     const before = project.restExposedSchemas ?? [];
@@ -3035,7 +3078,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, teamId: true, modules: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.assertTeamMember(project.teamId, userId);
     return { postgrestTypes: postgrestTypesEnabled(project.modules) };
   }
@@ -3051,10 +3094,10 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, teamId: true, modules: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const role = await this.assertTeamMember(project.teamId, userId);
     if (role !== 'OWNER' && role !== 'ADMIN') {
-      throw new ForbiddenException('Only team owners and admins can change the REST value formats');
+      throw new ForbiddenException(coded('REST_FORMATS_ROLE', 'Only team owners and admins can change the REST value formats'));
     }
     const before = postgrestTypesEnabled(project.modules);
     if (before !== postgrestTypes) {
@@ -3091,7 +3134,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, teamId: true, modules: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     await this.assertTeamMember(project.teamId, userId);
     return { formulaGuard: csvFormulaGuardEnabled(project.modules) };
   }
@@ -3103,10 +3146,10 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, teamId: true, modules: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const role = await this.assertTeamMember(project.teamId, userId);
     if (role !== 'OWNER' && role !== 'ADMIN') {
-      throw new ForbiddenException('Only team owners and admins can change CSV formula protection');
+      throw new ForbiddenException(coded('CSV_GUARD_ROLE', 'Only team owners and admins can change CSV formula protection'));
     }
     if (csvFormulaGuardEnabled(project.modules) !== formulaGuard) {
       await this.writeModuleSwitch(project.id, REST_CSV_FORMULA_GUARD_KEY, formulaGuard);
@@ -3134,7 +3177,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
     if (!membership) {
-      throw new ForbiddenException('You are not a member of this team');
+      throw new ForbiddenException(coded('NOT_YOUR_TEAM', 'You are not a member of this team'));
     }
 
     // Owners and creators could always delete; a role whose stored
@@ -3146,7 +3189,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       !isCreator &&
       !(await grantedByRole(this.prisma, project.teamId, membership.role, 'canDeleteProjects'))
     ) {
-      throw new ForbiddenException('You can only delete projects you created');
+      throw new ForbiddenException(coded('PROJECT_DELETE_NOT_CREATOR', 'You can only delete projects you created'));
     }
 
     // Async create (#331): a failed setup is removed outright; one still running is refused.
@@ -3158,6 +3201,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       throw new ConflictException({
         code: 'PROJECT_PROVISIONING',
         message: 'The project is still being set up. Delete it once setup has finished or failed.',
+        details: { action: 'delete' },
       });
     }
 
@@ -3178,18 +3222,9 @@ export class ProjectsService implements OnApplicationBootstrap {
 
       // Rename DB + user so the original names are free for re-import immediately.
       // All data (tables, auth users, storage) remains intact for a potential restore.
-      await this.renameDatabase(project.dbName, archivedDbName, project.id);
-
-      const pool = this.getAdminPool();
-      const client = await pool.connect();
-      try {
-        await client.query(`ALTER USER "${project.dbUser.replace(/[^a-z0-9_]/g, '')}" RENAME TO "${archivedDbUser.replace(/[^a-z0-9_]/g, '')}"`);
-      } catch (err: any) {
-        this.logger.warn(`Soft-delete: could not rename db user: ${err.message}`);
-      } finally {
-        client.release();
-        await pool.end();
-      }
+      // The row takes the names the server really has, so a refused rename never points it at nothing.
+      archivedDbName = await this.renameDatabase(project.dbName, archivedDbName, project.id);
+      archivedDbUser = await this.renameDatabaseUser(project.dbUser, archivedDbUser);
     }
 
     // Keycloak has no realm rename — the realm keeps its original name and is
@@ -3310,7 +3345,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
     if (!membership) {
-      throw new ForbiddenException('You are not a member of this team');
+      throw new ForbiddenException(coded('NOT_YOUR_TEAM', 'You are not a member of this team'));
     }
     const isCreator = project.createdBy === userId;
     // Same rule as delete: owner, creator, or a role whose stored
@@ -3320,14 +3355,14 @@ export class ProjectsService implements OnApplicationBootstrap {
       !isCreator &&
       !(await grantedByRole(this.prisma, project.teamId, membership.role, 'canDeleteProjects'))
     ) {
-      throw new ForbiddenException('You can only deactivate projects you created');
+      throw new ForbiddenException(coded('PROJECT_DEACTIVATE_NOT_CREATOR', 'You can only deactivate projects you created'));
     }
 
     if (project.status === 'PAUSED') {
       return { message: 'Project is already deactivated' };
     }
     if (project.status !== 'ACTIVE') {
-      throw new ForbiddenException('Only an active project can be deactivated');
+      throw new ForbiddenException(coded('PROJECT_DEACTIVATE_NOT_ACTIVE', 'Only an active project can be deactivated'));
     }
 
     // Flip only if it is still active, so two tabs racing deactivate it once.
@@ -3393,16 +3428,16 @@ export class ProjectsService implements OnApplicationBootstrap {
    */
   async reactivate(id: string, userId: string) {
     const project = await this.prisma.project.findUnique({ where: { id } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (project.status !== 'DEACTIVATED' && project.status !== 'PAUSED') {
-      throw new ForbiddenException('Project is not deactivated');
+      throw new ForbiddenException(coded('PROJECT_NOT_DEACTIVATED', 'Project is not deactivated'));
     }
 
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
     if (!membership) {
-      throw new ForbiddenException('You are not a member of this team');
+      throw new ForbiddenException(coded('NOT_YOUR_TEAM', 'You are not a member of this team'));
     }
     // Any member may activate: a deactivated project holds data the whole
     // organization is billed for, so reaching it is never gated beyond
@@ -3420,8 +3455,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     } catch (err) {
       if (err instanceof QuotaExceededException) {
         throw new QuotaExceededException(
-          `Reactivating "${project.name}" would exceed your plan's project limit. ` +
-            `Upgrade your plan, or delete or deactivate another project first.`,
+          coded('PROJECT_REACTIVATE_PLAN_LIMIT', `Reactivating "${project.name}" would exceed your plan's project limit. ` +
+            `Upgrade your plan, or delete or deactivate another project first.`, { project: project.name }),
           'projects',
         );
       }
@@ -3462,7 +3497,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         })
         .catch(() => undefined);
       throw new BadGatewayException(
-        'Could not re-enable sign-in for this project, try again; nothing was changed',
+        coded('PROJECT_REACTIVATE_SIGN_IN_FAILED', 'Could not re-enable sign-in for this project, try again; nothing was changed'),
       );
     }
 
@@ -3519,7 +3554,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     }
 
-    return { message: authRecreated ? AUTH_RECREATED_MESSAGE : 'Project reactivated' };
+    return { message: authRecreated ? AUTH_RECREATED_MESSAGE : 'Project reactivated', authRecreated };
   }
 
   async listDeletionReasons(userId: string, limit = 200) {
@@ -3652,7 +3687,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
     if (!membership) {
-      throw new ForbiddenException('You are not a member of this team');
+      throw new ForbiddenException(coded('NOT_YOUR_TEAM', 'You are not a member of this team'));
     }
     if (
       membership.role === 'OWNER' ||
@@ -3665,23 +3700,23 @@ export class ProjectsService implements OnApplicationBootstrap {
       return;
     }
     throw new ForbiddenException(
-      'Only the team owner, a team admin, or the project creator can do this',
+      coded('PROJECT_ACTION_ROLE', 'Only the team owner, a team admin, or the project creator can do this'),
     );
   }
 
   async restore(id: string, userId: string) {
     const project = await this.prisma.project.findUnique({ where: { id } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (!computeClusterOf(project)) return this.restoreLoaded(project, userId);
     // A project on a reserved compute instance: under the purge's lock, with the row read again inside it.
     const run = await this.withComputeLock(id, async (assertHeld) => {
       const fresh = await this.prisma.project.findUnique({ where: { id } });
-      if (!fresh) throw new NotFoundException('Project not found');
+      if (!fresh) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
       return this.restoreLoaded(fresh, userId, assertHeld);
     });
     if (!run.locked) {
       throw new ConflictException(
-        'This project is being removed permanently right now, so it cannot be restored. If the removal does not finish, it stays in the trash and can be restored then.',
+        coded('PROJECT_REMOVAL_RUNNING', 'This project is being removed permanently right now, so it cannot be restored. If the removal does not finish, it stays in the trash and can be restored then.'),
       );
     }
     return run.value;
@@ -3694,7 +3729,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   ) {
     const id = project.id;
     if (project.status !== 'DELETED') {
-      throw new ForbiddenException('Project is not deleted');
+      throw new ForbiddenException(coded('PROJECT_NOT_DELETED', 'Project is not deleted'));
     }
 
     await this.assertCanManageDeleted(project, userId, 'canRestoreProjects');
@@ -3706,8 +3741,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       } catch (err) {
         if (err instanceof QuotaExceededException) {
           throw new QuotaExceededException(
-            `Restoring this project would exceed your plan's project limit. ` +
-              `Upgrade your plan, or delete or deactivate another project first.`,
+            coded('PROJECT_RESTORE_PLAN_LIMIT', `Restoring this project would exceed your plan's project limit. ` +
+              `Upgrade your plan, or delete or deactivate another project first.`),
             'projects',
           );
         }
@@ -3730,7 +3765,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     });
     if (nameConflict) {
       throw new ForbiddenException(
-        `A project named "${originalName}" already exists in this team. Delete or rename it before restoring this one.`,
+        coded('PROJECT_RESTORE_NAME_TAKEN', `A project named "${originalName}" already exists in this team. Delete or rename it before restoring this one.`, { name: originalName }),
       );
     }
 
@@ -3748,8 +3783,8 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     // Derive the original DB name / user / realm from the archived names
     // e.g. "kb_usgourmet_del1234567890" → "kb_usgourmet"
-    const originalDbName = project.dbName.replace(/_del\d+$/, '');
-    const originalDbUser = project.dbUser.replace(/_del\d+$/, '');
+    let restoredDbName = project.dbName.replace(/_del\d+$/, '');
+    let restoredDbUser = project.dbUser.replace(/_del\d+$/, '');
     // Legacy rows from before the realm-reference fix accumulated one "_del"
     // suffix per trash/restore cycle (the realm itself never carried them) —
     // strip them all.
@@ -3765,27 +3800,13 @@ export class ProjectsService implements OnApplicationBootstrap {
       } catch (err: any) {
         this.logger.error(`Restore: instance ${computeCluster} did not start: ${err?.message ?? err}`);
         throw new ServiceUnavailableException(
-          'The database of this project could not be started, so it was not restored; nothing was changed. Try again in a few minutes.',
+          coded('PROJECT_RESTORE_DATABASE_FAILED', 'The database of this project could not be started, so it was not restored; nothing was changed. Try again in a few minutes.'),
         );
       }
     } else {
-      // Restore database and user names
-      await this.renameDatabase(project.dbName, originalDbName, project.id);
-
-      const pool = this.getAdminPool();
-      const client = await pool.connect();
-      try {
-        const sanitizedCurrent = project.dbUser.replace(/[^a-z0-9_]/g, '');
-        const sanitizedOriginal = originalDbUser.replace(/[^a-z0-9_]/g, '');
-        if (sanitizedCurrent !== sanitizedOriginal) {
-          await client.query(`ALTER USER "${sanitizedCurrent}" RENAME TO "${sanitizedOriginal}"`);
-        }
-      } catch (err: any) {
-        this.logger.warn(`Restore: could not rename db user back: ${err.message}`);
-      } finally {
-        client.release();
-        await pool.end();
-      }
+      // Restore database and user names; one that cannot be renamed keeps working under the name it has.
+      restoredDbName = await this.renameDatabase(project.dbName, restoredDbName, project.id);
+      restoredDbUser = await this.renameDatabaseUser(project.dbUser, restoredDbUser);
     }
 
     // Re-enable the Keycloak realm. Keycloak has no rename, so the realm kept
@@ -3816,7 +3837,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       assertHeld();
     } catch {
       throw new ServiceUnavailableException(
-        'The restore was interrupted before the project came back; it is still in the trash. Try again in a minute.',
+        coded('PROJECT_RESTORE_INTERRUPTED', 'The restore was interrupted before the project came back; it is still in the trash. Try again in a minute.'),
       );
     }
     await this.prisma.project.update({
@@ -3827,8 +3848,8 @@ export class ProjectsService implements OnApplicationBootstrap {
         name: originalName,
         slug: restoredSlug,
         ...(restoredStoragePrefix ? { storagePrefix: restoredStoragePrefix } : {}),
-        dbName: originalDbName,
-        dbUser: originalDbUser,
+        dbName: restoredDbName,
+        dbUser: restoredDbUser,
         keycloakRealm: restoredRealm,
       },
     });
@@ -3884,9 +3905,9 @@ export class ProjectsService implements OnApplicationBootstrap {
 
   async permanentDelete(id: string, userId: string) {
     const project = await this.prisma.project.findUnique({ where: { id } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (project.status !== 'DELETED') {
-      throw new ForbiddenException('Only deleted projects can be permanently removed');
+      throw new ForbiddenException(coded('PROJECT_PURGE_NOT_DELETED', 'Only deleted projects can be permanently removed'));
     }
 
     await this.assertCanManageDeleted(project, userId);
@@ -3901,6 +3922,28 @@ export class ProjectsService implements OnApplicationBootstrap {
     );
 
     return { message: 'Project deletion started', status: 'deleting' };
+  }
+
+  /**
+   * Empties the trash of an organization that is being deleted, a few projects at a time. A project whose
+   * teardown fails keeps its row, and its name is returned so the caller keeps the organization too.
+   */
+  async purgeTrashOfTeam(teamId: string, userId: string): Promise<{ removed: number; failed: string[] }> {
+    const queue = await this.prisma.project.findMany({ where: { teamId, status: 'DELETED' } });
+    const total = queue.length;
+    const failed: string[] = [];
+    const worker = async () => {
+      for (let project = queue.shift(); project; project = queue.shift()) {
+        try {
+          await this.performPermanentTeardown(project, userId);
+        } catch (err: any) {
+          failed.push(project.name);
+          this.logger.error(`Teardown failed for "${project.name}" (${project.id}) with its team ${teamId}: ${err?.message ?? err}`);
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    return { removed: total - failed.length, failed };
   }
 
   /** Heavy teardown for a permanently-deleted project: realm, database, row. */
@@ -4142,13 +4185,13 @@ export class ProjectsService implements OnApplicationBootstrap {
     });
     if (purges.some((j) => j.status === 'queued' || j.status === 'running')) {
       throw new ConflictException(
-        'This project is being removed permanently right now, so it cannot be restored. If the removal does not finish, it stays in the trash and can be restored then.',
+        coded('PROJECT_REMOVAL_RUNNING', 'This project is being removed permanently right now, so it cannot be restored. If the removal does not finish, it stays in the trash and can be restored then.'),
       );
     }
     const done = purges.find((j) => j.status === 'succeeded');
     if (done && (done.result as { retained?: boolean } | null)?.retained !== true) {
       throw new ConflictException(
-        'The database of this project was already removed permanently, so it cannot be restored. A final backup of it was kept: contact support to recover the data.',
+        coded('PROJECT_DATABASE_REMOVED', 'The database of this project was already removed permanently, so it cannot be restored. A final backup of it was kept: contact support to recover the data.'),
       );
     }
   }
@@ -4368,17 +4411,17 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (!userId) return;
     const role = await this.assertTeamMember(teamId, userId);
     if (role !== 'OWNER' && role !== 'ADMIN') {
-      throw new ForbiddenException('Only an organization owner or admin can change this');
+      throw new ForbiddenException(coded('ORGANIZATION_ADMIN_ONLY', 'Only an organization owner or admin can change this'));
     }
   }
 
   private async assertTeamMember(teamId: string, userId: string) {
     // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
-    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException(coded('TEAM_NOT_SPECIFIED', 'No team specified'));
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!m) throw new ForbiddenException('Not a member of this team');
+    if (!m) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     return m.role;
   }
 
@@ -4388,63 +4431,106 @@ export class ProjectsService implements OnApplicationBootstrap {
     userId: string,
     permission: PermissionKey,
   ) {
-    if (!teamId) throw new ForbiddenException('No team specified');
+    if (!teamId) throw new ForbiddenException(coded('TEAM_NOT_SPECIFIED', 'No team specified'));
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
 
     if (!(await roleAllows(this.prisma, teamId, member.role, permission))) {
       throw new ForbiddenException(
-        `Your role does not have the "${permission}" permission in this team`,
+        coded('TEAM_PERMISSION_REQUIRED', `Your role does not have the "${permission}" permission in this team`, { permission }),
       );
     }
   }
 
   private assertStrongDbPassword(password: string) {
     if (password.length < 8) {
-      throw new BadRequestException('Password must be at least 8 characters');
+      throw new BadRequestException(coded('DB_PASSWORD_SHORT', 'Password must be at least 8 characters'));
     }
     if (!/[a-z]/.test(password)) {
-      throw new BadRequestException('Password must include a lowercase letter');
+      throw new BadRequestException(coded('DB_PASSWORD_LOWERCASE', 'Password must include a lowercase letter'));
     }
     if (!/[A-Z]/.test(password)) {
-      throw new BadRequestException('Password must include an uppercase letter');
+      throw new BadRequestException(coded('DB_PASSWORD_UPPERCASE', 'Password must include an uppercase letter'));
     }
     if (!/[0-9]/.test(password)) {
-      throw new BadRequestException('Password must include a number');
+      throw new BadRequestException(coded('DB_PASSWORD_NUMBER', 'Password must include a number'));
     }
     if (!/[^A-Za-z0-9]/.test(password)) {
-      throw new BadRequestException('Password must include a special character');
+      throw new BadRequestException(coded('DB_PASSWORD_SPECIAL', 'Password must include a special character'));
     }
     if (/\s/.test(password)) {
-      throw new BadRequestException('Password must not contain spaces');
+      throw new BadRequestException(coded('DB_PASSWORD_SPACES', 'Password must not contain spaces'));
     }
   }
 
-  private async renameDatabase(oldName: string, newName: string, projectId?: string) {
-    const pool = this.getAdminPool();
-    const client = await pool.connect();
+  /**
+   * Rename a project database and return the name it has afterwards. Clients that reconnect between
+   * the disconnect and the rename make Postgres refuse it, so that is tried again; if it stays refused
+   * the old name is returned, and the caller stores what is true instead of what it asked for.
+   */
+  private async renameDatabase(oldName: string, newName: string, projectId?: string): Promise<string> {
     const sanitizedOld = oldName.replace(/[^a-z0-9_]/g, '');
     const sanitizedNew = newName.replace(/[^a-z0-9_]/g, '');
+    if (sanitizedOld === sanitizedNew) return oldName;
+    const pool = this.getAdminPool();
+    const client = await pool.connect();
     // A stream from the database log must not reconnect while the database changes its name.
     if (projectId) await this.walLifecycle?.hold(projectId);
     try {
-      // Our log slots keep a walsender connected and would make the rename fail.
-      await this.walLifecycle?.beforeDatabaseGone(client, sanitizedOld);
-      // Terminate all active connections to the DB before renaming
-      await client.query(
-        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
-        [sanitizedOld],
+      for (let attempt = 1; ; attempt++) {
+        try {
+          // Our log slots keep a walsender connected and would make the rename fail.
+          await this.walLifecycle?.beforeDatabaseGone(client, sanitizedOld);
+          // Terminate all active connections to the DB before renaming
+          await client.query(
+            `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
+            [sanitizedOld],
+          );
+          await client.query(`ALTER DATABASE "${sanitizedOld}" RENAME TO "${sanitizedNew}"`);
+          this.logger.log(`Database renamed: "${sanitizedOld}" → "${sanitizedNew}"`);
+          return newName;
+        } catch (err: any) {
+          this.logger.warn(`Failed to rename database "${sanitizedOld}" to "${sanitizedNew}": ${err.message}`);
+          if (err?.code === '55006' && attempt < 3) continue; // object_in_use
+          break;
+        }
+      }
+      const { rows } = await client.query<{ name: string }>(
+        'SELECT datname AS name FROM pg_database WHERE datname = ANY($1::text[])',
+        [[sanitizedOld, sanitizedNew]],
       );
-      await client.query(`ALTER DATABASE "${sanitizedOld}" RENAME TO "${sanitizedNew}"`);
-      this.logger.log(`Database renamed: "${sanitizedOld}" → "${sanitizedNew}"`);
-    } catch (err: any) {
-      this.logger.warn(`Failed to rename database "${sanitizedOld}" to "${sanitizedNew}": ${err.message}`);
+      return onlyNewNameExists(rows, sanitizedOld, sanitizedNew) ? newName : oldName;
     } finally {
       client.release();
       await pool.end();
       if (projectId) await this.walLifecycle?.release(projectId);
+    }
+  }
+
+  /** The same for the project's login role: returns the name the role has afterwards. */
+  private async renameDatabaseUser(oldName: string, newName: string): Promise<string> {
+    const sanitizedOld = oldName.replace(/[^a-z0-9_]/g, '');
+    const sanitizedNew = newName.replace(/[^a-z0-9_]/g, '');
+    if (sanitizedOld === sanitizedNew) return oldName;
+    const pool = this.getAdminPool();
+    const client = await pool.connect();
+    try {
+      try {
+        await client.query(`ALTER USER "${sanitizedOld}" RENAME TO "${sanitizedNew}"`);
+        return newName;
+      } catch (err: any) {
+        this.logger.warn(`Failed to rename database user "${sanitizedOld}" to "${sanitizedNew}": ${err.message}`);
+      }
+      const { rows } = await client.query<{ name: string }>(
+        'SELECT rolname AS name FROM pg_roles WHERE rolname = ANY($1::text[])',
+        [[sanitizedOld, sanitizedNew]],
+      );
+      return onlyNewNameExists(rows, sanitizedOld, sanitizedNew) ? newName : oldName;
+    } finally {
+      client.release();
+      await pool.end();
     }
   }
 
@@ -4464,7 +4550,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         await client.query(`REVOKE CONNECT ON DATABASE "${dbName.replace(/[^a-z0-9_]/g, '')}" FROM PUBLIC`);
         return;
       }
-      throw new InternalServerErrorException('Failed to create database');
+      throw new InternalServerErrorException(coded('PROJECT_DATABASE_FAILED', 'Failed to create database'));
     } finally {
       client.release();
       await pool.end();
@@ -4478,17 +4564,18 @@ export class ProjectsService implements OnApplicationBootstrap {
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
 
     try {
-      await client.query(`CREATE USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`);
+      // A role that is already there (a retried create, or a repair of a lost database) still needs
+      // its rights on this database: without them the project cannot connect to it.
+      await client.query(`CREATE USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`).catch((err: any) => {
+        if (err?.code !== '42710') throw err;
+        this.logger.warn(`User "${sanitizedUser}" already exists`);
+      });
       await client.query(`GRANT CONNECT ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
       // Hosted vendor CLI / Prisma migrate may create migration schemas — needs DB-level CREATE.
       await client.query(`GRANT CREATE ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
-      this.logger.log(`User "${sanitizedUser}" created`);
+      this.logger.log(`User "${sanitizedUser}" ready`);
     } catch (err: any) {
-      if (err.code === '42710') {
-        this.logger.warn(`User "${sanitizedUser}" already exists`);
-        return;
-      }
-      throw new InternalServerErrorException(`Failed to create database user: ${err.message}`);
+      throw new InternalServerErrorException(coded('PROJECT_DATABASE_USER_FAILED', `Failed to create database user: ${err.message}`, { reason: err.message }));
     } finally {
       client.release();
       await pool.end();
@@ -4570,7 +4657,8 @@ export class ProjectsService implements OnApplicationBootstrap {
         `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
         [sanitized],
       );
-      await client.query(`DROP DATABASE IF EXISTS "${sanitized}"`);
+      // FORCE: a pooler that reconnected since the line above must not make the drop fail.
+      await client.query(`DROP DATABASE IF EXISTS "${sanitized}" WITH (FORCE)`);
       this.logger.log(`Database "${sanitized}" dropped`);
     } finally {
       client.release();
@@ -4600,7 +4688,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         await client.query(`REVOKE CONNECT ON DATABASE "${dbName.replace(/[^a-z0-9_]/g, '')}" FROM PUBLIC`);
         return;
       }
-      throw new InternalServerErrorException('Failed to create database');
+      throw new InternalServerErrorException(coded('PROJECT_DATABASE_FAILED', 'Failed to create database'));
     } finally {
       client.release();
       await pool.end();
@@ -4621,16 +4709,17 @@ export class ProjectsService implements OnApplicationBootstrap {
     const sanitizedUser = username.replace(/[^a-z0-9_]/g, '');
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
     try {
-      await client.query(`CREATE USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`);
+      // A role that is already there (a retried create, or a repair of a lost database) still needs
+      // its rights on this database: without them the project cannot connect to it.
+      await client.query(`CREATE USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`).catch((err: any) => {
+        if (err?.code !== '42710') throw err;
+        this.logger.warn(`User "${sanitizedUser}" already exists`);
+      });
       await client.query(`GRANT CONNECT ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
       await client.query(`GRANT CREATE ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
-      this.logger.log(`User "${sanitizedUser}" created on ${host}`);
+      this.logger.log(`User "${sanitizedUser}" ready on ${host}`);
     } catch (err: any) {
-      if (err.code === '42710') {
-        this.logger.warn(`User "${sanitizedUser}" already exists on ${host}`);
-        return;
-      }
-      throw new InternalServerErrorException(`Failed to create database user: ${err.message}`);
+      throw new InternalServerErrorException(coded('PROJECT_DATABASE_USER_FAILED', `Failed to create database user: ${err.message}`, { reason: err.message }));
     } finally {
       client.release();
       await pool.end();
@@ -4921,7 +5010,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         err.stack,
       );
       throw new InternalServerErrorException(
-        `Failed to apply RLS bootstrap: ${err.message}`,
+        coded('PROJECT_RLS_BOOTSTRAP_FAILED', `Failed to apply RLS bootstrap: ${err.message}`, { reason: err.message }),
       );
     } finally {
       await pool.end();
@@ -4958,7 +5047,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         err.stack,
       );
       throw new InternalServerErrorException(
-        `Failed to apply RLS bootstrap: ${err.message}`,
+        coded('PROJECT_RLS_BOOTSTRAP_FAILED', `Failed to apply RLS bootstrap: ${err.message}`, { reason: err.message }),
       );
     } finally {
       await pool.end();
@@ -5004,7 +5093,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         rlsOnNewTables: true,
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const cfgHost = this.config.get<string>('database.host');
     const cfgPort = Number(this.config.get<number>('database.port'));
@@ -5036,7 +5125,8 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     let keysRotated = false;
     if (project.keycloakRealm) {
-      const realmThere = await this.keycloak.realmExists(project.keycloakRealm).catch(() => true);
+      // Only a clean not-found: making a realm again would replace the one that is there, users included.
+      const realmThere = await this.keycloak.getRealmState(project.keycloakRealm).then((state) => state !== 'missing', () => true);
       if (!realmThere) {
         await this.keycloak.createRealm(project.keycloakRealm, { registrationAllowed: await this.allowSignupOf(project.id) });
         const clients = await this.keycloak.createClients(project.keycloakRealm);
@@ -5089,7 +5179,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         rlsOnNewTables: true,
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const cfgHost = this.config.get<string>('database.host');
     const cfgPort = Number(this.config.get<number>('database.port'));
@@ -5151,7 +5241,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, dbName: true, dbHost: true, dbPort: true, dbUser: true, dbPassword: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const cfgHost = this.config.get<string>('database.host');
     const cfgPort = Number(this.config.get<number>('database.port'));
@@ -5307,7 +5397,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         return { dbName, dbUser };
       }
     }
-    throw new InternalServerErrorException('Could not allocate unique database name and user');
+    throw new InternalServerErrorException(coded('PROJECT_DATABASE_NAME_FAILED', 'Could not allocate unique database name and user'));
   }
 
   private toSlug(name: string): string {
@@ -5390,7 +5480,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       const candidate = `${base}${randomBytes(6).toString('hex').slice(0, 8)}`;
       if (!prefixIsAmbiguous(candidate, existing)) return candidate;
     }
-    throw new InternalServerErrorException('Could not pick a storage namespace for the project; try again');
+    throw new InternalServerErrorException(coded('PROJECT_STORAGE_NAME_FAILED', 'Could not pick a storage namespace for the project; try again'));
   }
 
   private async uniqueDeletedName(baseName: string): Promise<string> {

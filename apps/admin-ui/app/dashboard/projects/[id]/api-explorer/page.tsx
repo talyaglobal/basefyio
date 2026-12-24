@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { copyText } from '@/lib/copy-text';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
 import type { TableInfo, ColumnInfo, ConnectionStrings } from '@/lib/types';
@@ -10,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Copy, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
 import { FormSelect } from '@/components/ui/form-select';
+import { errorText } from '@/lib/i18n/error-text';
 
 // ── helpers ────────────────────────────────────────────────
 
@@ -41,11 +44,6 @@ function exampleFilterValue(type: string): string {
   if (t.includes('serial') || t.includes('int') || t.includes('numeric')) return '1';
   if (t === 'boolean') return 'true';
   return 'value';
-}
-
-function copyText(text: string, label: string) {
-  navigator.clipboard.writeText(text);
-  toast.success(`${label} copied`);
 }
 
 // ── method badge ───────────────────────────────────────────
@@ -88,6 +86,9 @@ function EndpointCard({
   fetchCommand?: string;
   response?: string;
 }) {
+  const t = useTranslations('apiExplorer.endpoint');
+  const tCopy = useTranslations('common.copy');
+  const copyLabelled = (text: string, label: string) => void copyText(text, tCopy('done', { label }));
   const [open, setOpen] = useState(method === 'GET');
 
   return (
@@ -115,17 +116,17 @@ function EndpointCard({
         <div className="border-t px-4 py-3 space-y-3">
           {/* Headers */}
           <div>
-            <span className="text-xs font-semibold text-muted-foreground">Headers</span>
+            <span className="text-xs font-semibold text-muted-foreground">{t('headers')}</span>
             <div className="mt-1 space-y-1">
               {headers.map((h) => (
                 <div key={h.key} className="flex items-center gap-2 font-mono text-xs">
                   <span className="text-muted-foreground">{h.key}:</span>
                   <span className="truncate">{h.secret ? `${h.value.slice(0, 12)}...` : h.value}</span>
-                  <Button aria-label={`Copy ${h.key}`}
+                  <Button aria-label={t('copyHeader', { header: h.key })}
                     variant="ghost"
                     size="icon"
                     className="h-5 w-5 shrink-0"
-                    onClick={() => copyText(h.value, h.key)}
+                    onClick={() => copyLabelled(h.value, h.key)}
                   >
                     <Copy className="h-3 w-3" />
                   </Button>
@@ -137,7 +138,7 @@ function EndpointCard({
           {/* Query hint */}
           {queryHint && (
             <div>
-              <span className="text-xs font-semibold text-muted-foreground">Query Filters</span>
+              <span className="text-xs font-semibold text-muted-foreground">{t('filters')}</span>
               <pre className="mt-1 rounded-md bg-muted/50 p-2 text-xs overflow-x-auto whitespace-pre-wrap">{queryHint}</pre>
             </div>
           )}
@@ -145,33 +146,37 @@ function EndpointCard({
           {/* Body */}
           {body && (
             <div>
-              <span className="text-xs font-semibold text-muted-foreground">Body</span>
+              <span className="text-xs font-semibold text-muted-foreground">{t('body')}</span>
               <pre className="mt-1 rounded-md bg-muted/50 p-2 text-xs overflow-x-auto">{body}</pre>
             </div>
           )}
 
           {response && (
             <p className="text-xs text-muted-foreground">
-              <strong>Response:</strong> <code className="bg-muted px-1 rounded">{response}</code>
+              {t.rich('response', {
+                response,
+                strong: (words) => <strong>{words}</strong>,
+                code: (words) => <code className="bg-muted px-1 rounded">{words}</code>,
+              })}
             </p>
           )}
 
           {/* Copy curl */}
           <div className="flex justify-end gap-2">
             {fetchCommand && (
-              <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => copyText(fetchCommand, 'fetch snippet')}>
+              <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => copyLabelled(fetchCommand, t('fetchSnippet'))}>
                 <Copy className="h-3 w-3" />
-                Copy as fetch (JS)
+                {t('copyFetch')}
               </Button>
             )}
             <Button
               variant="outline"
               size="sm"
               className="text-xs gap-1.5"
-              onClick={() => copyText(curlCommand, 'curl command')}
+              onClick={() => copyLabelled(curlCommand, t('curlCommand'))}
             >
               <Copy className="h-3 w-3" />
-              Copy as curl
+              {t('copyCurl')}
             </Button>
           </div>
         </div>
@@ -185,6 +190,11 @@ function EndpointCard({
 function FilterReference({ columns }: { columns: ColumnInfo[] }) {
   // Build examples from the selected table's real columns so they map to
   // something that actually exists; fall back to generic names if unknown.
+  const t = useTranslations('apiExplorer.filters');
+  const rich = {
+    strong: (words: ReactNode) => <strong>{words}</strong>,
+    code: (words: ReactNode) => <code className="bg-muted px-1 rounded">{words}</code>,
+  };
   const any = columns[0]?.name || 'id';
   const textCol = columns.find((c) => /char|text|uuid|citext|name/i.test(c.type))?.name || any;
   const numCol = columns.find((c) => /int|numeric|decimal|real|double|serial|money/i.test(c.type))?.name || any;
@@ -193,24 +203,24 @@ function FilterReference({ columns }: { columns: ColumnInfo[] }) {
   const selectCols = columns.slice(0, 3).map((c) => c.name).join(',') || 'id';
 
   const filters = [
-    { op: 'eq', example: `?${eqCol}=eq.5`, desc: 'Equal' },
-    { op: 'neq', example: `?${textCol}=neq.value`, desc: 'Not equal' },
-    { op: 'gt', example: `?${numCol}=gt.18`, desc: 'Greater than' },
-    { op: 'gte', example: `?${numCol}=gte.18`, desc: 'Greater than or equal' },
-    { op: 'lt', example: `?${numCol}=lt.100`, desc: 'Less than' },
-    { op: 'lte', example: `?${numCol}=lte.100`, desc: 'Less than or equal' },
-    { op: 'like', example: `?${textCol}=like.*abc*`, desc: 'Pattern match (case-sensitive)' },
-    { op: 'ilike', example: `?${textCol}=ilike.*abc*`, desc: 'Pattern match (case-insensitive)' },
-    { op: 'is', example: `?${textCol}=is.null`, desc: 'IS NULL / TRUE / FALSE' },
-    { op: 'in', example: `?${textCol}=in.(a,b)`, desc: 'In list' },
-  ];
+    { op: 'eq', example: `?${eqCol}=eq.5` },
+    { op: 'neq', example: `?${textCol}=neq.value` },
+    { op: 'gt', example: `?${numCol}=gt.18` },
+    { op: 'gte', example: `?${numCol}=gte.18` },
+    { op: 'lt', example: `?${numCol}=lt.100` },
+    { op: 'lte', example: `?${numCol}=lte.100` },
+    { op: 'like', example: `?${textCol}=like.*abc*` },
+    { op: 'ilike', example: `?${textCol}=ilike.*abc*` },
+    { op: 'is', example: `?${textCol}=is.null` },
+    { op: 'in', example: `?${textCol}=in.(a,b)` },
+  ] as const;
 
   return (
     <div className="rounded-lg border bg-card" data-tour="project-api-explorer-filters">
       <div className="px-4 py-3 border-b">
-        <h2 className="text-sm font-semibold">Filter Reference</h2>
+        <h2 className="text-sm font-semibold">{t('title')}</h2>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Add filters as query parameters. Combine multiple with <code className="bg-muted px-1 rounded">&amp;</code>
+          {t.rich('intro', { ...rich, separator: '&' })}
         </p>
       </div>
       <div className="p-4">
@@ -220,15 +230,15 @@ function FilterReference({ columns }: { columns: ColumnInfo[] }) {
               <code className="bg-muted px-1.5 py-0.5 rounded font-semibold shrink-0 min-w-[40px] text-center">{f.op}</code>
               <div>
                 <code className="text-muted-foreground">{f.example}</code>
-                <span className="text-muted-foreground ml-1">- {f.desc}</span>
+                <span className="text-muted-foreground ml-1">- {t(f.op)}</span>
               </div>
             </div>
           ))}
         </div>
         <div className="mt-3 pt-3 border-t space-y-1 text-xs text-muted-foreground">
-          <p><strong>Pagination:</strong> <code className="bg-muted px-1 rounded">?limit=20&amp;offset=0</code></p>
-          <p><strong>Sort:</strong> <code className="bg-muted px-1 rounded">?order={dateCol}.desc</code></p>
-          <p><strong>Select columns:</strong> <code className="bg-muted px-1 rounded">?select={selectCols}</code></p>
+          <p>{t.rich('pagination', { ...rich, example: '?limit=20&offset=0' })}</p>
+          <p>{t.rich('sort', { ...rich, example: `?order=${dateCol}.desc` })}</p>
+          <p>{t.rich('select', { ...rich, example: `?select=${selectCols}` })}</p>
         </div>
       </div>
     </div>
@@ -238,6 +248,10 @@ function FilterReference({ columns }: { columns: ColumnInfo[] }) {
 // ── main page ──────────────────────────────────────────────
 
 export default function ApiExplorerPage() {
+  const t = useTranslations('apiExplorer');
+  const tErrors = useTranslations('errors');
+  const tCopy = useTranslations('common.copy');
+  const copyLabelled = (text: string, label: string) => void copyText(text, tCopy('done', { label }));
   const { id: projectId } = useParams<{ id: string }>();
   const [tables, setTables] = useState<TableInfo[]>([]);
   const [selected, setSelected] = useState('');
@@ -250,23 +264,28 @@ export default function ApiExplorerPage() {
       api.projects.tables(projectId),
       api.projects.connect(projectId),
     ])
-      .then(([t, c]) => {
+      .then(([list, c]) => {
         // Select from the same list the dropdown shows, or the URLs name a table the dropdown cannot.
         // The embeddings store (kb_embeddings*) is the platform's own table and is
         // searched through the Embeddings API, so it is not offered here (#25).
-        const pub = t.filter((tb) => tb.schema === 'public' && !/^kb_embeddings(_store)?$/.test(tb.name));
+        const pub = list.filter((tb) => tb.schema === 'public' && !/^kb_embeddings(_store)?$/.test(tb.name));
         setTables(pub);
         setConn(c);
         if (pub.length > 0) setSelected(pub[0].name);
       })
-      .catch((err) => toast.error(err.message))
+      .catch((err) => toast.error(errorText(err, tErrors)))
       .finally(() => setLoading(false));
-  }, [projectId]);
+  }, [projectId, tErrors]);
 
   useEffect(() => {
     if (!selected) return;
     setColumns([]);
-    api.projects.columns(projectId, selected).then(setColumns).catch(() => {});
+    let current = true;
+    api.projects.columns(projectId, selected).then((cols) => current && setColumns(cols)).catch(() => {});
+    // The columns of the table chosen before must not end up in the examples of this one.
+    return () => {
+      current = false;
+    };
   }, [projectId, selected]);
 
   if (loading) {
@@ -278,7 +297,7 @@ export default function ApiExplorerPage() {
   }
 
   if (!conn) {
-    return <p className="text-sm text-muted-foreground">Unable to load connection details.</p>;
+    return <p className="text-sm text-muted-foreground">{t('noConnection')}</p>;
   }
 
   const restUrl = conn.restUrl;
@@ -304,31 +323,31 @@ export default function ApiExplorerPage() {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="REST API Explorer"
-        description={<>Interactive reference for your project&apos;s REST endpoints. Select a table, copy the commands and paste into your code.</>}
+        title={t('title')}
+        description={<>{t('description')}</>}
       />
 
       {/* Table selector + base URL */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
         <div className="flex items-center gap-2" data-tour="project-api-explorer-table">
-          <label htmlFor="api-explorer-table" className="text-sm font-medium shrink-0">Table</label>
+          <label htmlFor="api-explorer-table" className="text-sm font-medium shrink-0">{t('table')}</label>
           <FormSelect
             id="api-explorer-table"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
             className="h-9 min-w-[180px]"
 >
-            {tables.map((t) => (
-              <option key={t.name} value={t.name}>
-                {t.name} ({t.rowCount} rows)
+            {tables.map((table) => (
+              <option key={table.name} value={table.name}>
+                {t('tableOption', { name: table.name, rows: String(table.rowCount ?? '') })}
               </option>
             ))}
           </FormSelect>
         </div>
         <div className="flex items-center gap-2 min-w-0" data-tour="project-api-explorer-base-url">
-          <span className="text-xs text-muted-foreground shrink-0">Base URL:</span>
+          <span className="text-xs text-muted-foreground shrink-0">{t('baseUrl')}</span>
           <code className="truncate text-xs bg-muted px-2 py-1 rounded">{restUrl}</code>
-          <Button aria-label="Copy REST URL" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyText(restUrl, 'REST URL')}>
+          <Button aria-label={t('copyRestUrl')} variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyLabelled(restUrl, 'REST URL')}>
             <Copy className="h-3 w-3" />
           </Button>
         </div>
@@ -338,8 +357,7 @@ export default function ApiExplorerPage() {
       <div className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text" data-tour="project-api-explorer-security">
         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
         <div>
-          <strong>Security note:</strong> POST, PATCH, and DELETE examples use the <strong>service key</strong> (bypasses RLS).
-          Use the <strong>anon key</strong> for client-side code and the service key only on the server.
+          {t.rich('securityNote', { strong: (words) => <strong>{words}</strong> })}
         </div>
       </div>
 
@@ -350,7 +368,7 @@ export default function ApiExplorerPage() {
           <EndpointCard
             method="GET"
             url={`${tableUrl}?select=*&limit=10`}
-            description="Read rows"
+            description={t('endpoint.read')}
             headers={[
               { key: 'apikey', value: conn.anonKey, secret: true },
             ]}
@@ -364,14 +382,14 @@ export default function ApiExplorerPage() {
           <EndpointCard
             method="POST"
             url={tableUrl}
-            description="Insert rows"
+            description={t('endpoint.insert')}
             headers={[
               { key: 'apikey', value: '<your-secret-key>', secret: false },
               { key: 'Content-Type', value: 'application/json' },
               { key: 'Prefer', value: 'return=representation' },
             ]}
             body={body}
-            response="[ ...inserted rows ] (rows come back with Prefer: return=representation)"
+            response={t('endpoint.insertedResponse')}
             fetchCommand={fetchSnippet('POST', '', true)}
             curlCommand={`curl -X POST '${tableUrl}' \\\n  -H "apikey: <your-secret-key>" \\\n  -H "Content-Type: application/json" \\\n  -H "Prefer: return=representation" \\\n  -d '${body.replace(/\n/g, '')}'`}
           />
@@ -380,16 +398,16 @@ export default function ApiExplorerPage() {
           <EndpointCard
             method="PATCH"
             url={`${tableUrl}${rowFilter}`}
-            description="Update rows"
+            description={t('endpoint.update')}
             headers={[
               { key: 'apikey', value: '<your-secret-key>', secret: false },
               { key: 'Content-Type', value: 'application/json' },
               { key: 'Prefer', value: 'return=representation' },
             ]}
             body={body}
-            response="[ ...updated rows ]"
+            response={t('endpoint.updatedResponse')}
             fetchCommand={fetchSnippet('PATCH', rowFilter, true)}
-            queryHint="Requires at least one filter to prevent full-table updates."
+            queryHint={t('endpoint.updateHint')}
             curlCommand={`curl -X PATCH '${tableUrl}${rowFilter}' \\\n  -H "apikey: <your-secret-key>" \\\n  -H "Content-Type: application/json" \\\n  -H "Prefer: return=representation" \\\n  -d '${body.replace(/\n/g, '')}'`}
           />
 
@@ -397,21 +415,23 @@ export default function ApiExplorerPage() {
           <EndpointCard
             method="DELETE"
             url={`${tableUrl}${rowFilter}`}
-            description="Delete rows"
+            description={t('endpoint.delete')}
             headers={[
               { key: 'apikey', value: '<your-secret-key>', secret: false },
             ]}
-            response="[ ...deleted rows ]"
+            response={t('endpoint.deletedResponse')}
             fetchCommand={fetchSnippet('DELETE', rowFilter, false)}
-            queryHint="Requires at least one filter to prevent full-table deletes."
+            queryHint={t('endpoint.deleteHint')}
             curlCommand={`curl -X DELETE '${tableUrl}${rowFilter}' \\\n  -H "apikey: <your-secret-key>"`}
           />
         </div>
       )}
 
       <p className="text-xs text-muted-foreground">
-        Document collections are not tables: they live under <code className="bg-muted px-1 rounded">{restUrl}/collections/&lt;name&gt;</code>{' '}
-        (see the collections API reference).
+        {t.rich('collections', {
+          path: `${restUrl}/collections/<name>`,
+          code: (words) => <code className="break-all bg-muted px-1 rounded">{words}</code>,
+        })}
       </p>
 
       {/* Filter reference */}

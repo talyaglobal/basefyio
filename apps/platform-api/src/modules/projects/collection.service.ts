@@ -9,6 +9,7 @@ import { Pool, PoolClient } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import {
+  assertEveryFieldFiltered,
   buildNoSqlFilter,
   buildNoSqlSort,
   buildNoSqlProjection,
@@ -18,6 +19,8 @@ import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy'
 import { collectionFieldIndex, collectionGinIndexName, collectionTableStatements } from './collection-ddl';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { TableLink, addForeignKeySql, createTableSql, ensureUniqueSql } from './relational-ddl';
+import { databaseCallFailed } from '../../common/pg/database-unavailable';
+import { coded } from '../../common/errors/coded';
 
 export interface CollectionInfo {
   name: string;
@@ -45,6 +48,13 @@ export interface CollectionIndex {
 }
 const MAX_DOCUMENT_SIZE_BYTES = 16 * 1024 * 1024; // 16 MB
 
+/** A document is a JSON object. An array merged into one (`data || '[…]'`) would turn the stored document into an array. */
+function assertDocumentObject(doc: unknown): void {
+  if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
+    throw new BadRequestException(coded('COLLECTION_DOCUMENT_NOT_OBJECT', 'Each document must be a JSON object'));
+  }
+}
+
 @Injectable()
 export class CollectionService {
   constructor(
@@ -66,13 +76,13 @@ export class CollectionService {
       // effect of a read.
       where: { id: projectId, status: { in: ['ACTIVE', 'PAUSED'] } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (userId) {
       const membership = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!membership) throw new NotFoundException('Project not found');
+      if (!membership) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
 
     const statementTimeoutMs =
@@ -95,6 +105,18 @@ export class CollectionService {
 
   /* ─────────────── Schema bootstrap ─────────────── */
 
+  /** All or nothing: a table must never stay behind with its grants but without row-level security. */
+  private async inTransaction(client: PoolClient, statements: string[]): Promise<void> {
+    await client.query('BEGIN');
+    try {
+      for (const sql of statements) await client.query(sql);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    }
+  }
+
   private async ensureNosqlSchema(client: PoolClient): Promise<void> {
     await client.query(`CREATE SCHEMA IF NOT EXISTS ${NOSQL_SCHEMA}`);
     // Grant permissions so RLS roles can access collections
@@ -106,7 +128,7 @@ export class CollectionService {
   private validateCollectionName(name: string): void {
     if (!VALID_COLLECTION_RE.test(name)) {
       throw new BadRequestException(
-        `Invalid collection name: "${name}". Must start with a letter or underscore and contain only alphanumeric characters.`,
+        coded('COLLECTION_NAME_INVALID', `Invalid collection name: "${name}". Must start with a letter or underscore and contain only alphanumeric characters.`, { name }),
       );
     }
   }
@@ -114,7 +136,7 @@ export class CollectionService {
   /** A malformed id cannot exist: answer 404 instead of leaking the Postgres uuid parse error. */
   private assertDocumentId(docId: string): void {
     if (!UUID_RE.test(docId)) {
-      throw new NotFoundException(`Document "${docId}" not found`);
+      throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
     }
   }
 
@@ -136,26 +158,22 @@ export class CollectionService {
 
     try {
       const clash = await collectionNameClash(client, collectionName);
-      if (clash) throw new ConflictException(clash);
+      if (clash) throw new ConflictException(coded('COLLECTION_NAME_USED_BY_TABLE', clash, { name: collectionName }));
 
       await this.ensureNosqlSchema(client);
 
       // Table, strict-keys marker, GIN index, grants, RLS and the service_role policy (collection-ddl.ts).
-      for (const sql of collectionTableStatements(collectionName)) {
-        await client.query(sql);
-      }
+      await this.inTransaction(client, collectionTableStatements(collectionName));
 
       return { message: `Collection "${collectionName}" created` };
     } catch (err: any) {
       if (err instanceof BadRequestException || err instanceof ConflictException) throw err;
       if (err.code === '42P07') {
         throw new BadRequestException(
-          `Collection "${collectionName}" already exists`,
+          coded('COLLECTION_EXISTS', `Collection "${collectionName}" already exists`, { collection: collectionName }),
         );
       }
-      throw new BadRequestException(
-        `Failed to create collection: ${err.message}`,
-      );
+      throw databaseCallFailed('Failed to create collection', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -184,20 +202,16 @@ export class CollectionService {
       const clash = await tableNameClash(client, tableName);
       if (clash) return { created: false, reason: clash };
       const qualified = `"public"."${tableName}"`;
-      await client.query(createTableSql(tableName, columns, primaryKey));
-      await client.query(
+      await this.inTransaction(client, [
+        createTableSql(tableName, columns, primaryKey),
         `GRANT SELECT, INSERT, UPDATE, DELETE ON ${qualified} TO anon, authenticated, service_role`,
-      );
-      await client.query(`ALTER TABLE ${qualified} ENABLE ROW LEVEL SECURITY`);
-      await client.query(
+        `ALTER TABLE ${qualified} ENABLE ROW LEVEL SECURITY`,
         `CREATE POLICY "service_role_all" ON ${qualified} FOR ALL TO service_role USING (true) WITH CHECK (true)`,
-      );
+      ]);
       return { created: true };
     } catch (err: any) {
       if (err.code === '42P07') return { created: false, reason: 'exists' };
-      throw new BadRequestException(
-        `Failed to create table "${tableName}": ${err.message}`,
-      );
+      throw databaseCallFailed(`Failed to create table "${tableName}"`, err, true);
     } finally {
       client.release();
       await pool.end();
@@ -299,7 +313,7 @@ export class CollectionService {
       return { applied };
     } catch (err: any) {
       await client.query('ROLLBACK').catch(() => undefined);
-      throw new BadRequestException(`Migration failed: ${err.message}`);
+      throw databaseCallFailed('Migration failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -321,7 +335,7 @@ export class CollectionService {
         this.qualifiedName(collectionName),
       ]);
       if (!exists.rows[0]?.rel) {
-        throw new NotFoundException(`Collection "${collectionName}" not found`);
+        throw new NotFoundException(coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }));
       }
       await client.query(
         `DROP TABLE IF EXISTS ${this.qualifiedName(collectionName)} CASCADE`,
@@ -350,15 +364,27 @@ export class CollectionService {
       // made the sidebar badge show 0 documents.
       const rows: CollectionInfo[] = [];
       for (const t of tables.rows as { name: string }[]) {
-        const c = await client.query(
-          `SELECT COUNT(*)::int AS n FROM ${this.qualifiedName(t.name)}`,
-        );
-        rows.push({ name: t.name, documentCount: c.rows[0]?.n ?? 0 });
+        rows.push({ name: t.name, documentCount: await this.documentCount(client, t.name) });
       }
       return rows;
     } finally {
       client.release();
       await pool.end();
+    }
+  }
+
+  /** The exact count; the planner's estimate when counting outlives the time limit, so one very large collection does not cost the whole list. */
+  private async documentCount(client: PoolClient, collection: string): Promise<number> {
+    try {
+      const res = await client.query(`SELECT COUNT(*)::int AS n FROM ${this.qualifiedName(collection)}`);
+      return res.rows[0]?.n ?? 0;
+    } catch (err: any) {
+      if (err?.code === '42P01') return 0; // dropped since the list was read
+      if (err?.code !== '57014') throw err;
+      const res = await client.query(`SELECT GREATEST(reltuples, 0)::float8 AS n FROM pg_class WHERE oid = to_regclass($1)`, [
+        this.qualifiedName(collection),
+      ]);
+      return Math.round(res.rows[0]?.n ?? 0);
     }
   }
 
@@ -372,14 +398,15 @@ export class CollectionService {
   ): Promise<DocumentResult[]> {
     this.validateCollectionName(collectionName);
     const docs = Array.isArray(doc) ? doc : [doc];
-    if (!docs.length) throw new BadRequestException('No documents provided');
+    if (!docs.length) throw new BadRequestException(coded('COLLECTION_NO_DOCUMENTS', 'No documents provided'));
+    docs.forEach(assertDocumentObject);
 
     // Validate document sizes
     for (const d of docs) {
       const size = Buffer.byteLength(JSON.stringify(d), 'utf8');
       if (size > MAX_DOCUMENT_SIZE_BYTES) {
         throw new BadRequestException(
-          `Document exceeds maximum size of ${MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024)}MB`,
+          coded('COLLECTION_DOCUMENT_TOO_LARGE', `Document exceeds maximum size of ${MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024)}MB`, { max: MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024) }),
         );
       }
     }
@@ -413,10 +440,10 @@ export class CollectionService {
       if (err instanceof BadRequestException) throw err;
       if (err.code === '42P01') {
         throw new NotFoundException(
-          `Collection "${collectionName}" not found`,
+          coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }),
         );
       }
-      throw new BadRequestException(`Insert failed: ${err.message}`);
+      throw databaseCallFailed('Insert failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -484,10 +511,10 @@ export class CollectionService {
     } catch (err: any) {
       if (err.code === '42P01') {
         throw new NotFoundException(
-          `Collection "${collectionName}" not found`,
+          coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }),
         );
       }
-      throw new BadRequestException(`Query failed: ${err.message}`);
+      throw databaseCallFailed('Query failed', err);
     } finally {
       client.release();
       await pool.end();
@@ -513,7 +540,7 @@ export class CollectionService {
       );
 
       if (result.rowCount === 0) {
-        throw new NotFoundException(`Document "${docId}" not found`);
+        throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
       }
 
       return result.rows[0];
@@ -521,10 +548,10 @@ export class CollectionService {
       if (err instanceof NotFoundException || err instanceof BadRequestException) throw err;
       if (err.code === '42P01') {
         throw new NotFoundException(
-          `Collection "${collectionName}" not found`,
+          coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }),
         );
       }
-      throw new BadRequestException(`Query failed: ${err.message}`);
+      throw databaseCallFailed('Query failed', err);
     } finally {
       client.release();
       await pool.end();
@@ -540,6 +567,7 @@ export class CollectionService {
   ): Promise<DocumentResult> {
     this.validateCollectionName(collectionName);
     this.assertDocumentId(docId);
+    assertDocumentObject(update);
 
     const { pool } = await this.getProjectPool(projectId, userId);
     const client = await pool.connect();
@@ -556,7 +584,7 @@ export class CollectionService {
       );
 
       if (result.rowCount === 0) {
-        throw new NotFoundException(`Document "${docId}" not found`);
+        throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
       }
 
       this.realtimeData.publishChange(projectId, {
@@ -568,10 +596,10 @@ export class CollectionService {
       if (err instanceof NotFoundException || err instanceof BadRequestException) throw err;
       if (err.code === '42P01') {
         throw new NotFoundException(
-          `Collection "${collectionName}" not found`,
+          coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }),
         );
       }
-      throw new BadRequestException(`Update failed: ${err.message}`);
+      throw databaseCallFailed('Update failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -587,11 +615,12 @@ export class CollectionService {
   ): Promise<DocumentResult> {
     this.validateCollectionName(collectionName);
     this.assertDocumentId(docId);
+    assertDocumentObject(newDoc);
 
     const size = Buffer.byteLength(JSON.stringify(newDoc), 'utf8');
     if (size > MAX_DOCUMENT_SIZE_BYTES) {
       throw new BadRequestException(
-        `Document exceeds maximum size of ${MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024)}MB`,
+        coded('COLLECTION_DOCUMENT_TOO_LARGE', `Document exceeds maximum size of ${MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024)}MB`, { max: MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024) }),
       );
     }
 
@@ -609,7 +638,7 @@ export class CollectionService {
       );
 
       if (result.rowCount === 0) {
-        throw new NotFoundException(`Document "${docId}" not found`);
+        throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
       }
 
       this.realtimeData.publishChange(projectId, {
@@ -621,10 +650,10 @@ export class CollectionService {
       if (err instanceof NotFoundException || err instanceof BadRequestException) throw err;
       if (err.code === '42P01') {
         throw new NotFoundException(
-          `Collection "${collectionName}" not found`,
+          coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }),
         );
       }
-      throw new BadRequestException(`Replace failed: ${err.message}`);
+      throw databaseCallFailed('Replace failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -650,7 +679,7 @@ export class CollectionService {
       );
 
       if (result.rowCount === 0) {
-        throw new NotFoundException(`Document "${docId}" not found`);
+        throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${docId}" not found`, { id: docId }));
       }
 
       this.realtimeData.publishChange(projectId, {
@@ -659,7 +688,8 @@ export class CollectionService {
       return { message: 'Document deleted' };
     } catch (err: any) {
       if (err instanceof NotFoundException) throw err;
-      throw new BadRequestException(`Delete failed: ${err.message}`);
+      if (err.code === '42P01') throw new NotFoundException(coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }));
+      throw databaseCallFailed('Delete failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -676,9 +706,10 @@ export class CollectionService {
 
     if (!filter || Object.keys(filter).length === 0) {
       throw new BadRequestException(
-        'A filter is required for bulk delete to prevent accidental data loss',
+        coded('COLLECTION_FILTER_REQUIRED', 'A filter is required for bulk delete to prevent accidental data loss'),
       );
     }
+    assertEveryFieldFiltered(filter);
 
     const { pool } = await this.getProjectPool(projectId, userId);
     const client = await pool.connect();
@@ -704,10 +735,10 @@ export class CollectionService {
     } catch (err: any) {
       if (err.code === '42P01') {
         throw new NotFoundException(
-          `Collection "${collectionName}" not found`,
+          coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }),
         );
       }
-      throw new BadRequestException(`Bulk delete failed: ${err.message}`);
+      throw databaseCallFailed('Bulk delete failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -737,10 +768,10 @@ export class CollectionService {
     } catch (err: any) {
       if (err.code === '42P01') {
         throw new NotFoundException(
-          `Collection "${collectionName}" not found`,
+          coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }),
         );
       }
-      throw new BadRequestException(`Count failed: ${err.message}`);
+      throw databaseCallFailed('Count failed', err);
     } finally {
       client.release();
       await pool.end();
@@ -759,8 +790,8 @@ export class CollectionService {
     // non-unique (#446), which a caller relying on it would not notice.
     if (options.unique !== undefined && options.unique !== false) {
       throw new BadRequestException(
-        'Unique indexes are not supported on collections: "unique" must be false or left out. ' +
-          'Check for an existing document before you insert, or use a table with a UNIQUE constraint.',
+        coded('COLLECTION_UNIQUE_INDEX_NOT_SUPPORTED', 'Unique indexes are not supported on collections: "unique" must be false or left out. ' +
+          'Check for an existing document before you insert, or use a table with a UNIQUE constraint.'),
       );
     }
     // "$" cannot occur in a field name, so "a.b" and "a_b" never share an index name; the same expressions the
@@ -768,7 +799,7 @@ export class CollectionService {
     const index = collectionFieldIndex(collectionName, [fieldPath]);
     if (!index.ok) {
       throw new BadRequestException(
-        index.reason === 'too-long' ? `Field path "${fieldPath}" is too long to index` : `Invalid field path: "${fieldPath}"`,
+        index.reason === 'too-long' ? coded('COLLECTION_FIELD_PATH_TOO_LONG', `Field path "${fieldPath}" is too long to index`, { field: fieldPath }) : coded('COLLECTION_FIELD_PATH_INVALID', `Invalid field path: "${fieldPath}"`, { field: fieldPath }),
       );
     }
 
@@ -780,9 +811,7 @@ export class CollectionService {
 
       return { message: `Index created on "${collectionName}.${fieldPath}"` };
     } catch (err: any) {
-      throw new BadRequestException(
-        `Failed to create index: ${err.message}`,
-      );
+      throw databaseCallFailed('Failed to create index', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -820,10 +849,10 @@ export class CollectionService {
     const client = await pool.connect();
     try {
       const index = (await this.readIndexes(client, collectionName)).find((i) => i.name === indexName);
-      if (!index) throw new NotFoundException(`Index "${indexName}" not found on "${collectionName}"`);
+      if (!index) throw new NotFoundException(coded('COLLECTION_INDEX_NOT_FOUND', `Index "${indexName}" not found on "${collectionName}"`, { index: indexName, collection: collectionName }));
       if (!index.removable) {
         throw new BadRequestException(
-          `Index "${index.name}" cannot be removed here: only field indexes made through this API can.`,
+          coded('COLLECTION_INDEX_NOT_REMOVABLE', `Index "${index.name}" cannot be removed here: only field indexes made through this API can.`, { index: index.name }),
         );
       }
       await client.query(`DROP INDEX IF EXISTS "${NOSQL_SCHEMA}"."${index.name.replace(/"/g, '""')}"`);
@@ -839,7 +868,7 @@ export class CollectionService {
       `SELECT 1 FROM pg_catalog.pg_tables WHERE schemaname = $1 AND tablename = $2`,
       [NOSQL_SCHEMA, collectionName],
     );
-    if (!table.rows.length) throw new NotFoundException(`Collection "${collectionName}" not found`);
+    if (!table.rows.length) throw new NotFoundException(coded('COLLECTION_NOT_FOUND', `Collection "${collectionName}" not found`, { collection: collectionName }));
     const result = await client.query(
       `SELECT i.relname AS name, pg_get_indexdef(ix.indexrelid) AS definition,
               ix.indisunique AS "unique", ix.indisprimary AS "primary"

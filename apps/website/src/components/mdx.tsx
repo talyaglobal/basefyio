@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import { compileMDX } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import type { MDXComponents } from "mdx/types";
@@ -41,7 +41,7 @@ function Pre({ children }: { children?: ReactNode }) {
 }
 
 /**
- * Element map for MDX bodies. Internal links use next/link; code and tables use the site's
+ * Element map for MDX bodies. Internal links use the locale-aware link; code and tables use the site's
  * components; everything else inherits the styles of the Prose wrapper.
  */
 const components: MDXComponents = {
@@ -49,9 +49,9 @@ const components: MDXComponents = {
     const isInternal = href.startsWith("/") || href.startsWith("#");
     if (isInternal) {
       return (
-        <Link href={href} {...props}>
+        <LocaleLink href={href} {...props}>
           {children}
-        </Link>
+        </LocaleLink>
       );
     }
     return (

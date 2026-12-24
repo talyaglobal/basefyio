@@ -1,4 +1,5 @@
 import { faqSchema } from "@basefyio/geo";
+import { getLocale, getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { createGeoProfile } from "@/lib/geo/profile";
@@ -14,7 +15,8 @@ import { Section } from "@/ui/section";
  */
 export async function HomeFaq() {
   const siteUrl = await getSiteUrlFromRequest();
-  const profile = createGeoProfile(siteUrl);
+  const t = await getTranslations("home");
+  const profile = createGeoProfile(siteUrl, t, await getLocale());
   const faqs = profile.faqs ?? [];
   if (faqs.length === 0) return null;
 
@@ -26,7 +28,7 @@ export async function HomeFaq() {
             id="faq-title"
             className="text-balance text-site-h2 font-semibold text-foreground md:text-site-h2-lg lg:sticky lg:top-24"
           >
-            Questions
+            {t("faq.title")}
           </h2>
         </div>
         <Accordion

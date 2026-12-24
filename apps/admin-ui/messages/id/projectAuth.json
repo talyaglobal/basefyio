@@ -1,0 +1,459 @@
+{
+  "shared": {
+    "refresh": "Segarkan",
+    "saving": "Menyimpan...",
+    "cancel": "Batal",
+    "delete": "Hapus pengguna",
+    "deleteConfirm": "Hapus pengguna \"{email}\"?",
+    "deleted": "Pengguna dihapus",
+    "active": "Aktif",
+    "disabled": "Nonaktif",
+    "anonymous": "Anonim",
+    "saved": "••••••••  (tersimpan)",
+    "noSessions": "Tidak ada sesi aktif",
+    "revoke": "Cabut",
+    "revokeTitle": "Cabut sesi",
+    "revokeConfirm": "Keluarkan \"{name}\" dari sesi ini? Refresh token-nya langsung berhenti berfungsi.",
+    "revokeConfirmUnnamed": "Keluarkan pengguna ini dari sesi ini? Refresh token-nya langsung berhenti berfungsi.",
+    "revoked": "Sesi dicabut",
+    "firstName": "Nama Depan",
+    "lastName": "Nama Belakang",
+    "emailRequired": "Email *",
+    "showPassword": "Tampilkan kata sandi",
+    "hidePassword": "Sembunyikan kata sandi",
+    "passwordTooShort": "Kata sandi minimal 6 karakter"
+  },
+  "page": {
+    "title": "Autentikasi",
+    "loadingUsers": "Memuat pengguna…",
+    "unavailable": {
+      "title": "Layanan autentikasi tidak tersedia",
+      "text": "Autentikasi proyek ini tidak dapat dimuat. Ini sering bersifat sementara, jadi coba lagi dulu. Jika tetap begitu, perbaiki: pengguna Anda dipertahankan, dan Anda ditanya sebelum ada yang dihapus.",
+      "retry": "Coba lagi",
+      "repair": "Perbaiki autentikasi",
+      "repairing": "Memperbaiki…"
+    },
+    "repair": {
+      "title": "Ganti realm autentikasi?",
+      "description": "Realm ada tetapi tidak berfungsi. Menggantinya menghapus semua pengguna proyek ini: mereka harus mendaftar lagi. Tidak bisa dibatalkan. API key Anda tetap sama.",
+      "confirm": "Ganti dan hapus pengguna",
+      "done": "Autentikasi diperbaiki",
+      "failed": "Perbaikan gagal",
+      "withProblems": "Autentikasi diperbaiki, tetapi beberapa pemeriksaan masih gagal: {problems}",
+      "replaced": "Autentikasi diganti. Pengguna harus mendaftar lagi."
+    },
+    "purge": {
+      "button": "Bersihkan anonim",
+      "busy": "Membersihkan…",
+      "hint": "Hapus pengguna anonim yang dibuat lebih dari 30 hari lalu",
+      "none": "Tidak ada pengguna anonim yang lebih lama dari 30 hari",
+      "title": "Bersihkan pengguna anonim",
+      "confirm": "{count, plural, other {Hapus # pengguna anonim yang dibuat lebih dari 30 hari lalu? Sesi mereka sudah berakhir. Tidak bisa dibatalkan.}}",
+      "done": "{count, plural, other {# pengguna anonim dihapus}}",
+      "failed": "Pembersihan gagal"
+    },
+    "addUser": "Tambah Pengguna",
+    "stats": {
+      "realm": "Realm",
+      "enabled": "Aktif",
+      "disabled": "Nonaktif",
+      "users": "Pengguna",
+      "endpoints": "Endpoint Autentikasi SDK",
+      "signup": "Daftar: <endpoint>{path}</endpoint>",
+      "signin": "Masuk: <endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "Pengguna",
+      "sessions": "Sesi",
+      "mfa": "MFA",
+      "policies": "Kebijakan",
+      "settings": "Pengaturan",
+      "providers": "Penyedia",
+      "email": "Email"
+    }
+  },
+  "users": {
+    "searchFailed": "Pencarian gagal",
+    "moreFailed": "Tidak dapat memuat pengguna lainnya",
+    "emptyTitle": "Belum ada pengguna",
+    "emptyText": "Pengguna bisa mendaftar lewat SDK atau ditambahkan manual di atas.",
+    "searchPlaceholder": "Cari berdasarkan email, nama, atau username",
+    "searchLabel": "Cari pengguna",
+    "anonymousOnly": "Hanya anonim",
+    "searching": "Mencari…",
+    "matching": "{count, plural, other {# cocok}}",
+    "matchingMore": "{count, plural, other {#+ cocok}}",
+    "showing": "Menampilkan {shown} dari {total}",
+    "count": "{count, plural, other {# pengguna}}",
+    "noMatch": "Tidak ada pengguna yang cocok dengan “{term}”.",
+    "column": {
+      "user": "Pengguna",
+      "uid": "UID",
+      "phone": "Telepon",
+      "confirmed": "Terkonfirmasi",
+      "created": "Dibuat",
+      "status": "Status",
+      "actions": "Aksi"
+    },
+    "anonymousHint": "Dibuat lewat masuk anonim; tanpa email asli",
+    "copyId": "Salin ID pengguna",
+    "confirmed": "Terkonfirmasi",
+    "unconfirmed": "Belum terkonfirmasi",
+    "view": "Lihat detail",
+    "edit": "Edit pengguna",
+    "resetPassword": "Atur ulang kata sandi",
+    "loading": "Memuat…",
+    "more": "Muat lainnya"
+  },
+  "detail": {
+    "loadFailed": "Gagal memuat pengguna",
+    "close": "Tutup",
+    "copied": "Tersalin",
+    "yes": "Ya",
+    "no": "Tidak",
+    "uid": "UID Pengguna",
+    "emailConfirmed": "Email terkonfirmasi",
+    "phone": "Telepon",
+    "phoneVerified": "Telepon terverifikasi",
+    "status": "Status",
+    "created": "Dibuat",
+    "lastSignIn": "Terakhir masuk",
+    "activeSessions": "Sesi aktif",
+    "providers": "Penyedia masuk",
+    "passwordProvider": "kata sandi",
+    "edit": "Edit",
+    "anonymousNote": "Pengguna anonim: tanpa email atau kata sandi asli. Email pemulihan dan verifikasi tidak tersedia sampai di-upgrade ke akun asli.",
+    "setPassword": "Atur kata sandi",
+    "sendRecovery": "Kirim pemulihan",
+    "recoverySent": "Email pemulihan terkirim",
+    "sendVerify": "Kirim verifikasi",
+    "verifySent": "Email verifikasi terkirim",
+    "mfa": {
+      "enrolled": "MFA: sudah disiapkan",
+      "required": "MFA: wajib, belum disiapkan. Pengguna diminta saat masuk berikutnya.",
+      "off": "MFA: belum disiapkan, tidak wajib",
+      "remove": "Hapus kewajiban MFA",
+      "removed": "Kewajiban MFA dihapus",
+      "require": "Wajibkan pendaftaran MFA",
+      "requireDone": "Pengguna harus menyiapkan MFA saat login berikutnya"
+    },
+    "sessions": "Sesi",
+    "signOutAll": "Keluarkan dari semua",
+    "signedOut": "Keluar dari semua sesi",
+    "unknownIp": "IP tidak diketahui",
+    "session": "{clients} · terakhir {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, other {# sesi aktif di semua pengguna}}",
+    "column": {
+      "user": "Pengguna",
+      "ip": "IP",
+      "location": "Lokasi",
+      "clients": "Klien",
+      "started": "Dimulai",
+      "lastAccess": "Akses terakhir",
+      "actions": "Aksi"
+    }
+  },
+  "mfa": {
+    "intro": "Pengguna dengan faktor MFA terdaftar: aplikasi autentikator yang didaftarkan lewat SDK (client.auth.enrollMfa) dan faktor yang disiapkan di login ter-host (aplikasi autentikator / security key). Menghapus faktor memaksa pendaftaran ulang saat login berikutnya.",
+    "count": "{count, plural, other {# pengguna dengan MFA}}",
+    "empty": "Belum ada pengguna yang mendaftarkan MFA",
+    "sdk": "SDK",
+    "hosted": "Login ter-host",
+    "enrolled": "· didaftarkan {date}",
+    "remove": "Hapus",
+    "resetTitle": "Reset MFA",
+    "resetConfirm": "Hapus faktor MFA ini untuk \"{email}\"? Mereka harus mendaftar ulang.",
+    "removed": "Faktor MFA dihapus"
+  },
+  "policies": {
+    "saved": "Kebijakan disimpan",
+    "save": "Simpan kebijakan",
+    "saving": "Menyimpan…",
+    "bruteForce": "Perlindungan brute-force",
+    "bruteForceHint": "Kunci akun sementara setelah login gagal berulang.",
+    "maxFailures": "Maks. login gagal",
+    "waitIncrement": "Kenaikan waktu tunggu (detik)",
+    "maxWait": "Maks. waktu tunggu (detik)",
+    "lockout": "Kunci permanen",
+    "singleUse": "Refresh token sekali pakai",
+    "singleUseHint": "Setiap refresh token berlaku sekali; token yang sudah dipakai ditolak, jadi token curian berhenti berfungsi setelah refresh berikutnya. Nonaktif secara default. Sebelum mengaktifkannya, pastikan aplikasi Anda melakukan refresh dari satu tempat pada satu waktu: dua tab atau permintaan yang refresh dengan token sama bersamaan akan mengeluarkan salah satunya.",
+    "password": "Kebijakan kata sandi",
+    "passwordHint": "Aturan kerumitan yang diterapkan saat pengguna mengatur kata sandi.",
+    "minLength": "Panjang minimum (6-128)",
+    "history": "Riwayat kata sandi (yang diingat)",
+    "expiry": "Kedaluwarsa (hari, 0 = tidak pernah)",
+    "uppercase": "Wajib huruf besar",
+    "lowercase": "Wajib huruf kecil",
+    "digit": "Wajib angka",
+    "special": "Wajib karakter khusus",
+    "number": "Masukkan bilangan bulat.",
+    "numberBetween": "Masukkan bilangan bulat antara {min} dan {max}."
+  },
+  "providers": {
+    "intro": "Atur penyedia masuk untuk aplikasi Anda. Pengguna bisa masuk dengan penyedia yang aktif lewat SDK Auth basefyio.",
+    "redirect": {
+      "title": "URL Redirect",
+      "hint": "Tempat proses masuk sosial boleh mengembalikan browser. Berikan salah satunya sebagai <code>redirect_to</code> dan token tiba di fragment URL itu.",
+      "empty": "Belum ada — tanpa satu pun, proses masuk hanya bisa kembali ke path di host API, yang tidak berguna bagi aplikasi di domainnya sendiri.",
+      "remove": "Hapus {url}",
+      "add": "Tambah",
+      "scope": "Sebuah URL juga mencakup path di bawahnya, jadi <code>https://app.example.com</code> mengizinkan callback apa pun di origin itu. Yang tidak terdaftar kembali ke host API.",
+      "saved": "URL Redirect disimpan",
+      "needsHttps": "Gunakan https. http biasa hanya diizinkan untuk localhost, karena token berjalan di URL.",
+      "invalid": "Masukkan URL http(s) lengkap, mis. https://app.example.com/auth/callback"
+    },
+    "card": {
+      "hint": "Izinkan pengguna masuk dengan {provider}",
+      "enable": "Aktifkan masuk dengan {provider}",
+      "enabled": "Penyedia {provider} diaktifkan",
+      "disabled": "Penyedia {provider} dinonaktifkan",
+      "callback": "Callback URL",
+      "copyCallback": "Salin callback URL",
+      "callbackHint": "Tambahkan URL ini ke authorized redirect URIs aplikasi OAuth {provider} Anda.",
+      "clientId": "Client ID",
+      "clientIdPlaceholder": "Client ID {provider}",
+      "clientSecret": "Client Secret",
+      "clientSecretPlaceholder": "Masukkan client secret",
+      "trust": "Percayai alamat email dari {provider}",
+      "trustHint": "Pengguna yang masuk dengan {provider} mendapat <code>email_verified: true</code> tanpa email verifikasi. {provider} hanya membagikan alamat yang sudah diverifikasinya. Matikan untuk mewajibkan verifikasi Anda sendiri.",
+      "save": "Simpan Pengaturan {provider}",
+      "disable": "Nonaktifkan {provider}"
+    }
+  },
+  "settings": {
+    "saved": "Pengaturan disimpan",
+    "save": "Simpan Pengaturan",
+    "registration": "Pendaftaran",
+    "signup": {
+      "label": "Izinkan daftar sendiri",
+      "description": "Pengguna bisa membuat akun lewat SDK (client.auth.signUp)"
+    },
+    "anonymous": {
+      "label": "Izinkan masuk anonim",
+      "description": "client.auth.signInAnonymously() membuat pengguna sementara yang tokennya membawa is_anonymous: true (bisa dibaca di kebijakan lewat auth.jwt()). Nanti bisa diubah menjadi akun asli dengan upgradeAnonymous(), dengan id pengguna yang sama. Nonaktif secara default."
+    },
+    "savedBelow": "Disimpan dengan “Simpan Pengaturan” di bagian bawah halaman ini.",
+    "mfa": {
+      "title": "Autentikasi multi-faktor",
+      "label": "Wajibkan pendaftaran MFA saat masuk",
+      "description": "Pengguna yang Anda tandai dengan “Wajibkan pendaftaran MFA” tidak mendapat sesi sampai mendaftarkan aplikasi autentikator lewat SDK (yang dikembalikan malah challenge pendaftaran). Jika nonaktif: mereka masuk dan respons membawa mfaEnrollmentRequired agar aplikasi Anda bisa meminta."
+    },
+    "verification": {
+      "title": "Verifikasi Email",
+      "label": "Kirim kode verifikasi email saat mendaftar",
+      "description": "Kirim kode 6 digit saat pengguna mendaftar lewat SDK atau API. Pengguna tetap bisa masuk; emailVerified tetap false sampai kode dimasukkan. Pendaftaran di halaman login ter-host tidak mendapat kode: kirimkan dengan verify-email/resend (resendVerification di SDK)."
+    },
+    "password": {
+      "title": "Kebijakan Kata Sandi",
+      "minLength": "Panjang minimum",
+      "minLengthError": "Masukkan bilangan bulat antara 6 dan 128.",
+      "expiry": "Masa berlaku token (detik)",
+      "expiryPlaceholder": "Kosong: sampai keluar",
+      "expiryError": "Kosongkan agar tetap masuk sampai keluar, atau masukkan minimal 300 detik.",
+      "expiryEmpty": "Pengguna tetap masuk sampai mereka keluar. Access token diperbarui di latar belakang setiap jam."
+    },
+    "note": "Pengaturan disimpan per proyek. Perubahan langsung berlaku untuk permintaan auth baru.",
+    "bot": {
+      "title": "Perlindungan bot",
+      "label": "Wajibkan CAPTCHA",
+      "description": "Jika aktif, pendaftaran, masuk, masuk anonim, magic link, atur ulang kata sandi, dan kirim ulang verifikasi ditolak kecuali permintaan membawa captchaToken yang didapat aplikasi Anda dari widget (SDK: opsi captchaToken; supabase-js: options.captchaToken). Jika penyedia tidak terjangkau, permintaan ini juga ditolak. Nonaktif secara default.",
+      "provider": "Penyedia",
+      "siteKey": "Site key (publik)",
+      "siteKeyPlaceholder": "Dipakai oleh widget aplikasi Anda",
+      "secretKey": "Secret key",
+      "secretKeep": "Sudah diatur. Kosongkan untuk mempertahankan, atau tempel yang baru",
+      "secretPaste": "Tempel secret key dari penyedia Anda",
+      "secretStored": "Secret key tersimpan (terenkripsi). Tidak pernah ditampilkan lagi.",
+      "secretNote": "Disimpan terenkripsi dan tidak pernah ditampilkan lagi.",
+      "secretMissing": "Secret key diperlukan untuk mengaktifkannya.",
+      "saved": "Perlindungan bot disimpan",
+      "save": "Simpan perlindungan bot",
+      "removed": "Secret key dihapus; perlindungan bot nonaktif",
+      "remove": "Hapus secret key",
+      "saveNote": "Hanya menyimpan pengaturan perlindungan bot di atas."
+    },
+    "hosted": {
+      "title": "Halaman login ter-host",
+      "intro": "Masuk sosial, passkey, dan penyiapan aplikasi autentikator (MFA) berjalan di halaman login ter-host proyek ini, yang disajikan basefyio.",
+      "introHost": "Masuk sosial, passkey, dan penyiapan aplikasi autentikator (MFA) berjalan di halaman login ter-host proyek ini, yang disajikan basefyio di <code>{host}</code>.",
+      "usage": "Aplikasi Anda tidak menautkan ke halaman tetap: ia memulai satu proses masuk dengan SDK (<code>bf.auth.signInWithPasskey()</code>, <code>registerPasskey()</code>, <code>{providerCall}</code>) atau dengan <code>{request}</code> dan anon key, yang menjawab dengan alamat halaman untuk percobaan itu. Setelahnya browser kembali ke <code>redirect_to</code>, yang harus terdaftar di Penyedia → URL Redirect. Passkey terikat pada nama host halaman login, jadi berfungsi di sana dan bukan di domain Anda.",
+      "requestUrl": "URL Anda",
+      "failed": "Alamat tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi.",
+      "copyFailed": "Tidak dapat menyalin. Pilih teksnya lalu salin.",
+      "page": {
+        "label": "Halaman login ter-host",
+        "copy": "Salin halaman login ter-host",
+        "copied": "Halaman login ter-host disalin"
+      },
+      "passkey": {
+        "label": "Mulai masuk dengan passkey",
+        "copy": "Salin kode mulai masuk dengan passkey",
+        "copied": "Kode mulai masuk dengan passkey disalin"
+      }
+    },
+    "passkeys": {
+      "title": "Passkey",
+      "label": "Izinkan masuk dengan passkey",
+      "description": "Pengguna mendaftarkan dan memakai passkey di halaman login ter-host proyek ini (SDK: signInWithPasskey, registerPasskey), bukan di formulir masuk di situs Anda. Passkey terikat pada hostname halaman login itu, yaitu hostname masuk platform, jadi tidak bisa dipakai di domain Anda. Masuk dengan kata sandi dan sosial tetap berfungsi. Mematikannya mengembalikan alur login sebelumnya; passkey terdaftar dipertahankan. Nonaktif secara default.",
+      "on": "Passkey aktif",
+      "off": "Passkey nonaktif",
+      "save": "Simpan passkey"
+    },
+    "usersTable": {
+      "title": "Tabel auth.users",
+      "failed": "Pengaturan ini tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi.",
+      "loading": "Memuat...",
+      "label": "Simpan salinan pengguna Anda di database",
+      "description": "Membuat auth.users di database proyek ini dan menjaganya selaras dengan pengguna Anda, sehingga foreign key dan trigger pendaftaran yang merujuknya berfungsi. Anggap hanya-baca: kelola pengguna di sini atau lewat SDK. Role anon dan authenticated tidak bisa membacanya. Mematikannya menghentikan pembaruan dan mempertahankan tabel beserta barisnya. Nonaktif secara default.",
+      "rows": "{count, plural, other {# baris}}",
+      "rowsSynced": "{count, plural, other {# baris, salinan penuh terakhir {date}}}",
+      "on": "Tabel auth.users aktif",
+      "off": "Tabel auth.users nonaktif",
+      "save": "Simpan tabel users"
+    }
+  },
+  "email": {
+    "title": "Penyedia Email",
+    "optional": "Opsional",
+    "intro": "Secara default, email dikirim lewat layanan email bawaan basefyio. Atur penyedia kustom untuk mengirim dari domain Anda sendiri.",
+    "provider": "Penyedia",
+    "providers": {
+      "default": "Default Platform (basefyio)",
+      "smtp": "SMTP Kustom",
+      "tsmartsend": "Email API",
+      "resend": "Resend (saat ini)",
+      "none": "Tidak ada — aplikasi saya yang mengirim email"
+    },
+    "noneNote": "Tidak ada email auth yang dikirim untuk proyek ini: verifikasi, atur ulang kata sandi, magic link, undangan, ganti email, dan email sambutan semuanya dilewati. Buat tautan dan kode di server Anda dengan service key (<code>POST /api/auth/v1/admin/generate_link</code>) dan kirim dengan mailer Anda sendiri.",
+    "smtp": {
+      "host": "Host SMTP",
+      "port": "Port SMTP",
+      "user": "Nama pengguna",
+      "pass": "Kata sandi",
+      "passPlaceholder": "Masukkan kata sandi"
+    },
+    "error": {
+      "hostRequired": "Host wajib diisi",
+      "hostInvalid": "Masukkan nama host yang valid, misalnya smtp.example.com",
+      "portRequired": "Port wajib diisi",
+      "portInvalid": "Port harus berupa angka 1 sampai 65535",
+      "userRequired": "Nama pengguna wajib diisi",
+      "passRequired": "Kata sandi wajib diisi",
+      "senderInvalid": "Masukkan alamat email yang valid, misalnya noreply@yourapp.com"
+    },
+    "emailApiKey": "Email API Key",
+    "emailApiHelp": "Belum punya proyek layanan email? <link>Buat satu</link>, salin API key-nya ke sini, dan verifikasi domain alamat pengirim Anda di sana: email dari domain yang belum terverifikasi ditolak.",
+    "resendKey": "Resend API Key",
+    "sendgridKey": "SendGrid API Key",
+    "keyFrom": "Dapatkan API key Anda di <link>{place}</link>",
+    "sendgridHelp": "Dapatkan API key Anda di <link>Pengaturan SendGrid</link>",
+    "accessKey": "Access Key",
+    "secretKey": "Secret Key",
+    "secretKeyPlaceholder": "Masukkan secret key",
+    "region": "Wilayah",
+    "regions": {
+      "us-east-1": "US East (N. Virginia)",
+      "us-east-2": "US East (Ohio)",
+      "us-west-2": "US West (Oregon)",
+      "eu-west-1": "EU (Ireland)",
+      "eu-central-1": "EU (Frankfurt)",
+      "ap-south-1": "Asia Pacific (Mumbai)",
+      "ap-southeast-1": "Asia Pacific (Singapore)",
+      "ap-southeast-2": "Asia Pacific (Sydney)",
+      "ap-northeast-1": "Asia Pacific (Tokyo)"
+    },
+    "senderEmail": "Email Pengirim",
+    "senderName": "Nama Pengirim",
+    "senderNamePlaceholder": "Aplikasi Saya",
+    "saved": "Pengaturan penyedia email disimpan",
+    "save": "Simpan Pengaturan Email",
+    "fixFields": "Isi field bertanda * dan perbaiki field yang disorot untuk menyimpan pengaturan email.",
+    "builtIn": "Email dikirim lewat layanan bawaan basefyio. Pilih penyedia di atas untuk memakai milik Anda.",
+    "sdkUsage": "Pemakaian SDK",
+    "codeCopied": "Tersalin",
+    "copyCode": "Salin kode"
+  },
+  "templates": {
+    "title": "Template Email",
+    "intro": "Sesuaikan email yang dikirim ke pengguna proyek Anda. Gunakan variabel: <code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "Disesuaikan",
+    "customize": "Sesuaikan",
+    "item": {
+      "verify": {
+        "name": "Konfirmasi Pendaftaran",
+        "description": "Dikirim saat pengguna mendaftar, untuk mengonfirmasi alamat emailnya."
+      },
+      "invite": {
+        "name": "Undang Pengguna",
+        "description": "Undang pengguna yang belum punya akun untuk mendaftar."
+      },
+      "magic_link": {
+        "name": "Magic Link",
+        "description": "Izinkan pengguna masuk lewat tautan sekali pakai yang dikirim ke emailnya."
+      },
+      "change_email": {
+        "name": "Ubah Alamat Email",
+        "description": "Minta pengguna memverifikasi alamat email barunya setelah mengubahnya."
+      },
+      "reset": {
+        "name": "Atur Ulang Kata Sandi",
+        "description": "Izinkan pengguna mengatur ulang kata sandi jika lupa."
+      },
+      "reauth": {
+        "name": "Autentikasi Ulang",
+        "description": "Minta pengguna mengautentikasi ulang sebelum melakukan tindakan sensitif."
+      },
+      "welcome": {
+        "name": "Email Sambutan",
+        "description": "Dikirim setelah verifikasi email selesai."
+      }
+    },
+    "editor": {
+      "title": "Sesuaikan template “{template}”",
+      "saved": "Template {template} disimpan",
+      "variables": "Variabel yang tersedia:",
+      "subject": "Subjek",
+      "body": "Isi (HTML)",
+      "edit": "Edit",
+      "preview": "Pratinjau",
+      "previewSubject": "Subjek: {subject}",
+      "previewTitle": "Pratinjau email",
+      "bodyPlaceholder": "Template HTML Anda di sini...",
+      "reset": "Kembalikan ke Default",
+      "save": "Simpan Template"
+    }
+  },
+  "editUser": {
+    "title": "Edit Pengguna",
+    "description": "Perbarui detail pengguna <strong>{email}</strong>",
+    "updated": "Pengguna diperbarui",
+    "phone": "Telepon",
+    "phoneVerified": "Telepon terverifikasi",
+    "status": "Status Akun",
+    "statusHint": "Aktifkan atau nonaktifkan akun pengguna ini",
+    "enabled": "Akun aktif",
+    "save": "Simpan Perubahan"
+  },
+  "resetPassword": {
+    "title": "Atur Ulang Kata Sandi",
+    "description": "Atur kata sandi baru untuk <strong>{email}</strong>",
+    "done": "Kata sandi berhasil diatur ulang",
+    "new": "Kata Sandi Baru *",
+    "placeholder": "Min. 6 karakter",
+    "submit": "Atur Ulang Kata Sandi",
+    "busy": "Mengatur ulang..."
+  },
+  "createUser": {
+    "title": "Buat Pengguna",
+    "description": "Tambahkan pengguna baru ke realm auth proyek ini. Pengguna akan memiliki emailVerified: true (dibuat admin).",
+    "emailMissing": "Email wajib diisi",
+    "emailInvalid": "Masukkan alamat email yang valid",
+    "password": "Kata sandi *",
+    "passwordMissing": "Kata sandi wajib diisi",
+    "created": "Pengguna dibuat",
+    "submit": "Buat Pengguna",
+    "busy": "Membuat..."
+  }
+}

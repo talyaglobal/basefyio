@@ -30,7 +30,7 @@ function sameOrigin(request: NextRequest): boolean {
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) {
-    return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ message: 'Forbidden', code: 'PROXY_FORBIDDEN' }, { status: 403 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 
   const headers = new Headers();
@@ -40,6 +40,9 @@ export async function POST(request: NextRequest) {
   headers.set('Accept', 'text/event-stream');
   const forwardedFor = request.headers.get('x-forwarded-for');
   if (forwardedFor) headers.set('X-Forwarded-For', forwardedFor);
+  // Behind Cloudflare the forwarded address is the edge's; the API reads the visitor from this one.
+  const visitor = request.headers.get('cf-connecting-ip');
+  if (visitor) headers.set('CF-Connecting-IP', visitor);
 
   let upstream: Response;
   try {
@@ -51,7 +54,7 @@ export async function POST(request: NextRequest) {
     });
   } catch {
     if (request.signal.aborted) return new Response(null, { status: 499 });
-    return NextResponse.json({ message: 'Backend unreachable' }, { status: 502 });
+    return NextResponse.json({ message: 'Backend unreachable', code: 'BACKEND_UNREACHABLE' }, { status: 502 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 
   const ct = upstream.headers.get('content-type') || '';

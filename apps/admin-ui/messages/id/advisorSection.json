@@ -1,0 +1,85 @@
+{
+  "ago": {
+    "now": "baru saja",
+    "minutes": "{count, plural, other {# menit lalu}}",
+    "hours": "{count, plural, other {# jam lalu}}",
+    "days": "{count, plural, other {# hari lalu}}"
+  },
+  "items": {
+    "deactivated": {
+      "title": "Proyek dinonaktifkan",
+      "body": "API, login, penyimpanan, dan waktu nyatanya tidak menjawab sampai proyek diaktifkan lagi."
+    },
+    "noImport": {
+      "title": "Impor dari Supabase",
+      "body": "Salin tabel, pengguna autentikasi, dan penyimpanan dari proyek Supabase Anda ke basefyio untuk mirror yang hosted.",
+      "action": "Koneksi & impor"
+    },
+    "tableFailed": {
+      "title": "Tabel “{table}” gagal diimpor",
+      "body": "Periksa RLS Supabase dan akses service role, atau tambahkan kata sandi database saat impor ulang untuk salinan database langsung.",
+      "action": "Impor ulang"
+    },
+    "usersSkipped": {
+      "title": "{count} pengguna autentikasi dilewati",
+      "body": "Pengguna yang sudah ada di proyek ini atau tidak punya email dilewati. Lihat peringatan impor untuk detailnya.",
+      "action": "Pengaturan autentikasi"
+    },
+    "warning": {
+      "security": "Catatan keamanan / akses",
+      "performance": "Catatan performa impor",
+      "other": "Catatan impor",
+      "action": "Lihat log"
+    },
+    "github": {
+      "title": "Hubungkan GitHub",
+      "body": "Tautkan repositori dari halaman Integrasi untuk melacak commit dan mengaktifkan workflow deploy.",
+      "action": "Integrasi"
+    },
+    "vercel": {
+      "title": "Hubungkan Vercel",
+      "body": "Lihat status deployment di samping proyek Anda dan buka dashboard Vercel dengan satu klik.",
+      "action": "Integrasi"
+    }
+  },
+  "tiles": {
+    "lastBackup": "Backup terakhir",
+    "checkFailed": "Tidak dapat memeriksa",
+    "noBackup": "Belum ada backup",
+    "lastImport": "Impor terakhir",
+    "integrations": "Integrasi",
+    "noneLinked": "Belum ada tautan",
+    "snapshot": "Snapshot data",
+    "snapshotValue": "{tables, plural, other {# tabel}} · ~{rows} baris",
+    "snapshotImport": "Impor terakhir: {tables} tabel · {rows} baris disalin"
+  },
+  "card": {
+    "title": "Saran",
+    "count": "{count, plural, other {# item}}",
+    "subtitle": "Saran untuk proyek ini",
+    "noneTitle": "Tidak ada masalah terdeteksi",
+    "noneHint": "Impor data dan hubungkan integrasi untuk pemeriksaan yang lebih dalam. Impor ulang setelah mengubah Supabase untuk menyegarkan daftar ini."
+  },
+  "marker": {
+    "SECURITY": {
+      "label": "Tinggi · Keamanan",
+      "title": "Keamanan · tinggi"
+    },
+    "PERFORMANCE": {
+      "label": "Sedang · Performa",
+      "title": "Performa · sedang"
+    },
+    "DATABASE": {
+      "label": "Sedang · Database",
+      "title": "Database · sedang"
+    },
+    "AUTH": {
+      "label": "Rendah · Autentikasi",
+      "title": "Autentikasi · rendah"
+    },
+    "INTEGRATIONS": {
+      "label": "Rendah · Integrasi",
+      "title": "Integrasi · rendah"
+    }
+  }
+}

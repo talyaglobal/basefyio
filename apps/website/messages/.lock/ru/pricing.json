@@ -1,0 +1,498 @@
+{
+  "basics.backend.text": [
+    "65d57a16ce08",
+    "9b5109a3a4a5"
+  ],
+  "basics.backend.title": [
+    "1e7e4635edae",
+    "c24f6683391e"
+  ],
+  "basics.backups.text": [
+    "fbc0c2a63975",
+    "858daabed9ba"
+  ],
+  "basics.backups.title": [
+    "63289f00b9ed",
+    "420a8667ddc8"
+  ],
+  "basics.functions.text": [
+    "b73640616177",
+    "801557884d5f"
+  ],
+  "basics.functions.title": [
+    "75e942e5b366",
+    "01cd89a2084d"
+  ],
+  "basics.overage.text": [
+    "4187ce8be9b2",
+    "660b4b8e2258"
+  ],
+  "basics.overage.title": [
+    "95bd3c0cb50f",
+    "02299e4f14d6"
+  ],
+  "basics.title": [
+    "02e056463752",
+    "4db00c3e3aa5"
+  ],
+  "billing.advance": [
+    "734a97897432",
+    "2ae9ad98182e"
+  ],
+  "billing.cancel": [
+    "c17177380596",
+    "6b7eae875141"
+  ],
+  "billing.card": [
+    "bf4941b53b53",
+    "fe4fe5737bf9"
+  ],
+  "billing.failed": [
+    "a351fcff86dd",
+    "af57bb6fd4b1"
+  ],
+  "billing.title": [
+    "3ac8bbca9a74",
+    "1d0f59fc3248"
+  ],
+  "billing.trial": [
+    "21d4935fab69",
+    "34ed100808ca"
+  ],
+  "billing.upgrade": [
+    "ac752d3b210d",
+    "7f21c22ed01c"
+  ],
+  "cards.audience.enterprise": [
+    "8ca83805dce8",
+    "efda84ce298e"
+  ],
+  "cards.audience.free": [
+    "a0bc9d445f8c",
+    "7b42ed5b2dcd"
+  ],
+  "cards.audience.pro": [
+    "b08f5f15a087",
+    "aa2f14c6326c"
+  ],
+  "cards.choose": [
+    "b09d245bbfa7",
+    "bf713b589d7a"
+  ],
+  "cards.enterprisePrice": [
+    "27f068d0df4d",
+    "13568db28ee1"
+  ],
+  "cards.flatPrice": [
+    "16006e47ec4d",
+    "9b3ab5607812"
+  ],
+  "cards.includes.enterprise": [
+    "8c55a562767f",
+    "15b4874e804f"
+  ],
+  "cards.includes.free": [
+    "ab321c7886cb",
+    "cdd55c00dc3c"
+  ],
+  "cards.includes.pro": [
+    "09431797abb5",
+    "cebab0f4e796"
+  ],
+  "cards.launchBadge": [
+    "74d1c6eabce8",
+    "edfddc68e067"
+  ],
+  "cards.needMore.enterprise": [
+    "f2d1fffae202",
+    "7e32dc2e2921"
+  ],
+  "cards.needMore.free": [
+    "43688d58ed74",
+    "46e0d1af7742"
+  ],
+  "cards.needMore.pro": [
+    "c3674c6ad128",
+    "9b24625da53b"
+  ],
+  "cards.noCard": [
+    "7a341f87a7a9",
+    "82904d8d8992"
+  ],
+  "cards.price": [
+    "1f37648b88ce",
+    "32fce974f248"
+  ],
+  "cards.regularPrice": [
+    "222eb99edf00",
+    "023736f90f3c"
+  ],
+  "cards.regularPriceTitle": [
+    "7c58738807ec",
+    "9c53ac782061"
+  ],
+  "cards.regularStartingPrice": [
+    "6db367ef972b",
+    "297648f40555"
+  ],
+  "cards.regularStartingPriceTitle": [
+    "6e52c6754a43",
+    "d74abcbb10b7"
+  ],
+  "cards.start": [
+    "58265cc01151",
+    "49ed84ac6492"
+  ],
+  "cards.startingLimits": [
+    "5f1cc95774e9",
+    "511720c7c925"
+  ],
+  "counts.activeUsers.counts": [
+    "5b8acb22f656",
+    "704afc24bb2f"
+  ],
+  "counts.activeUsers.limit": [
+    "0f29d6a6fa91",
+    "2db5ca06c19e"
+  ],
+  "counts.apiRequests.counts": [
+    "007d9d42fc52",
+    "32ae0f03738c"
+  ],
+  "counts.apiRequests.limit": [
+    "746fd95d29f2",
+    "47c1b3f3f51f"
+  ],
+  "counts.bandwidth.counts": [
+    "d6e5143086c4",
+    "290b8841d555"
+  ],
+  "counts.bandwidth.limit": [
+    "bec749e6fb9e",
+    "8277622e9a79"
+  ],
+  "counts.caption": [
+    "8db0ba937a6b",
+    "7d5ec40c121a"
+  ],
+  "counts.countsColumn": [
+    "c1fcce97ae20",
+    "e588f4f6101a"
+  ],
+  "counts.databaseSize.counts": [
+    "fd4c1beb3db3",
+    "00e7300d92fb"
+  ],
+  "counts.databaseSize.limit": [
+    "9632a7120a14",
+    "e4afc3687f72"
+  ],
+  "counts.fileStorage.counts": [
+    "6e98340b0ffa",
+    "ede1c95487c8"
+  ],
+  "counts.fileStorage.limit": [
+    "879ebfba113e",
+    "c250b47fa724"
+  ],
+  "counts.limitColumn": [
+    "674b0ed54bf7",
+    "a84a137cff11"
+  ],
+  "counts.members.counts": [
+    "28b36e6b52b6",
+    "42960b443601"
+  ],
+  "counts.members.limit": [
+    "74156382383b",
+    "723ea059cfdc"
+  ],
+  "counts.projects.counts": [
+    "bca25d0e44e6",
+    "b175c3ec48b8"
+  ],
+  "counts.projects.limit": [
+    "04e2a9728af7",
+    "5029f02d0a94"
+  ],
+  "counts.reset": [
+    "9c2d6696cc82",
+    "5d377ead233b"
+  ],
+  "counts.source": [
+    "c86ab42473bc",
+    "4ca5fcbe114c"
+  ],
+  "counts.title": [
+    "c1fcce97ae20",
+    "e588f4f6101a"
+  ],
+  "education.line": [
+    "2772aa131dec",
+    "254cb7508c14"
+  ],
+  "faq.cost.answer": [
+    "61b4ecfd246b",
+    "9670819d13eb"
+  ],
+  "faq.cost.question": [
+    "71e8fc4e41d7",
+    "0b2e16edc9ce"
+  ],
+  "faq.education.answer": [
+    "d6fdc8b6c422",
+    "f0a942f4416c"
+  ],
+  "faq.education.question": [
+    "5f3a5291911e",
+    "5ea6632fb627"
+  ],
+  "faq.enterprise.answer": [
+    "26f7cca33509",
+    "819ec6b06a1c"
+  ],
+  "faq.enterprise.question": [
+    "b75f48ab3248",
+    "f0928e475187"
+  ],
+  "faq.overage.answer": [
+    "1434d8ac3824",
+    "2e1a391c0957"
+  ],
+  "faq.overage.question": [
+    "5834ec36421e",
+    "7914f13c047a"
+  ],
+  "faq.perProject.answer": [
+    "3b529e72e0b7",
+    "90c00de31fa7"
+  ],
+  "faq.perProject.question": [
+    "ad6e421b2319",
+    "62d2261a5f42"
+  ],
+  "faq.title": [
+    "9a72221a2747",
+    "9c924186ced1"
+  ],
+  "faq.trial.answer": [
+    "6ee2b6319b1c",
+    "d47777bc9c24"
+  ],
+  "faq.trial.question": [
+    "76487af40447",
+    "72bb19cf8a10"
+  ],
+  "hero.lead": [
+    "e3d39672cfb7",
+    "4c6f754aa363"
+  ],
+  "limitNames.activeUsers": [
+    "0f29d6a6fa91",
+    "2db5ca06c19e"
+  ],
+  "limitNames.apiRequests": [
+    "ffb745ff190d",
+    "a296f7584401"
+  ],
+  "limitNames.bandwidth": [
+    "9ee1f392e0ce",
+    "b11b477f77c5"
+  ],
+  "limitNames.databaseSize": [
+    "9632a7120a14",
+    "e4afc3687f72"
+  ],
+  "limitNames.fileStorage": [
+    "879ebfba113e",
+    "c250b47fa724"
+  ],
+  "limitNames.projects": [
+    "04e2a9728af7",
+    "5029f02d0a94"
+  ],
+  "meta.description": [
+    "8ac8848e777f",
+    "cc8b060e554a"
+  ],
+  "meta.enterpriseOffer": [
+    "4d32d76239ff",
+    "ae453961f354"
+  ],
+  "meta.enterprisePriceName": [
+    "b64a29106513",
+    "71dec52457cf"
+  ],
+  "meta.productDescription": [
+    "f27785224fef",
+    "34ac65ee7128"
+  ],
+  "meta.title": [
+    "dfe95783edfe",
+    "342dcbd35b70"
+  ],
+  "planRows.cronInterval": [
+    "059e90757cd2",
+    "268a05989786"
+  ],
+  "planRows.embeddings": [
+    "48d761dda3ac",
+    "458a1d6ccdd0"
+  ],
+  "planRows.functionCalls": [
+    "a879cb3a931f",
+    "3405a14c6de7"
+  ],
+  "planRows.functionConcurrency": [
+    "7b4c857d2319",
+    "2f1da638a313"
+  ],
+  "planRows.functionDuration": [
+    "a756bd32b72e",
+    "d166196f9eb9"
+  ],
+  "planRows.functionMemory": [
+    "e6a112f5dd64",
+    "64ddab29d061"
+  ],
+  "planRows.functionsPerProject": [
+    "07d63b06dd3d",
+    "09075b37632c"
+  ],
+  "planRows.members": [
+    "74156382383b",
+    "723ea059cfdc"
+  ],
+  "planRows.price": [
+    "e9fce8385a1a",
+    "9371800c78f9"
+  ],
+  "planRows.support": [
+    "be91940b79f4",
+    "f0012086d52e"
+  ],
+  "planValues.included": [
+    "ba829a98b799",
+    "4d1d43042e73"
+  ],
+  "planValues.noLimit": [
+    "f7fcff0d8fea",
+    "6f92d366bce1"
+  ],
+  "planValues.priority": [
+    "d60dbba07922",
+    "9f50242966c9"
+  ],
+  "rates.apiRequests": [
+    "746fd95d29f2",
+    "47c1b3f3f51f"
+  ],
+  "rates.computeCaption": [
+    "fb0d931bd2b5",
+    "ac9ff8c76c24"
+  ],
+  "rates.egress": [
+    "66a3afae1562",
+    "e136175397af"
+  ],
+  "rates.included": [
+    "ba829a98b799",
+    "4d1d43042e73"
+  ],
+  "rates.intro": [
+    "cd472c3462a7",
+    "8ea53666f01e"
+  ],
+  "rates.itemColumn": [
+    "652bcc3a4784",
+    "e09846033f94"
+  ],
+  "rates.memoryColumn": [
+    "c3963aedaac6",
+    "397211640533"
+  ],
+  "rates.perGb": [
+    "fcc03d38d412",
+    "723efb434055"
+  ],
+  "rates.perGbMonth": [
+    "c89b5e1bda6b",
+    "fe2a62df138e"
+  ],
+  "rates.perHourColumn": [
+    "b70b4cd567c4",
+    "65c01fa29189"
+  ],
+  "rates.perMillion": [
+    "f2e66941edc7",
+    "ce47310e9b5a"
+  ],
+  "rates.perMonthColumn": [
+    "f6c260d29d68",
+    "744e9e8393ad"
+  ],
+  "rates.rateColumn": [
+    "45b63ffd01af",
+    "1c2b71a9fad1"
+  ],
+  "rates.shared": [
+    "cf23df8f1a3d",
+    "3e881db06db1"
+  ],
+  "rates.sizeColumn": [
+    "1af851907331",
+    "572095d4a787"
+  ],
+  "rates.storage": [
+    "dfdaa18d42e5",
+    "73c596a9807f"
+  ],
+  "rates.title": [
+    "e27dc0d2a35f",
+    "65881555757e"
+  ],
+  "rates.unavailable": [
+    "f9d89bb667fa",
+    "208f1cbf8caf"
+  ],
+  "rates.usageCaption": [
+    "05f4076b049a",
+    "05cdaa3c2557"
+  ],
+  "reach.add": [
+    "c1fc8022c49a",
+    "6514072be32f"
+  ],
+  "reach.addExample": [
+    "2d250d460700",
+    "d875391973a1"
+  ],
+  "reach.keep": [
+    "e04d30ee130f",
+    "4fd08e175b60"
+  ],
+  "reach.measured": [
+    "4a137cc98c7a",
+    "1cb7732afe26"
+  ],
+  "reach.title": [
+    "7dd95966a555",
+    "b7bb79e87dd8"
+  ],
+  "table.limitColumn": [
+    "674b0ed54bf7",
+    "a84a137cff11"
+  ],
+  "table.notIncluded": [
+    "b665bfc292d9",
+    "78f4c3fd4090"
+  ],
+  "table.title": [
+    "0e33e9b51dbd",
+    "22bd4f205705"
+  ],
+  "unavailable.body": [
+    "5d76476bea17",
+    "7f9f180f4102"
+  ]
+}

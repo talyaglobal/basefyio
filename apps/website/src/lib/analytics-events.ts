@@ -8,6 +8,8 @@
  * Never put anything personal in `params`: no account, no address, no free text beyond
  * `safeQuery`. Names are lower case and at most 64 characters, values at most 255 (DataFast's limits).
  */
+import { splitLocalePrefix } from "./i18n/href.ts";
+
 type Params = Record<string, string | number>;
 
 declare global {
@@ -21,7 +23,10 @@ declare global {
 export function trackEvent(name: string, params: Params = {}): void {
   if (typeof window === "undefined") return;
   const clean: Params = {};
-  for (const [k, v] of Object.entries(params).slice(0, 10)) clean[k] = typeof v === "string" ? v.slice(0, 255) : v;
+  // At most ten parameters: the caller's first, then the rendered language if a place is left. The address
+  // does not carry it. ("language" is the code language in docs_code_copy.)
+  const all: Array<[string, string | number]> = [...Object.entries(params), ["page_language", document.documentElement.lang || "en"]];
+  for (const [k, v] of all.slice(0, 10)) clean[k] = typeof v === "string" ? v.slice(0, 255) : v;
   try {
     if (typeof window.gtag === "function") window.gtag("event", name.slice(0, 64), clean);
     if (typeof window.datafast === "function") window.datafast(name.slice(0, 64), clean);
@@ -30,9 +35,9 @@ export function trackEvent(name: string, params: Params = {}): void {
   }
 }
 
-/** The docs page a visitor is on, as a short slug: "/api" and "/docs/api" are both "api"; the home is "index". */
+/** The docs page a visitor is on, as a short slug: "/api", "/docs/api" and a prefixed "/tr/api" are all "api"; the home is "index". */
 export function docsPageSlug(pathname: string): string {
-  const slug = pathname.replace(/^\/docs(?=\/|$)/, "").replace(/^\/+|\/+$/g, "");
+  const slug = splitLocalePrefix(pathname).path.replace(/^\/docs(?=\/|$)/, "").replace(/^\/+|\/+$/g, "");
   return slug || "index";
 }
 

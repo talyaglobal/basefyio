@@ -41,13 +41,18 @@ import {
   ProjectActivityService,
 } from './project-activity.service';
 import { assertPolicyBody } from './project-auth-limits';
-import { classifyKeycloakUserError } from './project-signup-validation';
+import { classifyKeycloakUserError, setRealmPassword } from './project-signup-validation';
 import { ProjectAuthUsersService } from './project-auth-users.service';
 import { isSwitchedOff, SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV } from './project-sdk-auth.service';
 import { RedisService } from '../redis/redis.service';
+import { rethrowIfKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { RevocationStore, revokeSessions, revokeUser } from '../../common/auth/session-revocation';
+import { coded } from '../../common/errors/coded';
 
 const logger = new Logger('ProjectAuth');
+
+/** Between two looks at a realm that answered a server error. */
+const REALM_RECHECK_MS = 1_500;
 
 /**
  * Every route here talks to Keycloak, and a raw client failure surfaces in the
@@ -82,7 +87,7 @@ export class KeycloakFailureInterceptor implements NestInterceptor {
           return throwError(
             () =>
               new BadGatewayException(
-                "This project's authentication service is currently unavailable (realm error). The realm may need to be repaired or recreated.",
+                coded('AUTH_REALM_ERROR', "This project's authentication service is currently unavailable (realm error). The realm may need to be repaired or recreated."),
               ),
           );
         }
@@ -221,7 +226,7 @@ export class ProjectAuthController {
    * Best effort once the password is set: a failure is logged, never reported as a failed reset.
    */
   private async setPasswordAndEndSessions(realm: string, userId: string, password: string): Promise<void> {
-    await this.keycloak.resetRealmUserPassword(realm, userId, password);
+    await setRealmPassword(this.keycloak, realm, userId, password, (message) => new BadRequestException({ message, code: 'weak_password' }));
     if (isSwitchedOff(this.configService?.get?.<string>(SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV))) return;
     // Tokens issued up to the start of this second, as the user's own reset does.
     const cutoff = Math.floor(Date.now() / 1000) * 1000 - 1;
@@ -234,7 +239,7 @@ export class ProjectAuthController {
   }
 
   private usersTable(): ProjectAuthUsersService {
-    if (!this.authUsers) throw new BadRequestException('The auth.users table is not available');
+    if (!this.authUsers) throw new BadRequestException(coded('AUTH_USERS_NOT_AVAILABLE', 'The auth.users table is not available'));
     return this.authUsers;
   }
 
@@ -268,7 +273,7 @@ export class ProjectAuthController {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     await this.projectsService.assertOwnerOrAdmin(project.teamId, user?.sub);
     const status = await this.usersTable().status(project.id);
-    if (!status.enabled) throw new BadRequestException('Turn the auth.users table on first');
+    if (!status.enabled) throw new BadRequestException(coded('AUTH_USERS_OFF', 'Turn the auth.users table on first'));
     return this.usersTable().backfill(project.id);
   }
 
@@ -314,7 +319,7 @@ export class ProjectAuthController {
       this.keycloak.listUserFederatedIdentities(realm, userId).catch((): string[] => []),
       this.keycloak.listUserSessions(realm, userId).catch((): any[] => []),
     ]);
-    if (!detail) throw new BadRequestException('User not found');
+    if (!detail) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     // "Email" is always an available login method; linked OAuth providers add to it.
     const sessTimes = (sessions as any[]).map((s) => s.lastAccess || s.start || 0);
     const lastSignIn = sessTimes.length ? Math.max(...sessTimes) || null : null;
@@ -657,7 +662,7 @@ export class ProjectAuthController {
     // duplicate emails accumulate).
     const existing = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     if (existing) {
-      throw new ConflictException('A user with this email already exists in this project');
+      throw new ConflictException(coded('PROJECT_USER_EMAIL_TAKEN', 'A user with this email already exists in this project'));
     }
     const created = await this.keycloak
       .createUser(project.keycloakRealm, { ...body, email, firstName, lastName })
@@ -771,7 +776,7 @@ export class ProjectAuthController {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     if (body && 'passkeyEnabled' in body) {
       // The realm first, the flag after: a realm that refused the change leaves nothing saved.
-      if (!this.passkeys) throw new BadRequestException('Passkeys are not available');
+      if (!this.passkeys) throw new BadRequestException(coded('PASSKEYS_NOT_AVAILABLE', 'Passkeys are not available'));
       await this.passkeys.applySwitch(project, body.passkeyEnabled);
     }
     const updated = await this.authConfigService.update(projectId, body, user?.sub);
@@ -811,12 +816,18 @@ export class ProjectAuthController {
       throw new BadRequestException('trustEmail must be a boolean');
     }
     if (!OAUTH_PROVIDERS.includes(provider as OAuthProvider)) {
-      throw new BadRequestException(`Unsupported provider: ${provider}`);
+      throw new BadRequestException(coded('AUTH_PROVIDER_UNSUPPORTED', `Unsupported provider: ${provider}`, { provider }));
     }
     const p = provider as OAuthProvider;
     const project = await this.projectsService.findOne(projectId, user?.sub);
-    const publicApiUrl = this.configService.get<string>('publicApiUrl');
-    const redirectUri = `${publicApiUrl}/rest/v1/auth/callback/${projectId}/${p}`;
+    if (body?.enabled) {
+      // Without both, nothing reaches the sign-in service while the setting reads "enabled".
+      const stored: Record<string, any> = await this.authConfigService.getRaw(projectId);
+      if (!body.clientId || !(body.clientSecret || stored[`${p}ClientSecret`])) {
+        throw new BadRequestException(coded('AUTH_PROVIDER_INCOMPLETE', 'Turning on a sign-in provider needs its client ID and client secret'));
+      }
+    }
+    const redirectUri = this.providerRedirectUri(projectId, p);
     const cap = `${p.charAt(0).toUpperCase()}${p.slice(1)}`;
     const enabledField = `${p}Enabled`;
     const clientIdField = `${p}ClientId`;
@@ -887,23 +898,31 @@ export class ProjectAuthController {
     };
   }
 
+  /**
+   * Brings the project's realm up to date. A realm that is gone is made again; one that exists but
+   * keeps failing while the sign-in server is fine is replaced only with `{ "resetUsers": true }`,
+   * because its users do not come along.
+   */
   @Post('repair')
   async repairRealm(
     @Param('projectId') projectId: string,
     @CurrentUser() user?: JwtPayload,
+    @Body() body?: { resetUsers?: unknown },
   ) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     const realmName = project.keycloakRealm;
 
-    // Is the current realm actually healthy? A realm can EXIST but be corrupt
-    // (every Keycloak admin op returns 500) — realmExists() alone isn't enough.
-    let healthy = false;
-    try {
-      await this.keycloak.getRealmInfo(realmName);
-      healthy = true;
-    } catch {
-      healthy = false;
+    const state = await this.realmState(realmName);
+    if (state === 'broken' && body?.resetUsers !== true) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'realm_reset_required',
+        message:
+          'The authentication realm of this project exists but does not work. Replacing it removes every user of the project. Send { "resetUsers": true } to replace it.',
+      });
     }
+    if (state !== 'healthy') await this.projectsService.assertOwnerOrAdmin(project.teamId, user?.sub);
+    const healthy = state === 'healthy';
     if (healthy) {
       // A healthy realm can still predate the GoTrue facade: no claim mappers, no aal2
       // client, a token lifetime that ignores the setting. Bring those up to date here,
@@ -938,6 +957,7 @@ export class ProjectAuthController {
     await this.keycloak.createClients(newRealm);
     await this.keycloak.ensureRealmGoTrueCompat(newRealm);
     await this.applyTokenLifespan(projectId, newRealm);
+    const problems = await this.applyStoredAuthSettings(project, newRealm);
     await this.projectsService.updateKeycloakRealm(projectId, newRealm);
 
     await this.activity.append(projectId, {
@@ -947,7 +967,84 @@ export class ProjectAuthController {
       detail: `Realm "${realmName}" was unhealthy; project repointed to fresh realm "${newRealm}"`,
     });
 
-    return { message: 'Realm re-provisioned', realm: newRealm, previousRealm: realmName };
+    return {
+      message: problems.length
+        ? `Realm re-provisioned; save these settings again: ${problems.join('; ')}`
+        : 'Realm re-provisioned',
+      realm: newRealm,
+      previousRealm: realmName,
+      problems,
+    };
+  }
+
+  private providerRedirectUri(projectId: string, provider: OAuthProvider): string {
+    return `${this.configService.get<string>('publicApiUrl')}/rest/v1/auth/callback/${projectId}/${provider}`;
+  }
+
+  /**
+   * What the project already set up and a new realm does not know: the password minimum, the social
+   * sign-in providers and passkeys. The dashboard goes on showing them as on, so without this a repair
+   * left them on in name only. One that fails does not stop the others; what failed is returned.
+   */
+  private async applyStoredAuthSettings(
+    project: { id: string; name?: string | null },
+    realmName: string,
+  ): Promise<string[]> {
+    const cfg: Record<string, any> = await this.authConfigService.getRaw(project.id);
+    const problems: string[] = [];
+    const step = async (what: string, run: () => Promise<unknown>) => {
+      try {
+        await run();
+      } catch (err: any) {
+        logger.warn(`${what} not applied to new realm "${realmName}": ${err?.message ?? err}`);
+        problems.push(what);
+      }
+    };
+    if (cfg.minPasswordLength) {
+      await step('password minimum', async () => {
+        const current = await this.keycloak.getRealmPolicies(realmName);
+        await this.keycloak.updateRealmPolicies(realmName, {
+          passwordPolicy: withPolicyLength(current.passwordPolicy, cfg.minPasswordLength),
+        });
+      });
+    }
+    for (const p of OAUTH_PROVIDERS) {
+      const [clientId, secret] = [cfg[`${p}ClientId`], cfg[`${p}ClientSecret`]];
+      if (!cfg[`${p}Enabled`] || !clientId || !secret) continue;
+      await step(`${p} sign-in`, () =>
+        this.keycloak.upsertIdentityProvider(realmName, p, clientId, secret, this.providerRedirectUri(project.id, p)),
+      );
+    }
+    const passkeys = this.passkeys;
+    if (cfg.passkeyEnabled && passkeys) {
+      await step('passkeys', () => passkeys.applySwitch({ id: project.id, name: project.name, keycloakRealm: realmName }, true));
+    }
+    return problems;
+  }
+
+  /**
+   * `broken` only for a realm that answered a server error three times while the sign-in server itself
+   * is healthy. A server that is slow, restarting or refusing calls says nothing about the realm: that is
+   * a 503 to try again, since a repair during an outage once meant a new, empty realm.
+   */
+  private async realmState(realmName: string): Promise<'healthy' | 'missing' | 'broken'> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.keycloak.getRealmInfo(realmName);
+        return 'healthy';
+      } catch (err: any) {
+        rethrowIfKeycloakUnavailable(err);
+        await this.keycloak.assertHealthy();
+        // Any other failure to look the realm up is thrown as it is.
+        const status = err?.response?.status ?? err?.responseData?.status;
+        if (!(status >= 500)) {
+          if ((await this.keycloak.getRealmState(realmName)) === 'missing') return 'missing';
+          throw err;
+        }
+        if (attempt === 3) return 'broken';
+        await new Promise((resolve) => setTimeout(resolve, REALM_RECHECK_MS));
+      }
+    }
   }
 
   /** The realm's registration page set to the project's allowSignup (SEC-1218-7). Best-effort: false when it failed. */

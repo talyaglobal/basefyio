@@ -4,6 +4,8 @@
  * Amounts are in minor units (cents); different currencies are never added together.
  */
 
+import { uiLocale } from '@/lib/format';
+
 /** The invoices endpoint returns at most this many rows per organization. */
 export const INVOICE_PAGE_LIMIT = 50;
 
@@ -251,21 +253,18 @@ function byCurrency(a: { currency: string }, b: { currency: string }): number {
   return a.currency.localeCompare(b.currency);
 }
 
+/** An amount in minor units, written the way the interface language does it. The currency is the amount's own. */
 export function formatMoney(cents: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat(uiLocale(), {
     style: 'currency',
     currency: (currency || PLAN_CURRENCY).toUpperCase(),
   }).format((cents || 0) / 100);
 }
 
-export function invoiceStatusLabel(status: string): string {
-  const normalized = (status || '').toLowerCase();
-  if (normalized === 'paid') return 'Paid';
-  if (normalized === 'payment_failed') return 'Payment Failed';
-  if (normalized === 'uncollectible') return 'Uncollectible';
-  if (normalized === 'unpaid') return 'Unpaid';
-  if (normalized === 'open') return 'Open';
-  if (normalized === 'draft') return 'Draft';
-  if (normalized === 'void') return 'Void';
-  return status || 'Unknown';
+const INVOICE_STATUSES = ['paid', 'payment_failed', 'uncollectible', 'unpaid', 'open', 'draft', 'void'] as const;
+
+/** The label of an invoice status, a key of `billing.invoiceStatus`; null for a status the catalog has no word for. */
+export function invoiceStatusKey(status: string): (typeof INVOICE_STATUSES)[number] | 'unknown' | null {
+  if (!status) return 'unknown';
+  return INVOICE_STATUSES.find((known) => known === status.toLowerCase()) ?? null;
 }

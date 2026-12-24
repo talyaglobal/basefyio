@@ -77,7 +77,8 @@ POST /api/rest/v1/embeddings/batch    { "items": [ { "content": "…", "namespac
 Each item is embedded once per `(content, namespace)`: storing the same text again returns the
 existing record instead of a new vector. The response is the stored record (an array of them
 for `batch`, in input order): `{ id, namespace, content, metadata, … }`. 400 when `items` is
-missing or an item has an empty `content`.
+missing or an item has an empty `content`, a `namespace` that is not a string of at most 128
+characters, or `metadata` that is not an object; nothing is sent to the provider then.
 
 ### Search
 
@@ -89,7 +90,9 @@ POST /api/rest/v1/embeddings/search   { "query": "how do I reset my password", "
 400). `limit` defaults to 10 and is capped at 100. `filter` is an object of at most 10 metadata
 keys; a result must have every one of them with an equal value (`metadata` contains `filter`:
 nested objects match by containment, arrays must contain the listed items). An empty filter
-matches everything. Results:
+matches everything. `namespace` and `filter` apply during the search, not to a fixed number of
+nearest rows, so a small namespace in a large store is still found (up to 20,000 rows are visited
+per search). Results, nearest first:
 
 ```json
 [ { "id": "…", "namespace": "docs", "content": "…", "metadata": {…}, "distance": 0.18, "score": 0.82 } ]

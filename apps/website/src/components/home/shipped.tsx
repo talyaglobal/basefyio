@@ -1,29 +1,33 @@
 import { ArrowRight } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDay } from "@/lib/i18n/dates";
 import { padVersion } from "@/lib/version-format";
-import NextLink from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import type { ChangelogReading } from "@/lib/platform-data";
 import { Container } from "@/ui/container";
 import { cx } from "@/ui/cx";
 import { Link } from "@/ui/link";
 import { Section } from "@/ui/section";
-import { isoDay, SourceLine } from "@/ui/source-line";
+import { SourceLine } from "@/ui/source-line";
 
 /**
  * Block 7: the last five releases from the changelog as a timeline (date, version, title), newest
  * first, each linking to its entry. One sentence when the changelog does not answer.
  */
 export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReading | null; changelogUrl: string }) {
+  const t = useTranslations("home.shipped");
+  const locale = useLocale();
   const releases = changelog?.entries.filter((e) => e.version).slice(0, 5) ?? [];
   return (
     <Section spacing="spacious" aria-labelledby="shipped-title" data-home-section="shipped">
       <Container className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col gap-4 lg:col-span-4">
           <h2 id="shipped-title" className="text-balance text-site-h2 font-semibold text-foreground md:text-site-h2-lg">
-            Shipped recently
+            {t("title")}
           </h2>
-          <p className="text-prose text-muted-foreground">The last five releases, newest first.</p>
+          <p className="text-prose text-muted-foreground">{t("lead")}</p>
           <Link href={changelogUrl} className="inline-flex items-center gap-1 self-start text-body">
-            Read the changelog
+            {t("read")}
             <ArrowRight aria-hidden="true" size={14} strokeWidth={1.75} />
           </Link>
         </div>
@@ -45,28 +49,28 @@ export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReadi
                         />
                       </svg>
                     </span>
-                    <NextLink
+                    <LocaleLink
                       href={`${changelogUrl}/${r.slug}`}
                       className="group -mx-3 flex flex-col gap-1 rounded-[10px] px-3 py-3.5 transition-colors duration-fast ease-site hover:bg-subtle sm:flex-row sm:items-baseline sm:gap-5"
                     >
                       <span className="flex shrink-0 items-baseline gap-3 text-body-sm sm:w-48">
                         <time dateTime={r.date} className="tabular-nums text-muted-foreground">
-                          {isoDay(r.date)}
+                          {formatDay(r.date, locale)}
                         </time>
                         <span className="tabular-nums font-medium text-brand-text">v{padVersion(r.version)}</span>
                       </span>
                       <span className="min-w-0 text-prose text-foreground group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[3px]">
                         {r.title}
                       </span>
-                    </NextLink>
+                    </LocaleLink>
                   </li>
                 ))}
               </ol>
-              <SourceLine className="mt-4" source={{ label: "Changelog", href: changelogUrl }} date={changelog?.readAt} dateLabel="Read" />
+              <SourceLine className="mt-4" source={{ label: t("source"), href: changelogUrl }} date={changelog?.readAt} dateLabel="Read" />
             </>
           ) : (
             <p className="text-prose text-foreground">
-              The release list is not available right now. See the <Link href={changelogUrl}>changelog</Link>.
+              {t.rich("unavailable", { link: (words) => <Link href={changelogUrl}>{words}</Link> })}
             </p>
           )}
         </div>

@@ -15,7 +15,7 @@ import {
 import { MAX_SELECTED_TABLES, TABLE_REF_PATTERN } from '../migration-table-selection.util';
 
 export class ImportSupabaseDto {
-  @IsUrl({ require_tld: false }, { message: 'Invalid Supabase URL' })
+  @IsUrl({ require_tld: false }, { message: 'Invalid Supabase URL', context: { code: 'SOURCE_URL_INVALID' } })
   @IsNotEmpty()
   supabaseUrl: string;
 
@@ -64,7 +64,7 @@ export class ImportSupabaseDto {
    */
   @IsOptional()
   @IsArray()
-  @ArrayMinSize(1, { message: 'Select at least one table to migrate' })
+  @ArrayMinSize(1, { message: 'Select at least one table to migrate', context: { code: 'SOURCE_TABLES_REQUIRED' } })
   @ArrayMaxSize(MAX_SELECTED_TABLES)
   @IsString({ each: true })
   @Matches(TABLE_REF_PATTERN, { each: true, message: 'Each table must be a schema.table name' })

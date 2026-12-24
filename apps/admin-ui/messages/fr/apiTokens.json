@@ -1,0 +1,246 @@
+{
+  "form": {
+    "notFound": "Token introuvable",
+    "loadFailed": "Impossible de charger le token",
+    "nameRequired": "Le nom est obligatoire",
+    "scopeRequired": "Activez au moins une portée",
+    "expiryPast": "Choisissez une date d’expiration future, ou laissez vide.",
+    "updated": "Token mis à jour",
+    "updateFailed": "Échec de la mise à jour",
+    "createFailed": "Échec de la création",
+    "breadcrumb": "Tokens d’API",
+    "editTitle": "Modifier le token d’API",
+    "createTitle": "Créer un token d’API",
+    "editDescription": "Modifiez le nom, les autorisations ou l’expiration. Le secret du token ne change pas.",
+    "createDescription": "N’activez que les autorisations nécessaires à ce token.",
+    "name": "Nom du token",
+    "organization": "Organisation",
+    "allOrganizations": "Toutes mes organisations",
+    "reachAll": "Ce token peut accéder aux projets de chaque organisation dont vous êtes membre.",
+    "reachOne": "Ce token n’accède qu’aux projets et réglages de cette organisation.",
+    "loading": "Chargement des autorisations…",
+    "preset": {
+      "title": "MCP (lecture seule)",
+      "text": "Pour un agent IA sur le serveur MCP : lit les équipes, projets, tables, lignes, listes du stockage, utilisateurs, fonctions et journaux, et exécute du SQL en lecture seule. Rien qui puisse modifier des données.",
+      "applied": "Préréglage appliqué",
+      "use": "Utiliser le préréglage",
+      "clear": "Effacer"
+    },
+    "all": "Toutes les autorisations",
+    "enabled": "{count} sur {total} activées",
+    "disableAll": "Tout désactiver",
+    "enableRest": "Activer le reste",
+    "enableAll": "Tout activer",
+    "groupAll": "Tout",
+    "groupAllLabel": "Toutes les autorisations {group}",
+    "mcpOnly": "MCP uniquement",
+    "mcpOnlyHint": "Fonctionne uniquement sur le serveur MCP. Les routes REST pour SQL et le stockage utilisent les clés de projet et refusent les tokens d’API.",
+    "expiry": "Expiration (facultatif)",
+    "expiryHint": "Laissez vide pour un token qui n’expire jamais.",
+    "selected": "{count, plural, one {# portée sélectionnée} many {# de portées sélectionnées} other {# portées sélectionnées}}",
+    "cancel": "Annuler",
+    "save": "Enregistrer les modifications",
+    "create": "Créer le token"
+  },
+  "created": {
+    "title": "Token créé",
+    "warning": "C’est la seule fois que le token est affiché. Copiez-le et conservez-le en lieu sûr : vous ne pourrez plus le revoir.",
+    "token": "Token « {name} »",
+    "copy": "Copier le token",
+    "copyFailed": "Copie impossible. Sélectionnez le token et copiez-le à la main.",
+    "done": "Terminé"
+  },
+  "list": {
+    "loadFailed": "Impossible de charger les tokens d’API",
+    "revokeTitle": "Révoquer le token",
+    "revokeText": "Révoquer \"{name}\" ? Tout agent qui l’utilise cessera immédiatement de fonctionner. La révocation est définitive.",
+    "revoke": "Révoquer",
+    "removeTitle": "Retirer le token",
+    "removeText": "Retirer le token révoqué \"{name}\" de la liste ?",
+    "remove": "Retirer",
+    "revoked": "Token révoqué",
+    "removed": "Token retiré",
+    "revokeFailed": "Échec de la révocation",
+    "rollTitle": "Renouveler le token",
+    "rollText": "Générer un nouveau secret pour \"{name}\" ? Le secret actuel cesse de fonctionner immédiatement.",
+    "roll": "Renouveler",
+    "rollFailed": "Échec du renouvellement",
+    "title": "Tokens d’API",
+    "description": "Des tokens à portée limitée pour que vos agents et scripts pilotent votre compte et vos projets via l’API.",
+    "create": "Créer un token",
+    "search": "Rechercher des tokens…",
+    "filter": {
+      "all": "Tous",
+      "active": "Actifs",
+      "revoked": "Révoqués ou expirés"
+    },
+    "column": {
+      "token": "Token",
+      "permissions": "Autorisations",
+      "lastUsed": "Utilisé",
+      "created": "Créé",
+      "expires": "Expire",
+      "status": "État",
+      "actions": "Actions"
+    },
+    "empty": "Aucun token d’API pour l’instant. Créez-en un pour qu’un agent utilise votre compte.",
+    "noMatch": "Aucun token ne correspond à votre filtre.",
+    "expired": "Expiré",
+    "never": "Jamais",
+    "edit": "Modifier",
+    "rollSecret": "Renouveler le secret",
+    "removeFromList": "Retirer de la liste",
+    "ago": {
+      "justNow": "à l’instant",
+      "minutes": "il y a {count} min",
+      "hours": "il y a {count} h",
+      "days": "il y a {count} j",
+      "months": "il y a {count} mois",
+      "years": "il y a {count} a"
+    },
+    "state": {
+      "active": "Actif",
+      "expired": "Expiré",
+      "revoked": "Révoqué"
+    }
+  },
+  "secret": {
+    "title": "Copiez votre token d’API",
+    "warning": "C’est la seule fois que le token est affiché. Conservez-le en lieu sûr : vous ne pourrez plus le revoir.",
+    "copy": "Copier le token",
+    "copyFailed": "Copie impossible. Sélectionnez le token et copiez-le à la main.",
+    "mcp": "Vous utilisez ce token avec un agent IA ? La configuration et une invite prête à l’emploi sont sur la <link>page MCP</link>.",
+    "done": "Terminé"
+  },
+  "permissions": {
+    "category": {
+      "account": "Compte",
+      "projects": "Projets",
+      "database": "Base de données",
+      "storageAuth": "Stockage et authentification",
+      "realtimeAutomation": "Temps réel et automatisation",
+      "platform": "Plateforme"
+    },
+    "group": {
+      "account": {
+        "label": "Compte",
+        "description": "Votre profil, votre sécurité et vos préférences",
+        "read": "Lire votre profil et vos équipes",
+        "write": "Modifier votre profil et vos préférences de notification"
+      },
+      "team": {
+        "label": "Équipes et membres",
+        "description": "Membres de l’équipe, rôles et invitations",
+        "read": "Lister les équipes, les membres et les invitations",
+        "write": "Inviter et retirer des membres, et changer leur rôle"
+      },
+      "billing": {
+        "label": "Facturation",
+        "description": "Offre, abonnement, factures et utilisation",
+        "read": "Lire l’offre, l’abonnement, l’utilisation et les factures",
+        "write": "Réservé : les changements d’offre et de paiement demandent une session du tableau de bord ; aucune route n’accepte de token pour cela"
+      },
+      "projects": {
+        "label": "Projets",
+        "description": "Les projets eux-mêmes et leur cycle de vie",
+        "read": "Lister et consulter les projets",
+        "write": "Créer, renommer, désactiver, restaurer et supprimer des projets"
+      },
+      "settings": {
+        "label": "Paramètres du projet",
+        "description": "Configuration, dossiers et tags",
+        "read": "Lire les paramètres, les dossiers et les tags des projets",
+        "write": "Modifier les paramètres, les dossiers et les tags des projets"
+      },
+      "data": {
+        "label": "Données (lignes et documents)",
+        "description": "Contenu des tables et des collections",
+        "read": "Lire les lignes et les documents",
+        "write": "Insérer, modifier et supprimer des lignes et des documents"
+      },
+      "schema": {
+        "label": "Schéma (tables et collections)",
+        "description": "Tables, collections, index, déclencheurs et fonctions",
+        "read": "Consulter les tables, les collections et les objets de la base de données",
+        "write": "Créer, modifier et supprimer des tables, des collections et des objets"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Accès SQL direct à la base de données du projet",
+        "read": "Exécuter du SQL en lecture seule : une seule instruction de type SELECT dans une transaction en lecture seule jamais validée",
+        "run": "Exécuter n’importe quel SQL en tant que propriétaire de la base de données, y compris des écritures et des instructions destructrices comme DROP"
+      },
+      "embeddings": {
+        "label": "Embeddings et vecteurs",
+        "description": "Recherche sémantique et index vectoriels",
+        "read": "Interroger les embeddings et la recherche vectorielle",
+        "write": "Créer et mettre à jour des index d’embeddings"
+      },
+      "storage": {
+        "label": "Stockage",
+        "description": "Buckets et objets",
+        "read": "Lister et télécharger les buckets et les objets",
+        "write": "Importer et supprimer des buckets et des objets"
+      },
+      "auth": {
+        "label": "Authentification",
+        "description": "Realm d’authentification des utilisateurs finaux, utilisateurs et sessions",
+        "read": "Lister les utilisateurs et les sessions du realm",
+        "write": "Créer, modifier et réinitialiser des utilisateurs, et réparer le realm"
+      },
+      "realtime": {
+        "label": "Temps réel",
+        "description": "Diffusion des changements en direct",
+        "read": "Lister les liaisons temps réel",
+        "write": "Activer et désactiver la diffusion en temps réel"
+      },
+      "flows": {
+        "label": "Flux",
+        "description": "Flux d’automatisation et leurs exécutions",
+        "read": "Lister les flux et l’historique des exécutions",
+        "write": "Créer, modifier et déclencher des flux"
+      },
+      "functions": {
+        "label": "Edge Functions",
+        "description": "Fonctions serverless et leurs invocations",
+        "read": "Lister les fonctions et les journaux",
+        "write": "Déployer, mettre à jour et invoquer des fonctions"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprints qui transforment des feuilles de calcul en backends",
+        "read": "Lister les blueprints",
+        "write": "Analyser, approuver et générer des applications"
+      },
+      "integrations": {
+        "label": "Intégrations",
+        "description": "GitHub, Vercel et autres connexions",
+        "read": "Lister les intégrations connectées",
+        "write": "Connecter et déconnecter des intégrations"
+      },
+      "backups": {
+        "label": "Sauvegardes et export",
+        "description": "Sauvegardes, exports et restaurations des projets",
+        "read": "Lister les sauvegardes et les exports",
+        "write": "Créer des sauvegardes, exporter et restaurer des projets"
+      },
+      "secrets": {
+        "label": "Clés d’API et secrets",
+        "description": "Clés d’API du projet et identifiants de connexion",
+        "read": "Lire les clés d’API du projet et les informations de connexion",
+        "write": "Renouveler les clés d’API et les identifiants du projet"
+      },
+      "logs": {
+        "label": "Journaux et activité",
+        "description": "Historique d’activité et journaux des requêtes",
+        "read": "Lire l’historique d’activité et les journaux"
+      },
+      "feedback": {
+        "label": "Retours",
+        "description": "Retours sur le produit : les vôtres, ou tous les retours pour un administrateur root",
+        "read": "Lister les retours avec leurs commentaires et leur historique",
+        "write": "Commenter les retours et changer leur statut"
+      }
+    }
+  }
+}

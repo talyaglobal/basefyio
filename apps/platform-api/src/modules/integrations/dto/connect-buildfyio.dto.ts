@@ -11,11 +11,11 @@ export class ConnectBuildfyioDto {
 
   @IsString()
   @IsNotEmpty()
-  @Matches(ID, { message: 'orgId must be a Buildfyio workspace id' })
+  @Matches(ID, { message: 'orgId must be a Buildfyio workspace id', context: { code: 'BUILDFYIO_WORKSPACE_ID_INVALID' } })
   orgId!: string;
 
   @IsString()
   @IsNotEmpty()
-  @Matches(ID, { message: 'projectId must be a Buildfyio project id' })
+  @Matches(ID, { message: 'projectId must be a Buildfyio project id', context: { code: 'BUILDFYIO_PROJECT_ID_INVALID' } })
   projectId!: string;
 }

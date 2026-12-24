@@ -37,7 +37,7 @@ Service key (`apikey`) from your server, or a dashboard session. The anon key is
 | PUT | `/api/projects/:projectId/auth/config` | service | update them (fields below) |
 | GET | `/api/projects/:projectId/auth/providers` | service | OAuth providers and their state |
 | PUT | `/api/projects/:projectId/auth/providers/:provider` | service | `{ clientId, clientSecret?, enabled }` for `google` or `github` |
-| POST | `/api/projects/:projectId/auth/repair` | service | recreate the realm's clients, flows and mappers the platform expects |
+| POST | `/api/projects/:projectId/auth/repair` | service | recreate the realm's clients, flows and mappers the platform expects. A realm that exists but does not work answers 409 `realm_reset_required`; `{ "resetUsers": true }` replaces it and removes its users. 503 while the sign-in server does not answer: nothing is changed |
 
 ## Second factors and anonymous users
 

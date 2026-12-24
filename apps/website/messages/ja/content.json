@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "notFound": "ページが見つかりません"
+  },
+  "breadcrumbs": {
+    "home": "ホーム",
+    "learn": "用語集"
+  },
+  "hubIntro": {
+    "title": "このページの内容"
+  },
+  "faq": "よくある質問",
+  "sources": "出典",
+  "englishOnly": "このページは英語版のみです。",
+  "stack": "データベース、認証、ストレージ、REST APIを1つのプロジェクトで。",
+  "blog": {
+    "meta": {
+      "title": "バックエンドのガイド・チュートリアル・技術ノート",
+      "description": "basefyioでバックエンドを構築するためのガイド、チュートリアル、技術ノート。データベース、認証、ストレージ、REST API、SDK、CLI。",
+      "name": "basefyioブログ"
+    },
+    "title": "ブログ",
+    "intro": {
+      "topics": "basefyioチームのチュートリアルと技術ノートを掲載しています。テーマはREST API、行レベルセキュリティ、マルチテナンシー、セルフホスト、リリースノートです。",
+      "posts": "各記事には著者と日付を表示し、冒頭で要点を述べています。",
+      "order": "新しい記事から順に並んでいます。"
+    },
+    "empty": "まだ記事はありません。",
+    "latest": "最新 · ",
+    "readingTime": "{minutes}分で読めます",
+    "tags": "タグ：<list></list>",
+    "keepReading": "続けて読む",
+    "back": "ブログに戻る"
+  },
+  "changelog": {
+    "meta": {
+      "title": "変更履歴",
+      "description": "basefyioの全リリースとリリースノート。新機能、修正内容、アップデート前に知っておくべきこと。",
+      "releaseNotFound": "リリースが見つかりません",
+      "releaseDescription": "{title}（basefyioのリリース）。",
+      "releaseNotes": "リリースノート",
+      "aRelease": "basefyioのリリースです。"
+    },
+    "lead": "すべてのリリースを新しい順に掲載しています。それぞれに、何が変わったか、対応が必要かを記載しています。",
+    "unavailable": "現在、リリース一覧を読み込めません。1分後にもう一度お試しください。",
+    "kind": {
+      "feature": "新機能",
+      "bugfix": "バグ修正",
+      "improvement": "改善",
+      "breaking": "破壊的変更"
+    },
+    "otherReleases": "その他のリリース",
+    "older": "前：{title}",
+    "newer": "次：{title}",
+    "all": "すべてのリリース",
+    "notesUnavailable": "現在、このリリースのノートを読み込めません。1分後にもう一度お試しください。"
+  },
+  "compare": {
+    "breadcrumb": "vs. {competitor}",
+    "written": "basefyioチーム執筆。最終更新：<time>{date}</time>",
+    "verdict": "総評",
+    "different": "basefyioの違い",
+    "comparison": "機能比較",
+    "caption": "basefyioと{competitor}の機能ごとの比較",
+    "sourcePages": "「出典」に記載した競合のページ",
+    "sourceDocs": "競合の公開ドキュメント（表内にリンク）",
+    "feature": "機能",
+    "chooseCompetitor": "{competitor}を選ぶべき場合",
+    "chooseBasefyio": "basefyioを選ぶべき場合",
+    "sourcesNote": "競合の情報は各社の公開ドキュメントに基づいており、変更される可能性があります。最新の状況は各社のページでご確認ください。<guide>スタートアップ向けバックエンドのおすすめガイド</guide>と<home>basefyioの概要</home>もご覧ください。",
+    "more": "その他の比較",
+    "versus": "basefyio vs. {competitor}",
+    "trademark": "{competitor}およびそのロゴは、各権利者の商標です。basefyioは{competitor}と提携関係になく、{competitor}の推奨や承認も受けていません。",
+    "nextTitle": "次のプロジェクトでbasefyioを試す"
+  },
+  "guide": {
+    "written": "最終更新：<time>{date}</time>。basefyioチーム執筆。",
+    "sourcePages": "「出典」に記載したページ",
+    "sourceDocs": "basefyioのドキュメント",
+    "sourcesNote": "他社製品の情報は各社の公開ドキュメントに基づいており、変更される可能性があります。",
+    "related": "関連ページ",
+    "all": "すべてのガイド",
+    "nextTitle": "Freeプランでbasefyioを試す",
+    "nextText": "プロジェクトを作成すると、データベース、認証、ストレージ、REST APIが使えます。"
+  },
+  "integration": {
+    "install": "インストール",
+    "others": "その他の連携",
+    "nextTitle": "{name}のバックエンドをbasefyioで構築"
+  },
+  "term": {
+    "meta": {
+      "title": "{term}とは"
+    },
+    "written": "basefyioチーム執筆。最終更新：<time>{date}</time>。",
+    "summary": "要約",
+    "related": "関連用語",
+    "numbers": "数字で見るbasefyio",
+    "pricing": "<link>料金と上限</link>をご覧ください。",
+    "inBasefyio": "basefyioでの{term}",
+    "nextTitle": "実際に試す",
+    "nextText": "basefyioは、データベース、認証、ストレージ、REST APIを1つのプロジェクトで提供します。"
+  },
+  "useCase": {
+    "more": "その他のユースケース",
+    "nextTitle": "開発を始める",
+    "nextText": {
+      "saas-applications": "SaaSアプリに必要なバックエンド一式。データベース、認証、ストレージ、REST APIを1つのプロジェクトで。",
+      "mobile-apps": "モバイルアプリに必要なバックエンド一式。データベース、認証、ストレージ、REST APIを1つのプロジェクトで。",
+      "ecommerce": "ネットショップに必要なバックエンド一式。データベース、認証、ストレージ、REST APIを1つのプロジェクトで。",
+      "internal-tools": "社内ツールに必要なバックエンド一式。データベース、認証、ストレージ、REST APIを1つのプロジェクトで。",
+      "ai-applications": "AIアプリに必要なバックエンド一式。データベース、認証、ストレージ、REST APIを1つのプロジェクトで。",
+      "realtime-chat": "チャットアプリに必要なバックエンド一式。データベース、認証、ストレージ、REST APIを1つのプロジェクトで。",
+      "analytics-dashboards": "分析ダッシュボードに必要なバックエンド一式。データベース、認証、ストレージ、REST APIを1つのプロジェクトで。"
+    }
+  },
+  "useCases": {
+    "meta": {
+      "title": "ユースケース",
+      "description": "SaaSプラットフォーム、モバイルアプリのバックエンド、社内ツールなど、basefyioでつくれるもの。あらゆる種類のプロダクトに、データベース、認証、ストレージ、REST API。",
+      "name": "basefyioユースケース"
+    },
+    "windowTitle": "テーブルエディター · サンプルプロジェクト",
+    "shotAlt": "ダッシュボードに表示したサンプルプロジェクトのテーブルエディター",
+    "intro": {
+      "scope": "basefyioでチームがつくるものを、アプリケーションの種類ごとに、それぞれが使う機能とあわせて紹介します。",
+      "blocks": "すべてのプロジェクトに専用のSQLデータベース、認証レルム、ファイルストレージ、REST APIがあるため、同じ構成要素でほとんどのユースケースに対応できます。",
+      "start": "自分のプロダクトに最も近いユースケースから読み始め、そこからドキュメントへのリンクをたどってください。"
+    },
+    "usesLabel": "使用する機能",
+    "uses": "使用機能："
+  },
+  "comparisons": {
+    "meta": {
+      "title": "basefyioを比較",
+      "description": "basefyioとSupabase、Firebaseなどのバックエンドプラットフォームを率直に比較。分離、クエリ、ロックインの観点でデータベースバックエンドの違いを確認できます。",
+      "name": "basefyio比較"
+    },
+    "windowTitle": "プロジェクトの概要 · サンプルプロジェクト",
+    "shotAlt": "ダッシュボードに表示したサンプルプロジェクトの概要",
+    "intro": {
+      "scope": "basefyioと他のバックエンドプラットフォームを、1ページにつき1つずつ比較します。各ページには機能表、短い総評、相手のプラットフォームを選んだほうがよい場合の一覧があります。",
+      "sources": "競合の情報は各社の公開ページに基づき、出典は各比較の末尾に記載しています。basefyioが劣る点は、ページにそう明記しています。",
+      "plans": "basefyioのFreeプランには、組織ごとにプロジェクト{projects, plural, other {#件}}と{databaseGb, number} GBのデータベースが含まれます。Proは月額{price}です。"
+    }
+  },
+  "guides": {
+    "meta": {
+      "title": "basefyioガイド",
+      "description": "バックエンドの選び方と運用のガイド。セルフホスト、プロジェクトごとのデータベース、復旧、リアルタイム、AI検索、セキュリティ、Supabaseからの移行。",
+      "name": "basefyioガイド"
+    },
+    "windowTitle": "SQLエディター · サンプルプロジェクト",
+    "shotAlt": "ダッシュボードに表示したサンプルプロジェクトのSQLエディター",
+    "intro": {
+      "scope": "バックエンドの選び方と運用に関する実践的な疑問に答えるガイドです。小規模チームに合うデータベースソフトウェア、セルフホストで確認すべき点、復旧とセキュリティの仕組みを扱います。",
+      "structure": "各ガイドは端的な答えから始め、その理由、必要に応じて比較を示し、他社製品に関する記述には出典を付けます。",
+      "updates": "ガイドには日付を記載し、事実が変われば更新します。"
+    }
+  },
+  "integrations": {
+    "meta": {
+      "title": "連携",
+      "description": "Next.js、React、Vue、SvelteKit、React Native、Node.jsなど、お使いのスタックでbasefyioを利用。basefyio-js SDKでデータベース、認証、ストレージ。",
+      "name": "basefyio連携"
+    },
+    "windowTitle": "REST API · サンプルプロジェクト",
+    "shotAlt": "サンプルプロジェクトのREST APIエクスプローラー",
+    "intro": {
+      "scope": "各ガイドでは、1つのフレームワークまたはランタイムでbasefyio-js SDKを使う方法を、インストールから最初のクエリまで説明します。",
+      "steps": "どのガイドも手順は同じ3ステップです。プロジェクトを作成し、URLとanonキーをコピーして、SDKからREST APIを呼び出します。",
+      "choose": "以下からフレームワークを選んでください。該当がなくても、SDKはあらゆるJavaScript/TypeScriptランタイムで動作します。"
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "学ぶ：バックエンドとデータベースの用語集",
+      "description": "REST、行レベルセキュリティ、マルチテナンシー、OAuth、ACIDなど、バックエンド、データベース、APIの概念を明確に定義。basefyio用語集。",
+      "name": "basefyio用語集"
+    },
+    "windowTitle": "プロジェクトの概要 · サンプルプロジェクト",
+    "shotAlt": "ダッシュボードに表示したサンプルプロジェクトの概要",
+    "intro": {
+      "scope": "バックエンド、データベース、APIの用語を平易な言葉で定義する用語集です。各項目は、単独で引用できる短い要約から始まります。",
+      "product": "各項目では、その概念がbasefyioでどう現れるかも示し、該当する場合はプランのデフォルト上限を記載します。",
+      "browse": "下の一覧をアルファベット順にたどるか、各項目の末尾にある関連用語をご覧ください。"
+    }
+  }
+}

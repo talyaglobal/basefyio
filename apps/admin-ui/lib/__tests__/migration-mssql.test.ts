@@ -1,3 +1,4 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MSSQL_PORT,
@@ -16,6 +17,12 @@ import {
 import { redactSecrets } from '../migration-console';
 import { summarizeSelection } from '../migration-tables';
 import type { MssqlValidateResult } from '../types';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
+
+// The English catalogs: the tests read the sentences people see.
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
+const tProblems = createTranslator({ locale: 'en', messages: { migrationScreen }, namespace: 'migrationScreen.problems' });
 
 const form = (over: Partial<MssqlForm> = {}): MssqlForm => ({ ...EMPTY_MSSQL_FORM, ...over });
 const fields = (over: Partial<MssqlForm> = {}) =>
@@ -30,19 +37,19 @@ describe('the SQL Server form', () => {
   });
 
   it('accepts ADO.NET, JDBC and URL strings, with or without a database, and nothing else', () => {
-    expect(mssqlConnectionProblem(form({ connectionString: 'Server=tcp:sql.example.com,1433;Initial Catalog=shop;User ID=u;Password=p' }))).toBe('');
-    expect(mssqlConnectionProblem(form({ connectionString: 'jdbc:sqlserver://sql.example.com:1433;databaseName=shop;user=u;password=p' }))).toBe('');
-    expect(mssqlConnectionProblem(form({ connectionString: 'mssql://u:p@sql.example.com:1433/shop' }))).toBe('');
-    expect(mssqlConnectionProblem(form({ connectionString: 'postgresql://u:p@sql.example.com/shop' }))).toMatch(/mssql:\/\//);
-    expect(mssqlConnectionProblem(form({ connectionString: 'just a host' }))).toMatch(/Server=/);
+    expect(mssqlConnectionProblem(form({ connectionString: 'Server=tcp:sql.example.com,1433;Initial Catalog=shop;User ID=u;Password=p' }), tProblems)).toBe('');
+    expect(mssqlConnectionProblem(form({ connectionString: 'jdbc:sqlserver://sql.example.com:1433;databaseName=shop;user=u;password=p' }), tProblems)).toBe('');
+    expect(mssqlConnectionProblem(form({ connectionString: 'mssql://u:p@sql.example.com:1433/shop' }), tProblems)).toBe('');
+    expect(mssqlConnectionProblem(form({ connectionString: 'postgresql://u:p@sql.example.com/shop' }), tProblems)).toMatch(/mssql:\/\//);
+    expect(mssqlConnectionProblem(form({ connectionString: 'just a host' }), tProblems)).toMatch(/Server=/);
     // No database: the test lists the databases on the server.
-    expect(mssqlConnectionProblem(form({ connectionString: 'Server=sql.example.com;User ID=u;Password=p' }))).toBe('');
-    expect(mssqlConnectionProblem(form({ connectionString: '' }))).toBe('Enter the source connection.');
-    expect(mssqlConnectionProblem(fields({ database: '' }))).toBe('');
-    expect(mssqlConnectionProblem(fields({ user: '' }))).toBe('Enter the source connection.');
-    expect(mssqlConnectionProblem(fields({ host: 'sql\\SQLEXPRESS' }))).toMatch(/instance name/);
-    expect(mssqlConnectionProblem(fields({ port: 'x' }))).toMatch(/port/);
-    expect(mssqlConnectionProblem(fields({ caCertificate: 'x'.repeat(17 * 1024) }))).toMatch(/16 KB/);
+    expect(mssqlConnectionProblem(form({ connectionString: 'Server=sql.example.com;User ID=u;Password=p' }), tProblems)).toBe('');
+    expect(mssqlConnectionProblem(form({ connectionString: '' }), tProblems)).toBe('Enter the source connection.');
+    expect(mssqlConnectionProblem(fields({ database: '' }), tProblems)).toBe('');
+    expect(mssqlConnectionProblem(fields({ user: '' }), tProblems)).toBe('Enter the source connection.');
+    expect(mssqlConnectionProblem(fields({ host: 'sql\\SQLEXPRESS' }), tProblems)).toMatch(/instance name/);
+    expect(mssqlConnectionProblem(fields({ port: 'x' }), tProblems)).toMatch(/port/);
+    expect(mssqlConnectionProblem(fields({ caCertificate: 'x'.repeat(17 * 1024) }), tProblems)).toMatch(/16 KB/);
   });
 
   it('sends the string or the fields, never both, and the certificate options only when set', () => {
@@ -85,7 +92,7 @@ const RESULT: MssqlValidateResult = {
 
 describe('console lines', () => {
   it('a tested connection: version, TLS, tables in the database, limit, warnings, not migrated', () => {
-    const text = mssqlValidationLines(RESULT).map((l) => l.text).join('\n');
+    const text = mssqlValidationLines(RESULT, t).map((l) => l.text).join('\n');
     expect(text).toContain('Connected to reader@sql.example.com/shop: SQL Server 2022 (16.0.4135)');
     expect(text).toContain('not verified');
     expect(text).toContain('1 table in shop, about 3 rows');
@@ -96,7 +103,7 @@ describe('console lines', () => {
 
   it('the plan names SQL Server, the public schema and the type mapping', () => {
     const selection = summarizeSelection(RESULT.tables, new Set(['public.sales_orders']), { indexes: true, foreignKeys: true });
-    const text = mssqlPlanLines({ display: 'reader@sql.example.com:1433/shop', version: RESULT.version, targetName: 'app', selection, tableTotal: 1, cuts: [], trusted: true })
+    const text = mssqlPlanLines({ display: 'reader@sql.example.com:1433/shop', version: RESULT.version, targetName: 'app', selection, tableTotal: 1, cuts: [], trusted: true }, t)
       .map((l) => l.text)
       .join('\n');
     expect(text).toContain('Source: SQL Server 2022 (16.0.4135) at reader@sql.example.com:1433/shop (read only)');

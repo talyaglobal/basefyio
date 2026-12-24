@@ -1,11 +1,19 @@
 'use client';
 
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { useContext, useState, useEffect, useRef, Suspense } from 'react';
 import { AuthShell } from '@/components/auth-shell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { EnabledLocalesContext } from '@/components/i18n-provider';
+import { pendingMobileLogin } from '@/lib/mobile-authorize';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
+import { providerName } from '@/lib/i18n/provider-name';
+import { errorText } from '@/lib/i18n/error-text';
+import { rememberSignupLocale, signupLocale } from '@/lib/i18n/profile-sync';
+import { validatePlatformPassword } from '@/lib/password-policy';
 import { PlanOption } from '@/components/plan-option';
 import type { DisplayPlan } from '@/lib/plan-display';
 import type { LaunchPricing } from '@/lib/types';
@@ -15,7 +23,6 @@ import { TurnstileWidget } from '@/components/turnstile-widget';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
-import { formatMoney, PLAN_CURRENCY } from '@/lib/billing-summary';
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -49,35 +56,17 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com').re
 type SignupPlan = {
   name: string;
   label: string;
-  price: string;
-  desc: string;
   raw: DisplayPlan;
 };
 
 /** The plan chosen before an OAuth round trip (the redirect leaves this page, so it is kept here). */
 const OAUTH_PLAN_KEY = 'basefyio_signup_plan';
 
-function formatPlanPrice(priceMonthly: number): string {
-  if (priceMonthly <= 0) return formatMoney(0, PLAN_CURRENCY);
-  return `${formatMoney(priceMonthly, PLAN_CURRENCY)}/mo`;
-}
-
-function formatPlanDescription(plan: {
-  maxProjects?: number | null;
-  maxStorageBytes?: string | number | null;
-}): string {
-  const projects =
-    plan.maxProjects === null || plan.maxProjects === undefined
-      ? 'Unlimited projects'
-      : `${plan.maxProjects} projects`;
-  const storage =
-    plan.maxStorageBytes === null || plan.maxStorageBytes === undefined
-      ? 'Unlimited storage'
-      : `${Math.max(1, Math.round(Number(plan.maxStorageBytes) / (1024 * 1024 * 1024)))} GB storage`;
-  return `${projects}, ${storage}`;
-}
-
 function SignupForm() {
+  const t = useTranslations('auth.signup');
+  const tShared = useTranslations('auth.shared');
+  const tErrors = useTranslations('errors');
+  const pageLocale = signupLocale(useLocale(), useContext(EnabledLocalesContext));
   const router = useRouter();
   const searchParams = useSearchParams();
   const [selectedPlan, setSelectedPlan] = useState('free');
@@ -96,12 +85,7 @@ function SignupForm() {
   const [marketingConsent, setMarketingConsent] = useState(false);
   // Re-evaluated on every render, so editing a field back to invalid disables Sign up again.
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim());
-  const passwordValid =
-    form.password.length >= 8 &&
-    /[a-z]/.test(form.password) &&
-    /[A-Z]/.test(form.password) &&
-    /[0-9]/.test(form.password) &&
-    /[^A-Za-z0-9]/.test(form.password);
+  const passwordValid = validatePlatformPassword(form.password) === null;
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<string | null>(null);
   const [providers, setProviders] = useState<string[]>(['github']);
@@ -128,8 +112,15 @@ function SignupForm() {
           tokenType: params.get('token_type') || 'Bearer',
         });
         startProactiveRefresh();
+        // This account was not made through our form: the dashboard saves the language with its first profile load.
+        rememberSignupLocale(pageLocale);
         window.history.replaceState(null, '', '/signup');
-        toast.success('Account created');
+        toast.success(t('toast.accountCreated'));
+        const mobileLogin = pendingMobileLogin();
+        if (mobileLogin) {
+          router.push(mobileLogin);
+          return;
+        }
         // The plan chosen before the OAuth redirect: open billing on the plans so it can be taken.
         let chosenPlan: string | null = null;
         try {
@@ -139,7 +130,7 @@ function SignupForm() {
           /* storage blocked: the account is on Free and billing is one click away */
         }
         if (chosenPlan && chosenPlan !== 'free') {
-          toast.info('Choose your plan in Billing to start it.');
+          toast.info(t('toast.choosePlan'));
           router.push('/dashboard/billing#plans');
         } else {
           router.push('/dashboard');
@@ -150,7 +141,7 @@ function SignupForm() {
 
     // Already signed in: the sign-up form has nothing to offer, same as /login.
     if (isAuthenticated()) {
-      router.replace('/dashboard');
+      router.replace(pendingMobileLogin() ?? '/dashboard');
       return;
     }
 
@@ -175,8 +166,6 @@ function SignupForm() {
         const mappedPlans: SignupPlan[] = dbPlans.map((plan: any) => ({
           name: plan.name,
           label: plan.displayName || plan.name,
-          price: formatPlanPrice(plan.priceMonthly ?? 0),
-          desc: formatPlanDescription(plan),
           raw: { ...plan, priceMonthly: Number(plan.priceMonthly ?? 0) } as DisplayPlan,
         }));
         if (mappedPlans.length > 0) {
@@ -219,7 +208,7 @@ function SignupForm() {
   // fails for another reason (e.g. the email is taken). Remounting the widget after a failed
   // submit gets a fresh token, so a second press never fails the human check (#310, #344).
   const [turnstileNonce, setTurnstileNonce] = useState(0);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<{ text: string; accountExists: boolean } | null>(null);
   useEffect(() => {
     api.auth.publicConfig().then((c) => setTurnstileSiteKey(c.turnstileSiteKey)).catch(() => {});
   }, []);
@@ -231,13 +220,17 @@ function SignupForm() {
     setLoading(true);
     setFormError(null);
     try {
-      await api.auth.signup({ ...form, planName: selectedPlan, acceptedTerms: true, marketingConsent, turnstileToken: turnstileToken ?? undefined });
+      await api.auth.signup({ ...form, planName: selectedPlan, acceptedTerms: true, marketingConsent, turnstileToken: turnstileToken ?? undefined, ...(pageLocale ? { locale: pageLocale } : {}) });
       setStep('otp');
       setResendCooldown(60);
-      toast.success('Verification code sent to your email');
+      toast.success(t('toast.codeSent'));
     } catch (err: any) {
       // The same failure shows the same message, in the form, every time.
-      setFormError(err?.message || 'Sign-up failed. Please try again.');
+      const refusal = authRefusal(err);
+      setFormError({
+        text: errorText(refusal, tErrors, { fallback: t('error.failed'), values: { form: 'signup' } }),
+        accountExists: refusal.code === 'ACCOUNT_EXISTS',
+      });
       if (turnstileSiteKey) {
         setTurnstileToken(null);
         setTurnstileNonce((n) => n + 1);
@@ -256,23 +249,27 @@ function SignupForm() {
     try {
       const result = await api.auth.verifySignupOtp(form.email, otp, form.password);
       if (!result?.accessToken) {
-        throw new Error('Invalid response from server. Please try again.');
+        throw new Error(t('error.invalidResponse'));
       }
       setTokens(result);
       startProactiveRefresh();
-      toast.success('Account created');
-      if (result.hasPendingInvites) {
-        toast.info('You have pending team invites!');
+      toast.success(t('toast.accountCreated'));
+      // The mobile app waits for this sign-up: back to its request. Invites and plans are one visit away.
+      const mobileLogin = pendingMobileLogin();
+      if (mobileLogin) {
+        router.push(mobileLogin);
+      } else if (result.hasPendingInvites) {
+        toast.info(t('toast.pendingInvites'));
         router.push('/dashboard/team');
       } else if (selectedPlan !== 'free') {
         const planLabel = plans.find((p) => p.name === selectedPlan)?.label ?? selectedPlan;
-        toast.info(`You're on the Free plan. Add a payment method to start the ${planLabel} plan.`);
+        toast.info(t('toast.addPaymentMethod', { plan: planLabel }));
         router.push('/dashboard/billing?addCard=1');
       } else {
         router.push('/dashboard');
       }
     } catch (err: any) {
-      toast.error(err.message || 'Verification failed');
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.verificationFailed') }));
     } finally {
       setLoading(false);
       verifyOtpInFlight.current = false;
@@ -283,9 +280,9 @@ function SignupForm() {
     try {
       await api.auth.resendSignupOtp(form.email);
       setResendCooldown(60);
-      toast.success('New code sent');
+      toast.success(t('toast.newCodeSent'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to resend code');
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.resendFailed') }));
     }
   }
 
@@ -301,23 +298,26 @@ function SignupForm() {
       const { url } = await api.auth.getOAuthRedirect(provider, window.location.origin + '/signup');
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err.message || `${provider} signup failed`);
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.providerFailed', { provider: providerName(provider) }) }));
       setOauthLoading(null);
     }
   }
 
   return (
-    <AuthShell wide title={step === 'form' ? 'Create your account' : 'Check your email'}>
+    <AuthShell wide title={step === 'form' ? t('title') : t('code.title')}>
 
         {step === 'otp' ? (
           <>
             <p className="text-center text-sm text-muted-foreground">
-              We sent a 6-digit code to <span className="font-medium text-foreground">{form.email}</span>
+              {t.rich('code.sentTo', {
+                email: form.email,
+                strong: (words) => <span className="font-medium text-foreground">{words}</span>,
+              })}
             </p>
 
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <form method="post" onSubmit={handleVerifyOtp} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="otp">Verification Code</Label>
+                <Label htmlFor="otp">{t('code.label')}</Label>
                 <Input
                   id="otp"
                   value={otp}
@@ -333,7 +333,7 @@ function SignupForm() {
               </div>
 
               <Button type="submit" className="w-full" disabled={loading || otp.length !== 6}>
-                {loading ? 'Verifying...' : 'Verify'}
+                {loading ? t('code.submitting') : t('code.submit')}
               </Button>
             </form>
 
@@ -344,14 +344,14 @@ function SignupForm() {
                 disabled={resendCooldown > 0}
                 className="font-medium text-link hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend code'}
+                {resendCooldown > 0 ? t('code.resendIn', { seconds: resendCooldown }) : t('code.resend')}
               </button>
               <button
                 type="button"
                 onClick={() => { setStep('form'); setOtp(''); }}
                 className="hover:underline"
               >
-                Back
+                {t('code.back')}
               </button>
             </div>
           </>
@@ -359,7 +359,7 @@ function SignupForm() {
           <>
             {/* Plan Selection */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Choose a plan</label>
+              <label className="text-sm font-medium">{t('choosePlan')}</label>
               <div className="grid grid-cols-3 gap-2">
                 {plansLoading
                   ? // Skeleton cards while plans load
@@ -386,7 +386,7 @@ function SignupForm() {
               </div>
               {!plansLoading && plansUnavailable && (
                 <p role="status" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                  Plans are unavailable right now. Continue on the Free plan; you can choose a paid plan later in Billing.
+                  {t('plansUnavailable')}
                 </p>
               )}
             </div>
@@ -399,12 +399,11 @@ function SignupForm() {
                 className="mt-0.5 h-4 w-4 shrink-0"
               />
               <span>
-                I accept the{' '}
-                <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>
-                {' '}and I have read the{' '}
-                <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
-                and the{' '}
-                <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>.
+                {t.rich('acceptTerms', {
+                  terms: (words) => <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{words}</a>,
+                  privacy: (words) => <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{words}</a>,
+                  kvkk: (words) => <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{words}</a>,
+                })}
               </span>
             </label>
 
@@ -424,7 +423,7 @@ function SignupForm() {
                     ) : (
                       <GoogleIcon className="mr-2 h-4 w-4" />
                     )}
-                    Continue with Google
+                    {tShared('continueWithGoogle')}
                   </Button>
                 )}
                 {providers.includes('github') && (
@@ -441,13 +440,13 @@ function SignupForm() {
                     ) : (
                       <GitHubIcon className="mr-2 h-4 w-4" />
                     )}
-                    Continue with GitHub
+                    {tShared('continueWithGithub')}
                   </Button>
                 )}
 
                 {!accepted && (
                   <p id="oauth-terms-hint" className="text-xs text-muted-foreground">
-                    Tick the box above to continue with {providers.includes('google') && providers.includes('github') ? 'Google or GitHub' : providers.includes('google') ? 'Google' : 'GitHub'}.
+                    {t('acceptFirst', { providers: !providers.includes('google') ? 'github' : providers.includes('github') ? 'both' : 'google' })}
                   </p>
                 )}
 
@@ -456,40 +455,42 @@ function SignupForm() {
                     <span className="w-full border-t" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="bg-background px-2 text-muted-foreground">or</span>
+                    <span className="bg-background px-2 text-muted-foreground">{tShared('or')}</span>
                   </div>
                 </div>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form method="post" onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">First Name</Label>
+                  <Label htmlFor="firstName">{t('firstName')}</Label>
                   <Input
                     id="firstName"
                     name="firstName"
                     autoComplete="given-name"
                     value={form.firstName}
                     onChange={(e) => update('firstName', e.target.value)}
-                    placeholder="John"
+                    maxLength={100}
+                    placeholder={t('firstNamePlaceholder')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Last Name</Label>
+                  <Label htmlFor="lastName">{t('lastName')}</Label>
                   <Input
                     id="lastName"
                     name="lastName"
                     autoComplete="family-name"
                     value={form.lastName}
                     onChange={(e) => update('lastName', e.target.value)}
-                    placeholder="Doe"
+                    maxLength={100}
+                    placeholder={t('lastNamePlaceholder')}
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{tShared('email')}</Label>
                 <Input
                   id="email"
                   name="email"
@@ -503,12 +504,12 @@ function SignupForm() {
                   aria-invalid={form.email !== '' && !emailValid}
                 />
                 {form.email !== '' && !emailValid && (
-                  <p className="text-xs text-danger-text">Enter a valid email address.</p>
+                  <p className="text-xs text-danger-text">{t('emailInvalid')}</p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{tShared('password')}</Label>
                 <PasswordInput
                   id="password"
                   name="password"
@@ -516,12 +517,12 @@ function SignupForm() {
                   aria-describedby="password-rules"
                   value={form.password}
                   onChange={(e) => update('password', e.target.value)}
-                  placeholder="At least 8 characters"
+                  placeholder={t('passwordPlaceholder')}
                   required
                   minLength={8}
                 />
                 <p id="password-rules" className={form.password !== '' && !passwordValid ? 'text-xs text-danger-text' : 'text-xs text-muted-foreground'}>
-                  At least 8 characters, with an uppercase letter, a lowercase letter, a number and a special character.
+                  {t('passwordRules')}
                 </p>
               </div>
 
@@ -533,7 +534,7 @@ function SignupForm() {
                   className="mt-0.5 h-4 w-4 shrink-0"
                 />
                 <span>
-                  Optional: I consent to receiving product news and promotional emails about basefyio and related products and services of Talya Smart. I can withdraw this consent at any time with the unsubscribe link or in my account settings; the service does not depend on it.
+                  {t('marketingConsent')}
                 </span>
               </label>
 
@@ -543,27 +544,32 @@ function SignupForm() {
 
               {formError && (
                 <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                  {formError}
-                  {/already (registered|exists)/i.test(formError) && (
+                  {formError.text}
+                  {formError.accountExists && (
                     <>
                       {' '}
-                      <Link href="/login" className="font-medium underline">Sign in</Link> or{' '}
-                      <Link href="/forgot-password" className="font-medium underline">reset your password</Link>.
+                      {t.rich('accountExists', {
+                        login: (words) => <Link href="/login" className="font-medium underline">{words}</Link>,
+                        reset: (words) => <Link href="/forgot-password" className="font-medium underline">{words}</Link>,
+                      })}
                     </>
                   )}
                 </p>
               )}
 
               <Button type="submit" className="w-full" disabled={loading || plansLoading || !accepted || !emailValid || !passwordValid || (!!turnstileSiteKey && !turnstileToken)}>
-                {loading ? 'Sending code...' : 'Sign up'}
+                {loading ? t('submitting') : t('submit')}
               </Button>
             </form>
 
             <p className="text-center text-sm text-muted-foreground">
-              Already have an account?{' '}
-              <Link href="/login" className="font-medium text-link hover:underline">
-                Sign in
-              </Link>
+              {t.rich('haveAccount', {
+                link: (words) => (
+                  <Link href="/login" className="font-medium text-link hover:underline">
+                    {words}
+                  </Link>
+                ),
+              })}
             </p>
           </>
         )}

@@ -23,14 +23,17 @@ describe('admin-ui database TLS notice', () => {
   });
 
   it('is rendered by the project layout, above every tab', () => {
-    const layout = readFileSync(join(UI_ROOT, 'app/dashboard/projects/[id]/layout.tsx'), 'utf8');
-    expect(layout).toMatch(/<DbTlsNotice project=\{project\} \/>/);
+    // The layout hands the route to ProjectShell, the client half that draws the frame around every tab.
+    expect(readFileSync(join(UI_ROOT, 'app/dashboard/projects/[id]/layout.tsx'), 'utf8')).toContain('<ProjectShell');
+    expect(readFileSync(join(UI_ROOT, 'components/project-shell.tsx'), 'utf8')).toMatch(/<DbTlsNotice project=\{project\} \/>/);
   });
 
   it('uses the warning tone, carries the agreed copy and cannot be dismissed', () => {
     const src = readFileSync(join(UI_ROOT, 'components/db-tls-notice.tsx'), 'utf8');
-    expect(src).toContain('Turn on TLS for your database connection');
-    expect(src).toContain('sslmode=require');
+    expect(src).toContain("useTranslations('projectShell.dbTlsNotice')");
+    const copy = JSON.parse(readFileSync(join(UI_ROOT, 'messages/en/projectShell.json'), 'utf8')).dbTlsNotice;
+    expect(copy.title).toContain('Turn on TLS for your database connection');
+    expect(copy.text).toContain('sslmode=require');
     expect(src).toMatch(/bg-warning-subtle/);
     expect(src).not.toMatch(/Dismiss|onClick/);
   });

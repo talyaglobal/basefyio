@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
+import { coded } from '../../common/errors/coded';
 
 /** Vector setup of an entity in client mode: the caller sends its own vectors. */
 export interface ClientVectorConfig {
@@ -533,11 +534,11 @@ export class DataEngineService implements OnModuleInit {
    */
   async deleteEntityDefinition(projectId: string, entityName: string, countDocuments: () => Promise<number>) {
     const def = await this.getEntityDefinition(projectId, entityName);
-    if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
+    if (!def) throw new NotFoundException(coded('ENTITY_NOT_FOUND', `Entity "${entityName}" not found`, { entity: entityName }));
     const documents = await countDocuments();
     if (documents > 0) {
       throw new ConflictException(
-        `Entity "${entityName}" still holds ${documents} document(s). Purge them first (DELETE data/:entity/:id?purge=true; list them with GET data/:entity?includeSoftDeleted=true), or delete the entity with ?purgeDeleted=true to remove its soft-deleted documents with it.`,
+        coded('ENTITY_HAS_DOCUMENTS', `Entity "${entityName}" still holds ${documents} document(s). Purge them first (DELETE data/:entity/:id?purge=true; list them with GET data/:entity?includeSoftDeleted=true), or delete the entity with ?purgeDeleted=true to remove its soft-deleted documents with it.`, { entity: entityName, documents }),
       );
     }
     await this.prisma.$transaction(async (tx) => {
@@ -555,14 +556,14 @@ export class DataEngineService implements OnModuleInit {
     patch: { displayName?: string; description?: string | null },
   ) {
     const def = await this.getEntityDefinition(projectId, entityName);
-    if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
+    if (!def) throw new NotFoundException(coded('ENTITY_NOT_FOUND', `Entity "${entityName}" not found`, { entity: entityName }));
     return this.prisma.entityDefinition.update({ where: { id: def.id }, data: patch });
   }
 
   /** 403 unless `DATA_ENGINE_ENTITY_RENAME=on`; nothing is read or written before this check. */
   assertEntityRenameEnabled(): void {
     if (this.config.get<boolean>('dataEngine.entityRename') !== true) {
-      throw new ForbiddenException('Entity rename is not enabled for this installation yet.');
+      throw new ForbiddenException(coded('ENTITY_RENAME_NOT_ENABLED', 'Entity rename is not enabled for this installation yet.'));
     }
   }
 
@@ -584,26 +585,26 @@ export class DataEngineService implements OnModuleInit {
     }
     const newName = rawNewName.trim();
     if (newName.length > MAX_ENTITY_NAME_LENGTH) {
-      throw new BadRequestException(`The entity name must be at most ${MAX_ENTITY_NAME_LENGTH} characters`);
+      throw new BadRequestException(coded('ENTITY_NAME_TOO_LONG', `The entity name must be at most ${MAX_ENTITY_NAME_LENGTH} characters`, { max: MAX_ENTITY_NAME_LENGTH }));
     }
     if (!this.engine) {
       throw new ServiceUnavailableException(
-        'Data Engine is temporarily unavailable. The backing store may still be starting up — please try again in a moment.',
+        coded('DATA_ENGINE_STARTING', 'Data Engine is temporarily unavailable. The backing store may still be starting up — please try again in a moment.'),
       );
     }
     const engine = this.engine;
     if (typeof engine.renameEntity !== 'function') {
-      throw new NotImplementedException('This data engine provider cannot rename an entity');
+      throw new NotImplementedException(coded('ENTITY_RENAME_NOT_SUPPORTED', 'This data engine provider cannot rename an entity'));
     }
     const def = await this.getEntityDefinition(projectId, entityName);
-    if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
+    if (!def) throw new NotFoundException(coded('ENTITY_NOT_FOUND', `Entity "${entityName}" not found`, { entity: entityName }));
     if (newName === entityName) return def;
     if (await this.getEntityDefinition(projectId, newName)) {
-      throw new ConflictException(`An entity named "${newName}" already exists in this project`);
+      throw new ConflictException(coded('ENTITY_NAME_TAKEN', `An entity named "${newName}" already exists in this project`, { name: newName }));
     }
     if (reembedActive(parseReembedState(def.vectorReembedState))) {
       throw new ConflictException(
-        `A vector re-embed of "${entityName}" is running. Rename the entity when it has finished.`,
+        coded('ENTITY_REEMBED_RUNNING', `A vector re-embed of "${entityName}" is running. Rename the entity when it has finished.`, { entity: entityName }),
       );
     }
     await this.ensureProvisioned(projectId);
@@ -611,12 +612,12 @@ export class DataEngineService implements OnModuleInit {
     const [target, source] = await Promise.all([scope(newName), scope(entityName)]);
     if (target.total > 0) {
       throw new ConflictException(
-        `The store still holds ${target.total} document(s) under the name "${newName}" (left by an earlier interrupted rename). Pick another name.`,
+        coded('ENTITY_RENAME_LEFTOVERS', `The store still holds ${target.total} document(s) under the name "${newName}" (left by an earlier interrupted rename). Pick another name.`, { documents: target.total, name: newName }),
       );
     }
     if (source.total > MAX_RENAME_DOCUMENTS) {
       throw new UnprocessableEntityException(
-        `Entity "${entityName}" holds ${source.total} documents; a rename moves at most ${MAX_RENAME_DOCUMENTS} in one step. Create a new entity and copy the documents with the bulk insert.`,
+        coded('ENTITY_RENAME_TOO_LARGE', `Entity "${entityName}" holds ${source.total} documents; a rename moves at most ${MAX_RENAME_DOCUMENTS} in one step. Create a new entity and copy the documents with the bulk insert.`, { entity: entityName, documents: source.total, max: MAX_RENAME_DOCUMENTS }),
       );
     }
 
@@ -646,7 +647,7 @@ export class DataEngineService implements OnModuleInit {
           where: { id: def.id, logicalName: entityName },
           data: { logicalName: newName, physicalCollection: sanitizeEntityName(newName) },
         });
-        if (count !== 1) throw new ConflictException('The entity changed while it was being renamed. Try again.');
+        if (count !== 1) throw new ConflictException(coded('ENTITY_RENAME_CONFLICT', 'The entity changed while it was being renamed. Try again.'));
         await tx.dataEngineOutbox.create({
           data: {
             type: 'entity.renamed',
@@ -660,7 +661,7 @@ export class DataEngineService implements OnModuleInit {
     } catch (err: any) {
       await moveBack();
       if (err?.code === 'P2002') {
-        throw new ConflictException(`An entity named "${newName}" already exists in this project`);
+        throw new ConflictException(coded('ENTITY_NAME_TAKEN', `An entity named "${newName}" already exists in this project`, { name: newName }));
       }
       throw err;
     }
@@ -678,7 +679,7 @@ export class DataEngineService implements OnModuleInit {
    */
   async addEntityFields(projectId: string, entityName: string, added: unknown, userId?: string) {
     const def = await this.getEntityDefinition(projectId, entityName);
-    if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
+    if (!def) throw new NotFoundException(coded('ENTITY_NOT_FOUND', `Entity "${entityName}" not found`, { entity: entityName }));
     if (!Array.isArray(added) || added.length === 0) {
       throw new BadRequestException('"fields" must be a non-empty array of field definitions');
     }
@@ -687,7 +688,7 @@ export class DataEngineService implements OnModuleInit {
     const current = (Array.isArray(def.fields) ? def.fields : []) as Array<{ name: string }>;
     const names = new Set(current.map((f) => f.name));
     (added as Array<{ name: string }>).forEach((f, i) => {
-      if (names.has(f.name)) throw new ConflictException(`Field "${f.name}" already exists`);
+      if (names.has(f.name)) throw new ConflictException(coded('ENTITY_FIELD_EXISTS', `Field "${f.name}" already exists`, { field: f.name }));
       if (demandsValue(f)) {
         throw new BadRequestException(`fields[${i}] cannot be required: the documents already stored do not have it`);
       }
@@ -695,14 +696,14 @@ export class DataEngineService implements OnModuleInit {
     });
     const fields = [...current, ...added];
     if (fields.length > MAX_ENTITY_FIELDS) {
-      throw new BadRequestException(`An entity holds at most ${MAX_ENTITY_FIELDS} fields`);
+      throw new BadRequestException(coded('ENTITY_FIELD_LIMIT', `An entity holds at most ${MAX_ENTITY_FIELDS} fields`, { max: MAX_ENTITY_FIELDS }));
     }
     const { compileFieldsToJsonSchema } = await import('@basefyio/data-engine');
     let snapshot: unknown;
     try {
       snapshot = compileFieldsToJsonSchema(fields as any);
     } catch (err: any) {
-      throw new BadRequestException(`Invalid fields: ${err?.message ?? 'could not be compiled'}`);
+      throw new BadRequestException(coded('ENTITY_FIELDS_INVALID', `Invalid fields: ${err?.message ?? 'could not be compiled'}`, { reason: err?.message ?? 'could not be compiled' }));
     }
     const version = def.schemaVersion + 1;
     await this.prisma.$transaction(async (tx) => {
@@ -711,7 +712,7 @@ export class DataEngineService implements OnModuleInit {
         where: { id: def.id, schemaVersion: def.schemaVersion },
         data: { fields: fields as any, schemaVersion: version },
       });
-      if (count !== 1) throw new ConflictException('The entity changed while adding the fields. Try again.');
+      if (count !== 1) throw new ConflictException(coded('ENTITY_FIELDS_CONFLICT', 'The entity changed while adding the fields. Try again.'));
       await tx.entitySchemaVersion.create({
         data: { entityDefinitionId: def.id, version, snapshot: snapshot as any, createdBy: userId ?? 'system' },
       });
@@ -750,7 +751,7 @@ export class DataEngineService implements OnModuleInit {
     try {
       snapshot = compileFieldsToJsonSchema(fields as any);
     } catch (err: any) {
-      throw new BadRequestException(`Invalid fields: ${err?.message ?? 'could not be compiled'}`);
+      throw new BadRequestException(coded('ENTITY_FIELDS_INVALID', `Invalid fields: ${err?.message ?? 'could not be compiled'}`, { reason: err?.message ?? 'could not be compiled' }));
     }
 
     let entity;
@@ -785,7 +786,7 @@ export class DataEngineService implements OnModuleInit {
       });
     } catch (err: any) {
       if (err?.code === 'P2002') {
-        throw new ConflictException(`An entity named "${data.logicalName}" already exists in this project`);
+        throw new ConflictException(coded('ENTITY_NAME_TAKEN', `An entity named "${data.logicalName}" already exists in this project`, { name: data.logicalName }));
       }
       throw err;
     }

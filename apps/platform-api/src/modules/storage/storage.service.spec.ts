@@ -301,9 +301,9 @@ describe('object paths the store refuses answer 400, not 500 (#552)', () => {
 });
 
 describe('createBucket', () => {
-  it('refuses names that are too short, too long, or start/end with a hyphen or hold other characters', async () => {
+  it('refuses names that are empty, too long, or start/end with a separator or hold other characters', async () => {
     const { svc, client } = build();
-    for (const name of ['', 'ab', '-abc', 'abc-', 'a b', 'a_b_c', 'x'.repeat(64)]) {
+    for (const name of ['', '_abc', '-abc', 'abc-', 'a/b', 'a:b', 'x'.repeat(64)]) {
       await expect(svc.createBucket('p1', undefined, name)).rejects.toBeInstanceOf(BadRequestException);
     }
     expect(client.bucketExists).not.toHaveBeenCalled();
@@ -394,7 +394,7 @@ describe('bucket namespaces and S3 key hooks (feedback #225)', () => {
     });
     await svc.createBucket('p1', undefined, 'docs');
     // The owner row is claimed before the bucket is made: it is the lock against a concurrent create.
-    expect(prisma.storageBucketOwner.create).toHaveBeenCalledWith({ data: { physicalName: BUCKET, projectId: 'p1' } });
+    expect(prisma.storageBucketOwner.create).toHaveBeenCalledWith({ data: { physicalName: BUCKET, projectId: 'p1', name: 'docs' } });
     expect(prisma.storageBucketOwner.create.mock.invocationCallOrder[0]).toBeLessThan(
       client.makeBucket.mock.invocationCallOrder[0],
     );
@@ -495,27 +495,6 @@ describe('access rules follow the bucket (#578)', () => {
     const { svc } = build();
     (svc as any).access = { removeBucketPolicies: jest.fn().mockRejectedValue(new Error('db down')) };
     await expect(svc.deleteBucket('p1', undefined, 'docs')).resolves.toEqual({ message: 'Bucket "docs" deleted' });
-  });
-});
-
-describe('pruneProjectStorageBuckets', () => {
-  it('deletes this project\'s buckets that are not in the keep list, and leaves a sibling project\'s alone', async () => {
-    const { svc, client, prisma } = build();
-    prisma.project.findMany.mockResolvedValue([PROJECT, { id: 'p2', slug: 'acme-2', storagePrefix: null }]);
-    client.listBuckets.mockResolvedValue([
-      { name: 'bf-acme-docs', creationDate: new Date(0) },
-      { name: 'bf-acme-ghost', creationDate: new Date(0) },
-      { name: 'bf-acme-2-docs', creationDate: new Date(0) },
-    ]);
-    await svc.pruneProjectStorageBuckets('p1', new Set(['Docs']));
-    expect(client.removeBucket.mock.calls.map(([b]) => b)).toEqual(['bf-acme-ghost']);
-  });
-
-  it('does nothing with an empty keep list (never wipes a project by accident)', async () => {
-    const { svc, client } = build();
-    await svc.pruneProjectStorageBuckets('p1', new Set(['  ']));
-    expect(client.listBuckets).not.toHaveBeenCalled();
-    expect(client.removeBucket).not.toHaveBeenCalled();
   });
 });
 
@@ -914,7 +893,39 @@ describe('uploads count toward the quota at once (#322)', () => {
   });
 });
 
+describe('copyObject', () => {
+  it("gives the copy's catalog row the metadata of the original, and the new owner", async () => {
+    const { svc } = build();
+    const recordUpload = jest.fn().mockResolvedValue('id');
+    const userMetadataOf = jest.fn().mockResolvedValueOnce({ firma: 'Şirket' }).mockResolvedValueOnce(null);
+    (svc as any).catalog = { recordUpload, userMetadataOf };
+    await svc.copyObject('p1', undefined, 'docs', 'a.txt', 'b.txt', 'docs', { 'x-amz-meta-owner': 'u2' });
+    expect(userMetadataOf).toHaveBeenCalledWith('p1', 'docs', 'a.txt');
+    expect(recordUpload.mock.calls[0][5]).toEqual({ 'x-amz-meta-owner': 'u2', 'x-amz-meta-user-metadata': '{"firma":"Şirket"}' });
+    await svc.copyObject('p1', undefined, 'docs', 'a.txt', 'c.txt');
+    expect(recordUpload.mock.calls[1][5]).toEqual({});
+  });
+});
+
 describe('uploadObjectStream', () => {
+  it('stores user metadata as an ASCII header, and hands the catalog all of it when the header cannot hold it', async () => {
+    const { svc, client } = build();
+    const recordUpload = jest.fn().mockResolvedValue('id');
+    (svc as any).catalog = { recordUpload };
+    const upload = (metadata: Record<string, unknown>) =>
+      svc.uploadObjectStream('p1', undefined, 'docs', 'a.txt', Readable.from(['abc']), 3, 'text/plain', { 'x-amz-meta-owner': 'u' }, false, metadata);
+
+    await upload({ firma: 'Şirket' });
+    expect(client.putObject.mock.calls[0][4]['x-amz-meta-user-metadata']).toBe('{"firma":"\\u015eirket"}');
+    expect(JSON.parse(recordUpload.mock.calls[0][5]['x-amz-meta-user-metadata'])).toEqual({ firma: 'Şirket' });
+
+    const long = { text: 'x'.repeat(5000) };
+    await upload(long);
+    expect(client.putObject.mock.calls[1][4]).not.toHaveProperty('x-amz-meta-user-metadata');
+    expect(client.putObject.mock.calls[1][4]).toMatchObject({ 'x-amz-meta-owner': 'u' });
+    expect(JSON.parse(recordUpload.mock.calls[1][5]['x-amz-meta-user-metadata'])).toEqual(long);
+  });
+
   it('stores a known-empty source as a real zero-byte object', async () => {
     const { svc, client } = build();
     client.statObject.mockResolvedValue({ size: 0, etag: 'e', lastModified: new Date(0), metaData: {} });
@@ -1298,5 +1309,45 @@ describe('keys with control characters (#629)', () => {
     } finally {
       if (prev !== undefined) process.env.STORAGE_STRICT_OBJECT_NAMES = prev;
     }
+  });
+});
+
+describe('moving several objects into a folder', () => {
+  /** A client over a set of keys: stat, list, copy and remove act on it. */
+  function withFiles(keys: string[]) {
+    const built = build();
+    const files = new Map(keys.map((k) => [k, `body of ${k}`]));
+    const { client } = built;
+    client.statObject.mockImplementation(async (_b: string, k: string) => {
+      if (!files.has(k)) throw Object.assign(new Error('Not Found'), { code: 'NotFound' });
+      return { size: 1, etag: 'e', lastModified: new Date(0), metaData: {} };
+    });
+    client.listObjectsV2.mockImplementation((_b: string, prefix: string) =>
+      listing([...files.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, size: 1 }))),
+    );
+    client.copyObject.mockImplementation(async (_b: string, to: string, from: string) => {
+      files.set(to, files.get(from.slice(`/${BUCKET}/`.length))!);
+    });
+    client.removeObject.mockImplementation(async (_b: string, k: string) => void files.delete(k));
+    return { svc: built.svc, files };
+  }
+
+  it('refuses two files of the same name and leaves both where they are', async () => {
+    const { svc, files } = withFiles(['a/x.txt', 'b/x.txt']);
+    await expect(svc.moveObjects('p1', undefined, 'docs', ['a/x.txt', 'b/x.txt'], 'c')).rejects.toThrow(ConflictException);
+    expect([...files.keys()]).toEqual(['a/x.txt', 'b/x.txt']);
+  });
+
+  it('never lands on a file that is part of the same request', async () => {
+    const { svc, files } = withFiles(['sub/f.txt', 'dest/sub/f.txt']);
+    await expect(svc.moveObjects('p1', undefined, 'docs', ['sub/', 'dest/sub/f.txt'], 'dest')).rejects.toThrow(ConflictException);
+    expect(files.get('dest/sub/f.txt')).toBe('body of dest/sub/f.txt');
+    expect(files.size).toBe(2);
+  });
+
+  it('moves a folder and a file chosen inside it once, and the same source named twice once', async () => {
+    const { svc, files } = withFiles(['a/x.txt', 'a/y.txt', 'z.txt']);
+    expect(await svc.moveObjects('p1', undefined, 'docs', ['a/', 'a/x.txt', 'z.txt', '/z.txt'], 'd')).toEqual({ moved: 3 });
+    expect([...files.keys()].sort()).toEqual(['d/a/x.txt', 'd/a/y.txt', 'd/z.txt']);
   });
 });

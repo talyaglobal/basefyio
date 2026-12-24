@@ -44,6 +44,12 @@ export interface CreateRunInput {
   projectId: string;
 }
 
+/** Two requests picked the same slug or version number; the unique index let only one in. */
+export function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === '23505' || e?.cause?.code === '23505';
+}
+
 @Injectable()
 export class AgentCreationRepository {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
@@ -220,21 +226,26 @@ export class AgentCreationRepository {
     return row;
   }
 
-  async patchRun(
+  /**
+   * Ends a run that is still running; false when it had already ended. A run ends once: a cancel
+   * and the runner's own finish can arrive together, and the later one must not rewrite the first.
+   */
+  async finishRun(
     runId: string,
-    patch: Partial<{
-      status: 'running' | 'completed' | 'failed' | 'cancelled';
-      stepCount: number;
-      latencyMs: number | null;
-      errorCode: string | null;
-      error: string | null;
-      finishedAt: Date | null;
-    }>,
-  ): Promise<void> {
-    await this.db
+    patch: {
+      status: 'completed' | 'failed' | 'cancelled';
+      stepCount?: number;
+      latencyMs?: number | null;
+      errorCode?: string | null;
+      error?: string | null;
+    },
+  ): Promise<boolean> {
+    const rows = await this.db
       .update(agentRuns)
-      .set(patch)
-      .where(eq(agentRuns.id, runId));
+      .set({ ...patch, finishedAt: new Date() })
+      .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, 'running')))
+      .returning({ id: agentRuns.id });
+    return rows.length > 0;
   }
 
   async getRun(projectId: string, runId: string): Promise<AgentRun | null> {

@@ -1,0 +1,92 @@
+# Russian (ru)
+
+- Register: "вы" in lower case ("Создайте проект").
+- Buttons: infinitive ("Сохранить", "Удалить таблицу"). Instructions in text: imperative ("Введите имя").
+- Sentence case. Avoid gendered past tense about the user: "Вход выполнен", not "Вы вошёл(ла)".
+- Plurals need `one`, `few`, `many` and `other`: "1 проект", "2 проекта", "5 проектов".
+- Latin product names are not declined; add a noun when a case is needed: "в проекте basefyio".
+- Quotation marks: «…». Dash "—" with spaces: a non-breaking space (U+00A0) before it and an ordinary one after, so a line never starts with the dash.
+- Numbers `1 234,5`, `20 %`. Dates `5 янв. 2027 г.`, 24-hour time.
+
+## Terms
+
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. Latin names are not declined. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Аутентификация, Хранилище, Реальное время, Рекомендации, Потоки, Функции.
+
+- project → проект
+- table, row, column → таблица, строка, столбец ("колонка" is colloquial)
+- database, schema, query → база данных ("база" where space is tight), схема, запрос
+- request (HTTP) → запрос (same word as query; Russian developers do not separate them)
+- backup, restore → бэкап (short; "резервная копия" is too long for controls), восстановление
+- branch → ветка; preview branch → preview-ветка
+- deploy → деплой, verb "деплоить" / "выполнить деплой" (what developers say; "развёртывание" is long)
+- release, changelog → релиз, история изменений ("Изменения" on menu items and breadcrumbs)
+- dashboard → панель управления ("Панель" as a button or menu label)
+- team, organization → команда, организация (never swap them: limits are per organization)
+- team member → участник команды
+- plan → тариф ("Тариф Free", "на тарифе Pro"); "plan" in Russian reads as a schedule
+- limit, usage → лимит, использование
+- billing → оплата; invoice → счёт; quote → "назвать цену", "ценовое предложение"; assessment → оценка
+- price, pricing → цена; "Цены" as page and menu name
+- launch price, regular price, starting price → цена на период запуска, обычная цена, начальная цена (not "стартовая": it reads the same as "начальная")
+- sign in, sign up → "Войти", "Зарегистрироваться"; sign-in as a feature → вход
+- authentication → аутентификация
+- session → сессия
+- OAuth provider → OAuth-провайдер
+- magic link, passkey → magic link, passkey (used as is by developers)
+- API key, anon key, token → API-ключ, anon-ключ, токен
+- function, edge function → функция, edge-функция
+- vector search, embeddings → векторный поиск, эмбеддинги
+- realtime (generic) → реальное время / в реальном времени
+- broadcast, presence → broadcast, presence (feature names in the SDK)
+- storage (generic), file storage → хранилище, хранилище файлов
+- storage bucket → бакет
+- signed URL → подписанный URL
+- row level security → защита на уровне строк (RLS stays; English "row-level security" kept in glossary-style article text)
+- webhook, endpoint, upsert, server-sent events → webhook, эндпоинт, upsert, server-sent events
+- docs, documentation → документация ("Доки" only in narrow table cells and links)
+- self-host, self-hosting → на своём сервере; "Свой сервер" as a short label; "самостоятельный хостинг" in prose
+- hosted → облачный сервис / "в облаке"
+- open source → открытый исходный код ("открытый код")
+- migration (schema) → миграция; moving data from another system → перенос
+- uptime, availability → доступность; downtime → простой
+- incident, outage, disruption → инцидент, сбой, нарушение работы
+- degraded → со сбоями / "Есть сбои"
+- maintenance → технические работы ("Техработы" on badges)
+- status, status page → статус, страница статуса
+- probe, vantage point → автоматическая проверка, точка наблюдения
+- bandwidth, egress → трафик, исходящий трафик
+- careers, role, apply, application (job) → карьера, вакансия, откликнуться, отклик
+- application (software), app → приложение
+- use case → сценарий (использования)
+- integration, guide, glossary → интеграция, руководство, глоссарий
+- AI, coding agent → ИИ, кодинг-агент
+- e-mail, link → e-mail, ссылка
+- min, h, s (time) → мин, ч, с; GB, MB, TB stay Latin; put a non-breaking space before units and %
+- education discount → образовательная скидка
+- opt-in (status badge) → «Нужно включить» (off until a project turns it on)
+- privacy (link, notice) → конфиденциальность
+- generally available → выпущен в общий доступ (GA); "общедоступный" reads as "public/free"
+- incident resolved (running text) → закрывается; badge "Решён"
+- learn (menu heading, breadcrumb) → обучение
+- sign out, sign out of all devices → "Выйти", "выйти на всех устройствах"; a sign-out that happened → "Выход выполнен"
+- account → аккаунт (not "учётная запись")
+- password reset, reset link → сброс пароля, ссылка для сброса
+- verification code → код подтверждения
+- two-factor authentication, authenticator app, authenticator code → двухфакторная аутентификация, приложение-аутентификатор, код аутентификатора
+- human check → проверка на робота ("пройти проверку на робота"); captcha → капча
+- invitation, invite → приглашение, пригласить; join → вступить (organization), присоединиться (product)
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Условия использования, Политика конфиденциальности, Уведомление о данных (KVKK)
+- unsubscribe, subscribe → отписаться, подписаться; product news → новости о продукте
+- e-mail greeting → "Здравствуйте, {name}!" (without a name "Здравствуйте!"); small print reason → "Вы получили это письмо, потому что …"; support → поддержка
+- feedback (an item) → отзыв; reply (noun) → ответ
+- frozen, grace period, overage → заморожен, льготный период, доплата за превышение
+- deactivate, activate, trash → деактивировать, активировать, корзина
+- alert, error rate → оповещение, доля ошибок
+- reference (of a request) → номер (отклика, запроса)
+- guided tour → обучающий тур (button «Тур»)
+- audit log → журнал аудита; mark as done → отметить выполненным
+- issue (feedback type) → проблема; idea → идея
+- tag, folder, trash → тег, папка, корзина; status badges use «деактивирован», never «отключён» (kept for disconnect / switch off)
+- page guide (side panel) → подсказки по странице; compute (plan) → вычисления; role permission → право
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/ru/`
+- Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

@@ -23,6 +23,7 @@ import {
   TOOL_ADAPTERS_TOKEN,
   type ToolAdapter,
 } from './tool-adapters/tool-adapter.interface';
+import { coded } from '../../common/errors/coded';
 
 /** Messages of the thread that are sent to the model, newest ones. */
 const HISTORY_LIMIT = 50;
@@ -81,28 +82,28 @@ export class AgentRunnerService {
   ): Promise<void> {
     await this.assertProjectAccess(projectId, userId);
     // Before anything is stored or streamed, so the caller gets a plain 503.
-    if (!aiEnabled()) throw new ServiceUnavailableException(AI_DISABLED_MESSAGE);
+    if (!aiEnabled()) throw new ServiceUnavailableException(coded('AI_SWITCHED_OFF', AI_DISABLED_MESSAGE));
 
     const agent = await this.creationRepo.getAgent(projectId, agentId);
-    if (!agent) throw new NotFoundException('Agent not found');
+    if (!agent) throw new NotFoundException(coded('AGENT_NOT_FOUND', 'Agent not found'));
     if (!agent.currentVersionId) {
-      throw new BadRequestException('Agent has no active version');
+      throw new BadRequestException(coded('AGENT_NO_ACTIVE_VERSION', 'Agent has no active version'));
     }
     if (agent.status === 'archived') {
-      throw new BadRequestException('Cannot run an archived agent');
+      throw new BadRequestException(coded('AGENT_ARCHIVED', 'Cannot run an archived agent'));
     }
 
     const version = await this.creationRepo.getVersion(
       agentId,
       agent.currentVersionId,
     );
-    if (!version) throw new NotFoundException('Agent version not found');
+    if (!version) throw new NotFoundException(coded('AGENT_VERSION_NOT_FOUND', 'Agent version not found'));
 
     // Resolve or create thread.
     let threadId: string | null = body.threadId ?? null;
     if (threadId) {
       const thread = await this.agentRepo.getThread(projectId, threadId);
-      if (!thread) throw new NotFoundException('Thread not found');
+      if (!thread) throw new NotFoundException(coded('AGENT_THREAD_NOT_FOUND', 'Thread not found'));
     } else if (body.createThread !== false) {
       const thread = await this.agentRepo.createThread({
         projectId,
@@ -414,12 +415,15 @@ export class AgentRunnerService {
       }
 
       const latencyMs = Date.now() - startMs;
-      await this.creationRepo.patchRun(run.id, {
+      const finished = await this.creationRepo.finishRun(run.id, {
         status: 'completed',
         stepCount,
         latencyMs,
-        finishedAt: new Date(),
       });
+      if (!finished) {
+        writeSse(res, { event: 'cancelled', data: { runId: run.id, stepCount } });
+        return;
+      }
 
       await this.activity.append(projectId, {
         userId: userId ?? null,
@@ -437,12 +441,11 @@ export class AgentRunnerService {
       const errorMsg = err instanceof Error ? err.message : String(err);
       this.logger.error(`Run ${run.id} failed: ${errorMsg}`);
 
-      await this.creationRepo.patchRun(run.id, {
+      await this.creationRepo.finishRun(run.id, {
         status: 'failed',
         stepCount,
         latencyMs,
         error: errorMsg.slice(0, 512),
-        finishedAt: new Date(),
       });
 
       writeSse(res, {
@@ -480,13 +483,13 @@ export class AgentRunnerService {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: 'ACTIVE' },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (userId) {
       const membership = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!membership) throw new ForbiddenException('Not a member of this team');
+      if (!membership) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     }
     return project;
   }

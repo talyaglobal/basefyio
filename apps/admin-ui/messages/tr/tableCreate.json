@@ -1,0 +1,89 @@
+{
+  "cancel": "İptal",
+  "creating": "Oluşturuluyor...",
+  "title": "Yeni oluştur",
+  "dataType": "Veri türü",
+  "kind": {
+    "sql": {
+      "name": "SQL tablosu",
+      "short": "Yapılandırılmış sütunlar ve türler",
+      "description": "Türlü sütunları, kısıtlamaları ve varsayılan değerleri olan bir SQL tablosu."
+    },
+    "nosql": {
+      "name": "NoSQL koleksiyonu",
+      "short": "Esnek şemalı JSON belgeleri",
+      "description": "Esnek şemalı JSON belgelerinden oluşan bir NoSQL koleksiyonu."
+    },
+    "entity": {
+      "name": "Varlık",
+      "short": "Data Engine belgeleri",
+      "description": "Belgeleri şemayla doğrulanan bir Data Engine varlığı."
+    }
+  },
+  "table": {
+    "name": "Tablo adı",
+    "nameRequired": "Tablo adı zorunludur",
+    "issue": {
+      "characters": "Yalnızca harf, rakam ve alt çizgi kullanın; rakamla başlamayın.",
+      "tooLong": "Postgres adları en fazla {max} karakter olabilir.",
+      "taken": "“{name}” adlı bir tablo zaten var.",
+      "reserved": "“{name}” ayrılmış bir SQL sözcüğüdür; ham SQL’de tırnak içine almanız gerekir."
+    },
+    "unnamedColumn": "Bir sütunun ayarları var ama adı yok. Ad verin veya kaldırın.",
+    "noColumns": "En az bir sütun gerekir",
+    "columnTwice": "“{name}” sütunu iki kez geçiyor",
+    "rlsFailed": "Tablo oluşturuldu ancak satır düzeyinde güvenlik etkinleştirilemedi: {reason}",
+    "rls": "Satır düzeyinde güvenliği (RLS) etkinleştir",
+    "rlsLocked": "Bu proje her yeni tabloda RLS’yi açar (Ayarlar → Veri erişimi).",
+    "rlsHint": "RLS açık ve politika yokken, herkese açık anahtar veya kullanıcı token’ı ile yapılan istekler hiçbir satır görmez. Politikaları sonra Güvenlik politikaları altında ekleyin.",
+    "columns": "Sütunlar",
+    "addColumn": "Sütun ekle",
+    "heading": {
+      "name": "Ad",
+      "type": "Tür",
+      "primaryKey": "PK",
+      "nullable": "Null",
+      "unique": "Benz.",
+      "default": "Varsayılan"
+    },
+    "primaryKeyTitle": "Birincil anahtar",
+    "primaryKey": "Birincil anahtar",
+    "nullableTitle": "Null olabilir: ? sütunun boş kalabileceğini, ! değerin zorunlu olduğunu gösterir",
+    "nullable": "Null olabilir",
+    "alreadyUnique": "Birincil anahtar zaten benzersizdir",
+    "unique": "Benzersiz",
+    "uniqueLetter": "B",
+    "defaultPlaceholder": "varsayılan",
+    "removeColumn": "Sütunu kaldır",
+    "submit": "Tablo oluştur",
+    "created": "“{name}” tablosu oluşturuldu"
+  },
+  "collection": {
+    "name": "Koleksiyon adı",
+    "nameRequired": "Koleksiyon adı zorunludur",
+    "nameInvalid": "Yalnızca harf, rakam ve _ kullanın; harf veya _ ile başlayın (boşluk veya tire olmaz).",
+    "nameTooLong": "Koleksiyon adları en fazla {max} karakter olabilir.",
+    "created": "“{name}” koleksiyonu oluşturuldu",
+    "placeholder": "örn. posts, products, events",
+    "nameRule": "Yalnızca harf, rakam ve _; harf veya _ ile başlar; en fazla {max} karakter.",
+    "hint": "Tanımlanacak sütun yok; belgeler her türlü JSON yapısında olabilir. Koleksiyonu oluşturur oluşturmaz belge ekleyebilirsiniz.",
+    "submit": "Koleksiyon oluştur"
+  },
+  "entityIntro": "Varlıkları Data Engine yönetir: belgeler sürümlü bir şemaya göre doğrulanır ve records API’si üzerinden sunulur. Varlığı tanımlamak için devam edin.",
+  "continue": "Devam et",
+  "entity": {
+    "title": "Varlık oluştur",
+    "description": "Uygulama verileriniz için yeni bir varlık türü tanımlayın.",
+    "nameRequired": "Varlık adı zorunludur",
+    "displayNameRequired": "Görünen ad zorunludur",
+    "created": "“{name}” varlığı oluşturuldu",
+    "name": "Mantıksal ad",
+    "namePlaceholder": "örn. patients, orders, tasks",
+    "displayName": "Görünen ad",
+    "displayNamePlaceholder": "örn. Hastalar, Siparişler, Görevler",
+    "displayNameHint": "Zorunlu: panelde gösterilen ad.",
+    "about": "Açıklama (isteğe bağlı)",
+    "aboutPlaceholder": "Bu varlığın ne sakladığı",
+    "submit": "Oluştur"
+  }
+}

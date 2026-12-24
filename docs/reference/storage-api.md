@@ -224,6 +224,10 @@ normal path (plan storage limit, bucket rules, catalog). basefyio-js: `createSig
 { upsert })` and `uploadToSignedUrl(path, token, file)`. See also
 [storage-v1-api.md](storage-v1-api.md).
 
+This route belongs to the Supabase-compatible API: it answers only while that switch is on for the
+project (off by default), and otherwise says so (`The Supabase-compatible API is not enabled for
+this project`). The key must also be allowed to write the object; the anon key alone is not.
+
 ## Resumable uploads
 
 For large files, upload in chunks that survive a dropped connection. Base path
@@ -340,10 +344,10 @@ curl -s "$API/buckets" -H "apikey: $SERVICE_KEY" -H "Content-Type: application/j
 
 | Status | When |
 |---|---|
-| 400 | `Unknown field: <name>` in a bucket body; a malformed `fileSizeLimit` or `allowedMimeTypes`; `Send at least one of: public, fileSizeLimit, allowedMimeTypes`; `Bucket name must be 3-63 chars…`; `File path is required`; `Folder name is required`; `Invalid folder path`; `Invalid destination`; `Cannot move a folder into itself`; `Expiry must be between 60 and 604800 seconds`; a chunk at the wrong offset |
+| 400 | `Unknown field: <name>` in a bucket body; a malformed `fileSizeLimit` or `allowedMimeTypes`; `Send at least one of: public, fileSizeLimit, allowedMimeTypes`; `Bucket name must be 1-63 characters: …`; `Bucket name "<name>" is too long for this project: …`; `File path is required`; `Folder name is required`; `Invalid folder path`; `Invalid destination`; `Cannot move a folder into itself`; `Expiry must be between 60 and 604800 seconds`; a chunk at the wrong offset |
 | 403 | anon key on a service route; bare anon key on a user route; an access rule refused the read |
 | 404 | `Bucket "<name>" not found` (also a bucket another project owns, an ambiguous legacy bucket or a platform bucket: the answer is the same as for a missing one); `Object "<key>" not found`; unknown upload session |
-| 409 | `Bucket "<name>" already exists`; `Bucket name "<name>" overlaps another project's storage namespace`; `Bucket name "<name>" is reserved` |
+| 409 | `Bucket "<name>" already exists`; `Bucket "<name>" cannot be created: its storage name is already used by the bucket "<other>"` (`user_files` and `user-files` are stored under one name); `Bucket name "<name>" overlaps another project's storage namespace`; `Bucket name "<name>" is reserved` |
 | 502 | deleting a bucket whose S3 key policy could not be updated |
 | 413 | upload above `STORAGE_MAX_UPLOAD_MB` or above the bucket's `fileSizeLimit`; render source above the transform limit |
 | 415 | upload of a type outside the bucket's `allowedMimeTypes`; render of a non-image |

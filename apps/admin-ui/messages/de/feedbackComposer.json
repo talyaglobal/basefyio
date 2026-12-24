@@ -1,0 +1,62 @@
+{
+  "choose": {
+    "title": "Was möchten Sie mitteilen?",
+    "issue": "Problem",
+    "issueHint": "mit meinem Projekt",
+    "idea": "Idee",
+    "ideaHint": "zur Verbesserung von basefyio"
+  },
+  "issue": {
+    "title": "Problem melden",
+    "description": "Beschreiben Sie das Problem. Sie können bis zu {max, plural, one {# Bild oder kurzes Video} other {# Bilder oder kurze Videos}} anhängen.",
+    "placeholder": "Beschreiben Sie das Problem...",
+    "submit": "Meldung senden",
+    "sent": "Problem gemeldet – danke!"
+  },
+  "idea": {
+    "title": "Idee teilen",
+    "description": "Schlagen Sie eine Funktion oder Verbesserung für basefyio vor. Sie können bis zu {max, plural, one {# Bild oder kurzes Video} other {# Bilder oder kurze Videos}} anhängen.",
+    "placeholder": "Meine Idee zur Verbesserung von basefyio ist...",
+    "submit": "Idee senden",
+    "sent": "Idee eingereicht – danke!"
+  },
+  "discard": {
+    "title": "Feedback verwerfen?",
+    "description": "Ihre Eingabe wurde noch nicht gesendet.",
+    "confirm": "Verwerfen"
+  },
+  "back": "Zurück",
+  "page": "Seite",
+  "description": "Beschreibung <required>*</required>",
+  "attachments": "Anhänge",
+  "addFile": "Bild oder Video hinzufügen",
+  "takeScreenshot": "Screenshot machen",
+  "capturing": "Aufnahme läuft...",
+  "cancel": "Abbrechen",
+  "pasteTip": "Tipp: Mit Ctrl+V einfügen",
+  "removeFile": "{name} entfernen",
+  "uploading": "{current, number} von {total, number} wird hochgeladen …",
+  "sending": "Wird gesendet …",
+  "failed": "Feedback konnte nicht gesendet werden",
+  "file": {
+    "notMedia": "{name}: nur Bilder oder Videos",
+    "imageTooLarge": "{name}: Bilder dürfen höchstens 5 MB groß sein",
+    "videoTooLarge": "{name}: Videos dürfen höchstens 20 MB groß sein",
+    "uploadFailed": "{name}: {reason}",
+    "uploadFailedUnknown": "{name}: Hochladen fehlgeschlagen",
+    "skipped": "Höchstens {max, plural, one {# Datei} other {# Dateien}}",
+    "limit": "Maximal {max, plural, one {# Datei} other {# Dateien}} erlaubt",
+    "pasted": "{count, plural, one {# Medium eingefügt} other {# Medien eingefügt}}"
+  },
+  "screenshot": {
+    "captured": "Screenshot aufgenommen!",
+    "timedOut": "Kein Screenshot: keine Antwort von der Bildschirmauswahl. Nutzen Sie „Bild oder Video hinzufügen“ oder fügen Sie mit Ctrl+V ein.",
+    "blocked": "Die Bildschirmaufnahme wurde blockiert oder abgebrochen. Erlauben Sie die Bildschirmfreigabe für diese Website oder nutzen Sie stattdessen „Bild oder Video hinzufügen“.",
+    "noScreen": "Kein Bildschirm zum Aufnehmen verfügbar. Nutzen Sie „Bild oder Video hinzufügen“ oder fügen Sie mit Ctrl+V ein.",
+    "failed": "Screenshot konnte nicht aufgenommen werden"
+  },
+  "preview": {
+    "title": "Vorschau des Anhangs",
+    "unavailable": "Für diesen Dateityp gibt es keine Vorschau."
+  }
+}

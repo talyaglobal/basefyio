@@ -1,0 +1,76 @@
+{
+  "title": "권장 사항",
+  "intro": "데이터베이스 스키마의 보안 및 성능 문제를 검사합니다. 검사는 카탈로그만 읽으며, 각 발견 항목에는 SQL 편집기에서 검토한 후 직접 실행할 수 있는 SQL이 함께 제공됩니다.",
+  "lastScanned": "마지막 검사: {time}",
+  "refresh": "새로 고침",
+  "findingsLabel": "권장 사항 발견 항목",
+  "documentDatabase": "권장 사항은 관계형 데이터베이스를 검사합니다. 이 프로젝트는 문서 데이터베이스를 사용합니다.",
+  "scanning": "데이터베이스 검사 중…",
+  "scanFailed": "데이터베이스를 검사할 수 없습니다",
+  "tryAgain": "다시 시도",
+  "noIssues": "발견된 문제 없음",
+  "noIssuesHint": "스키마가 모든 보안 및 성능 검사를 통과했습니다.",
+  "filterPlaceholder": "테이블, 인덱스 또는 텍스트로 발견 항목 필터링",
+  "filterLabel": "발견 항목 필터",
+  "noCategoryIssues": "{category, select, security {발견된 보안 문제가 없습니다.} other {발견된 성능 문제가 없습니다.}}",
+  "skipped": "일부 검사를 실행할 수 없었습니다: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check}(시간 초과)} other {{check}({reason})}}",
+  "category": {
+    "security": "보안",
+    "performance": "성능"
+  },
+  "severity": {
+    "error": "오류",
+    "warn": "경고",
+    "info": "정보"
+  },
+  "storageRule": {
+    "owner-only": "소유자만",
+    "authenticated-read": "로그인한 사용자만",
+    "owner-write": "로그인 사용자 읽기, 소유자 쓰기"
+  },
+  "finding": {
+    "applyTitle": "이 수정 사항을 적용하시겠습니까?",
+    "applyDescription": "프로젝트 데이터베이스에서 {sql}을(를) 실행합니다. 이후 뷰를 읽는 사용자는 테이블 정책이 허용하는 행만 볼 수 있습니다.",
+    "setRuleTitle": "{bucket}에 ‘{rule}’ 규칙을 설정하시겠습니까?",
+    "ownerOnlyDescription": "각 파일은 업로드한 로그인 사용자만 읽고, 교체하고, 삭제할 수 있게 됩니다. 키만으로 업로드한 파일은 소유자가 없어 service 키로만 접근할 수 있습니다.",
+    "sharedDescription": "파일은 로그인한 사용자끼리 계속 공유되며, 공개 키만으로는 거부됩니다.",
+    "sqlCopied": "수정 SQL을 복사했습니다",
+    "setRule": "접근 규칙 설정:",
+    "suggested": "제안된 수정(실행 전 검토하세요)",
+    "apply": "수정 적용",
+    "copy": "복사",
+    "ruleSet": "{bucket}에 접근 규칙을 설정했습니다",
+    "fixed": "{entity} 수정 완료",
+    "notRun": "수정 사항이 실행되지 않았습니다"
+  },
+  "group": {
+    "copiedAll": "{count, plural, other {발견 항목 #건의 수정 SQL을 복사했습니다}}",
+    "shownOf": "{total}건 중 {shown}건",
+    "capped": "이 검사의 처음 {limit}개 발견 항목을 표시합니다. 데이터베이스에 더 있을 수 있습니다. 이 항목을 수정하고 새로 고치면 나머지를 볼 수 있습니다.",
+    "copyAll": "모든 수정 SQL 복사({count})"
+  },
+  "slow": {
+    "title": "느린 쿼리",
+    "intro": "pg_stat_statements 기준으로 이 데이터베이스에서 평균 실행 시간이 가장 긴 구문입니다.",
+    "read": "조회: {time}",
+    "since": " · {time}부터 통계 수집",
+    "hidden": " · 플랫폼 구문 {count}개 숨김",
+    "showPlatform": "플랫폼 구문 표시(세션 설정, 대시보드와 API의 카탈로그 읽기)",
+    "refresh": "새로 고침",
+    "loading": "쿼리 통계를 읽는 중…",
+    "loadFailed": "쿼리 통계를 읽을 수 없습니다",
+    "runInEditor": "SQL 편집기에서 실행",
+    "sqlCopied": "SQL을 복사했습니다",
+    "copy": "복사",
+    "unavailable": "{reason, select, not_preloaded {데이터베이스 서버가 pg_stat_statements를 로드하지 않습니다. shared_preload_libraries에 추가하고 Postgres를 다시 시작한 다음 확장 기능을 사용 설정하세요.} not_installed {데이터베이스 > 확장 기능에서 pg_stat_statements를 사용 설정하거나 관리자로 다음을 실행한 후({sql}) 새로 고치세요.} other {{hint}}}",
+    "empty": "아직 기록된 구문이 없습니다. 쿼리를 실행한 후 새로 고치세요.",
+    "avg": "평균 {time}",
+    "max": "최대 {time}",
+    "total": "합계 {time}",
+    "calls": "{count, plural, other {#회 호출}}",
+    "rows": "{count, plural, other {#행}}",
+    "queryCopied": "쿼리를 복사했습니다",
+    "copyQuery": "쿼리 복사"
+  }
+}

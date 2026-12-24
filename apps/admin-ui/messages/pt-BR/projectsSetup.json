@@ -1,0 +1,38 @@
+{
+  "title": "Configurando seu projeto",
+  "progress": "Geralmente leva menos de um minuto. Você pode sair desta página; o projeto continua sendo configurado. {done, number} de {total, number} etapas concluídas.",
+  "failedTitle": "A configuração do projeto falhou",
+  "failedDescription": "Nada ficou para trás: tudo o que foi criado para este projeto foi removido.",
+  "failedReason": "A configuração do projeto falhou.",
+  "ready": "O projeto “{name}” está pronto",
+  "steps": {
+    "database": {
+      "label": "Banco de dados",
+      "description": "Banco de dados PostgreSQL, roles e segurança em nível de linha"
+    },
+    "authentication": {
+      "label": "Autenticação",
+      "description": "Realm de login e chaves de API"
+    },
+    "api": {
+      "label": "API",
+      "description": "API REST e pooler de conexões"
+    }
+  },
+  "state": {
+    "pending": "Aguardando",
+    "running": "Em andamento",
+    "done": "Concluído",
+    "failed": "Falhou"
+  },
+  "retry": "Tentar de novo",
+  "retryFailed": "Não foi possível tentar a configuração de novo",
+  "delete": {
+    "button": "Excluir projeto",
+    "title": "Excluir este projeto?",
+    "description": "Não foi possível configurar “{name}”. Ao excluir, ele é removido na hora; nada vai para a lixeira.",
+    "confirm": "Excluir",
+    "done": "Projeto excluído",
+    "failed": "Não foi possível excluir o projeto"
+  }
+}

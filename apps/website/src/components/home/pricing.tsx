@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { EducationLine } from "@/components/pricing/plan-basics";
 import { PlanCards } from "@/components/pricing/plan-cards";
 import type { LaunchView } from "@/lib/launch-pricing-core";
@@ -17,17 +18,19 @@ import { SourceLine } from "@/ui/source-line";
  * the plans endpoint the block is one sentence.
  */
 export function HomePricing({ reading, launch }: { reading: PlansReading | null; launch: LaunchView }) {
+  const t = useTranslations("home.pricing");
+  const common = useTranslations("home.common");
   return (
     <Section id="pricing" spacing="spacious" className="bg-subtle" aria-labelledby="pricing-title" data-home-section="pricing">
       <Container className="flex flex-col gap-12">
         <SectionHeading
           id="pricing-title"
           layout="split"
-          title="Pricing"
-          lead="Limits apply to the whole organization, not to each project."
+          title={t("title")}
+          lead={t("lead")}
           actions={
             <Button href="/pricing" variant="secondary" iconEnd={ArrowRight}>
-              Compare all limits
+              {t("compare")}
             </Button>
           }
         />
@@ -47,10 +50,10 @@ export function HomePricing({ reading, launch }: { reading: PlansReading | null;
         ) : (
           <div className="flex flex-col items-start gap-4">
             <p className="text-prose text-foreground">
-              Plans are not available right now. See <Link href="/pricing">/pricing</Link>.
+              {t.rich("unavailable", { path: "/pricing", link: (words) => <Link href="/pricing">{words}</Link> })}
             </p>
             <Button href={signupUrl("free")} variant="primary" size="lg">
-              Start a project
+              {common("start")}
             </Button>
           </div>
         )}

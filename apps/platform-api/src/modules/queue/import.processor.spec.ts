@@ -119,3 +119,50 @@ describe('ImportProcessor.runImport — the table pick', () => {
     expect(processor.importService.runSyncImport.mock.calls[0][6]).toEqual({ repairKeys: false, tables: ['public.users'] });
   });
 });
+
+describe('ImportProcessor: the time limit', () => {
+  it('stops the run itself, so nothing more is written after the failure was reported', async () => {
+    jest.useFakeTimers();
+    try {
+      const processor: any = Object.create(ImportProcessor.prototype);
+      processor.logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+      processor.activity = { append: jest.fn(async () => undefined) };
+      processor.prisma = { project: { update: jest.fn(async () => undefined) } };
+      let nextTable!: () => void;
+      let written = 0;
+      processor.importService = {
+        isJobCancelled: jest.fn(() => false),
+        watchJobCancel: jest.fn(() => () => undefined),
+        runDatabaseImport: jest.fn(async (_b, _h, _p, _pr, onProgress: (d: string, n: number) => Promise<void>) => {
+          await new Promise<void>((resolve) => (nextTable = resolve));
+          await onProgress('second table', 20);
+          written++;
+        }),
+        runAuthImport: jest.fn(),
+        runStorageImport: jest.fn(),
+        verifyImport: jest.fn(),
+      };
+      const job: any = {
+        id: 'j1',
+        name: 'import',
+        data: { projectId: 'p1', projectName: 'P', baseUrl: 'https://source.example.com', serviceRoleKey: 'k', dbPassword: 'd' },
+        updateProgress: jest.fn(async () => undefined),
+        updateData: jest.fn(async () => undefined),
+      };
+      const result = expect(processor.process(job)).rejects.toThrow('timed out after 8 hours');
+      await jest.advanceTimersByTimeAsync(8 * 60 * 60 * 1000);
+      await result;
+
+      nextTable();
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(written).toBe(0);
+      expect(processor.importService.runAuthImport).not.toHaveBeenCalled();
+      expect(processor.importService.runStorageImport).not.toHaveBeenCalled();
+      // One entry in the project log, the failure; no "completed" after it.
+      expect(processor.activity.append).toHaveBeenCalledTimes(1);
+      expect(processor.prisma.project.update).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

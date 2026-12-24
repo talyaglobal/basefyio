@@ -136,15 +136,17 @@ export class RealtimePresenceService implements OnModuleDestroy {
     }
   }
 
-  /** Current members of a channel, stale rows purged. Public for the controller and tests. */
+  /**
+   * Current members of a channel, without those past their heartbeat. Stale rows are left for the sweep: removing them
+   * here, on a join, hid them from it, and nobody was told that they had left. Public for the controller and tests.
+   */
   async members(projectId: string, channel: string, now = Date.now()): Promise<{ list: PresenceMember[]; truncated: boolean }> {
     const cutoff = now - this.ttlSec * 1000;
     const byKey = new Map<string, number>();
     if (this.useRedis()) {
       const r = this.redis.getClient();
       const zkey = this.zkey(projectId, channel);
-      await r.zremrangebyscore(zkey, '-inf', `(${cutoff}`);
-      const rows = await r.zrange(zkey, 0, -1, 'WITHSCORES');
+      const rows = await r.zrangebyscore(zkey, cutoff, '+inf', 'WITHSCORES');
       for (let i = 0; i + 1 < rows.length; i += 2) {
         const key = rows[i].split(SEP)[0];
         const score = Number(rows[i + 1]);
@@ -156,10 +158,7 @@ export class RealtimePresenceService implements OnModuleDestroy {
     const members = this.localMembers.get(this.lkey(projectId, channel));
     if (members) {
       for (const [member, score] of members) {
-        if (score < cutoff) {
-          members.delete(member);
-          continue;
-        }
+        if (score < cutoff) continue;
         const key = member.split(SEP)[0];
         byKey.set(key, Math.max(byKey.get(key) ?? 0, score));
       }
@@ -195,6 +194,7 @@ export class RealtimePresenceService implements OnModuleDestroy {
               event: this.event('leave', channel, { key }),
             });
           }
+          await this.purgeStale(sub.projectId, channel, now);
         } catch (err: any) {
           this.logger.debug(`presence sweep failed on ${channel}: ${err?.message}`);
         }
@@ -278,6 +278,17 @@ export class RealtimePresenceService implements OnModuleDestroy {
       if (score < cutoff) keys.add(member.split(SEP)[0]);
     }
     return [...keys];
+  }
+
+  /** Drop the rows staleKeys() names, once their departure has been announced. */
+  private async purgeStale(pid: string, channel: string, now: number): Promise<void> {
+    const cutoff = now - this.ttlSec * 1000;
+    if (this.useRedis()) {
+      await this.redis.getClient().zremrangebyscore(this.zkey(pid, channel), '-inf', `(${cutoff}`);
+      return;
+    }
+    const members = this.localMembers.get(this.lkey(pid, channel));
+    for (const [member, score] of members ?? []) if (score < cutoff) members!.delete(member);
   }
 
   private async claimLeave(pid: string, channel: string, key: string): Promise<boolean> {

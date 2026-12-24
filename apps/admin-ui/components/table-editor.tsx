@@ -7,11 +7,13 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Alert } from '@/components/ui/alert';
 import { api } from '@/lib/api';
 import { csvCell } from '@/lib/csv-download';
-import { friendlyError } from '@/lib/network-error';
-import { friendlyDbError } from '@/lib/db-error';
+import { NETWORK_ERROR_MESSAGE, isNetworkError } from '@/lib/network-error';
+import { dbErrorText } from '@/lib/db-error';
+import { errorText } from '@/lib/i18n/error-text';
 import { columnWidth } from '@/lib/column-widths';
 import { defaultTable, tableFromKey } from '@/lib/table-key';
 import { clampCell, nextCell, type CellPos } from '@/lib/grid-keys';
+import { useLocale, useTranslations } from 'next-intl';
 import { rlsOffBanner, type RlsPolicyTable } from '@/lib/rls-policies';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type {
@@ -25,16 +27,15 @@ import type {
 import { CollectionDocumentsPanel } from '@/components/collection-documents-panel';
 import { EntityDocumentsPanel, deleteEntityWithConfirm } from '@/components/entity-documents-panel';
 import { EntityVectorsDialog } from '@/components/entity-vectors-dialog';
-import { CreateEntityDialog } from '@/components/create-entity-dialog';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { cn, countOf, formatCount } from '@/lib/utils';
-import { CreateTableDialog } from '@/components/create-table-dialog';
+import { cn } from '@/lib/utils';
+import { formatNumber } from '@/lib/format';
 import { ImportDataDialog } from '@/components/import-data-dialog';
-import { DuplicateCleanerDialog } from '@/components/duplicate-cleaner-dialog';
+import { onDemand } from '@/components/on-demand';
 import {
   Dialog,
   DialogContent,
@@ -78,6 +79,25 @@ import { DEFAULT_SUGGESTIONS } from '@/lib/pg-field-types';
 import { FormSelect } from '@/components/ui/form-select';
 import { useProject } from '@/contexts/project-context';
 import { DEFAULT_PAGE_SIZE, clampPageSize, pageSizeOptions } from '@/lib/page-size';
+import { deleteEach } from '@/lib/bulk-delete';
+import { TABLE_EXPORT_MAX, collectTableRows } from '@/lib/table-export';
+import { lastFilledPage } from '@/lib/latest-request';
+import { followSelection, itemToOpen } from '@/lib/grid-selection';
+import { readPreference, savePreference } from '@/lib/preferences';
+
+// Opened now and then: their code and their texts come when they are first opened.
+const CreateTableDialog = onDemand({
+  load: () => import('@/components/create-table-dialog').then((m) => m.CreateTableDialog),
+  messages: { tableCreate: (locale) => import(`../messages/${locale}/tableCreate.json`) },
+});
+const CreateEntityDialog = onDemand({
+  load: () => import('@/components/create-entity-dialog').then((m) => m.CreateEntityDialog),
+  messages: { tableCreate: (locale) => import(`../messages/${locale}/tableCreate.json`) },
+});
+const DuplicateCleanerDialog = onDemand({
+  load: () => import('@/components/duplicate-cleaner-dialog').then((m) => m.DuplicateCleanerDialog),
+  messages: { tableDedupe: (locale) => import(`../messages/${locale}/tableDedupe.json`) },
+});
 
 interface TableEditorProps {
   projectId: string;
@@ -108,18 +128,20 @@ function parseKey(key: string): { kind: DataKind; name: string } {
 
 /**
  * Client-side check of a typed cell value so the user hears "not an integer"
- * before a round trip. Returns an error message, or null when the value is fine
- * (or the type is one we do not pre-check; the server stays the authority).
+ * before a round trip. Returns which message of `tableEditor.cell` says so, or null when the value is
+ * fine (or the type is one we do not pre-check; the server stays the authority).
  */
-function cellTypeError(type: string, raw: string): string | null {
+function cellTypeError(type: string, raw: string): 'wholeNumber' | 'number' | null {
   const v = raw.trim();
   if (v === '' || v === 'NULL') return null;
   const t = type.toLowerCase();
   if (/^(smallint|integer|int|int2|int4|int8|bigint|serial|bigserial|smallserial)$/.test(t)) {
-    return /^[+-]?\d+$/.test(v) ? null : 'must be a whole number';
+    return /^[+-]?\d+$/.test(v) ? null : 'wholeNumber';
   }
   if (/^(numeric|decimal|real|float4|float8|double precision)/.test(t)) {
-    return Number.isFinite(Number(v)) ? null : 'must be a number';
+    // Postgres stores these too, and shows them as text.
+    if (/^(nan|[+-]?inf(inity)?)$/i.test(v)) return null;
+    return Number.isFinite(Number(v)) ? null : 'number';
   }
   return null;
 }
@@ -139,13 +161,15 @@ function AddColumnDialog({
   tableName: string;
   onAdded: () => void;
 }) {
+  const t = useTranslations('tableEditor');
+  const tErrors = useTranslations('errors');
   const [name, setName] = useState('');
   const [type, setType] = useState('text');
   const [nullable, setNullable] = useState(true);
   const [defaultValue, setDefaultValue] = useState('');
   const [isUnique, setIsUnique] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [nameError, setNameError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<'addColumn.nameRequired' | 'columnNameRule' | null>(null);
 
   function reset() {
     setName('');
@@ -159,11 +183,11 @@ function AddColumnDialog({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
-      setNameError('Column name is required');
+      setNameError('addColumn.nameRequired');
       return;
     }
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name.trim())) {
-      setNameError('Column name: letters, digits and underscores only, not starting with a digit');
+      setNameError('columnNameRule');
       return;
     }
     setNameError(null);
@@ -176,12 +200,12 @@ function AddColumnDialog({
         defaultValue: defaultValue || undefined,
         isUnique,
       });
-      toast.success(`Column "${name}" added`);
+      toast.success(t('addColumn.added', { name }));
       reset();
       onOpenChange(false);
       onAdded();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -191,14 +215,17 @@ function AddColumnDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Column</DialogTitle>
+          <DialogTitle>{t('addColumn.title')}</DialogTitle>
           <DialogDescription>
-            Add a new column to <span className="font-mono font-semibold">{tableName}</span>
+            {t.rich('addColumn.description', {
+              name: tableName,
+              table: (chunks) => <span className="font-mono font-semibold">{chunks}</span>,
+            })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="add-column-name">Name</Label>
+            <Label htmlFor="add-column-name">{t('column.name')}</Label>
             <Input
               id="add-column-name"
               value={name}
@@ -213,20 +240,20 @@ function AddColumnDialog({
             />
             {nameError && (
               <p id="add-column-name-error" role="alert" className="text-xs text-destructive">
-                {nameError}
+                {t(nameError)}
               </p>
             )}
           </div>
           <div className="space-y-1.5">
-            <Label>Type</Label>
+            <Label>{t('column.type')}</Label>
             <FieldTypeSelector value={type} onValueChange={setType} />
           </div>
           <div className="space-y-1.5">
-            <Label>Default Value</Label>
+            <Label>{t('column.defaultValue')}</Label>
             <Input
               value={defaultValue}
               onChange={(e) => setDefaultValue(e.target.value)}
-              placeholder="optional"
+              placeholder={t('addColumn.optional')}
               list="add-col-defaults"
             />
             {DEFAULT_SUGGESTIONS[type] && (
@@ -245,7 +272,7 @@ function AddColumnDialog({
                 onChange={(e) => setNullable(e.target.checked)}
                 className="rounded"
               />
-              Nullable
+              {t('column.nullable')}
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -254,15 +281,15 @@ function AddColumnDialog({
                 onChange={(e) => setIsUnique(e.target.checked)}
                 className="rounded"
               />
-              Unique
+              {t('column.unique')}
             </label>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? 'Adding...' : 'Add Column'}
+              {saving ? t('adding') : t('addColumn.submit')}
             </Button>
           </DialogFooter>
         </form>
@@ -290,6 +317,8 @@ function ColumnSidePanel({
   onUpdated: () => void;
   onAddColumn: () => void;
 }) {
+  const t = useTranslations('tableEditor');
+  const tErrors = useTranslations('errors');
   const [editingCol, setEditingCol] = useState<ColumnInfo | null>(null);
   const [name, setName] = useState('');
   const [type, setType] = useState('');
@@ -339,7 +368,7 @@ function ColumnSidePanel({
       const changes: Record<string, unknown> = {};
       if (name !== editingCol.name) {
         if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-          toast.error('Column name: letters, digits and underscores only, not starting with a digit');
+          toast.error(t('columnNameRule'));
           return;
         }
         changes.name = name;
@@ -356,11 +385,11 @@ function ColumnSidePanel({
       }
 
       await api.projects.editColumn(projectId, tableName, editingCol.name, changes);
-      toast.success(`Column "${changes.name ?? editingCol.name}" updated`);
+      toast.success(t('columns.updated', { name: String(changes.name ?? editingCol.name) }));
       setEditingCol(null);
       onUpdated();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -374,30 +403,30 @@ function ColumnSidePanel({
     setSaving(true);
     try {
       await api.projects.deleteColumn(projectId, tableName, colName);
-      toast.success(`Column "${colName}" deleted`);
+      toast.success(t('columns.deleted', { name: colName }));
       if (editingCol?.name === colName) setEditingCol(null);
       setConfirmDelete(null);
       onUpdated();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex w-full flex-col bg-card md:static md:inset-auto md:z-auto md:w-72 md:shrink-0 md:border-l">
-      {/* Panel header (full-screen drawer below 768px) */}
+    <div className="fixed inset-0 z-40 flex w-full flex-col bg-card md:absolute md:inset-y-0 md:left-auto md:right-0 md:z-30 md:w-72 md:border-l md:shadow-float xl:static xl:z-auto xl:shrink-0 xl:shadow-none">
+      {/* Panel header (full screen below 768px, over the grid below 1280px) */}
       <div className="flex items-center justify-between border-b px-3 py-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Columns3 className="h-4 w-4" />
-          Columns
+          {t('columns.title')}
         </div>
         <div className="flex items-center gap-1">
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onAddColumn} title="Add column">
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onAddColumn} title={t('columns.add')}>
             <Plus className="h-3.5 w-3.5" />
           </Button>
-          <Button aria-label="Close" size="icon" variant="ghost" className="h-7 w-7" onClick={onClose}>
+          <Button aria-label={t('columns.close')} size="icon" variant="ghost" className="h-7 w-7" onClick={onClose}>
             <X className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -408,14 +437,14 @@ function ColumnSidePanel({
         {editingCol ? (
           <div className="p-3 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Editing column</span>
+              <span className="text-xs font-medium text-muted-foreground">{t('columns.editing')}</span>
               <Button size="sm" variant="ghost" className="h-6 text-xs px-2" onClick={cancelEdit}>
-                Back
+                {t('columns.back')}
               </Button>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">Name</Label>
+              <Label className="text-xs">{t('column.name')}</Label>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -424,16 +453,16 @@ function ColumnSidePanel({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">Type</Label>
+              <Label className="text-xs">{t('column.type')}</Label>
               <FieldTypeSelector value={type} onValueChange={setType} compact />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs">Default Value</Label>
+              <Label className="text-xs">{t('column.defaultValue')}</Label>
               <Input
                 value={defaultValue}
                 onChange={(e) => setDefaultValue(e.target.value)}
-                placeholder="none"
+                placeholder={t('columns.noDefault')}
                 className="h-8 text-sm"
                 list={`edit-col-defaults-${editingCol.name}`}
               />
@@ -454,7 +483,7 @@ function ColumnSidePanel({
                 className="rounded"
                 disabled={editingCol.isPrimary}
               />
-              Nullable
+              {t('column.nullable')}
             </label>
 
             <label className="flex items-center gap-2 text-sm">
@@ -465,18 +494,18 @@ function ColumnSidePanel({
                 className="rounded"
                 disabled={editingCol.isPrimary}
               />
-              Unique
+              {t('column.unique')}
             </label>
 
             {editingCol.isPrimary && (
               <Badge variant="secondary" className="text-warning-text text-xs">
-                <Key className="mr-1 h-3 w-3" /> Primary Key
+                <Key className="mr-1 h-3 w-3" /> {t('columns.primaryKey')}
               </Badge>
             )}
 
             <div className="flex flex-col gap-2 pt-2 border-t">
               <Button size="sm" onClick={saveEdit} disabled={saving}>
-                {saving ? 'Saving...' : 'Save Changes'}
+                {saving ? t('columns.saving') : t('columns.save')}
               </Button>
               <Button
                 size="sm"
@@ -485,7 +514,7 @@ function ColumnSidePanel({
                 disabled={saving}
               >
                 <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                {confirmDelete === editingCol.name ? 'Confirm Delete' : 'Delete Column'}
+                {confirmDelete === editingCol.name ? t('columns.confirmDelete') : t('columns.delete')}
               </Button>
             </div>
           </div>
@@ -504,12 +533,12 @@ function ColumnSidePanel({
                   </div>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-xs text-muted-foreground">{col.type === 'USER-DEFINED' && col.udtName ? col.udtName : col.type}</span>
-                    {col.isGenerated && <span className="text-xs text-muted-foreground font-mono">generated</span>}
+                    {col.isGenerated && <span className="text-xs text-muted-foreground font-mono">{t('columns.flags.generated')}</span>}
                     {col.nullable && (
-                      <span className="text-xs text-muted-foreground font-mono">nullable</span>
+                      <span className="text-xs text-muted-foreground font-mono">{t('columns.flags.nullable')}</span>
                     )}
                     {col.isUnique && (
-                      <span className="text-xs text-success-text font-mono">unique</span>
+                      <span className="text-xs text-success-text font-mono">{t('columns.flags.unique')}</span>
                     )}
                     {col.defaultValue && (
                       <span className="text-xs text-muted-foreground truncate max-w-[100px]">
@@ -529,9 +558,9 @@ function ColumnSidePanel({
           <div className="flex items-center justify-between px-3 mb-2">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <Link2 className="h-4 w-4 text-muted-foreground" />
-              Relations
+              {t('relations.title')}
             </div>
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setAddFkOpen(true)} title="Add foreign key">
+            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setAddFkOpen(true)} title={t('relations.add')}>
               <Plus className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -541,7 +570,7 @@ function ColumnSidePanel({
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
               </div>
             ) : foreignKeys.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-muted-foreground">No foreign keys</p>
+              <p className="px-3 py-2 text-xs text-muted-foreground">{t('relations.none')}</p>
             ) : (
               foreignKeys.map((fk) => (
                 <div key={fk.constraintName} className="group flex items-center justify-between rounded-md px-3 py-2 text-xs hover:bg-accent">
@@ -554,15 +583,15 @@ function ColumnSidePanel({
                     variant="ghost"
                     size="icon"
                     className="h-6 w-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-destructive hover:text-destructive"
-                    aria-label="Remove foreign key"
+                    aria-label={t('relations.remove')}
                     onClick={async () => {
                       try {
                         await api.projects.deleteForeignKey(projectId, tableName, fk.constraintName);
-                        toast.success('Foreign key removed');
+                        toast.success(t('relations.removed'));
                         reloadFks();
                         onUpdated();
                       } catch (err: any) {
-                        toast.error(err.message);
+                        toast.error(errorText(err, tErrors));
                       }
                     }}
                   >
@@ -610,6 +639,8 @@ function AddForeignKeyDialog({
   columns: ColumnInfo[];
   onAdded: () => void;
 }) {
+  const t = useTranslations('tableEditor');
+  const tErrors = useTranslations('errors');
   const [columnName, setColumnName] = useState('');
   const [foreignTableName, setForeignTableName] = useState('');
   const [foreignColumns, setForeignColumns] = useState<ColumnInfo[]>([]);
@@ -624,18 +655,24 @@ function AddForeignKeyDialog({
   }
 
   useEffect(() => {
-    if (foreignTableName && foreignTableName !== tableName) {
-      api.projects.columns(projectId, foreignTableName).then(setForeignColumns);
-    } else {
-      setForeignColumns([]);
-      setForeignColumnName('');
-    }
-  }, [projectId, foreignTableName, tableName]);
+    // The column belongs to the table that was chosen before: never keep it for another one.
+    setForeignColumns([]);
+    setForeignColumnName('');
+    if (!foreignTableName) return;
+    let current = true;
+    api.projects
+      .columns(projectId, foreignTableName)
+      .then((cols) => current && setForeignColumns(cols))
+      .catch((err: any) => current && toast.error(errorText(err, tErrors, { fallback: t('addForeignKey.columnsFailed', { name: foreignTableName }) })));
+    return () => {
+      current = false;
+    };
+  }, [projectId, foreignTableName]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!columnName || !foreignTableName || !foreignColumnName) {
-      toast.error('Column, foreign table, and foreign column are required');
+      toast.error(t('addForeignKey.required'));
       return;
     }
     setSaving(true);
@@ -645,67 +682,68 @@ function AddForeignKeyDialog({
         foreignTableName,
         foreignColumnName,
       });
-      toast.success('Foreign key added');
+      toast.success(t('addForeignKey.added'));
       reset();
       onOpenChange(false);
       onAdded();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
   }
 
-  const otherTables = tables.filter((t) => t.name !== tableName);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Foreign Key</DialogTitle>
+          <DialogTitle>{t('addForeignKey.title')}</DialogTitle>
           <DialogDescription>
-            Add a relation from <span className="font-mono font-semibold">{tableName}</span> to another table.
+            {t.rich('addForeignKey.description', {
+              name: tableName,
+              table: (chunks) => <span className="font-mono font-semibold">{chunks}</span>,
+            })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Column</Label>
-            <FormSelect aria-label="Column"
+            <Label>{t('addForeignKey.column')}</Label>
+            <FormSelect aria-label={t('addForeignKey.column')}
               value={columnName}
               onChange={(e) => setColumnName(e.target.value)}
               className="h-9 w-full"
               required
 >
-              <option value="">Select column</option>
+              <option value="">{t('addForeignKey.selectColumn')}</option>
               {columns.map((c) => (
                 <option key={c.name} value={c.name}>{c.name} ({c.type})</option>
               ))}
             </FormSelect>
           </div>
           <div className="space-y-1.5">
-            <Label>References table</Label>
-            <FormSelect aria-label="References table"
+            <Label>{t('addForeignKey.table')}</Label>
+            <FormSelect aria-label={t('addForeignKey.table')}
               value={foreignTableName}
               onChange={(e) => setForeignTableName(e.target.value)}
               className="h-9 w-full"
               required
 >
-              <option value="">Select table</option>
-              {otherTables.map((t) => (
-                <option key={t.name} value={t.name}>{t.name}</option>
+              <option value="">{t('addForeignKey.selectTable')}</option>
+              {tables.map(({ name }) => (
+                <option key={name} value={name}>{name === tableName ? t('addForeignKey.thisTable', { name }) : name}</option>
               ))}
             </FormSelect>
           </div>
           <div className="space-y-1.5">
-            <Label>References column</Label>
-            <FormSelect aria-label="References column"
+            <Label>{t('addForeignKey.foreignColumn')}</Label>
+            <FormSelect aria-label={t('addForeignKey.foreignColumn')}
               value={foreignColumnName}
               onChange={(e) => setForeignColumnName(e.target.value)}
               className="h-9 w-full"
               required
               disabled={!foreignTableName}
 >
-              <option value="">Select column</option>
+              <option value="">{t('addForeignKey.selectColumn')}</option>
               {foreignColumns.map((c) => (
                 <option key={c.name} value={c.name}>{c.name} ({c.type})</option>
               ))}
@@ -713,10 +751,10 @@ function AddForeignKeyDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? 'Adding...' : 'Add Foreign Key'}
+              {saving ? t('adding') : t('addForeignKey.submit')}
             </Button>
           </DialogFooter>
         </form>
@@ -728,6 +766,17 @@ function AddForeignKeyDialog({
 // ── Main Table Editor ──────────────────────────────────────
 
 export function TableEditor({ projectId, initialOpen = null, initialFilter = null }: TableEditorProps) {
+  const t = useTranslations('tableEditor');
+  const locale = useLocale();
+  const tRls = useTranslations('rlsPolicies');
+  const tEntity = useTranslations('documents.entity');
+  const tErrors = useTranslations('errors');
+  /** A lost connection in words, whichever layer reported it. */
+  const failure = (err: unknown, fallback?: string) =>
+    errorText(isNetworkError(err) ? new Error(NETWORK_ERROR_MESSAGE) : err, tErrors, { fallback });
+  /** What a refused row change says: Postgres's reason in plain words, else the server's sentence. */
+  const rowFailure = (err: any, column?: string) =>
+    dbErrorText(String(err?.message ?? ''), t, column) ?? errorText(err, tErrors);
   const [tables, setTables] = useState<TableInfo[]>([]);
   const [collections, setCollections] = useState<CollectionInfo[]>([]);
   const [entities, setEntities] = useState<EntityDefinitionInfo[]>([]);
@@ -760,9 +809,21 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   /** SQL table name currently driving the grid — set only for kind 'sql'. */
   const [selected, setSelected] = useState<string | null>(null);
+  // The list also loads from live events and after dialogs; it must see what is open now, not
+  // what was open when the call began.
+  const selectedKeyRef = useRef<string | null>(null);
+  selectedKeyRef.current = selectedKey;
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selected;
+  /** Only the answer to the newest request is shown: a late one may belong to another table. */
+  const rowsRequestRef = useRef(0);
+  const columnsRequestRef = useRef(0);
+  const restoredForRef = useRef<string | null>(null);
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [columns, setColumns] = useState<ColumnInfo[]>([]);
   const [data, setData] = useState<TableRows | null>(null);
+  const dataRef = useRef<TableRows | null>(null);
+  dataRef.current = data;
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [page, setPage] = useState(1);
@@ -771,7 +832,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const pageSizeCap = projectForPageSize?.maxRowsPerTable ?? 1000;
   const [pageSizeChoice, setPageSizeChoice] = useState<number>(() => {
     if (typeof window === 'undefined') return DEFAULT_PAGE_SIZE;
-    return Number(localStorage.getItem('basefyio_table_editor_page_size')) || DEFAULT_PAGE_SIZE;
+    return Number(readPreference('basefyio_table_editor_page_size')) || DEFAULT_PAGE_SIZE;
   });
   const pageSize = clampPageSize(pageSizeChoice, pageSizeCap);
   const [createOpen, setCreateOpen] = useState(false);
@@ -803,7 +864,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   // ── Sidebar resize ────────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('basefyio_table_editor_sidebar_width');
+      const saved = readPreference('basefyio_table_editor_sidebar_width');
       if (saved) return Math.max(160, Math.min(480, Number(saved)));
     }
     return 224;
@@ -830,7 +891,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseup', onMouseUp);
       setSidebarWidth((w) => {
-        localStorage.setItem('basefyio_table_editor_sidebar_width', String(w));
+        savePreference('basefyio_table_editor_sidebar_width', String(w));
         return w;
       });
     }
@@ -842,10 +903,10 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [addColumnOpen, setAddColumnOpen] = useState(false);
   const [columnPanelOpen, setColumnPanelOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    // Phones: the panel starts closed so the grid keeps the screen; on wider
-    // screens the saved preference applies.
-    if (window.matchMedia('(max-width: 767px)').matches) return false;
-    return localStorage.getItem('basefyio_table_editor_column_panel_open') === 'true';
+    // Below 1280px the panel lies over the grid, so it starts closed; where
+    // there is room for both the saved preference applies.
+    if (window.matchMedia('(max-width: 1279px)').matches) return false;
+    return readPreference('basefyio_table_editor_column_panel_open') === 'true';
   });
 
   const [filterText, setFilterText] = useState('');
@@ -898,10 +959,10 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     (i) => tableSearchLower.length === 0 || i.label.toLowerCase().includes(tableSearchLower),
   );
   const KIND_CHIPS: { value: 'all' | DataKind; label: string; count: number }[] = [
-    { value: 'all', label: 'All', count: searched.length },
+    { value: 'all', label: t('list.all'), count: searched.length },
     { value: 'sql', label: 'SQL', count: searched.filter((i) => i.kind === 'sql').length },
     { value: 'nosql', label: 'JSON', count: searched.filter((i) => i.kind === 'nosql').length },
-    { value: 'entity', label: 'Entities', count: searched.filter((i) => i.kind === 'entity').length },
+    { value: 'entity', label: t('list.entities'), count: searched.filter((i) => i.kind === 'entity').length },
   ];
 
   /**
@@ -917,7 +978,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   // The table list failed to load (#148): show that, not "no tables", and try
   // again by itself when the browser is back online.
-  const [tablesError, setTablesError] = useState<string | null>(null);
+  const [tablesError, setTablesError] = useState<{ failure: unknown } | null>(null);
   useEffect(() => {
     if (!tablesError) return;
     const retry = () => void loadTables();
@@ -931,9 +992,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    // A phone opening the drawer must not become the desktop preference.
-    if (window.matchMedia('(max-width: 767px)').matches) return;
-    localStorage.setItem('basefyio_table_editor_column_panel_open', columnPanelOpen ? 'true' : 'false');
+    // Opening it over the grid must not become the preference of a wide screen.
+    if (window.matchMedia('(max-width: 1279px)').matches) return;
+    savePreference('basefyio_table_editor_column_panel_open', columnPanelOpen ? 'true' : 'false');
   }, [columnPanelOpen]);
 
   // Persist active item + tab strip whenever they change. Skip the initial
@@ -943,7 +1004,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (typeof window === 'undefined') return;
     if (!selectedKey && openTabs.length === 0) return;
     try {
-      localStorage.setItem(
+      savePreference(
         stateStorageKey,
         JSON.stringify({ selected: selectedKey, openTabs }),
       );
@@ -1000,7 +1061,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       let restoredTabs: string[] = [];
       if (typeof window !== 'undefined') {
         try {
-          const raw = localStorage.getItem(stateStorageKey);
+          const raw = readPreference(stateStorageKey);
           if (raw) {
             const parsed = JSON.parse(raw) as {
               selected?: string | null;
@@ -1024,7 +1085,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       const deepLinkKey =
         deepLinkRaw && validKey(normalize(deepLinkRaw)) ? normalize(deepLinkRaw) : null;
 
-      if (restoredTabs.length > 0) {
+      // Only the first load of a project restores. Later ones keep what this tab shows: the stored
+      // state is shared, and another browser tab may have a different table open.
+      const firstLoad = restoredForRef.current !== projectId;
+      restoredForRef.current = projectId;
+      const current = firstLoad ? null : selectedKeyRef.current;
+
+      if (firstLoad && restoredTabs.length > 0) {
         setOpenTabs(restoredTabs);
       } else {
         setOpenTabs((prev) => prev.map(normalize).filter(validKey));
@@ -1043,18 +1110,20 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
       // The open table was dropped elsewhere (SQL editor, another tab): say so
       // instead of silently switching to another table (#149).
-      if (selectedKey && !validKey(selectedKey) && droppedHereRef.current !== selectedKey) {
-        toast.message(`"${parseKey(selectedKey).name}" no longer exists; it was dropped or renamed.`);
+      if (current && !validKey(current) && droppedHereRef.current !== current) {
+        toast.message(t('list.gone', { name: parseKey(current).name }));
       }
-      const target =
-        deepLinkKey ??
-        restoredSelected ??
-        (selectedKey && validKey(selectedKey) ? selectedKey : firstAvailable);
+      const target = itemToOpen({
+        deepLink: deepLinkKey,
+        current: current && validKey(current) ? current : null,
+        remembered: restoredSelected,
+        first: firstAvailable,
+      });
 
       if (target) {
         // Re-selecting the open table would reset its page, filter and sort, and
         // leave the grid showing one page while the state says another.
-        if (!(target === selectedKey && selected)) openItem(target);
+        if (target !== current || (!selectedRef.current && parseKey(target).kind === 'sql')) openItem(target);
       } else {
         setSelectedKey(null);
         setSelected(null);
@@ -1063,7 +1132,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         setData(null);
       }
     } catch (err: any) {
-      setTablesError(friendlyError(err, 'The tables could not be loaded.'));
+      setTablesError({ failure: err });
     } finally {
       setLoading(false);
     }
@@ -1087,6 +1156,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       // Non-SQL items render their own panel; clear the SQL grid state so
       // the SQL rows effect stays dormant (it bails when `selected` is null).
       setSelected(null);
+      rowsRequestRef.current++;
+      columnsRequestRef.current++;
       setColumns([]);
       setData(null);
       setEditingCell(null);
@@ -1130,11 +1201,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     // Only load columns here — rows are fetched by the `[appliedFilter, selected]`
     // effect below, which is the single source of truth for the data set.
     // Loading both here would cause a redundant fetch when the effect fires.
+    // The columns say which key a row is saved and deleted by, so those of the previous table go at once.
+    if (name !== selectedRef.current) setColumns([]);
+    const request = ++columnsRequestRef.current;
     try {
       const cols = await api.projects.columns(projectId, nameOf(name), schemaFor(name));
-      setColumns(cols);
+      if (request === columnsRequestRef.current) setColumns(cols);
     } catch (err: any) {
-      toast.error(err.message);
+      if (request === columnsRequestRef.current) toast.error(errorText(err, tErrors));
     }
   }
 
@@ -1154,43 +1228,67 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   }, [projectId, selected, rlsReload]);
   const policiesHref = `/dashboard/projects/${projectId}/database?tab=policies`;
   const [enablingRls, setEnablingRls] = useState(false);
-  async function enableRls(t: RlsPolicyTable) {
-    const banner = rlsOffBanner(t);
+  async function enableRls(table: RlsPolicyTable) {
+    const banner = rlsOffBanner(table, tRls);
     const ok = await confirmDialog({
-      title: `Enable row-level security on "${t.name}"`,
+      title: t('rls.confirmTitle', { name: table.name }),
       description: banner?.confirm ?? '',
-      confirmText: 'Enable RLS',
+      confirmText: t('rls.enable'),
     });
     if (!ok) return;
     setEnablingRls(true);
     try {
-      const r = await api.projects.dbSetRls(projectId, { table: t.name, enabled: true });
-      toast.success(r.message);
+      await api.projects.dbSetRls(projectId, { table: table.name, enabled: true });
+      toast.success(tRls('done.enabled', { table: table.name }));
       setRlsReload((n) => n + 1);
     } catch (err: any) {
-      toast.error(friendlyError(err));
+      toast.error(failure(err));
     } finally {
       setEnablingRls(false);
+    }
+  }
+
+  /**
+   * Loads one page of the open table, and its columns when asked. An answer that is no longer the
+   * newest (another table, page or filter was chosen meanwhile) is dropped, its error too.
+   */
+  async function fetchRows(p: number, { quiet = false, withColumns = false } = {}) {
+    // Called by a dialog or a delete that ended after another table was opened: that one is loaded already.
+    if (!selected || selected !== selectedRef.current) return;
+    const table = selected;
+    const request = ++rowsRequestRef.current;
+    if (withColumns) columnsRequestRef.current++;
+    if (!quiet) setDataLoading(true);
+    try {
+      const [rows, cols] = await Promise.all([
+        api.projects.rows(projectId, nameOf(table), p, pageSize, schemaFor(table), appliedFilter, sortBy ?? undefined, sortDir),
+        withColumns ? api.projects.columns(projectId, nameOf(table), schemaFor(table)) : null,
+      ]);
+      if (request !== rowsRequestRef.current) return;
+      const back = rows.totalIsApprox ? null : lastFilledPage(p - 1, rows.rows.length, rows.total, rows.limit);
+      if (back !== null) {
+        // The last row of the last page was deleted.
+        setPage(back + 1);
+        void fetchRows(back + 1, { withColumns });
+        return;
+      }
+      if (cols) setColumns(cols);
+      const before = dataRef.current?.rows ?? [];
+      setSelectedRows((prev) => (prev.size ? followSelection(prev, before, rows.rows, getRowMatch) : prev));
+      setData(rows);
+      if (!appliedFilter) syncSidebarCount(table, rows.total);
+    } catch (err: any) {
+      if (request === rowsRequestRef.current) toast.error(errorText(err, tErrors));
+    } finally {
+      // The newest request ends the spinner, whichever of them started it.
+      if (request === rowsRequestRef.current) setDataLoading(false);
     }
   }
 
   async function reloadTableData() {
     if (!selected) return;
     setRlsReload((n) => n + 1);
-    setDataLoading(true);
-    try {
-      const [cols, rows] = await Promise.all([
-        api.projects.columns(projectId, nameOf(selected), schemaFor(selected)),
-        api.projects.rows(projectId, nameOf(selected), page, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir),
-      ]);
-      setColumns(cols);
-      setData(rows);
-      if (!appliedFilter) syncSidebarCount(selected, rows.total);
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setDataLoading(false);
-    }
+    await fetchRows(page, { withColumns: true });
   }
 
   /** Update the cached table list with the exact row count we just observed. */
@@ -1209,24 +1307,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     setSelectedRows(new Set());
     setEditingCell(null);
     setPage(1);
-    let cancelled = false;
-    setDataLoading(true);
-    api.projects
-      .rows(projectId, nameOf(selected), 1, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir)
-      .then((rows) => {
-        if (cancelled) return;
-        setData(rows);
-        if (!appliedFilter) syncSidebarCount(selected, rows.total);
-      })
-      .catch((err: any) => {
-        if (!cancelled) toast.error(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setDataLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    void fetchRows(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appliedFilter, selected, sortBy, sortDir, pageSize]);
 
@@ -1250,17 +1331,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   /** `quiet` keeps the grid on screen while the rows reload, so focus stays on its cell. */
   async function reloadRows({ quiet = false } = {}) {
-    if (!selected) return;
-    if (!quiet) setDataLoading(true);
-    try {
-      const rows = await api.projects.rows(projectId, nameOf(selected), page, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
-      setData(rows);
-      if (!appliedFilter) syncSidebarCount(selected, rows.total);
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      if (!quiet) setDataLoading(false);
-    }
+    await fetchRows(page, { quiet });
   }
 
   async function loadPage(p: number) {
@@ -1268,25 +1339,18 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     setPage(p);
     setEditingCell(null);
     setSelectedRows(new Set());
-    setDataLoading(true);
-    try {
-      const rows = await api.projects.rows(projectId, nameOf(selected), p, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
-      setData(rows);
-      if (!appliedFilter) syncSidebarCount(selected, rows.total);
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setDataLoading(false);
-    }
+    await fetchRows(p);
   }
 
   async function handleDropTable(name: string, rowCount: number | null = null) {
-    const rows = rowCount && rowCount > 0 ? ` It holds ${rowCount.toLocaleString()} row${rowCount === 1 ? '' : 's'}.` : '';
-    if (!(await confirmDialog({ title: 'Delete table', description: `Delete table "${name}"? This will delete all data permanently.${rows} This cannot be undone.`, confirmText: 'Delete table', destructive: true, requireText: rowCount != null && rowCount >= 100 ? name : undefined }))) return;
+    const description = rowCount && rowCount > 0
+      ? t('dropTable.descriptionRows', { name, count: rowCount })
+      : t('dropTable.description', { name });
+    if (!(await confirmDialog({ title: t('dropTable.title'), description, confirmText: t('dropTable.title'), destructive: true, requireText: rowCount != null && rowCount >= 100 ? name : undefined }))) return;
     try {
       await api.projects.dropTable(projectId, name);
       droppedHereRef.current = keyOf('sql', name);
-      toast.success(`Table "${name}" deleted`);
+      toast.success(t('dropTable.done', { name }));
       setOpenTabs((prev) => prev.filter((t) => t !== keyOf('sql', name)));
       if (selected === name) {
         setSelected(null);
@@ -1294,28 +1358,28 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       }
       loadTables();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
   async function handleDropCollection(name: string) {
-    if (!(await confirmDialog({ title: 'Drop collection', description: `Drop collection "${name}"? This will delete all documents permanently.`, confirmText: 'Drop collection', destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('dropCollection.title'), description: t('dropCollection.description', { name }), confirmText: t('dropCollection.title'), destructive: true }))) return;
     try {
       await api.projects.dropCollection(projectId, name);
-      toast.success(`Collection "${name}" dropped`);
+      toast.success(t('dropCollection.done', { name }));
       const key = keyOf('nosql', name);
       droppedHereRef.current = key;
       setOpenTabs((prev) => prev.filter((t) => t !== key));
       if (selectedKey === key) setSelectedKey(null);
       loadTables();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
   async function handleDeleteEntity(name: string) {
     const entity = entities.find((e) => e.logicalName === name);
-    if (!(await deleteEntityWithConfirm(projectId, name, entity?.displayName))) return;
+    if (!(await deleteEntityWithConfirm(projectId, name, tEntity, tErrors, entity?.displayName))) return;
     // Deleted here: the reload must not report it as dropped elsewhere (#175).
     const key = keyOf('entity', name);
     droppedHereRef.current = key;
@@ -1353,7 +1417,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   function startEdit(rowIdx: number, field: string) {
     if (pkColumns.includes(field)) return;
     if (columns.find((c) => c.name === field)?.isGenerated) {
-      toast.info(`Column "${field}" is generated by the database and cannot be edited.`);
+      toast.info(t('cell.generated', { name: field }));
       return;
     }
     const val = data?.rows[rowIdx]?.[field];
@@ -1369,7 +1433,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
     const pkWhere = getPkWhere(row);
     if (!Object.keys(pkWhere).length) {
-      toast.error('Cannot edit: table has no primary key');
+      toast.error(t('cell.noPrimaryKey'));
       setEditingCell(null);
       return;
     }
@@ -1380,13 +1444,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (colInfo) {
       const bad = cellTypeError(colInfo.type, editValue);
       if (bad) {
-        const message = `Column "${colInfo.name}" (${colInfo.type}) ${bad}`;
+        const message = t(`cell.${bad}`, { name: colInfo.name, type: colInfo.type });
         setEditError(message);
         toast.error(message);
         return;
       }
       if (newVal === null && !colInfo.nullable) {
-        const message = `Column "${colInfo.name}" cannot be empty (NOT NULL)`;
+        const message = t('cell.notNull', { name: colInfo.name });
         setEditError(message);
         toast.error(message);
         return;
@@ -1408,14 +1472,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       await api.projects.updateRow(projectId, nameOf(selected), pkWhere, {
         [editingCell.field]: newVal,
       }, schemaFor(selected), expected);
-      toast.success('Cell updated');
+      toast.success(t('cell.updated'));
       // Show the saved value at once: an edit made before the reload must not start from the old one.
       const { rowIdx, field } = editingCell;
       setData((d) => d && { ...d, rows: d.rows.map((r, i) => (i === rowIdx ? { ...r, [field]: newVal } : r)) });
       setEditingCell(null);
       void reloadRows({ quiet: true });
     } catch (err: any) {
-      const message = friendlyDbError(String(err?.message ?? ''), editingCell.field);
+      const message = rowFailure(err, editingCell.field);
       setEditError(message);
       toast.error(message);
       if (/changed by someone else/i.test(String(err?.message))) {
@@ -1479,29 +1543,29 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       }
       const bad = cellTypeError(col.type, val);
       if (bad) {
-        toast.error(`Column "${col.name}" (${col.type}) ${bad}`);
+        toast.error(t(`cell.${bad}`, { name: col.name, type: col.type }));
         return;
       }
       payload[col.name] = val === 'NULL' ? null : val;
     }
     if (missing.length > 0) {
-      toast.error(`Required (NOT NULL, no default): ${missing.join(', ')}`);
+      toast.error(t('insert.missing', { columns: missing.join(', ') }));
       return;
     }
     if (Object.keys(payload).length === 0) {
-      toast.error('Enter a value for at least one column');
+      toast.error(t('insert.empty'));
       return;
     }
 
     try {
       await api.projects.insertRow(projectId, nameOf(selected), payload, schemaFor(selected));
-      toast.success('Row inserted');
+      toast.success(t('insert.done'));
       setAddingRow(false);
       setNewRow({});
       reloadRows();
       loadTables();
     } catch (err: any) {
-      toast.error(friendlyDbError(String(err?.message ?? '')));
+      toast.error(rowFailure(err));
     }
   }
 
@@ -1509,7 +1573,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (!selected) return;
     const pkWhere = getRowMatch(row);
     if (!Object.keys(pkWhere).length) {
-      toast.error('Cannot delete: row has no identifiable columns');
+      toast.error(t('deleteRow.unidentified'));
       return;
     }
     const rowLabel = Object.entries(pkWhere)
@@ -1519,25 +1583,28 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     const readableKey = ['title', 'name', 'label', 'email', 'username', 'slug'].find(
       (k) => typeof row[k] === 'string' && (row[k] as string).trim() !== '',
     );
-    const readable = readableKey ? ` ("${String(row[readableKey]).slice(0, 60)}")` : '';
+    const table = nameOf(selected);
+    const description = !rowLabel
+      ? t('deleteRow.description', { table })
+      : readableKey
+        ? t('deleteRow.descriptionNamed', { row: rowLabel, name: String(row[readableKey]).slice(0, 60), table })
+        : t('deleteRow.descriptionWhere', { row: rowLabel, table });
     if (
       !(await confirmDialog({
-        title: 'Delete row',
-        description: rowLabel
-          ? `Delete the row where ${rowLabel}${readable} from "${nameOf(selected)}"?`
-          : `Delete this row from "${nameOf(selected)}"?`,
-        confirmText: 'Delete',
+        title: t('deleteRow.title'),
+        description,
+        confirmText: t('deleteRow.confirm'),
         destructive: true,
       }))
     ) return;
 
     try {
       await api.projects.deleteRow(projectId, nameOf(selected), pkWhere, schemaFor(selected));
-      toast.success('Row deleted');
+      toast.success(t('deleteRow.done'));
       reloadRows();
       loadTables();
     } catch (err: any) {
-      toast.error(friendlyDbError(String(err?.message ?? '')));
+      toast.error(rowFailure(err));
       // Someone else already deleted it: drop the stale row from the grid and the counter.
       if (/not found/i.test(String(err?.message))) {
         reloadRows();
@@ -1565,19 +1632,23 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   async function handleDeleteSelectedRows() {
     if (!selected || !filteredRows || selectedRows.size === 0) return;
-    if (!(await confirmDialog({ title: 'Delete rows', description: `Delete ${countOf(selectedRows.size, 'row')}?`, destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('deleteRows.title'), description: t('deleteRows.description', { count: selectedRows.size }), destructive: true }))) return;
 
-    let deleted = 0;
-    for (const idx of Array.from(selectedRows)) {
-      const row = filteredRows[idx];
-      if (!row) continue;
-      try {
-        await api.projects.deleteRow(projectId, nameOf(selected), getRowMatch(row), schemaFor(selected));
-        deleted++;
-      } catch {}
+    const rows = Array.from(selectedRows, (idx) => filteredRows[idx]).filter(Boolean);
+    const { deleted, failed, reason } = await deleteEach(rows, (row) =>
+      api.projects.deleteRow(projectId, nameOf(selected), getRowMatch(row), schemaFor(selected)),
+    );
+
+    if (failed > 0) {
+      const why = rowFailure(reason);
+      toast.error(
+        deleted > 0
+          ? t('deleteRows.failedSome', { failed, deleted: String(deleted), reason: why })
+          : t('deleteRows.failed', { failed, reason: why }),
+      );
+    } else {
+      toast.success(t('deleteRows.done', { count: deleted }));
     }
-
-    toast.success(`Deleted ${countOf(deleted, 'row')}`);
     setSelectedRows(new Set());
     reloadRows();
     loadTables();
@@ -1636,19 +1707,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   /** Export every row that matches the current filter and sort (capped), not just the page on screen. */
   async function exportTable(format: 'csv' | 'json') {
     if (!selected || exporting) return;
-    const EXPORT_MAX = 100_000;
     setExporting(true);
-    const toastId = toast.loading(`Exporting ${selected}...`);
+    const toastId = toast.loading(t('export.running', { name: selected }));
     try {
-      const all: Record<string, unknown>[] = [];
-      let names: string[] = [];
-      for (let p = 1; ; p++) {
-        const res = await api.projects.rows(projectId, nameOf(selected), p, 1000, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
-        names = res.fields.map((f) => f.name).filter((n) => n !== '_bf_ctid');
-        all.push(...res.rows);
-        if (p >= res.totalPages || all.length >= EXPORT_MAX) break;
-      }
-      const rows = all.slice(0, EXPORT_MAX).map((r) => Object.fromEntries(names.map((n) => [n, r[n] ?? null])));
+      const { rows: all, fields: names, truncated } = await collectTableRows((p) =>
+        api.projects.rows(projectId, nameOf(selected), p, 1000, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir),
+      );
+      const rows = all.map((r) => Object.fromEntries(names.map((n) => [n, r[n] ?? null])));
       if (format === 'json') {
         saveBlob(JSON.stringify(rows, null, 2), 'application/json', `${selected}.json`);
       } else {
@@ -1657,13 +1722,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         saveBlob('\uFEFF' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${selected}.csv`);
       }
       toast.success(
-        all.length > EXPORT_MAX
-          ? `Exported the first ${formatCount(EXPORT_MAX)} rows of ${selected}`
-          : `Exported ${countOf(rows.length, 'row')} from ${selected}`,
+        truncated
+          ? t('export.truncated', { count: TABLE_EXPORT_MAX, name: selected })
+          : t('export.done', { count: rows.length, name: selected }),
         { id: toastId },
       );
     } catch (err: any) {
-      toast.error(err.message, { id: toastId });
+      toast.error(errorText(err, tErrors), { id: toastId });
     } finally {
       setExporting(false);
     }
@@ -1673,15 +1738,15 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (!renameTarget) return;
     const next = renameValue.trim();
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(next)) {
-      toast.error('Table name: letters, digits and underscores only, not starting with a digit');
+      toast.error(t('renameTable.nameRule'));
       return;
     }
     if (next.length > 63) {
-      toast.error('Table name must be at most 63 characters');
+      toast.error(t('renameTable.tooLong', { max: '63' }));
       return;
     }
     if (next !== renameTarget && tables.some((t) => t.name.toLowerCase() === next.toLowerCase())) {
-      toast.error(`A table named "${next}" already exists`);
+      toast.error(t('renameTable.taken', { name: next }));
       return;
     }
     if (next === renameTarget) {
@@ -1691,7 +1756,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     setRenaming(true);
     try {
       await api.projects.renameTable(projectId, renameTarget, next);
-      toast.success(`Table "${renameTarget}" renamed to "${next}"`);
+      toast.success(t('renameTable.done', { from: renameTarget, to: next }));
       const oldKey = keyOf('sql', renameTarget);
       const newKey = keyOf('sql', next);
       const wasSelected = selectedKey === oldKey;
@@ -1703,7 +1768,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       }
       setRenameTarget(null);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setRenaming(false);
     }
@@ -1714,11 +1779,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     const from = renameEntityTarget;
     const next = renameEntityValue.trim();
     if (!next) {
-      toast.error('Entity name is required');
+      toast.error(t('renameEntity.required'));
       return;
     }
     if (next.length > 100) {
-      toast.error('Entity name must be at most 100 characters');
+      toast.error(t('renameEntity.tooLong', { max: '100' }));
       return;
     }
     if (next === from) {
@@ -1726,14 +1791,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       return;
     }
     if (entities.some((e) => e.logicalName === next)) {
-      toast.error(`An entity named "${next}" already exists`);
+      toast.error(t('renameEntity.taken', { name: next }));
       return;
     }
     setRenamingEntity(true);
     try {
       const renamed = await api.projects.renameEntityDefinition(projectId, from, next);
       const logicalName = renamed?.logicalName ?? next;
-      toast.success(`Entity "${from}" renamed to "${logicalName}"`);
+      toast.success(t('renameEntity.done', { from, to: logicalName }));
       const oldKey = keyOf('entity', from);
       const newKey = keyOf('entity', logicalName);
       setEntities((prev) => prev.map((e) => (e.logicalName === from ? { ...e, logicalName } : e)));
@@ -1741,7 +1806,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       setSelectedKey((prev) => (prev === oldKey ? newKey : prev));
       setRenameEntityTarget(null);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setRenamingEntity(false);
     }
@@ -1781,18 +1846,19 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       {tables.length === 0 && collections.length === 0 && entities.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed" data-tour="project-tables-empty">
           <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><Table2 className="h-6 w-6" /></span>
-          <p className="font-medium">No data objects yet</p>
+          <p className="font-medium">{t('start.title')}</p>
           <p className="mb-4 text-sm text-muted-foreground">
-            Create a SQL table, a NoSQL collection, or a Data Engine entity to get started.
+            {t('start.description')}
           </p>
-          <Button onClick={() => setCreateOpen(true)} data-tour="project-tables-create-first">
+          <Button onPointerEnter={() => CreateTableDialog.preload(locale)} onClick={() => setCreateOpen(true)} data-tour="project-tables-create-first">
             <Plus className="mr-2 h-4 w-4" />
-            Create New
+            {t('start.create')}
           </Button>
         </div>
       ) : (
         <div
-          className="flex flex-1 min-h-0 flex-col gap-0 overflow-hidden rounded-lg border md:flex-row"
+          // On a phone the list, the tabs and the toolbar fill the screen: the page scrolls, so rows stay in sight.
+          className="flex flex-1 min-h-[52rem] flex-col gap-0 overflow-hidden rounded-lg border md:min-h-0 md:flex-row"
         >
           {/* Sidebar: table list */}
           <div
@@ -1806,25 +1872,25 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   aria-hidden
                 />
                 <Input
-                  placeholder="Search tables & collections…"
+                  placeholder={t('list.searchPlaceholder')}
                   value={tableSearch}
                   onChange={(e) => setTableSearch(e.target.value)}
                   className="h-9 bg-background pl-8 pr-8 text-sm max-md:h-11"
-                  aria-label="Search tables and collections by name"
+                  aria-label={t('list.search')}
                 />
                 {tableSearch.trim().length > 0 && (
                   <button
                     type="button"
                     onClick={() => setTableSearch('')}
                     className="absolute right-0 top-1/2 flex h-6 w-6 max-md:h-11 max-md:w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                    aria-label="Clear table search"
+                    aria-label={t('list.clearSearch')}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
               {/* Kind filter chips */}
-              <div className="mt-2 flex flex-wrap gap-1" role="radiogroup" aria-label="Filter by data type">
+              <div className="mt-2 flex flex-wrap gap-1" role="radiogroup" aria-label={t('list.filter')}>
                 {KIND_CHIPS.map((chip) => (
                   <button
                     key={chip.value}
@@ -1849,69 +1915,69 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             <div className="flex-1 overflow-y-auto p-1 space-y-0.5">
               {tablesError ? (
                 <div role="alert" className="space-y-2 px-3 py-6">
-                  <p className="text-xs text-danger-text">{tablesError}</p>
-                  <p className="text-xs text-muted-foreground">Your tables are still there; the list just did not load.</p>
+                  <p className="text-xs text-danger-text">{failure(tablesError.failure, t('list.loadFailed'))}</p>
+                  <p className="text-xs text-muted-foreground">{t('list.loadFailedHint')}</p>
                   <Button size="sm" variant="outline" onClick={() => void loadTables()}>
-                    Try again
+                    {t('list.retry')}
                   </Button>
                 </div>
               ) : filteredItems.length === 0 ? (
                 <div className="px-3 py-6">
                   <p className="text-xs text-muted-foreground">
                     {tableSearchLower.length > 0
-                      ? `No items match "${tableSearch}".`
-                      : 'No items of this type yet.'}
+                      ? t('list.noMatch', { search: tableSearch })
+                      : t('list.noneOfType')}
                   </p>
                 </div>
               ) : (
-                filteredItems.map((t, itemIndex) => (
+                filteredItems.map((item, itemIndex) => (
                   <div
-                    key={`${t.kind}:${t.name}`}
+                    key={`${item.kind}:${item.name}`}
                     className="group relative"
                     data-tour={itemIndex === 0 ? 'project-tables-list' : undefined}
                   >
                     <button
-                      onClick={() => openItem(keyOf(t.kind, t.name))}
+                      onClick={() => openItem(keyOf(item.kind, item.name))}
                       className={cn(
                         'flex w-full items-center justify-between gap-1.5 rounded-md px-3 py-2 text-sm transition-colors pr-9 max-md:min-h-11',
-                        selectedKey === keyOf(t.kind, t.name)
+                        selectedKey === keyOf(item.kind, item.name)
                           ? 'bg-selected font-medium text-primary'
                           : 'text-muted-foreground hover:bg-accent',
                       )}
                     >
                       <span className="flex items-center gap-2 truncate">
-                        {t.kind === 'sql' ? (
+                        {item.kind === 'sql' ? (
                           <Table2 className="h-3.5 w-3.5 shrink-0" />
-                        ) : t.kind === 'nosql' ? (
+                        ) : item.kind === 'nosql' ? (
                           <Braces className="h-3.5 w-3.5 shrink-0 text-info-text" />
                         ) : (
                           <ScrollText className="h-3.5 w-3.5 shrink-0 text-info-text" />
                         )}
-                        <span className="truncate">{t.label}</span>
+                        <span className="truncate">{item.label}</span>
                       </span>
                       <span className="flex items-center gap-1 shrink-0">
                         <span
                           className={cn(
                             'rounded-xs px-1.5 py-px text-xs font-semibold',
-                            t.kind === 'sql'
+                            item.kind === 'sql'
                               ? 'bg-info-subtle text-info-text'
-                              : t.kind === 'nosql'
+                              : item.kind === 'nosql'
                                 ? 'bg-info-subtle text-info-text'
                                 : 'bg-info-subtle text-info-text',
                           )}
                           title={
-                            t.kind === 'sql'
-                              ? 'SQL table'
-                              : t.kind === 'nosql'
-                                ? 'NoSQL collection'
-                                : 'Data Engine entity'
+                            item.kind === 'sql'
+                              ? t('list.sqlTable')
+                              : item.kind === 'nosql'
+                                ? t('list.collection')
+                                : t('list.entity')
                           }
                         >
-                          {t.kind === 'sql' ? 'SQL' : t.kind === 'nosql' ? 'JSON' : 'ENTITY'}
+                          {item.kind === 'sql' ? 'SQL' : item.kind === 'nosql' ? 'JSON' : t('list.entityBadge')}
                         </span>
-                        {t.count !== null && (
+                        {item.count !== null && (
                           <Badge variant="secondary" className="text-xs px-1.5 shrink-0">
-                            {formatCount(t.count)}
+                            {formatNumber(item.count)}
                           </Badge>
                         )}
                       </span>
@@ -1921,82 +1987,82 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         <button
                           onClick={(e) => e.stopPropagation()}
                           className="absolute right-0 top-1/2 -translate-y-1/2 flex h-6 w-6 max-md:h-11 max-md:w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground"
-                          title={t.kind === 'sql' ? 'Table options' : t.kind === 'nosql' ? 'Collection options' : 'Entity options'}
-                          aria-label={`Options for ${t.label}`}
+                          title={item.kind === 'sql' ? t('menu.table') : item.kind === 'nosql' ? t('menu.collection') : t('menu.entity')}
+                          aria-label={t('menu.optionsFor', { name: item.label })}
                         >
                           <MoreVertical className="h-3.5 w-3.5" />
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-52">
-                        {t.kind === 'entity' ? (
+                        {item.kind === 'entity' ? (
                           <>
-                            <DropdownMenuItem onClick={() => setVectorsEntity(t.name)}>
+                            <DropdownMenuItem onClick={() => setVectorsEntity(item.name)}>
                               <Sparkles className="mr-2 h-3.5 w-3.5" />
-                              Vectors
+                              {t('menu.vectors')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => {
-                                setRenameEntityTarget(t.name);
-                                setRenameEntityValue(t.name);
+                                setRenameEntityTarget(item.name);
+                                setRenameEntityValue(item.name);
                               }}
                             >
                               <Pencil className="mr-2 h-3.5 w-3.5" />
-                              Rename entity
+                              {t('menu.renameEntity')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               className="text-destructive focus:text-destructive"
-                              onClick={() => void handleDeleteEntity(t.name)}
+                              onClick={() => void handleDeleteEntity(item.name)}
                             >
                               <Trash2 className="mr-2 h-3.5 w-3.5" />
-                              Delete entity
+                              {t('menu.deleteEntity')}
                             </DropdownMenuItem>
                           </>
-                        ) : t.kind === 'sql' && !isPublicKey(t.name) ? (
+                        ) : item.kind === 'sql' && !isPublicKey(item.name) ? (
                           // Rename, column edits and drop act on public tables only.
                           <DropdownMenuItem disabled>
-                            Change this table in the SQL editor
+                            {t('menu.useSqlEditor')}
                           </DropdownMenuItem>
-                        ) : t.kind === 'sql' ? (
+                        ) : item.kind === 'sql' ? (
                           <>
                             <DropdownMenuItem
                               onClick={() => {
-                                openTable(t.name);
+                                openTable(item.name);
                                 setColumnPanelOpen(true);
                               }}
                             >
                               <Pencil className="mr-2 h-3.5 w-3.5" />
-                              Edit columns
+                              {t('menu.editColumns')}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => {
-                                setRenameTarget(t.name);
-                                setRenameValue(t.name);
+                                setRenameTarget(item.name);
+                                setRenameValue(item.name);
                               }}
                             >
                               <Pencil className="mr-2 h-3.5 w-3.5" />
-                              Rename table
+                              {t('menu.renameTable')}
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <Link href={`${policiesHref}&table=${encodeURIComponent(nameOf(t.name))}`} prefetch={false}>
+                              <Link href={`${policiesHref}&table=${encodeURIComponent(nameOf(item.name))}`} prefetch={false}>
                                 <Shield className="mr-2 h-3.5 w-3.5" />
-                                Security policies
+                                {t('menu.policies')}
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               className="text-destructive focus:text-destructive"
-                              onClick={() => handleDropTable(t.name, typeof t.count === 'number' ? t.count : null)}
+                              onClick={() => handleDropTable(item.name, typeof item.count === 'number' ? item.count : null)}
                             >
                               <Trash2 className="mr-2 h-3.5 w-3.5" />
-                              Delete table
+                              {t('menu.deleteTable')}
                             </DropdownMenuItem>
                           </>
                         ) : (
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
-                            onClick={() => handleDropCollection(t.name)}
+                            onClick={() => handleDropCollection(item.name)}
                           >
                             <Trash2 className="mr-2 h-3.5 w-3.5" />
-                            Delete collection
+                            {t('menu.deleteCollection')}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -2010,7 +2076,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             <div
               onMouseDown={handleResizeMouseDown}
               className="absolute right-0 top-0 z-10 hidden h-full w-1 cursor-col-resize transition-colors hover:bg-primary/40 md:block"
-              title="Drag to resize"
+              title={t('list.resize')}
             />
           </div>
 
@@ -2019,7 +2085,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             {selectedKey ? (
               <>
                 <div className="flex flex-wrap items-center gap-y-1 border-b bg-muted/30 px-2 py-1.5" data-tour="project-tables-open-tabs">
-                  <div className="flex min-w-0 basis-full items-center gap-1 overflow-x-auto md:basis-0 md:flex-1">
+                  <div className="flex min-w-0 basis-full items-center gap-1 overflow-x-auto md:min-w-[12rem] md:flex-1 md:basis-0">
                     {openTabs.map((tab) => {
                       const active = tab === selectedKey;
                       const { kind: tabKind, name: tabName } = parseKey(tab);
@@ -2044,7 +2110,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           <span className="max-w-[140px] truncate">{tabName}</span>
                           <button
                             type="button"
-                            aria-label={`Close ${tabName}`}
+                            aria-label={t('tabs.close', { name: tabName })}
                             onClick={(e) => {
                               e.stopPropagation();
                               closeTab(tab);
@@ -2058,42 +2124,43 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     })}
                   </div>
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:ml-2 md:shrink-0">
-                    <Button variant="ghost" size="icon" className="h-7 w-7 max-md:h-11 max-md:w-11" onClick={() => { void loadTables(); void reloadTableData(); }} title="Refresh">
+                    <Button variant="ghost" size="icon" className="h-7 w-7 max-md:h-11 max-md:w-11" onClick={() => { void loadTables(); void reloadTableData(); }} title={t('tabs.refresh')}>
                       <RefreshCw className="h-3.5 w-3.5" />
                     </Button>
                     {selKind === 'sql' && (
                       <>
                         <Button variant="ghost" size="sm" className="h-7 text-xs max-md:h-11" onClick={() => setImportOpen(true)} data-tour="project-tables-import">
                           <ImportIcon className="mr-1.5 h-3.5 w-3.5" />
-                          Import Data
+                          {t('tabs.import')}
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           className="h-7 text-xs max-md:h-11"
+                          onPointerEnter={() => DuplicateCleanerDialog.preload(locale)}
                           onClick={() => setDedupeOpen(true)}
                           disabled={!selected || tables.length === 0}
                           title={
                             !selected || tables.length === 0
-                              ? 'Select a table in the sidebar first'
-                              : 'Remove rows that match on chosen columns'
+                              ? t('tabs.dedupeNoTable')
+                              : t('tabs.dedupeHint')
                           }
                         >
                           <CopyMinus className="mr-1.5 h-3.5 w-3.5" />
-                          Clean duplicates
+                          {t('tabs.dedupe')}
                         </Button>
                       </>
                     )}
                     <div className="relative">
-                      <Button size="sm" className="h-7 text-xs max-md:h-11" onClick={() => setCreateOpen(true)} data-tour="project-tables-new">
+                      <Button size="sm" className="h-7 text-xs max-md:h-11" onPointerEnter={() => CreateTableDialog.preload(locale)} onClick={() => setCreateOpen(true)} data-tour="project-tables-new">
                         <Plus className="mr-1.5 h-3.5 w-3.5" />
-                        New
+                        {t('tabs.new')}
                       </Button>
                       <button
                         type="button"
                         onClick={() => window.dispatchEvent(new Event('basefyio-open-help'))}
                         className="absolute -right-1.5 -top-1.5 z-10 hidden lg:flex h-4 w-4 items-center justify-center rounded-xs border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-                        title="Show help"
+                        title={t('tabs.help')}
                       >
                         <CircleHelp className="h-2.5 w-2.5" />
                       </button>
@@ -2122,7 +2189,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   />
                 ) : !selected ? (
                   <div className="flex flex-1 items-center justify-center text-muted-foreground">
-                    Select an item from the sidebar
+                    {t('list.select')}
                   </div>
                 ) : (
                 <>
@@ -2131,27 +2198,30 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="font-mono text-sm font-semibold truncate">{selected}</span>
                     <Badge variant="secondary" className="text-xs shrink-0">
-                      {formatCount(data?.total)}
-                      {data?.totalIsApprox ? '+' : ''} {data?.total === 1 ? 'row' : 'rows'}
-                      {appliedFilter ? (data?.total === 1 ? ' matches' : ' match') : ''}
+                      {t(
+                        appliedFilter
+                          ? data?.totalIsApprox ? 'toolbar.rowsMatchMany' : 'toolbar.rowsMatch'
+                          : data?.totalIsApprox ? 'toolbar.rowsMany' : 'toolbar.rows',
+                        { count: data?.total ?? 0 },
+                      )}
                     </Badge>
                     {selectedRls && (
                       <StatusBadge
                         href={`${policiesHref}&table=${encodeURIComponent(nameOf(selected))}`}
-                        title="Open row-level security policies"
+                        title={t('toolbar.openPolicies')}
                         tone={selectedRls.rlsEnabled ? 'success' : 'warning'}
                         icon={Shield}
                         label="RLS"
                         value={selectedRls.rlsEnabled
-                          ? `on · ${selectedRls.policies.length} ${selectedRls.policies.length === 1 ? 'policy' : 'policies'}`
-                          : 'off'}
+                          ? t('toolbar.rlsOn', { count: selectedRls.policies.length })
+                          : t('toolbar.rlsOff')}
                       />
                     )}
                   </div>
-                  <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0" data-tour="project-tables-grid-toolbar">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2 xl:shrink-0" data-tour="project-tables-grid-toolbar">
                     <Input
-                      placeholder="Filter rows..."
-                      aria-label="Filter rows"
+                      placeholder={t('toolbar.filterPlaceholder')}
+                      aria-label={t('toolbar.filter')}
                       className="h-8 w-full text-xs max-md:h-11 sm:w-48"
                       value={filterText}
                       onChange={(e) => setFilterText(e.target.value)}
@@ -2163,18 +2233,18 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       onClick={() => setAddColumnOpen(true)}
                     >
                       <Plus className="mr-1.5 h-3.5 w-3.5" />
-                      Column
+                      {t('toolbar.column')}
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button size="sm" variant="outline" className="max-md:h-11" disabled={exporting}>
                           <Download className="mr-1.5 h-3.5 w-3.5" />
-                          Export
+                          {t('toolbar.export')}
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => void exportTable('csv')}>Export as CSV</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => void exportTable('json')}>Export as JSON</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void exportTable('csv')}>{t('toolbar.exportCsv')}</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void exportTable('json')}>{t('toolbar.exportJson')}</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <Button
@@ -2185,9 +2255,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       disabled={addingRow}
                     >
                       <Plus className="mr-1.5 h-3.5 w-3.5" />
-                      Row
+                      {t('toolbar.row')}
                     </Button>
-                    <Button aria-label="Reload table data"
+                    <Button aria-label={t('toolbar.reload')}
                       size="icon"
                       variant="ghost"
                       className="h-8 w-8 max-md:h-11 max-md:w-11"
@@ -2198,48 +2268,49 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   </div>
                 </div>
 
-                {selectedRls && rlsOffBanner(selectedRls) && (
+                {selectedRls && rlsOffBanner(selectedRls, tRls) && (
                   <Alert
                     variant="danger"
-                    title={rlsOffBanner(selectedRls)!.title}
+                    title={rlsOffBanner(selectedRls, tRls)!.title}
                     action={
                       <Button size="sm" variant="outline" disabled={enablingRls} onClick={() => void enableRls(selectedRls)}>
-                        {enablingRls ? 'Enabling…' : 'Enable RLS'}
+                        {enablingRls ? t('rls.enabling') : t('rls.enable')}
                       </Button>
                     }
                     className="mx-4 mt-2 shrink-0"
                   >
-                    {rlsOffBanner(selectedRls)!.detail}
+                    {rlsOffBanner(selectedRls, tRls)!.detail}
                   </Alert>
                 )}
 
                 {/* Data area + optional column panel */}
-                <div className="flex-1 flex min-h-0">
+                <div className="relative flex min-h-0 flex-1">
                   {/* Table */}
                   <div className="flex-1 min-w-0 flex flex-col">
+                    {/* Bulk action bar: outside the scroller, so it neither scrolls away sideways nor covers the column heads. */}
+                    {!dataLoading && selectedRows.size > 0 && (
+                      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-selected px-4 py-2 max-md:gap-x-2 max-md:px-3">
+                        <span className="text-sm font-medium">{t('grid.selected', { count: selectedRows.size })}</span>
+                        <Button size="sm" variant="destructive" className="max-md:h-11 max-md:px-3" onClick={handleDeleteSelectedRows}>
+                          <Trash2 className="mr-1.5 h-3.5 w-3.5 max-md:hidden" />
+                          {t('grid.deleteSelected')}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="max-md:h-11 max-md:w-11 max-md:px-0" aria-label={t('grid.clear')} onClick={() => setSelectedRows(new Set())}>
+                          <X className="h-4 w-4 md:hidden" aria-hidden />
+                          <span className="max-md:hidden">{t('grid.clear')}</span>
+                        </Button>
+                      </div>
+                    )}
                     {dataLoading ? (
                       <div className="flex flex-1 items-center justify-center">
                         <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                       </div>
                     ) : (
                       <div className="flex-1 overflow-auto relative [container-type:inline-size]">
-                        {/* Bulk action bar */}
-                        {selectedRows.size > 0 && (
-                          <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-selected px-4 py-2">
-                            <span className="text-sm font-medium">{countOf(selectedRows.size, 'row')} selected</span>
-                            <Button size="sm" variant="destructive" className="max-md:h-11" onClick={handleDeleteSelectedRows}>
-                              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                              Delete selected
-                            </Button>
-                            <Button size="sm" variant="ghost" className="max-md:h-11" onClick={() => setSelectedRows(new Set())}>
-                              Clear
-                            </Button>
-                          </div>
-                        )}
                         <table
                           ref={gridRef}
                           role="grid"
-                          aria-label={`Rows of ${selected}`}
+                          aria-label={t('grid.label', { name: selected })}
                           className="table-fixed text-sm"
                           style={{ width: gridWidth, minWidth: '100%' }}
                         >
@@ -2249,7 +2320,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                             {data?.fields?.map((f, i) => <col key={f.name} style={{ width: columnWidths[i] }} />)}
                             <col style={{ width: 44 }} className={cn(addingRow && 'max-md:!w-[92px]')} />
                           </colgroup>
-                          <thead className="sticky top-0 z-10" style={selectedRows.size > 0 ? { top: 41 } : undefined}>
+                          <thead className="sticky top-0 z-10">
                             <tr className="border-b bg-muted/50">
                               <th className="sticky left-0 z-[11] w-10 bg-subtle px-2 py-2 text-center max-md:px-0">
                                 {/* The label gives the box a 24 px touch target (WCAG 2.2) without growing the row. */}
@@ -2259,7 +2330,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     className="h-3.5 w-3.5 rounded"
                                     checked={!!filteredRows && filteredRows.length > 0 && selectedRows.size === filteredRows.length}
                                     onChange={toggleSelectAllRows}
-                                    aria-label="Select all rows"
+                                    aria-label={t('grid.selectAll')}
                                   />
                                 </label>
                               </th>
@@ -2287,9 +2358,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         title={
                                           sortBy === f.name
                                             ? sortDir === 'asc'
-                                              ? `Sorted A→Z. Click to flip.`
-                                              : `Sorted Z→A. Click to clear.`
-                                            : 'Click to sort A→Z'
+                                              ? t('grid.sortAsc')
+                                              : t('grid.sortDesc')
+                                            : t('grid.sortNone')
                                         }
                                       >
                                         {f.name}
@@ -2305,7 +2376,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       <button
                                         onClick={() => setColumnPanelOpen(true)}
                                         className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded max-md:-my-2 max-md:h-11 max-md:w-11 opacity-0 group-hover/th:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-accent"
-                                        title={`Edit columns`}
+                                        title={t('grid.editColumns')}
                                       >
                                         <Pencil className="h-3 w-3 text-muted-foreground" />
                                       </button>
@@ -2313,7 +2384,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                   </th>
                                 );
                               })}
-                              <th className="sticky right-0 z-[11] w-10 bg-subtle px-2 py-2 text-xs font-medium"><span className="sr-only">Actions</span></th>
+                              <th className="sticky right-0 z-[11] w-10 bg-subtle px-2 py-2 text-xs font-medium"><span className="sr-only">{t('grid.actions')}</span></th>
                             </tr>
                           </thead>
                           <tbody>
@@ -2322,7 +2393,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               <tr className="border-b bg-success-subtle/50">
                                 <td className="sticky left-0 z-[1] bg-success-subtle px-2 py-1" />
                                 <td className="px-2 py-1 text-center">
-                                  <span className="text-xs text-success-text font-medium">NEW</span>
+                                  <span className="text-xs text-success-text font-medium">{t('grid.newRow')}</span>
                                 </td>
                                 {data?.fields?.map((f) => {
                                   const col = columns.find((c) => c.name === f.name);
@@ -2330,8 +2401,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                   const autoIdentity = !!col?.isIdentity && !hasDefault;
                                   if (col?.isGenerated) {
                                     return (
-                                      <td key={f.name} className="px-3 py-1 font-mono text-xs italic text-muted-foreground" title="Generated by the database">
-                                        auto
+                                      <td key={f.name} className="px-3 py-1 font-mono text-xs italic text-muted-foreground" title={t('grid.generated')}>
+                                        {t('grid.auto')}
                                       </td>
                                     );
                                   }
@@ -2342,7 +2413,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         onChange={(e) =>
                                           setNewRow((prev) => ({ ...prev, [f.name]: e.target.value }))
                                         }
-                                        placeholder={hasDefault ? `(${col?.defaultValue})` : autoIdentity ? 'auto' : col?.nullable ? 'NULL' : ''}
+                                        placeholder={hasDefault ? `(${col?.defaultValue})` : autoIdentity ? t('grid.auto') : col?.nullable ? 'NULL' : ''}
                                         className="h-7 text-xs font-mono max-md:h-11"
                                         onKeyDown={(e) => {
                                           if (e.key === 'Enter') commitNewRow();
@@ -2357,7 +2428,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                 })}
                                 <td className="sticky right-0 z-[1] bg-success-subtle px-1 py-1 max-md:px-0">
                                   <div className="flex gap-0.5">
-                                    <Button aria-label="Save new row"
+                                    <Button aria-label={t('grid.saveRow')}
                                       variant="ghost"
                                       size="icon"
                                       className="h-7 w-7 text-success-text max-md:h-11 max-md:w-11"
@@ -2365,7 +2436,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     >
                                       <Check className="h-3.5 w-3.5" />
                                     </Button>
-                                    <Button aria-label="Cancel new row"
+                                    <Button aria-label={t('grid.cancelRow')}
                                       variant="ghost"
                                       size="icon"
                                       className="h-7 w-7 max-md:h-11 max-md:w-11"
@@ -2408,7 +2479,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                           className="h-3.5 w-3.5 rounded"
                                           checked={isRowSelected}
                                           onChange={() => toggleRowSelect(rowIdx)}
-                                          aria-label={`Select row ${((data?.page ?? page) - 1) * (data?.limit ?? 50) + actualIdx + 1}`}
+                                          aria-label={t('grid.selectRow', { number: String(((data?.page ?? page) - 1) * (data?.limit ?? 50) + actualIdx + 1) })}
                                         />
                                       </label>
                                     </td>
@@ -2438,7 +2509,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                                 focusCellRef.current = null;
                                                 void commitEdit();
                                               }}
-                                              aria-label={`Edit ${f.name}`}
+                                              aria-label={t('grid.editCell', { name: f.name })}
                                               aria-invalid={!!editError}
                                               aria-describedby={editError ? 'cell-edit-error' : undefined}
                                               className={cn('h-7 text-xs font-mono max-md:h-11', editError && 'border-destructive focus-visible:ring-destructive')}
@@ -2466,7 +2537,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                           onFocus={() => setActiveCell({ row: actualIdx, col: colIdx })}
                                           onKeyDown={(e) => handleCellKeyDown(e, { row: actualIdx, col: colIdx }, f.name)}
                                           aria-readonly={isPk || isGen}
-                                          title={isPk ? 'Primary key (read-only)' : isGen ? 'Generated by the database (read-only)' : 'Double-click or press Enter to edit'}
+                                          title={isPk ? t('grid.readOnlyKey') : isGen ? t('grid.readOnlyGenerated') : t('grid.editHint')}
                                         >
                                           {row[f.name] === null ? (
                                             <span className="text-muted-foreground italic">NULL</span>
@@ -2494,7 +2565,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                           size="icon"
                                           className="h-6 w-6 text-destructive/70 hover:text-destructive max-md:h-11 max-md:w-11"
                                           onClick={() => handleDeleteRow(row)}
-                                          aria-label="Delete row"
+                                          aria-label={t('grid.deleteRow')}
                                         >
                                           <Trash2 className="h-3 w-3" />
                                         </Button>
@@ -2512,26 +2583,26 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                   {/* Stays in view when the columns are wider than the screen. */}
                                   <div className="sticky left-0 w-[100cqw]">
                                   {filterText ? (
-                                    <p className="text-sm text-muted-foreground">No rows match your filter</p>
+                                    <p className="text-sm text-muted-foreground">{t('grid.noMatch')}</p>
                                   ) : (
                                     <div className="flex flex-col items-center gap-3">
                                       <span className="flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><Table2 className="h-6 w-6" /></span>
-                                      <p className="font-medium">This table is empty</p>
-                                      <p className="text-sm text-muted-foreground">Import data from a CSV file or add rows manually</p>
+                                      <p className="font-medium">{t('grid.empty')}</p>
+                                      <p className="text-sm text-muted-foreground">{t('grid.emptyHint')}</p>
                                       <div className="flex items-center gap-2 mt-2">
                                         <Button size="sm" onClick={startAddRow}>
                                           <Plus className="mr-1.5 h-3.5 w-3.5" />
-                                          Add row
+                                          {t('grid.addRow')}
                                         </Button>
                                         <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
                                           <ImportIcon className="mr-1.5 h-3.5 w-3.5" />
-                                          Import data from CSV
+                                          {t('grid.importCsv')}
                                         </Button>
                                         <Button size="sm" variant="ghost" onClick={downloadCsvTemplate}>
-                                          Download template
+                                          {t('grid.template')}
                                         </Button>
                                       </div>
-                                      <p className="text-xs text-muted-foreground mt-1">or drag and drop a CSV file here</p>
+                                      <p className="text-xs text-muted-foreground mt-1">{t('grid.drop')}</p>
                                     </div>
                                   )}
                                   </div>
@@ -2545,31 +2616,38 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
                     {/* Pagination */}
                     {data && (data.totalPages > 1 || data.total > DEFAULT_PAGE_SIZE || pageSize > DEFAULT_PAGE_SIZE) && (
-                      <div className="flex items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground bg-card">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground bg-card">
                         <span>
-                          {formatCount(data.total)}
-                          {data.totalIsApprox ? '+' : ''} {data.total === 1 ? 'row' : 'rows'}
-                          {appliedFilter ? ` matching "${appliedFilter}"` : ''} — page{' '}
-                          {formatCount(data.page)}/{formatCount(data.totalPages)}
+                          {t(
+                            appliedFilter
+                              ? data.totalIsApprox ? 'pages.matchingMany' : 'pages.matching'
+                              : data.totalIsApprox ? 'pages.positionMany' : 'pages.position',
+                            {
+                              count: data.total,
+                              filter: appliedFilter,
+                              page: data.page,
+                              pages: Math.max(data.page, data.totalPages),
+                            },
+                          )}
                         </span>
                         <div className="flex items-center gap-1">
                           {pageSizeOptions(pageSizeCap).length > 1 && (
                             <FormSelect
-                              aria-label="Rows per page"
+                              aria-label={t('pages.size')}
                               className="mr-1 h-8 w-auto text-xs max-md:h-11"
                               value={String(pageSize)}
                               onChange={(e) => {
                                 const next = Number(e.target.value);
                                 setPageSizeChoice(next);
-                                localStorage.setItem('basefyio_table_editor_page_size', String(next));
+                                savePreference('basefyio_table_editor_page_size', String(next));
                               }}
                             >
                               {pageSizeOptions(pageSizeCap).map((n) => (
-                                <option key={n} value={String(n)}>{formatCount(n)} / page</option>
+                                <option key={n} value={String(n)}>{t('pages.perPage', { count: n })}</option>
                               ))}
                             </FormSelect>
                           )}
-                          <Button aria-label="Previous page"
+                          <Button aria-label={t('pages.previous')}
                             variant="outline"
                             size="icon"
                             className="h-8 w-8 max-md:h-11 max-md:w-11"
@@ -2578,11 +2656,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </Button>
-                          <Button aria-label="Next page"
+                          <Button aria-label={t('pages.next')}
                             variant="outline"
                             size="icon"
                             className="h-8 w-8 max-md:h-11 max-md:w-11"
-                            disabled={page >= (data.totalPages || 1)}
+                            disabled={data.totalIsApprox ? data.rows.length < data.limit : page >= (data.totalPages || 1)}
                             onClick={() => loadPage(page + 1)}
                           >
                             <ChevronRight className="h-4 w-4" />
@@ -2611,10 +2689,10 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
               </>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
-                <p>Select an item from the sidebar</p>
-                <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)} data-tour="project-tables-new">
+                <p>{t('list.select')}</p>
+                <Button size="sm" variant="outline" onPointerEnter={() => CreateTableDialog.preload(locale)} onClick={() => setCreateOpen(true)} data-tour="project-tables-new">
                   <Plus className="mr-1.5 h-3.5 w-3.5" />
-                  New
+                  {t('tabs.new')}
                 </Button>
               </div>
             )}
@@ -2663,7 +2741,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         tables={tables}
         defaultTargetTable={selected}
         onCompleted={() => {
-          loadTables();
+          // Quiet: the spinner of a full reload takes the place of the whole editor, this dialog
+          // included, and it would come back at its first step instead of showing the result.
+          void loadTables({ quiet: true });
           if (selected) reloadTableData();
         }}
         onDownloadTemplate={columns.length > 0 ? downloadCsvTemplate : undefined}
@@ -2687,10 +2767,12 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       <Dialog open={renameTarget !== null} onOpenChange={(o) => !o && setRenameTarget(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Rename table</DialogTitle>
+            <DialogTitle>{t('renameTable.title')}</DialogTitle>
             <DialogDescription>
-              Rename <span className="font-mono font-semibold">{renameTarget}</span>. Policies, indexes and
-              foreign keys follow the table; queries and API calls that use the old name need updating.
+              {t.rich('renameTable.description', {
+                name: renameTarget ?? '',
+                table: (chunks) => <span className="font-mono font-semibold">{chunks}</span>,
+              })}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -2702,15 +2784,15 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             className="space-y-4"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="rename-table">New name</Label>
+              <Label htmlFor="rename-table">{t('rename.newName')}</Label>
               <Input id="rename-table" value={renameValue} onChange={(e) => setRenameValue(e.target.value)} autoFocus />
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setRenameTarget(null)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={renaming}>
-                {renaming ? 'Renaming...' : 'Rename'}
+                {renaming ? t('rename.renaming') : t('rename.submit')}
               </Button>
             </DialogFooter>
           </form>
@@ -2720,10 +2802,12 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       <Dialog open={renameEntityTarget !== null} onOpenChange={(o) => !o && setRenameEntityTarget(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Rename entity</DialogTitle>
+            <DialogTitle>{t('renameEntity.title')}</DialogTitle>
             <DialogDescription>
-              Rename <span className="font-mono font-semibold">{renameEntityTarget}</span>. Its documents, vectors and
-              fields move with it; the API path changes to the new name, so calls that use the old name need updating.
+              {t.rich('renameEntity.description', {
+                name: renameEntityTarget ?? '',
+                entity: (chunks) => <span className="font-mono font-semibold">{chunks}</span>,
+              })}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -2735,15 +2819,15 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
             className="space-y-4"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="rename-entity">New name</Label>
+              <Label htmlFor="rename-entity">{t('rename.newName')}</Label>
               <Input id="rename-entity" value={renameEntityValue} onChange={(e) => setRenameEntityValue(e.target.value)} autoFocus />
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setRenameEntityTarget(null)}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={renamingEntity}>
-                {renamingEntity ? 'Renaming...' : 'Rename'}
+                {renamingEntity ? t('rename.renaming') : t('rename.submit')}
               </Button>
             </DialogFooter>
           </form>

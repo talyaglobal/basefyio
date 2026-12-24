@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,11 +14,14 @@ export function GitHubTokenConnect({ teamId, onConnected }: { teamId: string; on
   const [open, setOpen] = useState(false);
   const [token, setToken] = useState('');
   const [saving, setSaving] = useState(false);
+  const t = useTranslations('team.githubToken');
+  const tIntegrations = useTranslations('team.integrations');
+  const tErrors = useTranslations('errors');
 
   if (!open) {
     return (
-      <Button variant="link" size="sm" className="w-full" onClick={() => setOpen(true)}>
-        Use a personal access token instead
+      <Button variant="link" size="sm" className="h-auto w-full whitespace-normal" onClick={() => setOpen(true)}>
+        {t('open')}
       </Button>
     );
   }
@@ -26,12 +31,12 @@ export function GitHubTokenConnect({ teamId, onConnected }: { teamId: string; on
     setSaving(true);
     try {
       await api.teamIntegrations.connectGitHubWithPat(teamId, token.trim());
-      toast.success('GitHub connected successfully!');
+      toast.success(tIntegrations('connectedToast', { provider: 'GitHub' }));
       setToken('');
       setOpen(false);
       onConnected();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to connect GitHub');
+      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
     } finally {
       setSaving(false);
     }
@@ -39,17 +44,21 @@ export function GitHubTokenConnect({ teamId, onConnected }: { teamId: string; on
 
   return (
     <form onSubmit={connect} className="space-y-2">
-      <Label htmlFor="github-token">Personal access token</Label>
+      <Label htmlFor="github-token">{t('label')}</Label>
       <Input id="github-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
       <p className="text-xs text-muted-foreground">
-        Create a classic token with the repo and read:org scopes in{' '}
-        <a className="underline" href="https://github.com/settings/tokens/new?scopes=repo,read:org&description=basefyio" target="_blank" rel="noreferrer">
-          your GitHub settings
-        </a>
-        . The connection lasts as long as the token does.
+        {t.rich('help', {
+          repoScope: 'repo',
+          orgScope: 'read:org',
+          link: (words) => (
+            <a className="underline" href="https://github.com/settings/tokens/new?scopes=repo,read:org&description=basefyio" target="_blank" rel="noreferrer">
+              {words}
+            </a>
+          ),
+        })}
       </p>
       <Button type="submit" size="sm" className="w-full" disabled={saving || !token.trim()}>
-        {saving ? 'Connecting...' : 'Connect with token'}
+        {saving ? t('connecting') : t('submit')}
       </Button>
     </form>
   );

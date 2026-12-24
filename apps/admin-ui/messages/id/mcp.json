@@ -1,0 +1,28 @@
+{
+  "connect": {
+    "description": "Biarkan agen AI (Claude Code, Cursor, dan lainnya) bekerja dengan proyek basefyio Anda. Buat token, lalu tempel prompt ke agen Anda.",
+    "createHeading": "1. Buat token agen",
+    "readOnly": "Hanya baca",
+    "readOnlyText": "Agen bisa melihat data, skema, dan pengaturan. Agen tidak bisa mengubah apa pun.",
+    "readWrite": "Baca dan tulis",
+    "readWriteText": "Agen juga bisa mengubah data dan menjalankan SQL yang menulis.",
+    "shownOnce": "Hanya ditampilkan sekali. Simpan sebagai {variable} di environment proyek Anda.",
+    "copyToken": "Salin token",
+    "createToken": "Buat token",
+    "createFailed": "Tidak dapat membuat token",
+    "manage": "Kelola atau cabut kapan saja di <tokens>Token API</tokens>.",
+    "pasteHeading": "2. Tempel ini ke agen Anda",
+    "copied": "Tersalin",
+    "copyPrompt": "Salin prompt",
+    "prompt": "Hubungkan ke server MCP basefyio agar kamu bisa bekerja dengan proyek basefyio saya.\n\n- URL server: {url}\n- Transport: HTTP\n- Header auth: {header}\n- Token ada di variabel environment {variable}. Jangan pernah mencetaknya atau menuliskannya ke file.\n\nUntuk Claude Code, jalankan:\n{command}\n\nSetelah terhubung, sebutkan alat yang bisa kamu pakai dan proyek yang bisa kamu lihat."
+  },
+  "setup": {
+    "title": "Hubungkan agen AI (MCP)",
+    "intro": "Simpan token di environment proyek Anda sebagai {variable}. Agen mendapat alat basefyio yang diizinkan oleh izin token ini, tidak lebih.",
+    "environment": "Environment (.env)",
+    "clients": "Klien yang dikonfigurasi dengan mcpServers (.mcp.json, url + headers)",
+    "pasteToken": "tempel token di sini",
+    "copy": "Salin",
+    "copied": "Tersalin"
+  }
+}

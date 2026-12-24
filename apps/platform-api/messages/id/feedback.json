@@ -1,0 +1,13 @@
+{
+  "update": {
+    "subject": "Pembaruan masukan Anda: {title}",
+    "title": "Pembaruan masukan Anda",
+    "comment": "Komentar",
+    "open": "Buka masukan Anda",
+    "commented": "{name} menambahkan komentar.",
+    "statusChanged": "Status berubah dari {from, select, OPEN {terbuka} IN_PROGRESS {sedang dikerjakan} AWAITING_REPLY {menunggu balasan} DONE {selesai} CLOSED {ditutup} other {status lain}} menjadi {to, select, OPEN {terbuka} IN_PROGRESS {sedang dikerjakan} AWAITING_REPLY {menunggu balasan} DONE {selesai} CLOSED {ditutup} other {status lain}}.",
+    "replyNeeded": "Kami memerlukan balasan Anda untuk melanjutkan.",
+    "edited": "{name} mengubah judul atau deskripsi.",
+    "autoClosed": "Item ini ditutup otomatis 3 hari setelah ditandai selesai. Balas untuk membukanya kembali."
+  }
+}

@@ -1,0 +1,418 @@
+{
+  "health.archive": [
+    "1920a4880156",
+    "889b0d5c752c"
+  ],
+  "health.chip.failed": [
+    "f0f2383f8af8",
+    "dec8ee93fa9a"
+  ],
+  "health.chip.notConfigured": [
+    "dd1841d29502",
+    "af37ac94e9f0"
+  ],
+  "health.chip.running": [
+    "c071cf5f5ed6",
+    "cd3d121df6f7"
+  ],
+  "health.chip.skipped": [
+    "389595a44dc9",
+    "c6495430f883"
+  ],
+  "health.chip.verified": [
+    "4f7838402f37",
+    "bcfa5fc75f44"
+  ],
+  "health.columns.duration": [
+    "4fc52a3c4c55",
+    "6cecb49a79df"
+  ],
+  "health.columns.mismatches": [
+    "2174b39588c8",
+    "97be29ec2ea2"
+  ],
+  "health.columns.started": [
+    "ecbc89cd37a0",
+    "325dfc37c9ba"
+  ],
+  "health.columns.tables": [
+    "e3fe2a3fe52c",
+    "1c983bed9e70"
+  ],
+  "health.columns.trigger": [
+    "8b9c643731c9",
+    "c197b9ba106d"
+  ],
+  "health.columns.verdict": [
+    "4a36f89dafb0",
+    "a71bc39fe3f3"
+  ],
+  "health.copied": [
+    "4df6eaf3cfa7",
+    "5e58c2c1ecbc"
+  ],
+  "health.failed": [
+    "0759cb80c54e",
+    "8170ef833629"
+  ],
+  "health.finished": [
+    "31b7e0e36310",
+    "469f1058de37"
+  ],
+  "health.hideHistory": [
+    "db1ddf34fe74",
+    "4aba0cf329c2"
+  ],
+  "health.how": [
+    "82d003357bfd",
+    "122154f891c3"
+  ],
+  "health.intro": [
+    "00446b378a29",
+    "ef16c0709808"
+  ],
+  "health.localEncryption": [
+    "cc3c837a5891",
+    "c9a17f3f531b"
+  ],
+  "health.noBackupYet": [
+    "bf01f0af4067",
+    "c0181b03e2a9"
+  ],
+  "health.notConfiguredText": [
+    "c0bbfafa0548",
+    "36f6a1f96515"
+  ],
+  "health.notYetVerified": [
+    "b14c7d35ba3c",
+    "e6c9e6ce2c2c"
+  ],
+  "health.offsiteEnabled": [
+    "1ecb01fa5e19",
+    "e9d498e5ae5c"
+  ],
+  "health.offsiteMisconfigured": [
+    "7c0ba5ebc688",
+    "7db318c143d9"
+  ],
+  "health.offsiteNone": [
+    "8b2ba5fbbdba",
+    "1e3c857b6e16"
+  ],
+  "health.offsiteNoneHint": [
+    "56195b77b566",
+    "ec2ce05034bf"
+  ],
+  "health.passed": [
+    "a4616cf567c0",
+    "02cb807a83a7"
+  ],
+  "health.psqlErrors": [
+    "9f8d90bb305e",
+    "f28342f13238"
+  ],
+  "health.refresh": [
+    "0e9161011702",
+    "dafb59613e12"
+  ],
+  "health.rowCounts": [
+    "dcef29d6a0ce",
+    "0952ef7819b1"
+  ],
+  "health.rowCountsMissing": [
+    "4c68d3520f7d",
+    "df2a3fc9c7bb"
+  ],
+  "health.scheduleOff": [
+    "9ce96e7be53b",
+    "871d10e16afd"
+  ],
+  "health.scheduled": [
+    "908ecc7b4ad8",
+    "59e1f59ea029"
+  ],
+  "health.seeDetails": [
+    "665cedf75024",
+    "496540a3b678"
+  ],
+  "health.showHistory": [
+    "0f3047b1d5d1",
+    "11e5e44e9bd9"
+  ],
+  "health.skipped": [
+    "e1461bd8332a",
+    "25fc32d58c47"
+  ],
+  "health.startFailed": [
+    "fcbaf285e78e",
+    "ba09f54d54cd"
+  ],
+  "health.started": [
+    "7f487fb9c59b",
+    "11bf05f258ae"
+  ],
+  "health.tablesRestored": [
+    "a9ab6cda4fde",
+    "2ab8ff71636b"
+  ],
+  "health.tablesRestoredOf": [
+    "a07725933384",
+    "e5a898ea57e1"
+  ],
+  "health.title": [
+    "6a2bb48e88fb",
+    "2a2e5c21a7ad"
+  ],
+  "health.trigger.manual": [
+    "b0b9fe24ffa9",
+    "b0b9fe24ffa9"
+  ],
+  "health.trigger.scheduled": [
+    "4724f344c1c0",
+    "0b49c265f295"
+  ],
+  "health.verification": [
+    "4220d1dbf177",
+    "19678fc87148"
+  ],
+  "health.verifyNow": [
+    "db383efba6ae",
+    "493a9e9d17f8"
+  ],
+  "health.verifying": [
+    "63bbd08c916b",
+    "c2f6ff98f695"
+  ],
+  "pitr.afterLatest": [
+    "08e2905a76fb",
+    "99663d30ef39"
+  ],
+  "pitr.archiveBehind": [
+    "43e2cb81b51e",
+    "13053921492c"
+  ],
+  "pitr.baseBackups": [
+    "4a15d921706b",
+    "ea3f05cc2098"
+  ],
+  "pitr.beforeEarliest": [
+    "bc3fd1de30ad",
+    "0ed16c2fae88"
+  ],
+  "pitr.cancel": [
+    "19766ed6ccb2",
+    "bb9dbb406dcb"
+  ],
+  "pitr.changeLog": [
+    "9d6260954648",
+    "acb2f87a4d16"
+  ],
+  "pitr.close": [
+    "7d9eb7acb13e",
+    "0f2bd88ef0ac"
+  ],
+  "pitr.closeRunning": [
+    "58451fabc3f5",
+    "012bbcc6ba8b"
+  ],
+  "pitr.clusterBackups": [
+    "68be52412519",
+    "5e0226e9f0fd"
+  ],
+  "pitr.current": [
+    "e0d1b68224bf",
+    "75ba76e376a3"
+  ],
+  "pitr.days": [
+    "a2246fbc2542",
+    "fe61a2e037a1"
+  ],
+  "pitr.delayed": [
+    "a5c19c9f134a",
+    "a48f8f8b74c9"
+  ],
+  "pitr.earlierState": [
+    "d438ec793300",
+    "f168ee00c011"
+  ],
+  "pitr.earliest": [
+    "f0eccb7bf447",
+    "d58517cb2f69"
+  ],
+  "pitr.exactFrom": [
+    "0fe06df5849b",
+    "2ba49aa5bfd9"
+  ],
+  "pitr.exactReachesBack": [
+    "8b86115fda6f",
+    "58d66bd007a5"
+  ],
+  "pitr.failed": [
+    "8fae419411f7",
+    "6d5c24c852f8"
+  ],
+  "pitr.inProgress": [
+    "e2ca3bc5fc21",
+    "68bc4fdf847a"
+  ],
+  "pitr.intro": [
+    "538fbcf0df59",
+    "62fac12a7fb8"
+  ],
+  "pitr.jobMessage": [
+    "d2d1dc4f3311",
+    "d2d1dc4f3311"
+  ],
+  "pitr.lastFailed": [
+    "6a39af54abb2",
+    "3ffc0409e816"
+  ],
+  "pitr.latest": [
+    "8730d3c2022a",
+    "e952c99d0e5e"
+  ],
+  "pitr.nearestSnapshot": [
+    "0c15357ca373",
+    "a2fba95ca4da"
+  ],
+  "pitr.nextInLine": [
+    "53043a08c27a",
+    "fd77c6efbc9e"
+  ],
+  "pitr.noBase": [
+    "ada2c7e0d496",
+    "3e26f14aafc1"
+  ],
+  "pitr.noBaseCluster": [
+    "7e6cb00cc0cc",
+    "8b96b8b72134"
+  ],
+  "pitr.noContinuousLog": [
+    "db0e86aff8b7",
+    "8e3059fa70e0"
+  ],
+  "pitr.noReason": [
+    "b0827d8c24a1",
+    "799a47de7d61"
+  ],
+  "pitr.notYet": [
+    "a9549d7d0636",
+    "ca94b0bbdd8b"
+  ],
+  "pitr.phase.downloading": [
+    "6d1110e27177",
+    "58325457770a"
+  ],
+  "pitr.phase.extracting": [
+    "3836c2d79642",
+    "cb40960510c8"
+  ],
+  "pitr.phase.preparing": [
+    "0ff65f6c9f8c",
+    "f8f393bc162a"
+  ],
+  "pitr.phase.replaying": [
+    "7d5f8c644912",
+    "f1bfad55cb68"
+  ],
+  "pitr.phase.restoring": [
+    "1bddbb9c1a27",
+    "ea9734c7534f"
+  ],
+  "pitr.phase.waiting": [
+    "4232c04b7e54",
+    "919e5f80544b"
+  ],
+  "pitr.pickTime": [
+    "91d36e559260",
+    "29ac7d8f324f"
+  ],
+  "pitr.positionInLine": [
+    "981fb7754934",
+    "210dc096b44c"
+  ],
+  "pitr.queued": [
+    "d46c8eaace2e",
+    "442fe2bbb0c0"
+  ],
+  "pitr.reading": [
+    "eb380c0577cf",
+    "602ba778e73a"
+  ],
+  "pitr.recover": [
+    "0c5327fd45c7",
+    "e340bb728df2"
+  ],
+  "pitr.recoverDatabase": [
+    "05b1de27c52d",
+    "9b2e7e129c25"
+  ],
+  "pitr.recoverTo": [
+    "cf6311045ded",
+    "72f73b62d92d"
+  ],
+  "pitr.recoveredRequestedToast": [
+    "c7b46e94d955",
+    "16556902b71c"
+  ],
+  "pitr.recoveredTo": [
+    "791e93cd1f84",
+    "701ef1df56c4"
+  ],
+  "pitr.recoveredToRequested": [
+    "18522efa9641",
+    "97afd9d950c3"
+  ],
+  "pitr.recoveredToast": [
+    "33dc75d16884",
+    "5ffdcd15c3a1"
+  ],
+  "pitr.recoveringTo": [
+    "67f8279134af",
+    "95a3724652b6"
+  ],
+  "pitr.recoveryFailed": [
+    "966e07a16b11",
+    "6e1c42e9af3b"
+  ],
+  "pitr.replaces": [
+    "1407cf2848ce",
+    "9efcae30fec3"
+  ],
+  "pitr.retention": [
+    "3b1f58d94eac",
+    "a4b2520ceff9"
+  ],
+  "pitr.showProgress": [
+    "46d0200e027b",
+    "3d1fbb848e57"
+  ],
+  "pitr.startFailed": [
+    "843d35ee6efd",
+    "e9f968e43fb1"
+  ],
+  "pitr.takesMinutes": [
+    "9d6b0d0b87ea",
+    "64278a72b776"
+  ],
+  "pitr.title": [
+    "e7e5ba46b9f2",
+    "490865103705"
+  ],
+  "pitr.typeRestore": [
+    "ded4a89e56c7",
+    "bce4062a2512"
+  ],
+  "pitr.typeToConfirm": [
+    "caae235fa4a8",
+    "6ffaa3f0c63c"
+  ],
+  "pitr.unavailable": [
+    "ba5267423159",
+    "5ec3cdf82efb"
+  ],
+  "pitr.unknown": [
+    "b764cdc0eab7",
+    "f08f3414e973"
+  ]
+}

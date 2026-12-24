@@ -1,4 +1,5 @@
 import { sniffMime } from '../storage-facade/content-sniff';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Per-bucket upload limits: the largest file a bucket accepts and the media
@@ -38,6 +39,8 @@ export class BucketLimitInputError extends Error {}
 export interface BucketLimitViolation {
   status: 413 | 415;
   message: string;
+  code: string;
+  details?: Record<string, unknown>;
 }
 
 const UNITS: Record<string, number> = {
@@ -154,9 +157,21 @@ export function formatBytes(bytes: number): string {
 
 /** The 413 for a file over the bucket's limit; `size` is omitted when the length was not known up front. */
 export function sizeViolation(bucket: string, limit: number, size?: number): BucketLimitViolation {
-  const what = size === undefined ? 'The file is larger than' : `The file is ${formatBytes(size)} (${size} bytes);`;
-  const tail = size === undefined ? `the ${formatBytes(limit)} limit of bucket "${bucket}"` : `bucket "${bucket}" accepts files up to ${formatBytes(limit)} (${limit} bytes)`;
-  return { status: 413, message: `${what} ${tail}` };
+  const max = formatBytes(limit);
+  if (size === undefined) {
+    return { status: 413, ...coded('STORAGE_FILE_OVER_LIMIT', `The file is larger than the ${max} limit of bucket "${bucket}"`, { max, bucket }) };
+  }
+  const fileSize = formatBytes(size);
+  return {
+    status: 413,
+    ...coded('STORAGE_FILE_OVER_BUCKET_LIMIT', `The file is ${fileSize} (${size} bytes); bucket "${bucket}" accepts files up to ${max} (${limit} bytes)`, {
+      fileSize,
+      size,
+      bucket,
+      max,
+      limit,
+    }),
+  };
 }
 
 /**
@@ -176,9 +191,10 @@ export function checkUpload(
   }
   if (!mimeAllowed(upload.contentType, limits.allowedMimeTypes)) {
     const type = bareMimeType(upload.contentType);
+    const allowed = (limits.allowedMimeTypes ?? []).join(', ');
     return {
       status: 415,
-      message: `Files of type ${type} are not allowed in bucket "${bucket}"; it accepts: ${(limits.allowedMimeTypes ?? []).join(', ')}`,
+      ...coded('STORAGE_FILE_TYPE_NOT_ALLOWED', `Files of type ${type} are not allowed in bucket "${bucket}"; it accepts: ${allowed}`, { type, bucket, allowed }),
     };
   }
   return null;
@@ -216,6 +232,18 @@ function declaredTypeLie(head: Buffer, sniffed: string | null, declared?: string
   return null;
 }
 
+function contentRefusal(bucket: string, content: string, declared: string | null | undefined, types: string[]) {
+  const allowed = types.join(', ');
+  if (!declared) return coded('STORAGE_FILE_CONTENT_NOT_ALLOWED', `The file's content is ${content}; bucket "${bucket}" accepts: ${allowed}`, { content, bucket, allowed });
+  const said = bareMimeType(declared);
+  return coded('STORAGE_FILE_CONTENT_MISMATCH', `The file's content is ${content} (declared as ${said}); bucket "${bucket}" accepts: ${allowed}`, {
+    content,
+    declared: said,
+    bucket,
+    allowed,
+  });
+}
+
 /**
  * The file's own first bytes against the bucket's allowed-type list, so a `Content-Type` header alone
  * cannot satisfy it: a PNG sent as `text/plain` to a `text/plain` bucket is still a PNG (#424, #8).
@@ -235,15 +263,14 @@ export function contentViolation(
     return {
       status: 415,
       sniffed: lie,
-      message: `The file's content is ${lie} (declared as ${bareMimeType(declared)}); bucket "${bucket}" accepts: ${limits.allowedMimeTypes.join(', ')}`,
+      ...contentRefusal(bucket, lie, declared, limits.allowedMimeTypes),
     };
   }
   if (!sniffed || mimeAllowed(sniffed, limits.allowedMimeTypes)) return null;
-  const said = declared ? ` (declared as ${bareMimeType(declared)})` : '';
   return {
     status: 415,
     sniffed,
-    message: `The file's content is ${sniffed}${said}; bucket "${bucket}" accepts: ${limits.allowedMimeTypes.join(', ')}`,
+    ...contentRefusal(bucket, sniffed, declared, limits.allowedMimeTypes),
   };
 }
 

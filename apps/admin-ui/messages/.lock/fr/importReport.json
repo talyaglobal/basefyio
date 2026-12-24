@@ -1,0 +1,214 @@
+{
+  "card.aiButton": [
+    "3372e8d763bd",
+    "ea77dc7b5f2b"
+  ],
+  "card.aiButtonShort": [
+    "11fb682be0a0",
+    "a75d067fa44b"
+  ],
+  "card.aiTitle": [
+    "db3107b78d38",
+    "1b26613cfc36"
+  ],
+  "card.aiToast": [
+    "ab6eb4ac63b5",
+    "7ff5eef025fa"
+  ],
+  "card.aiToastDescription": [
+    "48a19e20b0e6",
+    "eb73d04d92fd"
+  ],
+  "card.authNotImported": [
+    "ae85220d2699",
+    "7492a393bcba"
+  ],
+  "card.authSkipped": [
+    "00896f62ebbd",
+    "7076286529e2"
+  ],
+  "card.buckets": [
+    "df6e5ac6b7da",
+    "1949e4951f92"
+  ],
+  "card.completed": [
+    "c4cc1456e2f8",
+    "607ab5cc6ce0"
+  ],
+  "card.failedTables": [
+    "3b58586c8e21",
+    "bfe2cd5fc9a0"
+  ],
+  "card.files": [
+    "6861e22bf1df",
+    "a1de81ea817c"
+  ],
+  "card.fromBrowser": [
+    "8a0aff407168",
+    "43b60ae887e1"
+  ],
+  "card.messagesLabel": [
+    "95f0a4023ec1",
+    "113fb1239b88"
+  ],
+  "card.notes": [
+    "f5544a89b22d",
+    "d083cf91fed8"
+  ],
+  "card.passwordsKept": [
+    "f8e1d1de4d5d",
+    "2bce8b13c3c8"
+  ],
+  "card.reimport": [
+    "7106b896e2e8",
+    "9681d469f305"
+  ],
+  "card.rowCounts": [
+    "bda55d36ccee",
+    "de3312034961"
+  ],
+  "card.rowCountsLastSync": [
+    "5fd882fac06e",
+    "f45cd8c88d10"
+  ],
+  "card.rowsCopied": [
+    "98b0fe9ec42b",
+    "c8474d6ad462"
+  ],
+  "card.tables": [
+    "510b89567ce3",
+    "3f3b4688e588"
+  ],
+  "card.title": [
+    "204d43e2e005",
+    "791ce2a050ab"
+  ],
+  "card.usersAdded": [
+    "8645e443c1f1",
+    "7178616b2cb3"
+  ],
+  "card.warnings": [
+    "804f180c1589",
+    "c9a67b3fa2da"
+  ],
+  "table.addKeys": [
+    "0e855444b2cf",
+    "a38a36697385"
+  ],
+  "table.allMatch": [
+    "c871a000c353",
+    "317ae01d5d1e"
+  ],
+  "table.countedDirect": [
+    "9ed0cd621f89",
+    "88f083ce63d9"
+  ],
+  "table.countedPlanned": [
+    "32c6562bf29e",
+    "3caa3cc1de86"
+  ],
+  "table.countedRest": [
+    "8134b0c9b349",
+    "c2b637f375f3"
+  ],
+  "table.differs": [
+    "5a4b5a17a4e9",
+    "dfd515881671"
+  ],
+  "table.estimated": [
+    "d342ed822e55",
+    "64546f2e9ada"
+  ],
+  "table.extra": [
+    "9acfa32e8cf4",
+    "8e9880876a26"
+  ],
+  "table.here": [
+    "aa3b17600d88",
+    "e9fab3ea2bc6"
+  ],
+  "table.hideMatching": [
+    "282726284107",
+    "d0dd76ca8874"
+  ],
+  "table.imported": [
+    "321f179c80ba",
+    "7e55d939047c"
+  ],
+  "table.key": [
+    "99a52df3ff3d",
+    "51dcb443ce80"
+  ],
+  "table.keyAdded": [
+    "279b8a60f444",
+    "c8ec4082b286"
+  ],
+  "table.keyAddedTitle": [
+    "145bc174bf0d",
+    "79b59523625c"
+  ],
+  "table.keyMissingTitle": [
+    "10526be9a83d",
+    "ae6898912c70"
+  ],
+  "table.keyNone": [
+    "140bedbf9c3f",
+    "3424b4ac5317"
+  ],
+  "table.keyPresentTitle": [
+    "80f016b37514",
+    "6335a6149d41"
+  ],
+  "table.keyYes": [
+    "8a798890fe93",
+    "3a3468fa89b2"
+  ],
+  "table.keyless": [
+    "a6882653668a",
+    "9fb8ab574c0d"
+  ],
+  "table.match": [
+    "4945a70fa7f9",
+    "10c60d62d335"
+  ],
+  "table.matching": [
+    "a2e581783359",
+    "372630c63901"
+  ],
+  "table.matchingUnverified": [
+    "2e5c567dfe4d",
+    "e46224f94d9f"
+  ],
+  "table.missing": [
+    "f73a52509382",
+    "a23725ad90ec"
+  ],
+  "table.notCounted": [
+    "3eebc296b06b",
+    "b1651fcb1a79"
+  ],
+  "table.showMatching": [
+    "4a7ba90dc0de",
+    "bf9995f7934f"
+  ],
+  "table.source": [
+    "0e570ca6fabe",
+    "0e570ca6fabe"
+  ],
+  "table.status": [
+    "920e413c7d41",
+    "de4dd03297a1"
+  ],
+  "table.table": [
+    "16d1c9050a0b",
+    "16d1c9050a0b"
+  ],
+  "table.uncounted": [
+    "d6c17cd8475c",
+    "a214b19fd99f"
+  ],
+  "table.unverified": [
+    "a5a1be143fd2",
+    "75f4475b8b09"
+  ]
+}

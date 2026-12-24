@@ -1,0 +1,165 @@
+{
+  "title": "Abläufe",
+  "description": "Automatisieren Sie Arbeit mit Auslösern und Aktionen. Ein Ablauf führt seine Aktionen der Reihe nach aus, wenn er ausgelöst wird.",
+  "newFlow": "Neuer Ablauf",
+  "loadFailed": "Abläufe konnten nicht geladen werden",
+  "loadError": "Die Abläufe konnten nicht geladen werden: {error}",
+  "tryAgain": "Erneut versuchen",
+  "loading": "Wird geladen …",
+  "cancel": "Abbrechen",
+  "empty": "Noch keine Abläufe. Erstellen Sie Ihre erste Automatisierung.",
+  "trigger": {
+    "manual": "Manuell (Schaltfläche „Ausführen“ oder API)",
+    "webhook": "Webhook (signierter HTTP-Aufruf)",
+    "schedule": "Zeitplan (Cron)"
+  },
+  "badge": {
+    "manual": "Manuell",
+    "webhook": "Webhook",
+    "schedule": "Zeitplan"
+  },
+  "action": {
+    "log": "Eine Protokollzeile schreiben",
+    "http": "Eine HTTP-Anfrage senden",
+    "sql": "SQL ausführen (nur lesend)"
+  },
+  "cron": {
+    "quarterHour": "alle 15 Minuten",
+    "hour": "stündlich",
+    "weekdays": "werktags um 09:00",
+    "midnight": "täglich um Mitternacht"
+  },
+  "secret": {
+    "title": "Webhook-Secret",
+    "description": "Wird nur einmal angezeigt. Speichern Sie es jetzt: Es signiert jeden Aufruf dieses Ablaufs und kann nicht erneut gelesen werden (rotieren Sie es, um ein neues zu erhalten).",
+    "stored": "Ich habe es gespeichert"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "Secret",
+    "copyUrl": "Webhook-URL kopieren",
+    "copySecret": "Webhook-Secret kopieren",
+    "send": "Senden Sie einen POST mit dem Header <signature>{header}</signature>. Anfragen, die älter als 5 Minuten sind, und Wiederholungen derselben signierten Anfrage werden abgelehnt. Der JSON-Body wird zur Eingabe des Laufs. Der ältere Header <old>{legacyHeader}</old> funktioniert noch, ist aber veraltet."
+  },
+  "card": {
+    "hideDetails": "Details von {name} ausblenden",
+    "showDetails": "Details von {name} anzeigen",
+    "actions": "{count, plural, one {# Aktion} other {# Aktionen}}",
+    "nextRun": "Nächster Lauf {date} (Cron in UTC)",
+    "notScheduled": "Deaktiviert, nicht geplant",
+    "flowEnabled": "Ablauf aktiviert",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
+    "run": "Ausführen",
+    "runNameWithInput": "{name} mit Eingabe ausführen",
+    "runWithInput": "Mit Eingabe ausführen",
+    "edit": "{name} bearbeiten",
+    "delete": "{name} löschen",
+    "webhook": "Webhook",
+    "rotate": "Secret rotieren",
+    "recentRuns": "Letzte Läufe",
+    "noRuns": "Noch keine Läufe.",
+    "loadOlder": "Ältere Läufe laden",
+    "runsFailed": "Läufe konnten nicht geladen werden",
+    "olderFailed": "Ältere Läufe konnten nicht geladen werden",
+    "updateFailed": "Ablauf konnte nicht aktualisiert werden",
+    "runFailedRequest": "Ablauf konnte nicht ausgeführt werden",
+    "deleteFailed": "Ablauf konnte nicht gelöscht werden",
+    "rotateFailed": "Secret konnte nicht rotiert werden",
+    "queued": "Lauf eingereiht und läuft noch. Das Ergebnis erscheint unter „Letzte Läufe“.",
+    "succeeded": "Lauf erfolgreich",
+    "runFailed": "Lauf fehlgeschlagen",
+    "runFailedWith": "Lauf fehlgeschlagen: {error}"
+  },
+  "delete": {
+    "title": "Ablauf löschen",
+    "description": "„{name}“ löschen? Das kann nicht rückgängig gemacht werden.",
+    "confirm": "Löschen"
+  },
+  "rotate": {
+    "title": "Webhook-Secret rotieren",
+    "description": "Aufrufer mit dem aktuellen Secret werden ab sofort abgelehnt. Das neue Secret wird nur einmal angezeigt.",
+    "confirm": "Rotieren"
+  },
+  "input": {
+    "title": "{name} mit Eingabe ausführen",
+    "description": "Aktionen lesen die Eingabe als <code>{example}</code>. Sie wird mit dem Lauf gespeichert, legen Sie also keine Geheimnisse hinein.",
+    "label": "Eingabe (JSON, optional)",
+    "run": "Ausführen",
+    "notJson": "Die Eingabe ist kein gültiges JSON: {reason}"
+  },
+  "run": {
+    "ms": "{value} ms",
+    "seconds": "{value} s",
+    "hide": "Laufdetails ausblenden",
+    "show": "Laufdetails anzeigen",
+    "details": "Details",
+    "noSteps": "Keine Schrittdetails erfasst.",
+    "ok": "OK",
+    "failed": "Fehlgeschlagen",
+    "step": "Schritt {step}",
+    "response": "Antwort von Schritt {step}",
+    "status": {
+      "queued": "In Warteschlange",
+      "running": "Läuft",
+      "success": "Erfolgreich",
+      "failed": "Fehlgeschlagen"
+    }
+  },
+  "problem": {
+    "name": "Geben Sie dem Ablauf einen Namen.",
+    "cron": "Geben Sie einen Cron-Ausdruck mit 5 Feldern ein, z. B. {example}.",
+    "message": "Geben Sie die zu protokollierende Nachricht ein.",
+    "url": "Geben Sie eine http(s)-URL ein.",
+    "query": "Geben Sie eine SELECT-Anweisung ein.",
+    "timeout": "Das Zeitlimit beträgt 1 bis 30 Sekunden.",
+    "emptyHeader": "Geben Sie einen Wert für den Header {header} ein oder entfernen Sie ihn.",
+    "body": "Der Body ist kein gültiges JSON."
+  },
+  "header": {
+    "invalid": "Ein Headername enthält weder Leerzeichen noch Doppelpunkte.",
+    "taken": "Dieser Header ist bereits aufgeführt.",
+    "value": "Header {header} von Aktion {number}",
+    "hidden": "Gespeicherter Wert (verborgen); zum Ersetzen tippen",
+    "valuePlaceholder": "Wert",
+    "remove": "Header {header} von Aktion {number} entfernen",
+    "needsAgain": "Für diese URL ist kein Wert gespeichert: Ein gespeicherter Wert wird nie an eine neue URL gesendet. Geben Sie den Wert ein oder entfernen Sie den Header.",
+    "namePlaceholder": "Headername, z. B. Authorization",
+    "newName": "Name des neuen Headers von Aktion {number}",
+    "add": "Header hinzufügen"
+  },
+  "dialog": {
+    "discardTitle": "Änderungen verwerfen?",
+    "discardDescription": "Dieser Ablauf hat nicht gespeicherte Änderungen.",
+    "discardConfirm": "Änderungen verwerfen",
+    "saved": "Ablauf gespeichert",
+    "created": "Ablauf erstellt",
+    "saveFailed": "Ablauf konnte nicht gespeichert werden",
+    "blocked": "{error} Interne und private Adressen sind aus Sicherheitsgründen gesperrt; verwenden Sie eine öffentliche https://-URL.",
+    "editTitle": "{name} bearbeiten",
+    "newTitle": "Neuer Ablauf",
+    "description": "Legen Sie einen Auslöser und die nacheinander auszuführenden Aktionen fest.",
+    "name": "Name",
+    "namePlaceholder": "Bei neuer Bestellung benachrichtigen",
+    "trigger": "Auslöser",
+    "triggerType": "Art des Auslösers",
+    "cronLabel": "Cron-Ausdruck (UTC)",
+    "webhookNote": "Nach dem Speichern erhalten Sie die URL des Ablaufs und ein Secret. Aufrufe müssen mit dem Secret signiert sein (HMAC-SHA256).",
+    "actions": "Aktionen",
+    "add": "Hinzufügen",
+    "note": "Aktionen laufen der Reihe nach. In einer Protokollnachricht, einer HTTP-URL (Pfad und Query), deren Headern und Body können Sie <mono>{inputExample}</mono> (Eingabe des Laufs), <mono>{stepExample}</mono> (<code>{okField}</code>, <code>{statusField}</code> oder <code>{detailField}</code> eines früheren Schritts, ab 0 gezählt), <mono>{runExample}</mono> und <mono>{flowExample}</mono> verwenden; ein fehlender Wert bleibt leer. SQL-Abfragen nehmen keine Vorlagenwerte an. Ein HTTP-Aufruf bricht nach 10 Sekunden ohne Antwort ab oder nach dem von Ihnen gesetzten Zeitlimit (1 bis 30 Sekunden für den ganzen Aufruf). Weiterleitungen werden nicht verfolgt und eine 3xx-Antwort lässt den Schritt fehlschlagen; ein fehlgeschlagener Lauf wird nach etwa 3 Sekunden einmal ab der ersten Aktion wiederholt. Ein Lauf behält die ersten 2000 Zeichen jeder HTTP-Antwort, und jedes Teammitglied kann sie lesen: Tokens, Passwörter und geheime Headerwerte darin werden maskiert, rufen Sie aber keinen Dienst auf, dessen Antwort privat bleiben muss.",
+    "noActions": "Fügen Sie mindestens eine Aktion hinzu.",
+    "actionType": "Typ von Aktion {number}",
+    "removeAction": "Aktion {number} entfernen",
+    "logPlaceholder": "Zu protokollierende Nachricht, z. B. Neue Bestellung {example}",
+    "sqlLabel": "SQL-Abfrage von Aktion {number}",
+    "sqlNote": "Eine SELECT-, WITH-, VALUES-, TABLE- oder EXPLAIN-Anweisung auf der Datenbank dieses Projekts, nur lesend und zurückgerollt, mit den Prüfungen des SQL-Editors. Das Schrittergebnis zeigt Zeilenzahl und erste Zeilen.",
+    "method": "HTTP-Methode",
+    "bodyPlaceholder": "Anfrage-Body (optional), z. B. {example}",
+    "bodyLabel": "Anfrage-Body von Aktion {number}",
+    "timeout": "Zeitlimit (Sekunden)",
+    "timeoutLabel": "Zeitlimit von Aktion {number} in Sekunden",
+    "save": "Speichern",
+    "create": "Erstellen"
+  }
+}

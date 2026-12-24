@@ -1,0 +1,105 @@
+{
+  "questions": {
+    "building": {
+      "prompt": "What are you building?",
+      "options": {
+        "crm": "CRM / sales tracking",
+        "inventory": "Inventory / stock system",
+        "erp": "ERP / accounting / HR",
+        "marketplace": "Marketplace / e-commerce",
+        "saas": "SaaS application",
+        "cms": "Content management (CMS)",
+        "ai": "AI application / knowledge base",
+        "analytics": "Analytics / dashboard",
+        "files": "File / document library",
+        "other": "Something else"
+      }
+    },
+    "users": {
+      "prompt": "Who will use it?",
+      "options": {
+        "me": "Just me",
+        "smallTeam": "A small team",
+        "department": "A whole department",
+        "company": "The entire company",
+        "customers": "My customers / end users"
+      }
+    },
+    "structure": {
+      "prompt": "Which best describes your data?",
+      "options": {
+        "tables": "Mostly tables & spreadsheets",
+        "flexible": "Forms with flexible / changing fields",
+        "connected": "Lots of connected relationships",
+        "files": "Large files & documents",
+        "timeSeries": "Time-series / measurements",
+        "mix": "A mix of these"
+      }
+    },
+    "priority": {
+      "prompt": "What matters most?",
+      "options": {
+        "reliable": "Reliable records, transactions & consistency",
+        "iteration": "Fast iteration & a flexible schema",
+        "reporting": "Reporting, dashboards & aggregation",
+        "search": "Search across content",
+        "files": "Storing & sharing files",
+        "collaboration": "Collaboration"
+      }
+    },
+    "scale": {
+      "prompt": "How much data do you expect?",
+      "options": {
+        "under10k": "Under 10,000 records",
+        "upTo1m": "10,000 – 1 million",
+        "upTo100m": "1 – 100 million",
+        "over100m": "More than 100 million"
+      }
+    }
+  },
+  "templates": {
+    "CRM": "CRM Starter",
+    "Inventory": "Inventory Starter",
+    "ERP": "ERP Starter",
+    "Marketplace": "Marketplace Starter",
+    "SaaS": "SaaS Starter",
+    "CMS": "CMS Starter",
+    "AI": "AI Knowledge Starter",
+    "Analytics": "Analytics Starter",
+    "Files": "File Library Starter",
+    "General": "General Starter"
+  },
+  "recommendation": {
+    "relationalTitle": "Relational Database",
+    "documentTitle": "Document Database",
+    "describedTables": "You described your data as \"{answer}\", which fits well-defined tables.",
+    "stableShape": "Your answers point to records with a stable shape, which fit well-defined tables.",
+    "transactions": "You need reliable records and consistency, a strength of this model.",
+    "connected": "Your records are highly connected; related tables capture those links cleanly.",
+    "reporting": "You care about reporting or time-series data, which runs efficiently over structured tables.",
+    "describedChanging": "You described your data as \"{answer}\", so the fields will change over time.",
+    "variableShape": "{count, select, 0 {Your answers point to records that can vary in shape, which suit documents.} 1 {Your answer \"{first}\" points to records that can vary in shape, which suit documents.} 2 {Your answers \"{first}\" and \"{second}\" point to records that can vary in shape, which suit documents.} 3 {Your answers \"{first}\", \"{second}\" and \"{third}\" point to records that can vary in shape, which suit documents.} other {Your answers \"{first}\", \"{second}\", \"{third}\" and \"{fourth}\" point to records that can vary in shape, which suit documents.}}",
+    "flexible": "A flexible document model lets you evolve the shape without migrations.",
+    "search": "You want search across content: enable AI embeddings (pgvector) on the project for semantic search once it is created.",
+    "scaleLarge": "Every project has its own database. At this volume plan indexes, partitioning or archiving, and check your plan's storage limits.",
+    "scaleMedium": "This volume is comfortably handled by your project's own database with proper indexes.",
+    "scaleSmall": "This volume is well within a single project, no special scaling needed to start.",
+    "filesNote": "Heads up: large files (PDFs, images, video) should go in your project Storage, with the database holding the file metadata and links.",
+    "documentAlternative": "Document model — if your fields will change often or each record can look different.",
+    "relationalAlternative": "Relational model — if your data settles into a fixed shape and you need joins or strict rules."
+  },
+  "view": {
+    "recommends": "basefyio recommends",
+    "suggestedTemplate": "Suggested template",
+    "starterTables": "Starter tables:",
+    "starterCollections": "Starter collections:",
+    "scale": "<label>Scale:</label> {text}",
+    "alternative": "<label>Alternative:</label> {text}",
+    "startOver": "Start over",
+    "use": "Use this — continue",
+    "back": "Back",
+    "advisor": "basefyio advisor",
+    "progress": "{step} / {total}",
+    "footer": "No database jargon — just pick what fits. You can change everything later."
+  }
+}

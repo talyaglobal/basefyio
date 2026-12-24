@@ -17,67 +17,57 @@ import {
   Binary,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import type { AppMessages } from '@/lib/i18n/messages';
 
-export type FieldCategory =
-  | 'ID & Keys'
-  | 'Numbers'
-  | 'Text'
-  | 'Date & Time'
-  | 'Boolean'
-  | 'JSON'
-  | 'Binary';
+type FieldTypeKey = keyof AppMessages['tableEditor']['fieldTypes']['type'];
+
+/** A key of `tableEditor.fieldTypes.category`. */
+export type FieldCategory = 'id' | 'numbers' | 'text' | 'dateTime' | 'boolean' | 'json' | 'binary';
 
 export interface PgFieldType {
+  /** The type as SQL writes it. */
   value: string;
-  label: string;
-  description: string;
+  /** Its name and its description are `tableEditor.fieldTypes.type.<key>`. */
+  key: FieldTypeKey;
   icon: LucideIcon;
   category: FieldCategory;
 }
 
-export const FIELD_CATEGORIES: FieldCategory[] = [
-  'ID & Keys',
-  'Numbers',
-  'Text',
-  'Date & Time',
-  'Boolean',
-  'JSON',
-  'Binary',
-];
+export const FIELD_CATEGORIES: FieldCategory[] = ['id', 'numbers', 'text', 'dateTime', 'boolean', 'json', 'binary'];
 
 export const PG_FIELD_TYPES: PgFieldType[] = [
   // ID & Keys
-  { value: 'uuid', label: 'UUID', description: 'Auto-generated unique ID', icon: Fingerprint, category: 'ID & Keys' },
-  { value: 'serial', label: 'Serial', description: 'Auto-increment integer (1, 2, 3...)', icon: ArrowUp01, category: 'ID & Keys' },
-  { value: 'bigserial', label: 'Big Serial', description: 'Auto-increment large integer', icon: ArrowUp01, category: 'ID & Keys' },
+  { value: 'uuid', key: 'uuid', icon: Fingerprint, category: 'id' },
+  { value: 'serial', key: 'serial', icon: ArrowUp01, category: 'id' },
+  { value: 'bigserial', key: 'bigserial', icon: ArrowUp01, category: 'id' },
 
   // Numbers
-  { value: 'integer', label: 'Integer', description: 'Whole number (-2B to 2B)', icon: Hash, category: 'Numbers' },
-  { value: 'bigint', label: 'Big Integer', description: 'Large whole number', icon: Hash, category: 'Numbers' },
-  { value: 'smallint', label: 'Small Integer', description: 'Small whole number (-32K to 32K)', icon: Hash, category: 'Numbers' },
-  { value: 'numeric', label: 'Numeric', description: 'Exact decimal (money, precision math)', icon: Sigma, category: 'Numbers' },
-  { value: 'real', label: 'Float', description: 'Approximate decimal (6 digits)', icon: Gauge, category: 'Numbers' },
-  { value: 'double precision', label: 'Double', description: 'High-precision decimal (15 digits)', icon: Gauge, category: 'Numbers' },
+  { value: 'integer', key: 'integer', icon: Hash, category: 'numbers' },
+  { value: 'bigint', key: 'bigint', icon: Hash, category: 'numbers' },
+  { value: 'smallint', key: 'smallint', icon: Hash, category: 'numbers' },
+  { value: 'numeric', key: 'numeric', icon: Sigma, category: 'numbers' },
+  { value: 'real', key: 'real', icon: Gauge, category: 'numbers' },
+  { value: 'double precision', key: 'double', icon: Gauge, category: 'numbers' },
 
   // Text
-  { value: 'text', label: 'Text', description: 'Unlimited length text', icon: Type, category: 'Text' },
-  { value: 'varchar(255)', label: 'Varchar(255)', description: 'Text up to 255 characters', icon: Text, category: 'Text' },
+  { value: 'text', key: 'text', icon: Type, category: 'text' },
+  { value: 'varchar(255)', key: 'varchar', icon: Text, category: 'text' },
 
   // Date & Time
-  { value: 'timestamptz', label: 'Timestamp (TZ)', description: 'Date + time with timezone', icon: CalendarClock, category: 'Date & Time' },
-  { value: 'timestamp', label: 'Timestamp', description: 'Date + time without timezone', icon: CalendarClock, category: 'Date & Time' },
-  { value: 'date', label: 'Date', description: 'Date only (year-month-day)', icon: CalendarDays, category: 'Date & Time' },
-  { value: 'time', label: 'Time', description: 'Time only (hour:min:sec)', icon: Clock, category: 'Date & Time' },
+  { value: 'timestamptz', key: 'timestamptz', icon: CalendarClock, category: 'dateTime' },
+  { value: 'timestamp', key: 'timestamp', icon: CalendarClock, category: 'dateTime' },
+  { value: 'date', key: 'date', icon: CalendarDays, category: 'dateTime' },
+  { value: 'time', key: 'time', icon: Clock, category: 'dateTime' },
 
   // Boolean
-  { value: 'boolean', label: 'Boolean', description: 'True or false', icon: ToggleLeft, category: 'Boolean' },
+  { value: 'boolean', key: 'boolean', icon: ToggleLeft, category: 'boolean' },
 
   // JSON
-  { value: 'jsonb', label: 'JSONB', description: 'Binary JSON (searchable, indexed)', icon: Braces, category: 'JSON' },
-  { value: 'json', label: 'JSON', description: 'Raw JSON text', icon: Code, category: 'JSON' },
+  { value: 'jsonb', key: 'jsonb', icon: Braces, category: 'json' },
+  { value: 'json', key: 'json', icon: Code, category: 'json' },
 
   // Binary
-  { value: 'bytea', label: 'Binary', description: 'Raw binary data', icon: Binary, category: 'Binary' },
+  { value: 'bytea', key: 'bytea', icon: Binary, category: 'binary' },
 ];
 
 export const DEFAULT_SUGGESTIONS: Record<string, string[]> = {

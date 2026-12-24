@@ -1,4 +1,7 @@
-import type { HTMLAttributes } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { HTMLAttributes, ReactNode } from "react";
+import { formatDay } from "@/lib/i18n/dates";
+import { frameText, type TextLanguage } from "@/lib/i18n/text-language";
 import { cx, requireText } from "./cx";
 import { Link } from "./link";
 
@@ -8,19 +11,27 @@ export interface Source {
   label: string;
   /** Where the reader can check it. */
   href?: string;
+  /** The language of the label, when it is record text without a translation. */
+  language?: TextLanguage;
 }
+
+/** What the date says, and its message in ui.sourceLine. */
+const DATE_MESSAGE = {
+  "As of": "asOf",
+  Read: "read",
+  Recorded: "recorded",
+  Written: "written",
+  "Last reviewed": "lastReviewed",
+} as const;
+
+export type SourceDateLabel = keyof typeof DATE_MESSAGE;
 
 export interface SourceLineProps extends Omit<HTMLAttributes<HTMLParagraphElement>, "children"> {
   source: Source;
   /** ISO date (YYYY-MM-DD) or date-time of the reading or recording. */
   date?: string;
-  /** The verb before the date: "Recorded", "Measured", "Read". Default "As of". */
-  dateLabel?: string;
-}
-
-/** Shows an ISO date as YYYY-MM-DD: unambiguous in every locale. */
-export function isoDay(value: string): string {
-  return value.slice(0, 10);
+  /** What happened on the date. A new one needs a message in ui.sourceLine. Default "As of". */
+  dateLabel?: SourceDateLabel;
 }
 
 /**
@@ -29,16 +40,20 @@ export function isoDay(value: string): string {
  * An empty label throws during rendering, so a static build fails rather than ship an unsourced figure.
  */
 export function SourceLine({ source, date, dateLabel = "As of", className, ...rest }: SourceLineProps) {
+  const t = useTranslations("ui.sourceLine");
+  const locale = useLocale();
   const label = requireText(source?.label, "SourceLine source.label");
   return (
-    <p className={cx("text-body-sm text-muted-foreground", className)} {...rest}>
-      <span>Source: </span>
-      {source.href ? <Link href={source.href}>{label}</Link> : <span>{label}</span>}
+    <p className={cx("text-body-sm text-muted-foreground", className)} {...frameText(locale)} {...rest}>
+      {t.rich("source", {
+        source: label,
+        link: (words: ReactNode) => (source.href ? <Link href={source.href} {...source.language}>{words}</Link> : <span {...source.language}>{words}</span>),
+      })}
       {date ? (
         <>
           <span aria-hidden="true"> · </span>
           <span className="whitespace-nowrap">
-            {dateLabel} <time dateTime={date}>{isoDay(date)}</time>
+            {t.rich(DATE_MESSAGE[dateLabel], { date: formatDay(date, locale), time: (day: ReactNode) => <time dateTime={date}>{day}</time> })}
           </span>
         </>
       ) : null}

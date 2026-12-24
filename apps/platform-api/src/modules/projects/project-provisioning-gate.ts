@@ -46,11 +46,11 @@ export function provisioningGateRefusal(
   status: string | null | undefined,
   method: string,
   path: string,
-): { code: string; message: string } | null {
+): { code: string; message: string; details?: { action: string } } | null {
   if (!isSetupStatus(status)) return null;
   if (isOpenDuringSetup(method, path)) return null;
   return status === 'PROVISIONING'
-    ? { code: 'PROJECT_PROVISIONING', message: 'The project is still being set up. Try again when it is ready.' }
+    ? { code: 'PROJECT_PROVISIONING', message: 'The project is still being set up. Try again when it is ready.', details: { action: 'use' } }
     : {
         code: 'PROJECT_PROVISIONING_FAILED',
         message: 'The project setup failed. Retry the setup or delete the project.',

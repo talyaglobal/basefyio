@@ -15,12 +15,13 @@ import { functionsAccess } from './edge-functions-access';
 import { FunctionLimits, isFreeTier, limitsForPlan } from './function-limits';
 import { FunctionUsageService } from './function-usage.service';
 import { auditFunctions } from './functions-audit';
+import { coded } from '../../common/errors/coded';
 
 export const FUNCTIONS_FREE_PROJECT_LIMIT_CODE = 'FUNCTIONS_FREE_PROJECT_LIMIT';
 /** Default of EDGE_FREE_PROJECTS_PER_ACCOUNT. */
 export const DEFAULT_FREE_PROJECTS_PER_ACCOUNT = 2;
 
-type PlanRow = { name: string; features: unknown } | null | undefined;
+type PlanRow = { name: string; displayName?: string; features: unknown } | null | undefined;
 
 function featuresOf(plan: PlanRow): Record<string, unknown> | null {
   const f = plan?.features;
@@ -28,10 +29,11 @@ function featuresOf(plan: PlanRow): Record<string, unknown> | null {
 }
 
 /** A team's plan for Functions purposes; no subscription row counts as Free. */
-function planFacts(sub: { plan?: PlanRow } | null | undefined): { name: string; features: Record<string, unknown> | null; included: boolean; freeTier: boolean } {
+function planFacts(sub: { plan?: PlanRow } | null | undefined): { name: string; displayName: string; features: Record<string, unknown> | null; included: boolean; freeTier: boolean } {
   const name = sub ? String(sub.plan?.name ?? '') : 'free';
   const features = featuresOf(sub?.plan);
-  return { name, features, included: planIncludesFunctions(name, features), freeTier: isFreeTier(name, features) };
+  const displayName = sub ? sub.plan?.displayName || name : 'Free';
+  return { name, displayName, features, included: planIncludesFunctions(name, features), freeTier: isFreeTier(name, features) };
 }
 
 /**
@@ -95,7 +97,7 @@ export class FunctionsPlansService {
   }
 
   private async teamPlan(teamId: string) {
-    const sub = await this.prisma.subscription.findUnique({ where: { teamId }, select: { plan: { select: { name: true, features: true } } } });
+    const sub = await this.prisma.subscription.findUnique({ where: { teamId }, select: { plan: { select: { name: true, displayName: true, features: true } } } });
     return planFacts(sub);
   }
 
@@ -133,6 +135,7 @@ export class FunctionsPlansService {
       suspendedReason: suspension ? suspension.reason || null : null,
       planIncluded: plan.included,
       planName: plan.name,
+      planDisplayName: plan.displayName,
       freeTier: plan.freeTier,
       freeProjects: free ? { used: free.used, cap: free.cap } : null,
       limits: publicLimits(limits),
@@ -165,6 +168,7 @@ export class FunctionsPlansService {
             statusCode: 403,
             code: FUNCTIONS_FREE_PROJECT_LIMIT_CODE,
             message: `On the Free plan, Functions can be on in ${cap} project${cap === 1 ? '' : 's'} per account. Turn it off in another project or upgrade the plan.`,
+            details: { count: cap },
           });
         }
       }
@@ -193,9 +197,9 @@ export class FunctionsPlansService {
    */
   async teamUsage(teamId: string, userId: string | undefined) {
     await this.gates.assertPlatformOpen();
-    if (!userId) throw new ForbiddenException('A signed-in team member is required.');
+    if (!userId) throw new ForbiddenException(coded('FUNCTION_MEMBER_REQUIRED', 'A signed-in team member is required.'));
     const member = await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
-    if (!member) throw new ForbiddenException('Not a member of this team');
+    if (!member) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     const plan = await this.teamPlan(teamId);
     const limits = limitsForPlan(plan.name, plan.features);
     const projects = (await this.prisma.project.findMany({

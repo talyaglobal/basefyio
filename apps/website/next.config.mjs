@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 const { version: RELEASE_VERSION } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -20,12 +22,26 @@ const nextConfig = {
     NEXT_PUBLIC_BUILD_ID: BUILD_ID,
     NEXT_PUBLIC_RELEASE_VERSION: RELEASE_VERSION,
   },
+  // Title, description, canonical and Open Graph tags are always in the first <head>. By default Next.js sends them
+  // later, inside <body>, to every reader but the crawlers on its own list, which lacks Googlebot and the AI crawlers.
+  htmlLimitedBots: /.*/,
   // The docs pages, their Markdown twins and llms-full.txt read content/docs at request time.
   outputFileTracingIncludes: {
     '/docs/[[...slug]]': ['./content/docs/**/*'],
     '/api/docs-md/[slug]': ['./content/docs/**/*'],
     '/api/docs-search': ['./content/docs/**/*'],
     '/llms-full.txt': ['./content/docs/**/*'],
+  },
+  // Reading a message on the server must not put next-intl's browser provider, and with it the
+  // message formatter (13 kB gzipped), on the page: only the subtrees of ClientMessages load it.
+  experimental: { optimizePackageImports: ['next-intl'] },
+  // A React hydration bug in the react-dom that Next.js 15.5 carries; the loader explains it and when to delete it.
+  webpack(config) {
+    config.module.rules.push({
+      test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom(-experimental)?[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+      use: fileURLToPath(new URL('./scripts/react-hydration-replay.cjs', import.meta.url)),
+    });
+    return config;
   },
   // No page uses next/image, so the optimizer (/_next/image) stays off.
   images: { unoptimized: true },
@@ -72,4 +88,8 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Languages: messages and the request's locale come from src/i18n/request.ts. next-intl's own
+// routing middleware is not used (src/middleware.ts routes the three hosts and the languages).
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+export default withNextIntl(nextConfig);

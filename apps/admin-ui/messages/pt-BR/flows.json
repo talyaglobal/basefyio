@@ -1,0 +1,165 @@
+{
+  "title": "Fluxos",
+  "description": "Automatize o trabalho com gatilhos e ações. Um fluxo executa as ações em ordem quando é disparado.",
+  "newFlow": "Novo fluxo",
+  "loadFailed": "Falha ao carregar os fluxos",
+  "loadError": "Não foi possível carregar os fluxos: {error}",
+  "tryAgain": "Tentar de novo",
+  "loading": "Carregando…",
+  "cancel": "Cancelar",
+  "empty": "Nenhum fluxo ainda. Crie sua primeira automação.",
+  "trigger": {
+    "manual": "Manual (botão Executar ou API)",
+    "webhook": "Webhook (chamada HTTP assinada)",
+    "schedule": "Agendamento (cron)"
+  },
+  "badge": {
+    "manual": "Manual",
+    "webhook": "Webhook",
+    "schedule": "Agendado"
+  },
+  "action": {
+    "log": "Gravar uma linha de log",
+    "http": "Enviar uma requisição HTTP",
+    "sql": "Executar SQL (somente leitura)"
+  },
+  "cron": {
+    "quarterHour": "a cada 15 minutos",
+    "hour": "a cada hora",
+    "weekdays": "dias úteis às 09:00",
+    "midnight": "todo dia à meia-noite"
+  },
+  "secret": {
+    "title": "Secret do webhook",
+    "description": "Exibido uma única vez. Guarde agora: ele assina cada chamada a este fluxo e não pode ser lido de novo (troque-o para receber um novo).",
+    "stored": "Já guardei"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "Secret",
+    "copyUrl": "Copiar URL do webhook",
+    "copySecret": "Copiar secret do webhook",
+    "send": "Envie um POST com o cabeçalho <signature>{header}</signature>. Requisições com mais de 5 minutos e repetições da mesma requisição assinada são recusadas. O corpo JSON vira a entrada da execução. O cabeçalho antigo <old>{legacyHeader}</old> ainda funciona, mas está obsoleto."
+  },
+  "card": {
+    "hideDetails": "Ocultar detalhes de {name}",
+    "showDetails": "Mostrar detalhes de {name}",
+    "actions": "{count, plural, one {# ação} many {# de ações} other {# ações}}",
+    "nextRun": "Próxima execução {date} (cron em UTC)",
+    "notScheduled": "Sem agendamento enquanto desativado",
+    "flowEnabled": "Fluxo ativado",
+    "enabled": "Ativado",
+    "disabled": "Desativado",
+    "run": "Executar",
+    "runNameWithInput": "Executar {name} com entrada",
+    "runWithInput": "Executar com entrada",
+    "edit": "Editar {name}",
+    "delete": "Excluir {name}",
+    "webhook": "Webhook",
+    "rotate": "Trocar secret",
+    "recentRuns": "Execuções recentes",
+    "noRuns": "Nenhuma execução ainda.",
+    "loadOlder": "Carregar execuções anteriores",
+    "runsFailed": "Falha ao carregar as execuções",
+    "olderFailed": "Falha ao carregar as execuções anteriores",
+    "updateFailed": "Falha ao atualizar o fluxo",
+    "runFailedRequest": "Falha ao executar o fluxo",
+    "deleteFailed": "Falha ao excluir o fluxo",
+    "rotateFailed": "Falha ao trocar o secret",
+    "queued": "Execução na fila e ainda rodando. O resultado aparece em Execuções recentes.",
+    "succeeded": "A execução foi concluída com sucesso",
+    "runFailed": "A execução falhou",
+    "runFailedWith": "A execução falhou: {error}"
+  },
+  "delete": {
+    "title": "Excluir fluxo",
+    "description": "Excluir “{name}”? Esta ação não pode ser desfeita.",
+    "confirm": "Excluir"
+  },
+  "rotate": {
+    "title": "Trocar o secret do webhook",
+    "description": "Chamadas com o secret atual passam a ser recusadas. O novo secret é exibido uma única vez.",
+    "confirm": "Trocar"
+  },
+  "input": {
+    "title": "Executar {name} com entrada",
+    "description": "As ações leem a entrada como <code>{example}</code>. Ela é armazenada com a execução, então não coloque segredos nela.",
+    "label": "Entrada (JSON, opcional)",
+    "run": "Executar",
+    "notJson": "A entrada não é um JSON válido: {reason}"
+  },
+  "run": {
+    "ms": "{value} ms",
+    "seconds": "{value} s",
+    "hide": "Ocultar detalhes da execução",
+    "show": "Mostrar detalhes da execução",
+    "details": "Detalhes",
+    "noSteps": "Nenhum detalhe de etapa registrado.",
+    "ok": "OK",
+    "failed": "Falhas",
+    "step": "Etapa {step}",
+    "response": "Resposta da etapa {step}",
+    "status": {
+      "queued": "Na fila",
+      "running": "Em andamento",
+      "success": "Sucesso",
+      "failed": "Falhou"
+    }
+  },
+  "problem": {
+    "name": "Dê um nome ao fluxo.",
+    "cron": "Digite uma expressão cron de 5 campos, ex.: {example}.",
+    "message": "Digite a mensagem a registrar.",
+    "url": "Digite uma URL http(s).",
+    "query": "Digite uma única instrução SELECT.",
+    "timeout": "O tempo limite é de 1 a 30 segundos.",
+    "emptyHeader": "Digite um valor para o cabeçalho {header} ou remova-o.",
+    "body": "O corpo não é um JSON válido."
+  },
+  "header": {
+    "invalid": "O nome de um cabeçalho não tem espaços nem dois-pontos.",
+    "taken": "Este cabeçalho já está na lista.",
+    "value": "Cabeçalho {header} da ação {number}",
+    "hidden": "Valor armazenado (oculto); digite para substituir",
+    "valuePlaceholder": "Valor",
+    "remove": "Remover o cabeçalho {header} da ação {number}",
+    "needsAgain": "Não há valor armazenado para esta URL: um valor armazenado nunca é enviado a uma URL nova. Digite o valor ou remova o cabeçalho.",
+    "namePlaceholder": "Nome do cabeçalho, ex.: Authorization",
+    "newName": "Nome do novo cabeçalho da ação {number}",
+    "add": "Adicionar cabeçalho"
+  },
+  "dialog": {
+    "discardTitle": "Descartar suas alterações?",
+    "discardDescription": "Este fluxo tem alterações não salvas.",
+    "discardConfirm": "Descartar alterações",
+    "saved": "Fluxo salvo",
+    "created": "Fluxo criado",
+    "saveFailed": "Falha ao salvar o fluxo",
+    "blocked": "{error} Endereços internos e privados são bloqueados por segurança; use uma URL https:// pública.",
+    "editTitle": "Editar {name}",
+    "newTitle": "Novo fluxo",
+    "description": "Defina um gatilho e as ações a executar, em ordem.",
+    "name": "Nome",
+    "namePlaceholder": "Avisar sobre novo pedido",
+    "trigger": "Gatilho",
+    "triggerType": "Tipo de gatilho",
+    "cronLabel": "Expressão cron (UTC)",
+    "webhookNote": "Depois de salvar você recebe a URL do fluxo e um secret. As chamadas precisam ser assinadas com o secret (HMAC-SHA256).",
+    "actions": "Ações",
+    "add": "Adicionar",
+    "note": "As ações rodam em ordem. Em uma mensagem de log, numa URL HTTP (caminho e query), nos cabeçalhos e no corpo você pode usar <mono>{inputExample}</mono> (a entrada da execução), <mono>{stepExample}</mono> (<code>{okField}</code>, <code>{statusField}</code> ou <code>{detailField}</code> de uma etapa anterior, contando a partir de 0), <mono>{runExample}</mono> e <mono>{flowExample}</mono>; um valor ausente fica vazio. Consultas SQL não recebem valores de modelo. Uma chamada HTTP desiste após 10 segundos sem resposta, ou após o tempo limite que você definir (de 1 a 30 segundos, para a chamada inteira). Redirecionamentos não são seguidos e uma resposta 3xx faz a etapa falhar; uma execução com falha é repetida uma vez, desde a primeira ação, após cerca de 3 segundos. Uma execução guarda os primeiros 2000 caracteres de cada resposta HTTP, e todo membro da equipe pode lê-la: tokens, senhas e valores secretos de cabeçalho são mascarados, mas evite chamar um serviço cuja resposta precise ficar privada.",
+    "noActions": "Adicione pelo menos uma ação.",
+    "actionType": "Tipo da ação {number}",
+    "removeAction": "Remover a ação {number}",
+    "logPlaceholder": "Mensagem a registrar, ex.: Novo pedido {example}",
+    "sqlLabel": "Consulta SQL da ação {number}",
+    "sqlNote": "Uma instrução SELECT, WITH, VALUES, TABLE ou EXPLAIN no banco de dados deste projeto, somente leitura e revertida, com as verificações do editor SQL. O resultado da etapa mostra o número de linhas e as primeiras linhas.",
+    "method": "Método HTTP",
+    "bodyPlaceholder": "Corpo da requisição (opcional), ex.: {example}",
+    "bodyLabel": "Corpo da requisição da ação {number}",
+    "timeout": "Tempo limite (segundos)",
+    "timeoutLabel": "Tempo limite da ação {number} em segundos",
+    "save": "Salvar",
+    "create": "Criar"
+  }
+}

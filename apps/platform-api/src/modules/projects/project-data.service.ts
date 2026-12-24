@@ -6,12 +6,17 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Pool, PoolClient } from 'pg';
+import { Pool, PoolClient, QueryConfig } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildConnectionDetails, ConnectionProjectFields } from './project-secrets';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { tableNameClash } from './name-clash';
+import { bindValue, loadColumnTypes } from './postgrest/column-types';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { exactValueTypes } from '../../common/pg/exact-values';
+import { databaseCallFailed } from '../../common/pg/database-unavailable';
+import { escapeLike } from '../../common/utils/escape-like';
+import { coded } from '../../common/errors/coded';
 
 export interface TableInfo {
   name: string;
@@ -42,12 +47,61 @@ export interface ForeignKeyInfo {
 export function buildStableOrderClause(userOrder: string, pkColumns: string[]): string {
   const tie = pkColumns.length
     ? pkColumns.map((c) => `t."${c.replace(/"/g, '""')}" ASC`).join(', ')
-    : 't.ctid ASC';
+    // A physical position repeats in every partition of a partitioned table.
+    : 't.tableoid ASC, t.ctid ASC';
   return userOrder ? `${userOrder}, ${tie}` : `ORDER BY ${tie}`;
 }
 
-/** Internal name of the physical row address (ctid) the data grid carries per row. */
+/** Internal name of the physical row address the data grid carries per row. */
 export const ROW_ADDRESS_COLUMN = '_bf_ctid';
+
+/**
+ * The address of one stored row version: table, writing transaction, position. The position (ctid)
+ * alone is not one row: every partition has its own (0,1), and a freed position is given to the next
+ * row written. With the other two an outdated address finds nothing instead of another row.
+ */
+const rowAddressSql = (alias: string) =>
+  `${alias}.tableoid::text || '/' || ${alias}.xmin::text || '/' || ${alias}.ctid::text`;
+
+/** `address` (from {@link rowAddressSql}) as conditions whose placeholders start at `from`. */
+export function rowAddressMatch(address: unknown, qualified: string, from: number): { sql: string; values: unknown[] } {
+  const text = String(address);
+  const full = /^(\d+)\/(\d+)\/(\(\d+,\d+\))$/.exec(text);
+  if (full) {
+    return {
+      sql: `tableoid = $${from}::oid AND xmin::text = $${from + 1} AND ctid = $${from + 2}::tid`,
+      values: [full[1], full[2], full[3]],
+    };
+  }
+  if (!/^\(\d+,\d+\)$/.test(text)) throw new BadRequestException(coded('TABLE_ROW_ADDRESS_INVALID', 'Invalid row address'));
+  // A page loaded before addresses named their table: good for the table itself, never for its partitions.
+  return { sql: `tableoid = '${qualified}'::regclass AND ctid = $${from}::tid`, values: [text] };
+}
+
+/**
+ * Conditions that find a row by column values. Plain equality, so the primary key's index is used:
+ * the null-safe `IS NOT DISTINCT FROM` reads the whole table. A null is asked for as a null.
+ */
+export function columnMatch(match: Record<string, unknown>, from: number): { sql: string; values: unknown[] } {
+  const values: unknown[] = [];
+  const sql = Object.entries(match)
+    .map(([k, v]) => {
+      if (v === null || v === undefined) return `"${k}" IS NULL`;
+      values.push(v);
+      return `"${k}" = $${from + values.length - 1}`;
+    })
+    .join(' AND ');
+  return { sql, values };
+}
+
+/** How long a table's exact row count may take before the estimate is shown instead. */
+const EXACT_COUNT_MS = 8_000;
+const rowNotFound = (match: Record<string, unknown>) =>
+  new NotFoundException(
+    match._bf_ctid != null
+      ? coded('TABLE_ROW_GONE', 'Row not found: it was changed or removed after this page was loaded. Reload the table and try again.')
+      : coded('TABLE_ROW_NOT_FOUND', 'Row not found'),
+  );
 
 @Injectable()
 export class ProjectDataService {
@@ -70,13 +124,13 @@ export class ProjectDataService {
       // effect of a read.
       where: { id: projectId, status: { in: ['ACTIVE', 'PAUSED'] } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (userId) {
       const membership = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!membership) throw new NotFoundException('Project not found');
+      if (!membership) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
 
     const statementTimeoutMs =
@@ -287,7 +341,14 @@ export class ProjectDataService {
           (c.is_identity = 'YES') AS "isIdentity",
           (c.is_nullable = 'YES') AS nullable,
           c.column_default AS "defaultValue",
-          COALESCE(tc.constraint_type = 'PRIMARY KEY', false) AS "isPrimary",
+          EXISTS (
+            SELECT 1 FROM pg_index i
+            JOIN pg_class pt ON pt.oid = i.indrelid
+            JOIN pg_namespace pn ON pn.oid = pt.relnamespace
+            JOIN pg_attribute pa ON pa.attrelid = pt.oid AND pa.attnum = ANY (i.indkey)
+            WHERE pn.nspname = c.table_schema AND pt.relname = c.table_name
+              AND pa.attname = c.column_name AND i.indisprimary
+          ) AS "isPrimary",
           EXISTS (
             SELECT 1 FROM pg_index i
             JOIN pg_class pt ON pt.oid = i.indrelid
@@ -298,14 +359,6 @@ export class ProjectDataService {
               AND i.indisunique AND NOT i.indisprimary AND i.indnatts = 1
           ) AS "isUnique"
         FROM information_schema.columns c
-        LEFT JOIN information_schema.key_column_usage kcu
-          ON kcu.table_name = c.table_name
-          AND kcu.column_name = c.column_name
-          AND kcu.table_schema = c.table_schema
-        LEFT JOIN information_schema.table_constraints tc
-          ON tc.constraint_name = kcu.constraint_name
-          AND tc.table_schema = kcu.table_schema
-          AND tc.constraint_type = 'PRIMARY KEY'
         WHERE c.table_name = $1
           AND c.table_schema = $2
         ORDER BY c.ordinal_position
@@ -329,6 +382,8 @@ export class ProjectDataService {
     search?: string,
     orderBy?: string,
     orderDir?: 'asc' | 'desc',
+    /** Values without the driver's losses (see common/pg/exact-values.ts). */
+    exactValues = false,
   ) {
     // Allow longer timeout for search queries on large tables
     const { pool, project } = await this.getProjectPool(projectId, ownerId, {
@@ -392,7 +447,8 @@ export class ProjectDataService {
           'time without time zone', 'time with time zone',
           'boolean',
         ]);
-        params.push(`%${trimmedSearch}%`);
+        // `_` and `%` are part of real names and values (`order_items`, `50%`): search for them as typed.
+        params.push(`%${escapeLike(trimmedSearch)}%`);
         const orClauses: string[] = [];
         for (const c of colMeta.rows) {
           const safe = c.column_name.replace(/"/g, '""');
@@ -434,9 +490,9 @@ export class ProjectDataService {
         totalIsApprox = raw > 1000;
         total = totalIsApprox ? 1000 : raw;
       } else {
-        const c = await client.query(`SELECT COUNT(*)::int AS total ${fromClause}`);
-        total = c.rows[0].total as number;
-        totalIsApprox = false;
+        const counted = await this.countRows(client, qualified);
+        total = counted.total;
+        totalIsApprox = counted.approximate;
       }
 
       // For searches we already raised statement_timeout to 60s above; the
@@ -488,15 +544,18 @@ export class ProjectDataService {
 
       const limitParamIdx = params.length + 1;
       const offsetParamIdx = params.length + 2;
-      const dataResult = await client.query(
-        // Carry the physical row id so the UI can edit/delete rows on tables that
-        // have no primary key (legacy DBs). It's not in the columns metadata, so
-        // the grid never renders it.
-        `SELECT t.*, t.ctid::text AS "_bf_ctid" ${fromClause} ${where} ${orderClause} LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx}`,
-        [...params, limit, offset],
-      );
+      // Carry the physical row id so the UI can edit/delete rows on tables that
+      // have no primary key (legacy DBs). It's not in the columns metadata, so
+      // the grid never renders it.
+      const dataSql = `SELECT t.*, ${rowAddressSql('t')} AS "_bf_ctid" ${fromClause} ${where} ${orderClause} LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx}`;
+      const dataParams = [...params, limit, offset];
+      const dataResult = exactValues
+        ? await client.query({ text: dataSql, values: dataParams, types: exactValueTypes } as QueryConfig)
+        : await client.query(dataSql, dataParams);
 
       await client.query('COMMIT');
+      // An estimate never says less than what is on the page.
+      if (totalIsApprox && !trimmedSearch) total = Math.max(total, offset + dataResult.rows.length);
 
       return {
         rows: dataResult.rows,
@@ -526,6 +585,32 @@ export class ProjectDataService {
     }
   }
 
+  /**
+   * The table's exact row count, or the planner's estimate when counting takes too long: a table of
+   * tens of millions of rows could not be opened at all, because the count ran into the time limit.
+   */
+  private async countRows(client: PoolClient, qualified: string): Promise<{ total: number; approximate: boolean }> {
+    await client.query('SAVEPOINT count_rows');
+    try {
+      await client.query(`SET LOCAL statement_timeout = ${EXACT_COUNT_MS}`);
+      const c = await client.query(`SELECT COUNT(*)::int AS total FROM ${qualified} t`);
+      await client.query(`SET LOCAL statement_timeout = '15s'`);
+      await client.query('RELEASE SAVEPOINT count_rows');
+      return { total: c.rows[0].total as number, approximate: false };
+    } catch (err: any) {
+      if (err?.code !== '57014') throw err;
+      await client.query('ROLLBACK TO SAVEPOINT count_rows');
+      const c = await client.query(
+        `SELECT COALESCE(sum(GREATEST(reltuples, 0)), 0)::float8 AS total FROM pg_class
+          WHERE CASE WHEN EXISTS (SELECT 1 FROM pg_partition_tree($1::regclass) WHERE isleaf)
+                     THEN oid IN (SELECT relid FROM pg_partition_tree($1::regclass) WHERE isleaf)
+                     ELSE oid = $1::regclass END`,
+        [qualified],
+      );
+      return { total: Math.round(Number(c.rows[0]?.total ?? 0)), approximate: true };
+    }
+  }
+
   async createTable(
     projectId: string,
     ownerId: string | undefined,
@@ -533,16 +618,16 @@ export class ProjectDataService {
     columns: { name: string; type: string; nullable: boolean; isPrimary: boolean; isUnique?: boolean; defaultValue?: string }[],
   ) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(tableName)) {
-      throw new BadRequestException('Invalid table name');
+      throw new BadRequestException(coded('TABLE_NAME_INVALID', 'Invalid table name'));
     }
     // PostgreSQL cuts an identifier to 63 bytes without saying so: the table was
     // created under a shorter name than the one the caller then asked for.
     if (Buffer.byteLength(tableName) > 63) {
-      throw new BadRequestException('Table name must be at most 63 characters');
+      throw new BadRequestException(coded('TABLE_NAME_TOO_LONG', 'Table name must be at most 63 characters'));
     }
 
     if (!columns.length) {
-      throw new BadRequestException('At least one column is required');
+      throw new BadRequestException(coded('TABLE_COLUMNS_REQUIRED', 'At least one column is required'));
     }
 
     const ALLOWED_TYPES = [
@@ -560,13 +645,13 @@ export class ProjectDataService {
 
     const colDefs = columns.map((col) => {
       if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(col.name)) {
-        throw new BadRequestException(`Invalid column name: ${col.name}`);
+        throw new BadRequestException(coded('TABLE_COLUMN_NAME_INVALID', `Invalid column name: ${col.name}`, { column: col.name }));
       }
       if (Buffer.byteLength(col.name) > 63) {
-        throw new BadRequestException(`Column name must be at most 63 characters: ${col.name.slice(0, 20)}…`);
+        throw new BadRequestException(coded('TABLE_COLUMN_NAME_TOO_LONG', `Column name must be at most 63 characters: ${col.name.slice(0, 20)}…`, { column: col.name.slice(0, 20) }));
       }
       if (!ALLOWED_TYPES.includes(col.type)) {
-        throw new BadRequestException(`Unsupported column type: ${col.type}`);
+        throw new BadRequestException(coded('TABLE_COLUMN_TYPE_UNSUPPORTED', `Unsupported column type: ${col.type}`, { type: col.type }));
       }
 
       let def = `"${col.name}" ${col.type}`;
@@ -595,12 +680,12 @@ export class ProjectDataService {
 
     try {
       const clash = await tableNameClash(client, tableName);
-      if (clash) throw new ConflictException(clash);
+      if (clash) throw new ConflictException(coded('TABLE_NAME_USED_BY_COLLECTION', clash, { name: tableName }));
       await client.query(sql);
       return { message: `Table "${tableName}" created`, sql };
     } catch (err: any) {
       if (err instanceof BadRequestException || err instanceof ConflictException) throw err;
-      throw new BadRequestException(`Failed to create table: ${err.message}`);
+      throw databaseCallFailed('Failed to create table', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -609,15 +694,19 @@ export class ProjectDataService {
 
   async dropTable(projectId: string, ownerId: string | undefined, tableName: string) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(tableName)) {
-      throw new BadRequestException('Invalid table name');
+      throw new BadRequestException(coded('TABLE_NAME_INVALID', 'Invalid table name'));
     }
 
     const { pool } = await this.getProjectPool(projectId, ownerId);
     const client = await pool.connect();
 
     try {
-      await client.query(`DROP TABLE IF EXISTS "${tableName}" CASCADE`);
+      await client.query(`DROP TABLE "${tableName}" CASCADE`);
       return { message: `Table "${tableName}" dropped` };
+    } catch (err: any) {
+      // It used to answer "dropped" for a table that is not there, or is in another schema.
+      if (err?.code === '42P01') throw new NotFoundException(coded('TABLE_NOT_FOUND', `Table "${tableName}" not found`, { table: tableName }));
+      throw databaseCallFailed('Failed to drop table', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -628,7 +717,7 @@ export class ProjectDataService {
     this.validateTableName(tableName);
     this.validateTableName(newName);
     if (Buffer.byteLength(newName) > 63) {
-      throw new BadRequestException('Table name must be at most 63 characters');
+      throw new BadRequestException(coded('TABLE_NAME_TOO_LONG', 'Table name must be at most 63 characters'));
     }
     if (newName === tableName) return { message: `Table "${tableName}" unchanged` };
 
@@ -638,9 +727,9 @@ export class ProjectDataService {
       await client.query(`ALTER TABLE "${tableName}" RENAME TO "${newName}"`);
       return { message: `Table "${tableName}" renamed to "${newName}"` };
     } catch (err: any) {
-      if (err?.code === '42P07') throw new BadRequestException(`A table named "${newName}" already exists`);
-      if (err?.code === '42P01') throw new BadRequestException(`Table "${tableName}" does not exist`);
-      throw new BadRequestException(`Failed to rename table: ${err.message}`);
+      if (err?.code === '42P07') throw new BadRequestException(coded('TABLE_EXISTS', `A table named "${newName}" already exists`, { table: newName }));
+      if (err?.code === '42P01') throw new BadRequestException(coded('TABLE_DOES_NOT_EXIST', `Table "${tableName}" does not exist`, { table: tableName }));
+      throw databaseCallFailed('Failed to rename table', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -661,12 +750,13 @@ export class ProjectDataService {
       const schema = await this.resolveSchema(client, tableName, schemaName);
       const qualified = `"${schema}"."${tableName}"`;
       const keys = Object.keys(data).filter((k) => k !== ROW_ADDRESS_COLUMN && data[k] !== undefined && data[k] !== '');
-      if (!keys.length) throw new BadRequestException('No data provided');
+      if (!keys.length) throw new BadRequestException(coded('TABLE_NO_DATA', 'No data provided'));
       for (const k of keys) this.validateColumnName(k);
 
       const cols = keys.map((k) => `"${k}"`).join(', ');
       const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-      const values = keys.map((k) => data[k] === null || data[k] === 'NULL' ? null : data[k]);
+      const types = (await loadColumnTypes(client, schema, tableName)).get(tableName);
+      const values = keys.map((k) => (data[k] === 'NULL' ? null : bindValue(types, k, data[k])));
 
       await client.query('SET LOCAL row_security = off');
       const result = await client.query(
@@ -678,7 +768,7 @@ export class ProjectDataService {
       });
       return result.rows[0];
     } catch (err: any) {
-      throw new BadRequestException(`Insert failed: ${err.message}`);
+      throw databaseCallFailed('Insert failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -707,30 +797,26 @@ export class ProjectDataService {
       const qualified = `"${schema}"."${tableName}"`;
       // The row address only identifies a row (in pkWhere); it is never a value to write.
       const setCols = Object.keys(data).filter((k) => k !== ROW_ADDRESS_COLUMN);
-      if (!setCols.length) throw new BadRequestException('No data to update');
+      if (!setCols.length) throw new BadRequestException(coded('TABLE_NOTHING_TO_UPDATE', 'No data to update'));
       for (const k of setCols) this.validateColumnName(k);
 
       let paramIdx = 1;
       const setClause = setCols
         .map((k) => `"${k}" = $${paramIdx++}`)
         .join(', ');
-      const setValues = setCols.map((k) => (data[k] === null || data[k] === 'NULL' ? null : data[k]));
+      const types = (await loadColumnTypes(client, schema, tableName)).get(tableName);
+      const setValues = setCols.map((k) => (data[k] === 'NULL' ? null : bindValue(types, k, data[k])));
 
-      // The row address as a WHERE clause whose placeholders start at `from`: the UPDATE numbers it after
-      // the SET columns, the existence check below runs on its own and numbers it from $1.
-      const whereCols = pkWhere._bf_ctid != null ? [] : Object.keys(pkWhere);
+      // The UPDATE numbers the row's conditions after the SET columns; the existence check below runs
+      // on its own and numbers them from $1.
       if (pkWhere._bf_ctid == null) {
-        if (!whereCols.length) throw new BadRequestException('No primary key provided');
+        const whereCols = Object.keys(pkWhere);
+        if (!whereCols.length) throw new BadRequestException(coded('TABLE_PRIMARY_KEY_MISSING', 'No primary key provided'));
         for (const k of whereCols) this.validateColumnName(k);
       }
-      const buildWhere = (from: number): string =>
-        pkWhere._bf_ctid != null
-          // Physical-row-id update — works on tables with no primary key.
-          ? `ctid = $${from}::tid`
-          : whereCols.map((k, i) => `"${k}" IS NOT DISTINCT FROM $${from + i}`).join(' AND ');
-      const whereValues: unknown[] =
-        pkWhere._bf_ctid != null ? [pkWhere._bf_ctid] : whereCols.map((k) => pkWhere[k]);
-      const whereClause = buildWhere(paramIdx);
+      const buildWhere = (from: number) =>
+        pkWhere._bf_ctid != null ? rowAddressMatch(pkWhere._bf_ctid, qualified, from) : columnMatch(pkWhere, from);
+      const { sql: whereClause, values: whereValues } = buildWhere(paramIdx);
       paramIdx += whereValues.length;
 
       const expectedCols = Object.keys(expected ?? {}).filter((k) => k !== ROW_ADDRESS_COLUMN);
@@ -752,14 +838,14 @@ export class ProjectDataService {
       if (result.rowCount === 0) {
         if (expectedCols.length) {
           // Tell "someone changed it" from "someone deleted it".
-          const exists = await client.query(`SELECT 1 FROM ${qualified} WHERE ${buildWhere(1)} LIMIT 1`, whereValues);
+          const exists = await client.query(`SELECT 1 FROM ${qualified} WHERE ${buildWhere(1).sql} LIMIT 1`, whereValues);
           if (exists.rowCount) {
             throw new ConflictException(
-              'This row was changed by someone else since you opened it. Reload the row and apply your edit again.',
+              coded('TABLE_ROW_CHANGED', 'This row was changed by someone else since you opened it. Reload the row and apply your edit again.'),
             );
           }
         }
-        throw new NotFoundException('Row not found');
+        throw rowNotFound(pkWhere);
       }
       this.publishRowChange(schema, projectId, {
         type: 'UPDATE', kind: 'table', entity: tableName, new: result.rows[0], old: pkWhere,
@@ -767,7 +853,7 @@ export class ProjectDataService {
       return result.rows[0];
     } catch (err: any) {
       if (err instanceof NotFoundException || err instanceof ConflictException) throw err;
-      throw new BadRequestException(`Update failed: ${err.message}`);
+      throw databaseCallFailed('Update failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -794,35 +880,30 @@ export class ProjectDataService {
 
       let result;
       if (pkWhere._bf_ctid != null) {
-        // Physical-row-id delete — exact, works on any primary-key-less table.
-        result = await client.query(
-          `DELETE FROM ${qualified} WHERE ctid = $1::tid RETURNING *`,
-          [pkWhere._bf_ctid],
-        );
+        const { sql, values } = rowAddressMatch(pkWhere._bf_ctid, qualified, 1);
+        result = await client.query(`DELETE FROM ${qualified} WHERE ${sql} RETURNING *`, values);
       } else {
         const whereCols = Object.keys(pkWhere);
-        if (!whereCols.length) throw new BadRequestException('No row identifier provided');
+        if (!whereCols.length) throw new BadRequestException(coded('TABLE_ROW_IDENTIFIER_MISSING', 'No row identifier provided'));
         for (const k of whereCols) this.validateColumnName(k);
+        const { sql, values } = columnMatch(pkWhere, 1);
 
-        // IS NOT DISTINCT FROM is null-safe (matches NULL = NULL), so tables
-        // without a primary key can be matched on their full column set.
-        const whereClause = whereCols
-          .map((k, i) => `"${k}" IS NOT DISTINCT FROM $${i + 1}`)
-          .join(' AND ');
-        const values = whereCols.map((k) => pkWhere[k]);
-
-        // Delete exactly one matching row via ctid.
+        // Exactly one matching row. The position alone would also take the rows at the same position
+        // in the table's other partitions.
         result = await client.query(
-          `DELETE FROM ${qualified} WHERE ctid = (SELECT ctid FROM ${qualified} WHERE ${whereClause} LIMIT 1) RETURNING *`,
+          `DELETE FROM ${qualified} WHERE (tableoid, ctid) = (SELECT tableoid, ctid FROM ${qualified} WHERE ${sql} LIMIT 1) RETURNING *`,
           values,
         );
       }
 
-      if (result.rowCount === 0) throw new NotFoundException('Row not found');
+      if (result.rowCount === 0) throw rowNotFound(pkWhere);
       this.publishRowChange(schema, projectId, {
         type: 'DELETE', kind: 'table', entity: tableName, old: result.rows?.[0] ?? pkWhere,
       });
       return { message: 'Row deleted' };
+    } catch (err: any) {
+      // A row other rows point at, a trigger that refuses: the database's reason, not an internal error.
+      throw databaseCallFailed('Delete failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -850,13 +931,13 @@ export class ProjectDataService {
     batchesRun?: number;
   }> {
     if (!Array.isArray(keyColumns) || keyColumns.length === 0) {
-      throw new BadRequestException('Provide at least one key column');
+      throw new BadRequestException(coded('TABLE_KEY_COLUMN_REQUIRED', 'Provide at least one key column'));
     }
     if (keyColumns.length > 24) {
-      throw new BadRequestException('At most 24 key columns');
+      throw new BadRequestException(coded('TABLE_KEY_COLUMN_LIMIT', 'At most 24 key columns'));
     }
     if (new Set(keyColumns).size !== keyColumns.length) {
-      throw new BadRequestException('Duplicate column names in key set');
+      throw new BadRequestException(coded('TABLE_KEY_COLUMN_DUPLICATE', 'Duplicate column names in key set'));
     }
     for (const c of keyColumns) {
       this.validateColumnName(c);
@@ -896,7 +977,7 @@ export class ProjectDataService {
         const countSql = `
           SELECT COUNT(*)::bigint AS c FROM (
             SELECT 1 FROM (
-              SELECT ROW_NUMBER() OVER (PARTITION BY ${partitionCols} ORDER BY ctid) AS rn
+              SELECT ROW_NUMBER() OVER (PARTITION BY ${partitionCols} ORDER BY tableoid, ctid) AS rn
               FROM ${qualified}
             ) ranked
             WHERE rn > 1
@@ -914,9 +995,9 @@ export class ProjectDataService {
       // a batch returns 0 rows means we converge naturally.
       const deleteBatchSql = `
         DELETE FROM ${qualified}
-        WHERE ctid IN (
-          SELECT ctid FROM (
-            SELECT ctid, ROW_NUMBER() OVER (PARTITION BY ${partitionCols} ORDER BY ctid) AS rn
+        WHERE (tableoid, ctid) IN (
+          SELECT part, ctid FROM (
+            SELECT tableoid AS part, ctid, ROW_NUMBER() OVER (PARTITION BY ${partitionCols} ORDER BY tableoid, ctid) AS rn
             FROM ${qualified}
           ) ranked
           WHERE rn > 1
@@ -959,7 +1040,7 @@ export class ProjectDataService {
       if (err instanceof BadRequestException || err instanceof NotFoundException) {
         throw err;
       }
-      throw new BadRequestException(`Deduplicate failed: ${err.message}`);
+      throw databaseCallFailed('Deduplicate failed', err, true);
     } finally {
       try {
         await client.query('RESET statement_timeout');
@@ -1006,17 +1087,17 @@ export class ProjectDataService {
 
     if (schemaName !== undefined && schemaName !== null && schemaName !== '') {
       if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schemaName)) {
-        throw new BadRequestException('Invalid schema name');
+        throw new BadRequestException(coded('TABLE_SCHEMA_INVALID', 'Invalid schema name'));
       }
       if (['pg_catalog', 'information_schema'].includes(schemaName)) {
-        throw new BadRequestException('System schemas are not addressable');
+        throw new BadRequestException(coded('TABLE_SCHEMA_RESERVED', 'System schemas are not addressable'));
       }
       const exists = await client.query(
         `SELECT 1 FROM pg_catalog.pg_tables WHERE schemaname = $1 AND tablename = $2`,
         [schemaName, tableName],
       );
       if (exists.rowCount === 0) {
-        throw new NotFoundException(`Table "${schemaName}"."${tableName}" not found`);
+        throw new NotFoundException(coded('TABLE_NOT_FOUND_IN_SCHEMA', `Table "${schemaName}"."${tableName}" not found`, { schema: schemaName, table: tableName }));
       }
       return schemaName;
     }
@@ -1028,13 +1109,13 @@ export class ProjectDataService {
       [tableName],
     );
     if (lookup.rowCount === 0) {
-      throw new NotFoundException(`Table "${tableName}" not found`);
+      throw new NotFoundException(coded('TABLE_NOT_FOUND', `Table "${tableName}" not found`, { table: tableName }));
     }
     if ((lookup.rowCount ?? 0) > 1) {
       const schemas = lookup.rows.map((r) => r.schemaname).join(', ');
       throw new BadRequestException(
-        `Table "${tableName}" exists in multiple schemas (${schemas}). ` +
-          `Pass ?schema= to disambiguate.`,
+        coded('TABLE_AMBIGUOUS', `Table "${tableName}" exists in multiple schemas (${schemas}). ` +
+          `Pass ?schema= to disambiguate.`, { table: tableName, schemas }),
       );
     }
     return lookup.rows[0].schemaname;
@@ -1042,13 +1123,13 @@ export class ProjectDataService {
 
   private validateTableName(name: string) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-      throw new BadRequestException('Invalid table name');
+      throw new BadRequestException(coded('TABLE_NAME_INVALID', 'Invalid table name'));
     }
   }
 
   private validateColumnName(name: string) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-      throw new BadRequestException(`Invalid column name: ${name}`);
+      throw new BadRequestException(coded('TABLE_COLUMN_NAME_INVALID', `Invalid column name: ${name}`, { column: name }));
     }
   }
 
@@ -1064,7 +1145,7 @@ export class ProjectDataService {
       'bytea',
     ];
     if (!ALLOWED_TYPES.includes(type)) {
-      throw new BadRequestException(`Unsupported column type: ${type}`);
+      throw new BadRequestException(coded('TABLE_COLUMN_TYPE_UNSUPPORTED', `Unsupported column type: ${type}`, { type }));
     }
   }
 
@@ -1098,7 +1179,7 @@ export class ProjectDataService {
       await client.query(sql);
       return { message: `Column "${column.name}" added to "${tableName}"` };
     } catch (err: any) {
-      throw new BadRequestException(`Failed to add column: ${err.message}`);
+      throw databaseCallFailed('Failed to add column', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -1122,6 +1203,8 @@ export class ProjectDataService {
 
     try {
       const statements: string[] = [];
+      // All or nothing: a refused NOT NULL used to leave the type changed all the same.
+      await client.query('BEGIN');
 
       if (changes.type) {
         statements.push(
@@ -1178,10 +1261,12 @@ export class ProjectDataService {
       for (const sql of statements) {
         await client.query(sql);
       }
+      await client.query('COMMIT');
 
       return { message: `Column "${columnName}" updated` };
     } catch (err: any) {
-      throw new BadRequestException(`Failed to edit column: ${err.message}`);
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw databaseCallFailed('Failed to edit column', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -1204,7 +1289,7 @@ export class ProjectDataService {
       await client.query(`ALTER TABLE "${tableName}" DROP COLUMN "${columnName}" CASCADE`);
       return { message: `Column "${columnName}" deleted from "${tableName}"` };
     } catch (err: any) {
-      throw new BadRequestException(`Failed to delete column: ${err.message}`);
+      throw databaseCallFailed('Failed to delete column', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -1215,32 +1300,32 @@ export class ProjectDataService {
     projectId: string,
     ownerId: string | undefined,
     tableName: string,
+    /** Without it: the table in `public`, or the only one of that name elsewhere. */
+    schemaName?: string,
   ): Promise<ForeignKeyInfo[]> {
     this.validateTableName(tableName);
     const { pool } = await this.getProjectPool(projectId, ownerId);
     const client = await pool.connect();
 
     try {
+      // From the catalog: information_schema matches constraints by name, which repeats between tables,
+      // and pairs every column of a composite key with every other.
       const result = await client.query(
-        `
-        SELECT
-          tc.constraint_name AS "constraintName",
-          kcu.column_name AS "columnName",
-          ccu.table_name AS "foreignTableName",
-          ccu.column_name AS "foreignColumnName"
-        FROM information_schema.table_constraints tc
-        JOIN information_schema.key_column_usage kcu
-          ON tc.constraint_name = kcu.constraint_name
-          AND tc.table_schema = kcu.table_schema
-        JOIN information_schema.constraint_column_usage ccu
-          ON ccu.constraint_name = tc.constraint_name
-          AND ccu.table_schema = tc.table_schema
-        WHERE tc.constraint_type = 'FOREIGN KEY'
-          AND tc.table_name = $1
-          AND tc.table_schema NOT IN ('pg_catalog', 'information_schema')
-        ORDER BY kcu.ordinal_position
-        `,
-        [tableName],
+        `SELECT con.conname AS "constraintName", a.attname AS "columnName",
+                ft.relname AS "foreignTableName", fa.attname AS "foreignColumnName"
+           FROM pg_constraint con
+           JOIN pg_class ft ON ft.oid = con.confrelid
+          CROSS JOIN LATERAL unnest(con.conkey, con.confkey) WITH ORDINALITY AS k(col, fcol, pos)
+           JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.col
+           JOIN pg_attribute fa ON fa.attrelid = con.confrelid AND fa.attnum = k.fcol
+          WHERE con.contype = 'f' AND con.conrelid = (
+                  SELECT t.oid FROM pg_class t JOIN pg_namespace n ON n.oid = t.relnamespace
+                   WHERE t.relname = $1 AND t.relkind IN ('r', 'p')
+                     AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+                     AND ($2::text IS NULL OR n.nspname = $2)
+                   ORDER BY (n.nspname = 'public') DESC, n.nspname LIMIT 1)
+          ORDER BY con.conname, k.pos`,
+        [tableName, schemaName || null],
       );
       return result.rows;
     } finally {
@@ -1271,7 +1356,7 @@ export class ProjectDataService {
       );
       return { message: 'Foreign key added' };
     } catch (err: any) {
-      throw new BadRequestException(`Failed to add foreign key: ${err.message}`);
+      throw databaseCallFailed('Failed to add foreign key', err, true);
     } finally {
       client.release();
       await pool.end();

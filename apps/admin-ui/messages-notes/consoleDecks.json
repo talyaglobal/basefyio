@@ -1,0 +1,19 @@
+{
+  "investor.description": "\"Amber\" is the colour that marks values the owner still has to fill in.",
+  "investor.emptyHint": "\"Edit source\" is the button page.editSource. Keep the file path.",
+  "page": "A \"deck\" is a set of presentation slides.",
+  "page.resetDialog.confirm": "Button (verb).",
+  "page.editSource": "Button: edit the JSON source of the slides.",
+  "editor.validWithGaps": "\"Owner input\": a value the owner still has to supply.",
+  "editor.save": "Button (verb).",
+  "viewer.notes": "Noun, button that shows the speaker notes.",
+  "viewer.present": "Verb, button that starts the fullscreen presentation.",
+  "viewer.export": "Verb, button.",
+  "viewer.exported": "{name} is the file name of the downloaded export.",
+  "viewer.keys": "F and N are keyboard keys, keep them.",
+  "managementDoc.back": "Link back to the operator console.",
+  "managementDoc.empty": "Shown when an internal planning document has no text yet.",
+  "invalid": "What is wrong with the JSON of a slide deck, shown to the person editing it. {kind}, {field}, {expected}, {received} and {keys} are code words of the file and stay as they are.",
+  "invalid.slide": "Where in the file: the slide by its number, with its code id in parentheses.",
+  "editor.description": "Only accounts with the Root role can open the page the deck is saved on."
+}

@@ -2,8 +2,9 @@
 
 /**
  * Keeps a tab working across releases (docs/ops/next-skew-protection.md):
- * - a chunk, stylesheet or dynamic import of this build that fails to load, or a server
- *   answer for another build, reloads the page once (current URL kept);
+ * - a stylesheet that fails to load, also before this component mounted, is asked for again;
+ * - a chunk or dynamic import of this build that fails to load, a server answer for another
+ *   build, or a stylesheet that never arrives, reloads the page once (current URL kept);
  * - with unsaved input, or if the one reload already happened, it shows a small
  *   non-blocking "new version" banner instead;
  * - while the tab is visible it asks /api/version every few minutes and shows the banner
@@ -14,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/ui/button';
 import { isNewerBuildAvailable, isNextAssetUrl } from '@/lib/version-skew';
+import { retryStylesheet, stylesheetFailed } from '@/lib/stylesheet-retry';
 import {
   CLIENT_BUILD_ID,
   NEW_VERSION_EVENT,
@@ -37,7 +39,10 @@ function failedAssetUrl(target: EventTarget | null): string | null {
   return null;
 }
 
-export function VersionSkewGuard() {
+/** In the reader's language (shell.newVersion). */
+export type NewVersionText = Record<'message' | 'reload' | 'dismiss', string>;
+
+export function VersionSkewGuard({ text }: { text: NewVersionText }) {
   const [showBanner, setShowBanner] = useState(false);
   const pathname = usePathname();
   const lastCheck = useRef(0);
@@ -49,12 +54,31 @@ export function VersionSkewGuard() {
   useEffect(() => {
     installUnsavedInputTracker();
 
+    const recoverStylesheet = (link: HTMLLinkElement) =>
+      retryStylesheet(link, () => {
+        if (navigator.onLine !== false) recoverFromKnownSkew();
+      });
+    // A stylesheet that failed before this listener existed fires no further event. It is
+    // told by its sheet once the window has loaded.
+    const checkStylesheets = () => {
+      document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]').forEach((link) => {
+        if (isNextAssetUrl(link.href) && stylesheetFailed(link)) recoverStylesheet(link);
+      });
+    };
+    if (document.readyState === 'complete') checkStylesheets();
+    else window.addEventListener('load', checkStylesheets, { once: true });
+
     const onError = (event: Event) => {
       // Resource errors (a <script> or <link> that 404s) do not bubble: this listener runs
       // in the capture phase and sees them with the element as target.
       const assetUrl = failedAssetUrl(event.target);
       if (assetUrl !== null) {
-        if (isNextAssetUrl(assetUrl) && navigator.onLine !== false) recoverFromKnownSkew();
+        if (!isNextAssetUrl(assetUrl) || navigator.onLine === false) return;
+        const el = event.target as HTMLElement;
+        if (el.tagName === 'LINK') {
+          // A failed retry copy is handled by its own onerror.
+          if (!el.dataset.retry) recoverStylesheet(el as HTMLLinkElement);
+        } else recoverFromKnownSkew();
         return;
       }
       if (event instanceof ErrorEvent) recoverFromSkew(event.error ?? event.message);
@@ -76,6 +100,7 @@ export function VersionSkewGuard() {
     window.addEventListener('unhandledrejection', onRejection);
     window.addEventListener(NEW_VERSION_EVENT, onNewVersion);
     return () => {
+      window.removeEventListener('load', checkStylesheets);
       window.removeEventListener('error', onError, true);
       window.removeEventListener('unhandledrejection', onRejection);
       window.removeEventListener(NEW_VERSION_EVENT, onNewVersion);
@@ -123,12 +148,12 @@ export function VersionSkewGuard() {
       data-skew-ignore
       className="fixed bottom-4 right-4 z-[1000] flex max-w-sm items-center gap-3 rounded-[8px] border border-border bg-popover px-4 py-3 text-body text-foreground shadow-float max-md:bottom-20"
     >
-      <span>A new version is available.</span>
+      <span>{text.message}</span>
       <Button variant="primary" size="sm" onClick={hardReload}>
-        Reload
+        {text.reload}
       </Button>
       <Button variant="ghost" size="sm" onClick={() => setShowBanner(false)}>
-        Dismiss
+        {text.dismiss}
       </Button>
     </div>
   );

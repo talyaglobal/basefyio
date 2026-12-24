@@ -1,0 +1,163 @@
+{
+  "exposure": {
+    "anon": "Row-level security is off: anyone with your public (anon) key can {anon, select, both {read and change} read {read} other {change}} every row.",
+    "user": "Row-level security is off: any signed-in user can {user, select, both {read and change} read {read} other {change}} every row.",
+    "both": "Row-level security is off: anyone with your public (anon) key can {anon, select, both {read and change} read {read} other {change}} every row, and any signed-in user can {user, select, both {read and change} read {read} other {change}} every row."
+  },
+  "banner": {
+    "title": "Row-level security is off on \"{table}\"",
+    "confirmNoPolicies": "With RLS on and no policies, requests with the public key or a user token see no rows and cannot write. The service key still sees everything. Add a policy afterwards to open access back up.",
+    "confirmPolicies": "{count, plural, one {The # existing policy starts applying at once. The service key is unaffected.} other {The # existing policies start applying at once. The service key is unaffected.}}"
+  },
+  "grant": {
+    "one": "On this table {role} has no {privileges} privilege, so the policy alone gives that role no access. Grant it over the direct database connection (the Connection panel of the project); the SQL editor does not run GRANT.",
+    "two": "On this table {role} has no {privileges} privilege and {secondRole} has no {secondPrivileges} privilege, so the policy alone gives that role no access. Grant it over the direct database connection (the Connection panel of the project); the SQL editor does not run GRANT."
+  },
+  "ownerColumnType": "\"{column}\" is {type}, but the signed-in user's id is a uuid. Pick a uuid column that stores the user id, or the policy will never match.",
+  "templates": {
+    "public_read": {
+      "label": "Everyone can read",
+      "description": "Anyone with the public key or a signed-in session can read every row."
+    },
+    "authenticated_read": {
+      "label": "Signed-in users can read",
+      "description": "Signed-in users read every row; the public key reads nothing."
+    },
+    "own_select": {
+      "label": "Users read their own rows",
+      "description": "A signed-in user sees only rows whose owner column matches their user id."
+    },
+    "own_insert": {
+      "label": "Users insert rows they own",
+      "description": "A signed-in user may insert a row only with their own user id in the owner column."
+    },
+    "own_update": {
+      "label": "Users update their own rows",
+      "description": "A signed-in user may change only their own rows, and cannot hand them to someone else."
+    },
+    "own_delete": {
+      "label": "Users delete their own rows",
+      "description": "A signed-in user may delete only their own rows."
+    },
+    "own_all": {
+      "label": "Users fully control their own rows",
+      "description": "Read, insert, update and delete, limited to rows the signed-in user owns."
+    },
+    "email_match": {
+      "label": "Rows matching the signed-in email",
+      "description": "A signed-in user sees rows whose email column equals the email in their token."
+    }
+  },
+  "roleHints": {
+    "anon": "requests with the public key and no user session",
+    "authenticated": "requests carrying a signed-in user token",
+    "service_role": "the secret server key — it bypasses row-level security, so this grant is informational",
+    "public": "every role"
+  },
+  "uidToUuid": {
+    "title": "Make auth.uid() return uuid",
+    "confirm": "auth.uid() will return the signed-in user id as uuid, so uuid columns can use DEFAULT auth.uid() and compare without a cast. Nothing uses the text version today. You cannot switch back from here.",
+    "switch": "Switch to uuid",
+    "note": "<code>auth.uid()</code> returns the user id as <strong>text</strong> in this project (it was created before new projects got the uuid version), so a uuid column needs a cast (<code>{cast}</code> or <code>{defaultCast}</code>). You can make it return uuid instead, as on Supabase, while nothing uses it yet.",
+    "blocked": "Not switched: these still use <code>auth.uid()</code> as text. Change or drop them first:",
+    "done": "auth.uid() now returns uuid"
+  },
+  "noUidHelper": "This database has no <code>auth.uid()</code> helper; templates read the signed-in user with <code>{call}</code> directly.",
+  "disable": {
+    "title": "Disable row-level security on \"{table}\"",
+    "description": "Every row in \"{table}\" becomes readable and writable to any key the table grants allow. The service key is unaffected either way.",
+    "confirm": "Disable"
+  },
+  "enable": {
+    "title": "Enable row-level security on \"{table}\"",
+    "confirm": "Enable"
+  },
+  "force": {
+    "title": "Force row-level security on \"{table}\"",
+    "description": "Policies will also apply to the table owner. The dashboard's data grid still reads every row, but writes from the SQL editor and from direct connections are filtered too.",
+    "confirm": "Force"
+  },
+  "drop": {
+    "title": "Drop policy",
+    "description": "Drop policy \"{policy}\" on \"{table}\"?",
+    "confirm": "Drop"
+  },
+  "loadFailed": "Policies could not be loaded.",
+  "tryAgain": "Try again",
+  "intro": "Row-level security decides which rows each request may read or write. Switch it on per table, then add policies for the <code>anon</code> and <code>authenticated</code> roles; a request without a matching policy sees nothing. A policy does not replace the table privilege: the role also needs a GRANT on the table. The service key always bypasses policies.",
+  "reload": "Reload",
+  "exposed": {
+    "heading": "{count, plural, one {# table is open to your public key or to every signed-in user: {names}.} other {# tables are open to your public key or to every signed-in user: {names}.}}",
+    "help": "With row-level security off, the table's grants apply to every row. Switch row-level security on and add policies, or revoke the grants, unless the data is meant to be public."
+  },
+  "noTables": "No tables in the public schema yet.",
+  "badge": {
+    "forced": "RLS forced",
+    "on": "RLS on",
+    "off": "RLS off"
+  },
+  "policyCount": "{count, plural, one {# policy} other {# policies}}",
+  "security": "Row-level security",
+  "securityOn": "Row-level security on {table}",
+  "stopForcing": "Stop forcing",
+  "forceForOwner": "Force for owner",
+  "newPolicy": "New policy",
+  "noPoliciesOn": "No policies — requests with the public key or a user token see no rows.",
+  "noPoliciesOff": "No policies. They take effect once row-level security is switched on.",
+  "columns": {
+    "name": "Name",
+    "command": "Command",
+    "roles": "Roles",
+    "kind": "Kind",
+    "actions": "Actions"
+  },
+  "missingGrant": "missing grant",
+  "bypasses": "Bypasses row-level security",
+  "permissive": "Permissive",
+  "restrictive": "Restrictive",
+  "editPolicy": "Edit policy",
+  "dropPolicy": "Drop policy",
+  "dialog": {
+    "newTitle": "New policy on {table}",
+    "editTitle": "Edit policy \"{policy}\" on {table}",
+    "editDescription": "Saving drops the existing policy and creates the new definition in one transaction.",
+    "newDescription": "A policy lets the chosen roles act on the rows its expression accepts.",
+    "template": "Start from a template (optional)",
+    "templateAria": "Policy template",
+    "byHand": "Write the expressions by hand",
+    "ownerColumn": "Owner column (holds the user id)",
+    "emailColumn": "Email column",
+    "columnAria": "Policy column",
+    "noColumns": "No columns found",
+    "chooseColumn": "Choose a column",
+    "name": "Name",
+    "command": "Command",
+    "commandAria": "Policy command",
+    "roles": "Applies to roles",
+    "kind": "Kind",
+    "permissiveHint": "Permissive — rows pass if any permissive policy accepts them",
+    "restrictiveHint": "Restrictive — rows must also pass this one",
+    "using": "USING — which existing rows are visible or may be changed",
+    "usingUnused": "Not used by INSERT policies",
+    "withCheck": "WITH CHECK — which new or updated rows are accepted",
+    "withCheckUnused": "Not used by {command} policies",
+    "withCheckOptional": "Optional — defaults to the USING expression",
+    "sql": "SQL that will run",
+    "previewHint": "Enter a name to preview the statement.",
+    "cancel": "Cancel",
+    "checkTitle": "Run the statement in a transaction that is rolled back, so Postgres validates it",
+    "check": "Check against database",
+    "save": "Save changes",
+    "create": "Create policy"
+  },
+  "done": {
+    "enabled": "Row-level security is on for {table}",
+    "disabled": "Row-level security is off for {table}",
+    "forced": "The policies of {table} now also apply to its owner",
+    "unforced": "The policies of {table} no longer apply to its owner",
+    "dropped": "Policy “{policy}” deleted",
+    "created": "Policy “{policy}” created",
+    "updated": "Policy “{policy}” updated",
+    "checked": "The policy is valid. Nothing was saved."
+  }
+}

@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { FolderOpen, Mail, Users, CreditCard, ExternalLink } from 'lucide-react';
 import { useOrganization } from '@/contexts/organization-context';
-import { orgPath } from '@/app/dashboard/layout';
+import { orgPath } from '@/lib/dashboard-context';
 import { Button } from '@/components/ui/button';
+import { safeHref } from '@/lib/ai-markdown';
 
 function Stat({
   label,
@@ -36,6 +38,7 @@ function Stat({
 
 export default function OrganizationOverviewPage() {
   const { organization, loading } = useOrganization();
+  const t = useTranslations('org.overview');
 
   if (loading && !organization) {
     return <div className="h-40 rounded-md border bg-muted/30" />;
@@ -44,12 +47,14 @@ export default function OrganizationOverviewPage() {
 
   const base = orgPath({ id: organization.id, publicId: organization.publicId });
   const { counts } = organization;
+  // Addresses saved before they were checked: only web links are shown.
+  const website = organization.websiteUrl ? safeHref(organization.websiteUrl) : null;
   const projectsHint =
     counts.projectsDeactivated > 0
-      ? `${counts.projectsAwake} active · ${counts.projectsDeactivated} deactivated`
+      ? t('projectsMixed', { active: counts.projectsAwake, deactivated: counts.projectsDeactivated })
       : counts.projects === 0
-        ? 'No projects yet'
-        : 'All active';
+        ? t('noProjects')
+        : t('allActive');
 
   return (
     <div className="space-y-6">
@@ -58,25 +63,26 @@ export default function OrganizationOverviewPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-tour="org-overview-stats">
-        <Stat label="Projects" value={counts.projects} hint={projectsHint} href={`${base}/projects`} icon={FolderOpen} />
+        <Stat label={t('projects')} value={counts.projects} hint={projectsHint} href={`${base}/projects`} icon={FolderOpen} />
         <Stat
-          label="Members"
+          label={t('members')}
           value={counts.members}
-          hint={counts.members === 1 ? 'Just you' : undefined}
+          hint={counts.members === 1 ? t('justYou') : undefined}
           href={`${base}/members`}
           icon={Users}
         />
         <Stat
-          label="Pending invites"
+          label={t('invites')}
           value={counts.pendingInvites}
-          hint={counts.pendingInvites === 0 ? 'Nobody waiting' : 'Waiting to join'}
+          hint={counts.pendingInvites === 0 ? t('nobodyWaiting') : t('waiting')}
           href={`${base}/members`}
           icon={Mail}
         />
         <Stat
-          label="Plan"
+          label={t('plan')}
+          // i18n-lint-disable-next-line -- the name of a plan
           value={organization.plan?.displayName ?? 'Free'}
-          hint="Usage, invoices and upgrades"
+          hint={t('planHint')}
           href={`${base}/billing`}
           icon={CreditCard}
         />
@@ -84,15 +90,16 @@ export default function OrganizationOverviewPage() {
 
       <div className="flex flex-wrap gap-2">
         <Button asChild size="sm">
-          <Link href="/dashboard/projects" data-tour="org-overview-open-projects">Open projects</Link>
+          <Link href="/dashboard/projects" data-tour="org-overview-open-projects">{t('openProjects')}</Link>
         </Button>
         <Button asChild size="sm" variant="outline">
-          <Link href={`${base}/members`} data-tour="org-overview-invite">Invite a member</Link>
+          <Link href={`${base}/members`} data-tour="org-overview-invite">{t('inviteMember')}</Link>
         </Button>
-        {organization.websiteUrl && (
+        {website && (
           <Button asChild size="sm" variant="ghost">
-            <a href={organization.websiteUrl} target="_blank" rel="noreferrer noopener">
-              Website <ExternalLink className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+            <a href={website} target="_blank" rel="noreferrer noopener">
+              {t('website')}{' '}
+              <ExternalLink className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </Button>
         )}

@@ -57,7 +57,7 @@ export interface FunctionsCapability {
 export const FUNCTIONS_NOT_ENABLED_CODE = 'FUNCTIONS_NOT_ENABLED';
 export const FUNCTIONS_PLAN_REQUIRED_CODE = 'FUNCTIONS_PLAN_REQUIRED';
 export const FUNCTIONS_SUSPENDED_CODE = 'FUNCTIONS_SUSPENDED';
-export const FUNCTIONS_SUSPENDED_MESSAGE = 'Functions are suspended for this project. Contact support@talyasmart.com.';
+export const FUNCTIONS_SUSPENDED_MESSAGE = 'Functions are suspended for this project. Contact support@basefyio.com.';
 
 @Injectable()
 export class EdgeFunctionsGatesService {

@@ -1,0 +1,182 @@
+{
+  "auth_brute_force_disabled.detail": [
+    "2a2a93c27af5",
+    "8b8beb51ad64"
+  ],
+  "auth_brute_force_disabled.fix": [
+    "9e6acd73c35d",
+    "07a6119edf07"
+  ],
+  "auth_brute_force_disabled.hint": [
+    "1eea7f51eef5",
+    "de200fab5f5a"
+  ],
+  "auth_brute_force_disabled.title": [
+    "3ba84c078c0a",
+    "72e9e2576439"
+  ],
+  "duplicate_index.detail": [
+    "ad7c74d1e917",
+    "183e81d4b37e"
+  ],
+  "duplicate_index.hint": [
+    "54ab9a934073",
+    "b57aa9fad11e"
+  ],
+  "duplicate_index.title": [
+    "ede01039383e",
+    "42b7f7ae3429"
+  ],
+  "extension_relation_exposed.detail": [
+    "28d0358d2b90",
+    "43880ac381b2"
+  ],
+  "extension_relation_exposed.fix": [
+    "1c882dcf44e1",
+    "e51bafe0691e"
+  ],
+  "extension_relation_exposed.hint": [
+    "00e3c671c817",
+    "ede74dfbfac1"
+  ],
+  "extension_relation_exposed.title": [
+    "ce7a0be03124",
+    "19eef1c8c6b9"
+  ],
+  "materialized_view_exposed.detail": [
+    "c4d7b54ac702",
+    "a5893c921704"
+  ],
+  "materialized_view_exposed.hint": [
+    "52858fac5c63",
+    "4701aaece1bd"
+  ],
+  "materialized_view_exposed.title": [
+    "ad98acaefb4e",
+    "fdfbd825cce1"
+  ],
+  "no_primary_key.detail": [
+    "7b8f4eea2bc8",
+    "5082bfbb7abe"
+  ],
+  "no_primary_key.hint": [
+    "ab093517e5cb",
+    "1d2fb6f9cf19"
+  ],
+  "no_primary_key.title": [
+    "6decb4e8d91b",
+    "472d42423d20"
+  ],
+  "private_bucket_no_rule.detail": [
+    "bc2dd31911f0",
+    "6e277765fc6d"
+  ],
+  "private_bucket_no_rule.fix": [
+    "6d6fcb167d4b",
+    "2f48a5f71201"
+  ],
+  "private_bucket_no_rule.hint": [
+    "a05e52fd1207",
+    "bee135ea87ac"
+  ],
+  "private_bucket_no_rule.title": [
+    "2784403a78df",
+    "dec0493e8199"
+  ],
+  "rls_disabled.detail": [
+    "6f046b8c66e5",
+    "b95eb5fb8430"
+  ],
+  "rls_disabled.hint": [
+    "616a1ea19bb7",
+    "94af73275e84"
+  ],
+  "rls_disabled.title": [
+    "42dcc481ec41",
+    "2b97abdbfc00"
+  ],
+  "rls_enabled_no_policy.detail": [
+    "ca0a38012bff",
+    "ce8174e24eb4"
+  ],
+  "rls_enabled_no_policy.hint": [
+    "5f7ef3c09cae",
+    "fdabbf4a2e0a"
+  ],
+  "rls_enabled_no_policy.title": [
+    "26494ebacf86",
+    "a507513cc73f"
+  ],
+  "security_definer_exposed.detail": [
+    "f260f26fa68b",
+    "bb9b942d2b9d"
+  ],
+  "security_definer_exposed.hint": [
+    "de849acb451a",
+    "76f11dea0f52"
+  ],
+  "security_definer_exposed.title": [
+    "e3cd92cd1003",
+    "e39fb9bcba58"
+  ],
+  "security_definer_search_path.detail": [
+    "9bfd3063d3cd",
+    "10a973295f4c"
+  ],
+  "security_definer_search_path.hint": [
+    "d92e4d5036e1",
+    "48a63dfed464"
+  ],
+  "security_definer_search_path.title": [
+    "79fa176eb850",
+    "99f5b66ec696"
+  ],
+  "security_definer_view.detail": [
+    "d41fbc8fd646",
+    "ef5acc3c7132"
+  ],
+  "security_definer_view.hint": [
+    "a2a08aa0058c",
+    "5e11f96e83ba"
+  ],
+  "security_definer_view.title": [
+    "38f83496b098",
+    "a34abb1aad7a"
+  ],
+  "security_definer_view_chain.detail": [
+    "d95dfc668354",
+    "d1ba8113ae16"
+  ],
+  "security_definer_view_chain.hint": [
+    "37a212a3e339",
+    "e65c34563ba4"
+  ],
+  "security_definer_view_chain.title": [
+    "8c95e6e88da7",
+    "bae1f950fca0"
+  ],
+  "unindexed_foreign_key.detail": [
+    "706799ed4b7c",
+    "ef27bb5786d0"
+  ],
+  "unindexed_foreign_key.hint": [
+    "48df5c50a2bc",
+    "df46bad49ca1"
+  ],
+  "unindexed_foreign_key.title": [
+    "4805c645e9c7",
+    "45b8dcbdb8bd"
+  ],
+  "unused_index.detail": [
+    "de1ea11bd6bb",
+    "0ad23f816561"
+  ],
+  "unused_index.hint": [
+    "b45324113353",
+    "ec54b1122d01"
+  ],
+  "unused_index.title": [
+    "efec58bd7303",
+    "92d4a87eb190"
+  ]
+}

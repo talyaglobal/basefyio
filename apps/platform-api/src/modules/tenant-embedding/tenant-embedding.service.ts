@@ -38,7 +38,9 @@ import {
   type ProviderDisclosure,
 } from '../embedding/providers/disclosure';
 import type { SetEmbeddingProviderDto } from './dto/set-embedding-provider.dto';
+import { VECTOR_SCAN_SQL, vectorScanCandidates } from '../embedding/vector-scan';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 /** Inputs per provider request (the APIs allow more; keep bodies small). */
 const EMBED_BATCH = 100;
@@ -94,6 +96,32 @@ export function parseEmbeddingIds(raw: unknown): string[] {
   });
   return raw as string[];
 }
+
+/** Width of `kb_embeddings.namespace`. */
+const MAX_NAMESPACE_LENGTH = 128;
+
+/**
+ * What the tables cannot hold is refused before the text goes to the provider: a namespace that is not a string of at
+ * most 128 characters, metadata that is not an object, and the NUL character PostgreSQL does not store.
+ */
+export function checkNamespace(raw: unknown, what = 'namespace'): void {
+  if (raw === undefined || raw === null) return;
+  if (typeof raw !== 'string' || raw.length > MAX_NAMESPACE_LENGTH || raw.includes('\0')) {
+    throw new BadRequestException(`${what} must be a string of at most ${MAX_NAMESPACE_LENGTH} characters`);
+  }
+}
+
+function checkItem(item: StoreEmbeddingDto, at: string): void {
+  if (item.content.includes('\0')) throw new BadRequestException(`${at}.content must not contain the NUL character`);
+  checkNamespace(item.namespace, `${at}.namespace`);
+  const meta: unknown = item.metadata;
+  if (meta === undefined || meta === null) return;
+  if (typeof meta !== 'object' || Array.isArray(meta)) throw new BadRequestException(`${at}.metadata must be an object`);
+  if (/(^|[^\\])(\\\\)*\\u0000/.test(JSON.stringify(meta))) {
+    throw new BadRequestException(`${at}.metadata must not contain the NUL character`);
+  }
+}
+
 /** Width of `kb_embeddings_store.embedding` as the bootstrap SQL creates it. */
 const DEFAULT_STORE_DIMENSIONS = 1536;
 const STORE_DIMENSIONS_TTL_MS = 10 * 60 * 1000;
@@ -269,7 +297,7 @@ export class TenantEmbeddingService {
         err.stack,
       );
       throw new InternalServerErrorException(
-        `Failed to enable pgvector: ${err.message}`,
+        coded('PGVECTOR_ENABLE_FAILED', `Failed to enable pgvector: ${err.message}`, { reason: err.message }),
       );
     } finally {
       await adminPool.end();
@@ -301,7 +329,7 @@ export class TenantEmbeddingService {
           err.stack,
         );
         throw new InternalServerErrorException(
-          `Failed to remove the embedding tables: ${err.message}. pgvector was not disabled.`,
+          coded('PGVECTOR_DISABLE_FAILED', `Failed to remove the embedding tables: ${err.message}. pgvector was not disabled.`, { reason: err.message }),
         );
       } finally {
         await adminPool.end();
@@ -335,7 +363,7 @@ export class TenantEmbeddingService {
     apiKey: string | null,
   ): Promise<void> {
     const key = typeof apiKey === 'string' ? apiKey.trim() : null;
-    if (typeof apiKey === 'string' && !key) throw new BadRequestException('apiKey must not be empty; send null to clear it');
+    if (typeof apiKey === 'string' && !key) throw new BadRequestException(coded('EMBEDDING_KEY_EMPTY', 'apiKey must not be empty; send null to clear it'));
     if (key) {
       // One tiny request with the key before it is stored (#24): a wrong key is
       // refused here, not at the first embedding request.
@@ -346,7 +374,7 @@ export class TenantEmbeddingService {
       } catch (err) {
         if (err instanceof EmbeddingProviderError) {
           throw new BadRequestException(
-            `${PROVIDER_CATALOGUE[err.provider].name} did not accept this key: ${err.message}. The key was not saved.`,
+            coded('EMBEDDING_KEY_NOT_SAVED', `${PROVIDER_CATALOGUE[err.provider].name} did not accept this key: ${err.message}. The key was not saved.`, { provider: PROVIDER_CATALOGUE[err.provider].name, reason: err.message }),
           );
         }
         throw err;
@@ -387,6 +415,7 @@ export class TenantEmbeddingService {
       if (typeof item?.content !== 'string' || item.content.trim() === '') {
         throw new BadRequestException(`items[${i}].content must be a non-empty string`);
       }
+      checkItem(item, `items[${i}]`);
     });
     if (items.length === 0) return [];
 
@@ -490,6 +519,7 @@ export class TenantEmbeddingService {
     if (typeof query !== 'string' || query.trim() === '') {
       throw new BadRequestException('query must be a non-empty string');
     }
+    checkNamespace(namespace);
     const threshold = parseThreshold(dto.threshold);
     const filterJson = metadataFilterJson(dto.filter);
     const limit = Math.min(Math.max(Math.trunc(Number(dto.limit ?? 10)) || 10, 1), MAX_SEARCH_LIMIT);
@@ -501,9 +531,7 @@ export class TenantEmbeddingService {
       const targetDimensions = await this.storeDimensions(project, pool);
       const [embedding] = await this.generateEmbeddings(project, resolved, [query], 'query', targetDimensions);
 
-      const conditions: string[] = [
-        `(es.embedding <=> $1::vector) < $2`,
-      ];
+      const conditions: string[] = [];
       const params: unknown[] = [toVectorLiteral(embedding.vector), threshold];
 
       if (namespace) {
@@ -520,29 +548,28 @@ export class TenantEmbeddingService {
       params.push(limit);
       const limitPlaceholder = `$${params.length}`;
 
+      // The nearest rows first, the threshold on those: the same answer as a threshold in the inner WHERE, which
+      // would keep the index scan going through rows that are only farther away (vector-scan.ts).
       const sql = `
-        SELECT
-          e.id,
-          e.namespace,
-          e.content,
-          e.metadata,
-          (es.embedding <=> $1::vector) AS distance
-        FROM kb_embeddings_store es
-        JOIN kb_embeddings e ON e.id = es.id
-        WHERE ${conditions.join(' AND ')}
-        ORDER BY es.embedding <=> $1::vector
-        LIMIT ${limitPlaceholder}
+        SELECT * FROM (
+          SELECT
+            e.id,
+            e.namespace,
+            e.content,
+            e.metadata,
+            (es.embedding <=> $1::vector) AS distance
+          FROM kb_embeddings_store es
+          JOIN kb_embeddings e ON e.id = es.id
+          ${conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''}
+          ORDER BY es.embedding <=> $1::vector
+          LIMIT ${limitPlaceholder}
+        ) nearest
+        WHERE distance < $2
+        ORDER BY distance
       `;
 
-      const result = await pool.query<{
-        id: string;
-        namespace: string;
-        content: string;
-        metadata: Record<string, unknown> | null;
-        distance: number;
-      }>(sql, params);
-
-      return result.rows.map((r) => ({
+      const rows = await this.nearest(pool, sql, params, limit);
+      return rows.map((r) => ({
         id: r.id,
         namespace: r.namespace,
         content: r.content,
@@ -552,6 +579,28 @@ export class TenantEmbeddingService {
       }));
     } finally {
       await pool.end();
+    }
+  }
+
+  /** One similarity query with the wider index scan of vector-scan.ts. */
+  private async nearest(
+    pool: Pool,
+    sql: string,
+    params: unknown[],
+    limit: number,
+  ): Promise<Array<Omit<TenantSimilarityResult, 'score'>>> {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN READ ONLY');
+      await client.query(VECTOR_SCAN_SQL, [vectorScanCandidates(limit)]);
+      const result = await client.query<Omit<TenantSimilarityResult, 'score'>>(sql, params);
+      await client.query('COMMIT');
+      return result.rows;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
     }
   }
 
@@ -576,6 +625,8 @@ export class TenantEmbeddingService {
     projectId: string,
     namespace: string,
   ): Promise<number> {
+    if (typeof namespace !== 'string' || !namespace) throw new BadRequestException('namespace is required');
+    checkNamespace(namespace);
     const { project } = await this.getProjectWithEmbedding(projectId);
     const pool = this.projectPool(project);
     try {
@@ -704,7 +755,7 @@ export class TenantEmbeddingService {
     }
     const model = dto.model?.trim() || null;
     if (model && !/^[\w.:@/-]{1,120}$/.test(model)) {
-      throw new BadRequestException('model may only contain letters, digits, ".", ":", "@", "/", "-" and "_"');
+      throw new BadRequestException(coded('EMBEDDING_MODEL_NAME_INVALID', 'model may only contain letters, digits, ".", ":", "@", "/", "-" and "_"'));
     }
     const baseUrl = dto.baseUrl?.trim() || null;
     if (baseUrl) validateProjectBaseUrl(baseUrl, settings.allowPrivateBaseUrl);
@@ -713,18 +764,18 @@ export class TenantEmbeddingService {
       try {
         await resolveSafeUrl(baseUrl);
       } catch {
-        throw new BadRequestException('Private and plain-http endpoints are not allowed. Use a public https URL.');
+        throw new BadRequestException(coded('EMBEDDING_BASE_URL_PRIVATE', 'Private and plain-http endpoints are not allowed. Use a public https URL.'));
       }
     }
     if (providerId === null && (model || baseUrl)) {
-      throw new BadRequestException('model and baseUrl need a provider; omit them to use the platform default');
+      throw new BadRequestException(coded('EMBEDDING_MODEL_NEEDS_PROVIDER', 'model and baseUrl need a provider; omit them to use the platform default'));
     }
 
     // The project key belongs to one vendor (#24). Switching vendor drops it (an
     // OpenAI key is no use to Cohere) unless the caller sends the new vendor's
     // key with the switch; it is then tried with the probe below and saved with it.
     if (typeof dto.apiKey === 'string' && !dto.apiKey.trim()) {
-      throw new BadRequestException('apiKey must not be empty; send null to clear it');
+      throw new BadRequestException(coded('EMBEDDING_KEY_EMPTY', 'apiKey must not be empty; send null to clear it'));
     }
     const givenKey = dto.apiKey === undefined ? undefined : dto.apiKey?.trim() || null;
     const fieldsWithoutKey = {
@@ -743,7 +794,7 @@ export class TenantEmbeddingService {
     // on the platform's endpoints), so refuse it here, before any request is made.
     if (providerId && baseUrl && PROVIDER_CATALOGUE[providerId].requiresApiKey && !keyAfter?.trim()) {
       throw new BadRequestException(
-        `A custom endpoint needs its own API key. Send your ${PROVIDER_CATALOGUE[providerId].name} key with this change, or remove the base URL to use the default endpoint.`,
+        coded('EMBEDDING_ENDPOINT_NEEDS_KEY', `A custom endpoint needs its own API key. Send your ${PROVIDER_CATALOGUE[providerId].name} key with this change, or remove the base URL to use the default endpoint.`, { provider: PROVIDER_CATALOGUE[providerId].name }),
       );
     }
     const candidateFields = { ...fieldsWithoutKey, embeddingApiKey: keyAfter };
@@ -754,7 +805,7 @@ export class TenantEmbeddingService {
     } catch (err) {
       if (err instanceof EmbeddingProviderError) {
         throw new BadRequestException(
-          `${PROVIDER_CATALOGUE[err.provider].name} did not accept this configuration: ${err.message}`,
+          coded('EMBEDDING_CONFIG_REJECTED', `${PROVIDER_CATALOGUE[err.provider].name} did not accept this configuration: ${err.message}`, { provider: PROVIDER_CATALOGUE[err.provider].name, reason: err.message }),
         );
       }
       throw err;
@@ -783,7 +834,7 @@ export class TenantEmbeddingService {
     if (storedDimensions && probed.dimensions > storedDimensions) {
       throw new ConflictException({
         code: 'EMBEDDING_DIMENSION_TOO_LARGE',
-        message: `${candidate.tag} produces ${probed.dimensions}-dimensional vectors but this project's vector store holds ${storedDimensions}. Choose a model with at most ${storedDimensions} dimensions.`,
+        message: `${candidate.tag} produces ${probed.dimensions}-dimensional vectors but this project's vector store holds ${storedDimensions}. Choose a model with at most ${storedDimensions} dimensions.`, details: { model: candidate.tag, dimensions: probed.dimensions, max: storedDimensions },
       });
     }
 
@@ -799,7 +850,7 @@ export class TenantEmbeddingService {
     if (needsReembed && existingVectors > settings.reembedMaxRows) {
       throw new ConflictException({
         code: 'EMBEDDING_REEMBED_TOO_LARGE',
-        message: `This project holds ${existingVectors.toLocaleString('en-US')} vectors, above the re-embed limit of ${settings.reembedMaxRows.toLocaleString('en-US')} (EMBEDDING_REEMBED_MAX_ROWS). Delete embeddings by namespace first, or raise the limit on the server.`,
+        message: `This project holds ${existingVectors.toLocaleString('en-US')} vectors, above the re-embed limit of ${settings.reembedMaxRows.toLocaleString('en-US')} (EMBEDDING_REEMBED_MAX_ROWS). Delete embeddings by namespace first, or raise the limit on the server.`, details: { vectors: existingVectors, max: settings.reembedMaxRows },
       });
     }
 
@@ -845,7 +896,7 @@ export class TenantEmbeddingService {
     ) {
       throw new ConflictException({
         code: 'EMBEDDING_REEMBED_RUNNING',
-        message: `A re-embed is already in progress (${state.done}/${state.total}).`,
+        message: `A re-embed is already in progress (${state.done}/${state.total}).`, details: { done: state.done, total: state.total },
       });
     }
 
@@ -861,7 +912,7 @@ export class TenantEmbeddingService {
     if (total > max) {
       throw new ConflictException({
         code: 'EMBEDDING_REEMBED_TOO_LARGE',
-        message: `This project holds ${total.toLocaleString('en-US')} vectors, above the re-embed limit of ${max.toLocaleString('en-US')} (EMBEDDING_REEMBED_MAX_ROWS). Delete embeddings by namespace first, or raise the limit on the server.`,
+        message: `This project holds ${total.toLocaleString('en-US')} vectors, above the re-embed limit of ${max.toLocaleString('en-US')} (EMBEDDING_REEMBED_MAX_ROWS). Delete embeddings by namespace first, or raise the limit on the server.`, details: { vectors: total, max },
       });
     }
 
@@ -907,7 +958,7 @@ export class TenantEmbeddingService {
         finishedAt: new Date().toISOString(),
         error: `Could not queue the re-embed job: ${err?.message ?? err}`,
       });
-      throw new InternalServerErrorException('Could not queue the re-embed job. Try again later.');
+      throw new InternalServerErrorException(coded('EMBEDDING_REEMBED_QUEUE_FAILED', 'Could not queue the re-embed job. Try again later.'));
     }
     return { queued: true, total };
   }
@@ -1081,7 +1132,7 @@ export class TenantEmbeddingService {
         databaseType: true,
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return project as ProjectRow;
   }
 

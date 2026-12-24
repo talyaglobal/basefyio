@@ -20,6 +20,8 @@ const REVOKE_URL = 'https://developer.api.intuit.com/v2/oauth2/tokens/revoke';
 const MINOR_VERSION = '70';
 const STATE_PREFIX = 'qb_oauth_state';
 const ROW_ID = 'singleton';
+/** A call that never answers must end: the sale is then logged as failed and can be retried. */
+const REQUEST_TIMEOUT_MS = 30_000;
 const RETRY_LOCK_PREFIX = 'qb_retry_invoice';
 const RETRY_LOCK_TTL_SECONDS = 300;
 
@@ -56,6 +58,8 @@ export function qbLiteral(value: string): string {
 @Injectable()
 export class QuickbooksService {
   private readonly logger = new Logger(QuickbooksService.name);
+  /** The token refresh under way, shared by every sale recorded meanwhile. */
+  private refreshing: Promise<QbToken | null> | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -148,7 +152,7 @@ export class QuickbooksService {
         code,
         redirect_uri: this.redirectUri(),
       }).toString(),
-      { headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' } },
     );
 
     const now = Date.now();
@@ -190,12 +194,39 @@ export class QuickbooksService {
       return { accessToken: this.decrypt(conn.accessToken), realmId: conn.realmId };
     }
 
-    // Refresh
+    // Many sales are recorded at once when the monthly charges run: they share one refresh, because
+    // each refresh replaces the stored refresh token.
+    this.refreshing ??= this.refreshToken().finally(() => {
+      this.refreshing = null;
+    });
+    return this.refreshing;
+  }
+
+  private async refreshToken(): Promise<QbToken | null> {
+    // Read again: a refresh that finished a moment ago has already stored a fresh token.
+    const conn = await this.prisma.quickbooksConnection.findUnique({ where: { id: ROW_ID } });
+    if (!conn) return null;
+    if (conn.expiresAt.getTime() > Date.now() + 60_000) {
+      return { accessToken: this.decrypt(conn.accessToken), realmId: conn.realmId };
+    }
+    try {
+      return await this.requestTokenRefresh(conn);
+    } catch (err) {
+      // Another replica may have refreshed first, which can end this one's refresh token.
+      const now = await this.prisma.quickbooksConnection.findUnique({ where: { id: ROW_ID } }).catch(() => null);
+      if (now && now.refreshToken !== conn.refreshToken && now.expiresAt.getTime() > Date.now() + 60_000) {
+        return { accessToken: this.decrypt(now.accessToken), realmId: now.realmId };
+      }
+      throw err;
+    }
+  }
+
+  private async requestTokenRefresh(conn: { refreshToken: string; realmId: string; refreshExpiresAt: Date | null }): Promise<QbToken> {
     const basic = Buffer.from(`${this.clientId()}:${this.clientSecret()}`).toString('base64');
     const { data } = await axios.post(
       TOKEN_URL,
       new URLSearchParams({ grant_type: 'refresh_token', refresh_token: this.decrypt(conn.refreshToken) }).toString(),
-      { headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' } },
     );
     const now = Date.now();
     await this.prisma.quickbooksConnection.update({
@@ -244,7 +275,7 @@ export class QuickbooksService {
   private async fetchCompanyName(realmId: string, accessToken: string): Promise<string | null> {
     const { data } = await axios.get(
       `${this.apiBase()}/v3/company/${realmId}/companyinfo/${realmId}?minorversion=${MINOR_VERSION}`,
-      { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } },
     );
     return data?.CompanyInfo?.CompanyName ?? null;
   }
@@ -277,7 +308,7 @@ export class QuickbooksService {
         await axios.post(
           REVOKE_URL,
           { token: this.decrypt(conn.refreshToken) },
-          { headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json' } },
+          { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json' } },
         );
       } catch (err: any) {
         this.logger.warn(`QuickBooks token revoke failed: ${err.message}`);
@@ -401,7 +432,7 @@ export class QuickbooksService {
     const resp = await axios.post(
       `${this.apiBase()}/v3/company/${tok.realmId}/salesreceipt?minorversion=${MINOR_VERSION}`,
       payload,
-      { headers: { Authorization: `Bearer ${tok.accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Bearer ${tok.accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' } },
     );
     const id = resp.data?.SalesReceipt?.Id;
     // Capture Intuit's transaction id (intuit_tid) — required for support triage.
@@ -708,7 +739,7 @@ export class QuickbooksService {
         PrivateNote: 'TEST — basefyio QuickBooks connection verification. Safe to delete.',
         CurrencyRef: { value: 'USD' },
       },
-      { headers: { Authorization: `Bearer ${tok.accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Bearer ${tok.accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' } },
     );
     const id = resp.data?.SalesReceipt?.Id;
     await this.prisma.quickbooksSyncLog.create({
@@ -729,7 +760,7 @@ export class QuickbooksService {
   private async qbQuery(tok: { accessToken: string; realmId: string }, query: string): Promise<any> {
     const { data } = await axios.get(
       `${this.apiBase()}/v3/company/${tok.realmId}/query?query=${encodeURIComponent(query)}&minorversion=${MINOR_VERSION}`,
-      { headers: { Authorization: `Bearer ${tok.accessToken}`, Accept: 'application/json' } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Bearer ${tok.accessToken}`, Accept: 'application/json' } },
     );
     return data?.QueryResponse ?? {};
   }
@@ -746,7 +777,7 @@ export class QuickbooksService {
     const { data } = await axios.post(
       `${this.apiBase()}/v3/company/${tok.realmId}/customer?minorversion=${MINOR_VERSION}`,
       { DisplayName: displayName, ...(email ? { PrimaryEmailAddr: { Address: email } } : {}) },
-      { headers: { Authorization: `Bearer ${tok.accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Bearer ${tok.accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' } },
     );
     return data.Customer.Id;
   }
@@ -765,7 +796,7 @@ export class QuickbooksService {
         Type: 'Service',
         ...(incomeAccountId ? { IncomeAccountRef: { value: incomeAccountId } } : {}),
       },
-      { headers: { Authorization: `Bearer ${tok.accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { Authorization: `Bearer ${tok.accessToken}`, 'Content-Type': 'application/json', Accept: 'application/json' } },
     );
     return data.Item.Id;
   }

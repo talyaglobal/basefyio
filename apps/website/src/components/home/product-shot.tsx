@@ -1,13 +1,14 @@
+import { useLocale } from "next-intl";
 import { getShot, type ShotName } from "@/lib/shots";
 import { cx } from "@/ui/cx";
 
 /**
  * A dashboard screenshot in the theme the visitor reads the site in: the light file under the
  * light theme, the dark file under the dark one. Both are lazy, so the hidden one is never
- * fetched. No browser chrome, no tilt: the Window around it is the frame.
+ * fetched. The capture is the one in the page's language where there is one. No browser chrome, no tilt: the Window around it is the frame.
  */
 export function ProductShot({ name, alt, className }: { name: ShotName; alt: string; className?: string }) {
-  const shot = getShot(name);
+  const shot = getShot(name, useLocale());
   const img = "block h-auto w-full";
   return (
     <div className={cx("overflow-hidden", className)}>

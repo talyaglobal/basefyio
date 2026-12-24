@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "title": "basefyio — Backend platformu",
+    "description": "Her projeye özel veritabanı, kimlik doğrulama, depolama, gerçek zamanlı API’ler ve ekip çalışması sunan backend platformu; bulutta veya kendi sunucunuzda çalıştırın.",
+    "socialDescription": "Veritabanı yönetimi, kimlik doğrulama, depolama, gerçek zamanlı API’ler ve ekip çalışması sunan backend platformu."
+  },
+  "notifications": "Bildirimler",
+  "newVersion": {
+    "message": "Yeni bir sürüm var.",
+    "reload": "Yenile",
+    "dismiss": "Kapat"
+  },
+  "language": {
+    "label": "Dil",
+    "current": "Dil: {name}",
+    "settingDescription": "Arayüzün dili. Hesabınıza kaydedilir; böylece tüm cihazlarınızda geçerli olur.",
+    "saveFailed": "Dil bu tarayıcıda değişti ancak hesabınıza kaydedilemedi. Yeniden denemek için dili tekrar seçin."
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "beta sürümü"
+  },
+  "passwordInput": {
+    "show": "Değeri göster",
+    "hide": "Değeri gizle"
+  },
+  "planOption": {
+    "launchPrice": "Lansmana özel fiyat",
+    "startingAt": "Başlangıç fiyatı",
+    "regularStartingPrice": "Normal başlangıç fiyatı",
+    "perMonth": "aylık",
+    "regularPrice": "Normal fiyat aylık {price}",
+    "needMore": "Bu limitler yetmiyor mu? Fiyat, ihtiyacınıza göre artar. <link>Değerlendirme isteyin</link>",
+    "limit": {
+      "projects": "Projeler",
+      "database": "Veritabanı boyutu",
+      "storage": "Dosya depolama",
+      "mau": "Aylık etkin kullanıcılar",
+      "none": "Limit yok",
+      "requests": "Aylık API isteği",
+      "bandwidth": "Aylık bant genişliği"
+    }
+  },
+  "sessions": {
+    "othersNotEnded": "Diğer cihazlarınızdaki oturumlar kapatılamadı. “Tüm cihazlardan çıkış yap” seçeneğini kullanın."
+  },
+  "loading": "Yükleniyor",
+  "theme": {
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Sistem",
+    "current": "Tema: {name}",
+    "title": "Tema: {current} ({next} için tıklayın)",
+    "label": "Tema: {current}. {next} temasına geç"
+  },
+  "notFound": {
+    "title": "Sayfa bulunamadı",
+    "description": "Aradığınız sayfa yok veya taşınmış.",
+    "code": "Hata {code}",
+    "dashboard": "Panele git",
+    "projects": "Tüm projeler",
+    "retry": "Tekrar dene",
+    "back": "Geri dön"
+  },
+  "crash": {
+    "updating": "En son sürüme güncelleniyor…",
+    "message": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "retry": "Tekrar dene"
+  },
+  "confirm": {
+    "title": "Emin misiniz?",
+    "promptTitle": "Bir değer girin",
+    "confirm": "Onayla",
+    "delete": "Sil",
+    "ok": "Tamam",
+    "cancel": "İptal",
+    "typeToConfirm": "Onaylamak için <strong>{text}</strong> yazın.",
+    "typePlaceholder": "Adı buraya yazın"
+  },
+  "copy": {
+    "done": "{label} kopyalandı",
+    "failed": "Kopyalanamadı",
+    "failedHint": "Metni seçip ⌘C tuşlarına basın.",
+    "code": "Kod",
+    "copyCode": "Kodu kopyala",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyLabel": "Kopyala: {label}",
+    "copyValue": "Kopyala: {label} {value}",
+    "clickToCopy": "{value} (kopyalamak için tıklayın)",
+    "failedClipboard": "Panoya kopyalanamadı",
+    "failedByHand": "Kopyalanamadı. Metni seçip elle kopyalayın.",
+    "reveal": "Göster: {label}",
+    "hide": "Gizle: {label}"
+  },
+  "ui": {
+    "close": "Kapat",
+    "breadcrumb": "İçerik haritası",
+    "loadingPage": "Yükleniyor…",
+    "remove": "Kaldır: {label}",
+    "used": "{label} kullanımı",
+    "selectDate": "Tarih seçin",
+    "select": "Seçin...",
+    "search": "Ara...",
+    "noResults": "Sonuç bulunamadı.",
+    "suggestions": "Öneriler",
+    "chooseFile": "Dosya seçin",
+    "noFile": "Dosya seçilmedi"
+  },
+  "saveBar": {
+    "label": "Kaydedilmemiş değişiklikler",
+    "count": "{count, plural, one {# kaydedilmemiş değişiklik} other {# kaydedilmemiş değişiklik}}",
+    "discard": "Vazgeç",
+    "saving": "Kaydediliyor",
+    "save": "Değişiklikleri kaydet"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Etkin",
+      "PAUSED": "Devre dışı",
+      "DEACTIVATED": "Devre dışı",
+      "DELETED": "Silinmiş",
+      "PROVISIONING": "Hazırlanıyor",
+      "FAILED": "Kurulum başarısız"
+    },
+    "authRecreated": "Proje etkinleştirildi. Kimlik doğrulama yeniden oluşturuldu; önceki kullanıcılar ve ayarlar geri getirilemedi."
+  },
+  "projectStatus": {
+    "ACTIVE": "Sağlıklı",
+    "PAUSED": "Duraklatılmış",
+    "PROVISIONING": "Hazırlanıyor",
+    "ERROR": "Hata"
+  },
+  "importToast": {
+    "running": "İçe aktarılıyor...",
+    "finishedWithIssues": "Sorunlarla tamamlandı",
+    "complete": "İçe aktarma tamamlandı",
+    "failed": "İçe aktarma başarısız",
+    "open": "İçe aktarma ayrıntılarını aç",
+    "minimize": "Küçült",
+    "dismiss": "Kapat",
+    "clickToOpen": "Ayrıntıları açmak için tıklayın",
+    "tables": "{count, plural, one {{count} tablo} other {{count} tablo}}",
+    "usersAdded": "{count, plural, one {{count} kullanıcı eklendi} other {{count} kullanıcı eklendi}}",
+    "passwordsKept": " · {count, plural, one {{count} parola korundu} other {{count} parola korundu}}",
+    "files": "{count, plural, one {{count} dosya} other {{count} dosya}}",
+    "differ": "{count, plural, one {{count} tablo kaynaktan farklı} other {{count} tablo kaynaktan farklı}}",
+    "warnings": "Hatalar ve uyarılar ({count})",
+    "warningsLabel": "İçe aktarma uyarıları",
+    "tablesNotImported": "Tamamı içe aktarılamayan tablolar: {tables}",
+    "usersSkipped": "{count, plural, one {Kimlik doğrulama: {count} kullanıcı atlandı.} other {Kimlik doğrulama: {count} kullanıcı atlandı.}}",
+    "autoCancelled": "Takılan önceki içe aktarma otomatik olarak iptal edildi",
+    "autoCancelledDescription": "İçe aktarma işçiniz eski kuyruk öğelerini kurtardı. Lütfen bu içe aktarmayı tekrar deneyin.",
+    "gone": "Bu içe aktarma artık izlenemiyor. Nelerin aktarıldığını görmek için projeyi açın."
+  },
+  "leaveGuard": {
+    "title": "Kaydedilmemiş değişiklikler atılsın mı?",
+    "text": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan ayrılırsanız kaybolurlar.",
+    "confirm": "Değişiklikleri at"
+  },
+  "exportToast": {
+    "title": "Dışa aktarma kuyruğu çalışıyor",
+    "count": "{count, plural, one {# etkin dışa aktarma} other {# etkin dışa aktarma}}",
+    "open": "Dışa aktarma durumunu aç",
+    "more": "Kuyrukta {count} tane daha",
+    "show": "Dışa aktarma durumunu göster",
+    "current": "Şu anki: {name}",
+    "gone": "Bu dışa aktarma artık kullanılamıyor. Yeni bir tane başlatın."
+  },
+  "toast": {
+    "cancel": "İptal",
+    "undo": "Geri al"
+  },
+  "planLimit": {
+    "message": "Planınızın sınırına ulaştınız.",
+    "upgrade": "Planı yükselt"
+  }
+}

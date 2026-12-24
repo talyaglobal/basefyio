@@ -4,10 +4,15 @@ import { useState, useEffect, useRef, Suspense } from 'react';
 import { AuthShell } from '@/components/auth-shell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { oauthLoginErrorMessage } from '@/lib/oauth-errors';
-import { loginNoticeMessage } from '@/lib/session-end';
+import { oauthLoginError } from '@/lib/oauth-errors';
+import { loginNoticeKey, loginNoticeWarns } from '@/lib/session-end';
+import { pendingMobileLogin } from '@/lib/mobile-authorize';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
+import { providerName } from '@/lib/i18n/provider-name';
+import { errorText } from '@/lib/i18n/error-text';
 import { setTokens, startProactiveRefresh, isAuthenticated, hasSessionMarker } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,6 +50,10 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
+  const t = useTranslations('auth.login');
+  const tShared = useTranslations('auth.shared');
+  const tErrors = useTranslations('errors');
+  const tSessions = useTranslations('common.sessions');
   const router = useRouter();
   const searchParams = useSearchParams();
   // Where to land after auth: a `?next=` path (must be a same-origin path) or
@@ -55,6 +64,9 @@ function LoginForm() {
     // A backslash or control character lets a browser read `/\host` as `//host`.
     // eslint-disable-next-line no-control-regex
     if (n && n.startsWith('/') && !n.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(n)) return n;
+    // The mobile app waits for this sign-in, and `next` was lost on the way (social sign-in, sign-up).
+    const mobileLogin = pendingMobileLogin();
+    if (mobileLogin) return mobileLogin;
     return window.location.hostname.startsWith('admin.') ? '/console' : '/dashboard';
   };
   const [email, setEmail] = useState('');
@@ -104,18 +116,18 @@ function LoginForm() {
 
     const errorParam = searchParams.get('error');
     if (errorParam) {
-      const { message, cancelled } = oauthLoginErrorMessage(errorParam);
-      if (cancelled) toast.info(message);
-      else toast.error(message);
+      const { key, cancelled } = oauthLoginError(errorParam);
+      if (cancelled) toast.info(t(`oauthError.${key}`));
+      else toast.error(t(`oauthError.${key}`));
       window.history.replaceState(null, '', '/login');
     }
 
     // A password change or "Sign out of all devices" ended this session (SEC-61).
-    const notice = loginNoticeMessage(searchParams.get('notice'));
-    if (notice) {
-      toast.info(notice);
-      window.history.replaceState(null, '', '/login');
-    }
+    const notice = loginNoticeKey(searchParams.get('notice'));
+    const devicesLeft = loginNoticeWarns(searchParams.get('notice'));
+    if (notice) toast.info(t(`notice.${notice}`));
+    if (devicesLeft) toast.warning(tSessions('othersNotEnded'));
+    if (notice || devicesLeft) window.history.replaceState(null, '', '/login');
 
     const hash = window.location.hash.substring(1);
     if (hash) {
@@ -135,7 +147,7 @@ function LoginForm() {
         });
         startProactiveRefresh();
         window.history.replaceState(null, '', '/login');
-        toast.success('Welcome back');
+        toast.success(t('toast.welcome'));
         // Restore CLI state that was stashed before the OAuth redirect
         const cliState = sessionStorage.getItem('basefyio_cli_state');
         const retried = sessionStorage.getItem('basefyio_cli_retried');
@@ -177,101 +189,93 @@ function LoginForm() {
       setTokens(tokens);
       startProactiveRefresh();
       if (tokens.forcePasswordChange) {
-        toast.warning('You must change your password before continuing.');
+        toast.warning(t('toast.mustChangePassword'));
         window.location.assign('/set-new-password');
         return;
       }
-      toast.success('Welcome back');
+      toast.success(t('toast.welcome'));
       const cliState = searchParams.get('cli_state');
       const retried = searchParams.get('retried');
       window.location.assign(cliState ? `/cli-authorize?cli_state=${cliState}${retried ? '&retried=1' : ''}` : safeNext());
     } catch (err: any) {
-      const rawMessage = String(err?.message || '');
-      const normalizedMessage = rawMessage.toUpperCase();
+      const refusal = authRefusal(err);
       // The token is single use, so a new check is rendered after a refusal. Not after the
       // two-factor prompt: the server has not spent the token yet, it goes with the code.
-      if (turnstileSiteKey && err?.code !== 'MFA_REQUIRED') {
+      if (turnstileSiteKey && refusal.code !== 'MFA_REQUIRED') {
         setTurnstileToken(null);
         setTurnstileFailed(false);
         setTurnstileNonce((n) => n + 1);
       }
 
-      if (err?.code === 'MFA_REQUIRED') {
-        if (totpRequired) toast.error('Enter the code from your authenticator app.');
+      if (refusal.code === 'MFA_REQUIRED') {
+        if (totpRequired) toast.error(t('twoFactor.codeMissing'));
         setTotpRequired(true);
         return;
       }
 
-      if (err?.code === 'MFA_ENROLLMENT_REQUIRED') {
-        const url = (err?.details as { enrollUrl?: string } | undefined)?.enrollUrl;
+      if (refusal.code === 'MFA_ENROLLMENT_REQUIRED') {
+        const details = refusal.details as { enrollUrl?: string; requiredBy?: unknown } | undefined;
+        const url = details?.enrollUrl;
         if (url) {
-          setEnrollment({ url, message: rawMessage });
+          // Without a team name the server's own sentence is shown.
+          const teams = Array.isArray(details?.requiredBy) ? details.requiredBy.join(', ') : '';
+          setEnrollment({ url, message: teams ? t('twoFactor.requiredByTeams', { teams }) : refusal.message });
           return;
         }
       }
 
-      if (normalizedMessage.includes('ACCOUNT IS LOCKED')) {
+      if (refusal.code === 'ACCOUNT_LOCKED') {
         setCaptchaRequired(false);
         setCaptchaQuestion('');
         setCaptchaAnswer('');
         setTurnstileSiteKey(null);
         setTurnstileToken(null);
         setTurnstileFailed(false);
-        toast.error('Your account is temporarily locked after too many failed attempts. Please wait 30 minutes and try again.');
+        toast.error(t('error.locked'));
         return;
       }
 
-      if (err?.code === 'CAPTCHA_REQUIRED' || normalizedMessage.includes('CAPTCHA_REQUIRED')) {
+      if (refusal.code === 'CAPTCHA_REQUIRED') {
         try {
           const captcha = await api.auth.getCaptcha(email);
           if (captcha.required && captcha.provider === 'turnstile' && captcha.siteKey) {
             setCaptchaRequired(false);
             setTurnstileSiteKey(captcha.siteKey);
-            toast.error('Too many failed attempts. Complete the human check, then sign in again.');
+            toast.error(t('humanCheck.required'));
             return;
           }
           if (captcha.required && captcha.question) {
             setCaptchaRequired(true);
             setCaptchaQuestion(captcha.question);
-            toast.error('Please solve the captcha to continue');
+            toast.error(t('captcha.required'));
             return;
           }
         } catch {
-          toast.error('Captcha could not be loaded');
+          toast.error(t('captcha.loadFailed'));
         }
       }
 
-      if (normalizedMessage.includes('INVALID CAPTCHA ANSWER')) {
-        toast.error('Captcha answer is incorrect. Please try again.');
+      if (refusal.code === 'CAPTCHA_INVALID') {
+        toast.error(t('captcha.incorrect'));
         return;
       }
 
-      if (normalizedMessage.includes('INVALID CREDENTIALS')) {
+      if (refusal.code === 'INVALID_CREDENTIALS') {
         if (totpRequired) {
           setTotp('');
-          toast.error('The password or the authenticator code is incorrect.');
+          toast.error(t('twoFactor.incorrect'));
         } else {
-          toast.error('Email or password is incorrect.');
+          toast.error(t('error.credentials'));
         }
         return;
       }
 
-      if (normalizedMessage.includes('ACCOUNT_INACTIVE')) {
-        toast.error('Your account is inactive. Please contact an administrator.');
+      if (refusal.code === 'ACCOUNT_INACTIVE') {
+        toast.error(t('error.inactive'));
         return;
       }
 
-      if (normalizedMessage.includes('SOCIAL_LOGIN_ONLY:GOOGLE')) {
-        toast.error('Unauthorized. This account was created with Google. Please sign in with Google.');
-        return;
-      }
-
-      if (normalizedMessage.includes('SOCIAL_LOGIN_ONLY:GITHUB')) {
-        toast.error('Unauthorized. This account was created with GitHub. Please sign in with GitHub.');
-        return;
-      }
-
-      toast.error(rawMessage || 'Login failed');
+      toast.error(errorText(refusal, tErrors, { fallback: t('error.failed'), values: { form: 'login' } }));
     } finally {
       submittingRef.current = false;
       setLoading(false);
@@ -279,16 +283,15 @@ function LoginForm() {
   }
 
   // The social buttons this page actually renders, for the "human check could not load" hint.
-  const shownProviderNames = [
-    ...(providers.includes('google') ? ['Google'] : []),
-    ...(providers.includes('github') ? ['GitHub'] : []),
-  ];
+  const google = providers.includes('google');
+  const github = providers.includes('github');
+  const shownProviders = google && github ? 'both' : google ? 'google' : github ? 'github' : 'none';
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (loading || submittingRef.current) return;
     if (turnstileSiteKey && !turnstileToken) {
-      toast.error('Complete the human check first.');
+      toast.error(t('humanCheck.incomplete'));
       return;
     }
     void submitLogin();
@@ -305,7 +308,7 @@ function LoginForm() {
       const { url } = await api.auth.getOAuthRedirect(provider, window.location.origin + '/login');
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err.message || `${provider} login failed`);
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.providerFailed', { provider: providerName(provider) }) }));
       setOauthLoading(null);
     }
   }
@@ -319,7 +322,7 @@ function LoginForm() {
   }
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to your account">
+    <AuthShell title={t('title')} subtitle={t('subtitle')}>
 
         {providers.length > 0 && (
           <div className="space-y-2">
@@ -336,7 +339,7 @@ function LoginForm() {
                 ) : (
                   <GoogleIcon className="mr-2 h-4 w-4" />
                 )}
-                Continue with Google
+                {tShared('continueWithGoogle')}
               </Button>
             )}
             {providers.includes('github') && (
@@ -352,7 +355,7 @@ function LoginForm() {
                 ) : (
                   <GitHubIcon className="mr-2 h-4 w-4" />
                 )}
-                Continue with GitHub
+                {tShared('continueWithGithub')}
               </Button>
             )}
 
@@ -361,15 +364,15 @@ function LoginForm() {
                 <span className="w-full border-t" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-background px-2 text-muted-foreground">or</span>
+                <span className="bg-background px-2 text-muted-foreground">{tShared('or')}</span>
               </div>
             </div>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{tShared('email')}</Label>
             <Input
               id="email"
               name="email"
@@ -385,12 +388,12 @@ function LoginForm() {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{tShared('password')}</Label>
               <Link
                 href="/forgot-password"
                 className="text-xs font-medium text-link hover:underline"
               >
-                Forgot password?
+                {t('forgotPassword')}
               </Link>
             </div>
             <PasswordInput
@@ -407,7 +410,7 @@ function LoginForm() {
           {turnstileSiteKey && (
             <div className="space-y-2" role="group" aria-labelledby="login-human-check">
               <p id="login-human-check" className="text-sm font-medium leading-none">
-                Human check
+                {t('humanCheck.label')}
               </p>
               <TurnstileWidget
                 key={turnstileNonce}
@@ -421,11 +424,14 @@ function LoginForm() {
               />
               {turnstileFailed && (
                 <p id="login-human-check-error" role="alert" className="text-xs text-destructive">
-                  The human check could not load.{' '}
-                  <Link href="/forgot-password" className="font-medium text-link hover:underline">
-                    Reset your password
-                  </Link>
-                  {shownProviderNames.length > 0 ? ` or sign in with ${shownProviderNames.join(' or ')}.` : '.'}
+                  {t.rich('humanCheck.unavailable', {
+                    providers: shownProviders,
+                    link: (words) => (
+                      <Link href="/forgot-password" className="font-medium text-link hover:underline">
+                        {words}
+                      </Link>
+                    ),
+                  })}
                 </p>
               )}
             </div>
@@ -433,13 +439,13 @@ function LoginForm() {
 
           {captchaRequired && (
             <div className="space-y-2">
-              <Label htmlFor="captcha">Captcha: {captchaQuestion}</Label>
+              <Label htmlFor="captcha">{t('captcha.label', { question: captchaQuestion })}</Label>
               <Input
                 id="captcha"
                 type="text"
                 value={captchaAnswer}
                 onChange={(e) => setCaptchaAnswer(e.target.value)}
-                placeholder="Enter captcha answer"
+                placeholder={t('captcha.placeholder')}
                 required={captchaRequired}
               />
             </div>
@@ -447,7 +453,7 @@ function LoginForm() {
 
           {totpRequired && (
             <div className="space-y-2">
-              <Label htmlFor="totp">Authenticator code</Label>
+              <Label htmlFor="totp">{t('twoFactor.label')}</Label>
               <Input
                 id="totp"
                 name="totp"
@@ -461,7 +467,7 @@ function LoginForm() {
                 required
               />
               <p className="text-xs text-muted-foreground">
-                Two-factor authentication is on for this account. Enter the 6-digit code from your authenticator app.
+                {t('twoFactor.hint')}
               </p>
             </div>
           )}
@@ -470,7 +476,7 @@ function LoginForm() {
             <div role="alert" className="space-y-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-sm text-warning-text">
               <p>{enrollment.message}</p>
               <Button type="button" className="w-full" onClick={() => { window.location.href = enrollment.url; }}>
-                Set up two-factor authentication
+                {t('twoFactor.setUp')}
               </Button>
             </div>
           )}
@@ -483,24 +489,26 @@ function LoginForm() {
             disabled={loading || (totpRequired && !totp.trim()) || (!!turnstileSiteKey && !turnstileToken)}
             aria-describedby={turnstileSiteKey && turnstileFailed ? 'login-human-check-error' : undefined}
           >
-            {loading ? 'Signing in...' : totpRequired ? 'Verify and sign in' : 'Sign in'}
+            {loading ? t('submitting') : totpRequired ? t('submitWithCode') : t('submit')}
           </Button>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">
-          Don&apos;t have an account?{' '}
-          <Link href="/signup" className="font-medium text-link hover:underline">
-            Sign up
-          </Link>
+          {t.rich('noAccount', {
+            link: (words) => (
+              <Link href="/signup" className="font-medium text-link hover:underline">
+                {words}
+              </Link>
+            ),
+          })}
         </p>
 
         <p className="text-center text-xs text-muted-foreground">
-          By signing in you accept the{' '}
-          <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>.
-          {' '}Please also read the{' '}
-          <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
-          and the{' '}
-          <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>.
+          {t.rich('legal', {
+            terms: (words) => <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{words}</a>,
+            privacy: (words) => <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{words}</a>,
+            kvkk: (words) => <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">{words}</a>,
+          })}
         </p>
     </AuthShell>
   );

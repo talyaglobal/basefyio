@@ -1,0 +1,136 @@
+{
+  "title": "Sheet to App",
+  "loading": "Memuat…",
+  "retry": "Coba lagi",
+  "cancel": "Batal",
+  "genericDomain": "umum",
+  "list": {
+    "description": "Unggah file Excel/CSV dan ubah menjadi tabel database sungguhan untuk sebuah proyek.",
+    "template": "Templat awal",
+    "new": "Baru dari Excel",
+    "name": "Nama blueprint",
+    "analyze": "Analisis",
+    "loadFailed": "Blueprint tidak dapat dimuat.",
+    "empty": "Belum ada blueprint. Unggah file Excel untuk memulai.",
+    "untitled": "Tanpa judul"
+  },
+  "file": {
+    "wrongType": "Hanya file .xlsx, .xls, dan .csv yang bisa diimpor.",
+    "noSheetsHint": "Tidak ada sheet yang bisa dipakai (perlu baris header + data)",
+    "noSheets": "Tidak ada sheet yang bisa dipakai",
+    "overLimit": "Hanya {limit, number} baris pertama sebuah sheet yang bisa diimpor, jadi {left, plural, other {{left, number} baris}} akan dilewati. Sheet yang melebihi batas: {sheets}.",
+    "overLimitSheet": "{name} ({count, plural, other {{count, number} baris}})"
+  },
+  "toast": {
+    "listFailed": "Gagal memuat blueprint",
+    "loadFailed": "Gagal memuat blueprint",
+    "analyzed": "{sheets, plural, other {{sheets} sheet}} dianalisis, {rows, plural, other {{rows, number} baris data}} ditemukan",
+    "analyzeFailed": "Gagal menganalisis file",
+    "synced": "Model data diperbarui — sekarang Anda bisa merencanakan migrasi",
+    "syncFailed": "Gagal menyinkronkan",
+    "readFailed": "Gagal membaca file",
+    "noChanges": "Tidak ada perubahan skema",
+    "planFailed": "Gagal merencanakan migrasi",
+    "applied": "Migrasi diterapkan ({count, plural, other {{count} perubahan}})",
+    "applyFailed": "Gagal menerapkan migrasi",
+    "saved": "Model data disimpan",
+    "saveFailed": "Gagal menyimpan",
+    "approved": "Disetujui",
+    "approveFailed": "Gagal menyetujui",
+    "chooseProject": "Pilih proyek tujuan dulu",
+    "generated": "Dibuat: {created} dibuat, {skipped} dilewati",
+    "generatedWithRows": "Dibuat: {created} dibuat, {skipped} dilewati, {rows, plural, other {{rows} baris diimpor}}",
+    "noRows": "Tidak ada baris yang diimpor. Catatan di bawah menjelaskan alasannya untuk tiap tabel.",
+    "pendingChanges": "Model berbeda dari tabel yang ada. Gunakan \"Rencanakan perubahan\" di Migrasi skema untuk menerapkannya.",
+    "generateFailed": "Gagal membuat",
+    "deleted": "Blueprint dihapus",
+    "deleteFailed": "Gagal menghapus"
+  },
+  "applyDialog": {
+    "title": "Terapkan migrasi yang merusak",
+    "text": "Rencana ini berisi perubahan yang merusak (tabel/kolom dihapus atau tipe diubah) yang bisa menghilangkan data. Tetap terapkan?",
+    "confirm": "Terapkan (paksa)"
+  },
+  "generateDialog": {
+    "title": "Buat tabel",
+    "text": "Buat {count, plural, other {{count} tabel}} di database \"{project}\"? Tabel yang sudah ada dengan nama sama dibiarkan apa adanya; gunakan \"Rencanakan perubahan\" untuk mengubahnya.",
+    "textWithRows": "Buat {count, plural, other {{count} tabel}} di database \"{project}\" dan impor baris dari file yang dipilih? Tabel yang sudah ada dengan nama sama dibiarkan apa adanya; gunakan \"Rencanakan perubahan\" untuk mengubahnya.",
+    "selectedProject": "proyek yang dipilih",
+    "confirm": "Buat"
+  },
+  "deleteDialog": {
+    "title": "Hapus blueprint",
+    "text": "Hapus blueprint ini? Tabel yang sudah dibuat tidak dihapus.",
+    "confirm": "Hapus"
+  },
+  "detail": {
+    "loadFailed": "Blueprint ini tidak dapat dimuat.",
+    "back": "Kembali ke daftar",
+    "editsFirst": "Simpan atau batalkan perubahan Anda dulu",
+    "sync": "Sinkronkan dari Excel",
+    "delete": "Hapus blueprint",
+    "dataModel": "Model data ({count, plural, other {{count} tabel}})",
+    "save": "Simpan perubahan",
+    "edit": "Edit",
+    "links": "Tautan: {links}"
+  },
+  "editor": {
+    "tableName": "Nama tabel",
+    "primaryKey": "Primary key",
+    "primaryKeyOf": "Primary key {table}",
+    "generatedKey": "id (dibuat otomatis)",
+    "columnName": "Nama kolom",
+    "columnType": "Tipe kolom",
+    "nullable": "boleh kosong",
+    "linkOf": "Tautan {column}",
+    "noLink": "Tanpa tautan",
+    "linkGenerated": "{column} (dibuat otomatis)",
+    "linkOtherType": "{column} (tipenya {type})",
+    "removeColumnNamed": "Hapus kolom {column}",
+    "removeColumn": "Hapus kolom",
+    "lastColumn": "Tabel memerlukan setidaknya satu kolom",
+    "example": "mis. {values}",
+    "addColumn": "Tambah kolom"
+  },
+  "column": {
+    "generatedId": "id: uuid (primary key, dibuat otomatis)",
+    "primaryKey": "{name}: {type} (primary key)",
+    "required": "{name}: {type} (wajib)"
+  },
+  "generate": {
+    "approve": "Setujui",
+    "selectProject": "Pilih proyek tujuan",
+    "searchProjects": "Cari proyek…",
+    "again": "Buat ulang",
+    "first": "Buat tabel",
+    "withRows": "Impor barisnya juga",
+    "chooseAgain": "Analisis hanya menyimpan sampel baris, jadi pilih lagi file yang sama untuk mengimpor semuanya.",
+    "sheetsReady": "{count, plural, other {{count} sheet siap}}",
+    "chooseFile": "Pilih file"
+  },
+  "migrations": {
+    "title": "Migrasi skema",
+    "plan": "Rencanakan perubahan",
+    "intro": "Edit model atau gunakan “Sinkronkan dari Excel”, lalu rencanakan migrasi untuk menerapkan perbedaannya ke tabel yang sudah dibuat. Kolom yang diganti namanya dihitung sebagai satu dihapus dan satu baru, jadi nilainya tidak dipertahankan.",
+    "none": "Tidak ada perubahan — tabel yang dibuat cocok dengan model saat ini.",
+    "apply": "Terapkan migrasi"
+  },
+  "status": {
+    "DRAFT": "Draf",
+    "APPROVED": "Disetujui",
+    "GENERATING": "Sedang dibuat",
+    "GENERATED": "Selesai dibuat",
+    "FAILED": "Gagal"
+  },
+  "safety": {
+    "safe": "Aman",
+    "review": "Periksa",
+    "destructive": "Merusak"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "inventaris",
+    "orders": "pesanan",
+    "hr": "SDM"
+  }
+}

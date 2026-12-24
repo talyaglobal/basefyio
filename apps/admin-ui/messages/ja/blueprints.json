@@ -1,0 +1,136 @@
+{
+  "title": "Sheet to App",
+  "loading": "読み込み中…",
+  "retry": "もう一度試す",
+  "cancel": "キャンセル",
+  "genericDomain": "汎用",
+  "list": {
+    "description": "Excel／CSVファイルをアップロードして、プロジェクトの実際のデータベーステーブルに変換します。",
+    "template": "スターターテンプレート",
+    "new": "Excelから新規作成",
+    "name": "ブループリント名",
+    "analyze": "分析",
+    "loadFailed": "ブループリントを読み込めませんでした。",
+    "empty": "ブループリントはまだありません。Excelファイルをアップロードして始めましょう。",
+    "untitled": "無題"
+  },
+  "file": {
+    "wrongType": "インポートできるのは.xlsx、.xls、.csvファイルのみです。",
+    "noSheetsHint": "使用できるシートがありません（ヘッダー行とデータが必要です）",
+    "noSheets": "使用できるシートがありません",
+    "overLimit": "インポートできるのはシートの先頭{limit, number}行までのため、{left, plural, other {{left, number}行}}は除外されます。上限を超えるシート：{sheets}。",
+    "overLimitSheet": "{name}（{count, plural, other {{count, number}行}}）"
+  },
+  "toast": {
+    "listFailed": "ブループリントの一覧を読み込めませんでした",
+    "loadFailed": "ブループリントを読み込めませんでした",
+    "analyzed": "{sheets, plural, other {{sheets}件のシート}}を分析し、{rows, plural, other {{rows, number}件のデータ行}}が見つかりました",
+    "analyzeFailed": "ファイルを分析できませんでした",
+    "synced": "データモデルを更新しました — マイグレーションを計画できます",
+    "syncFailed": "同期に失敗しました",
+    "readFailed": "ファイルを読み取れませんでした",
+    "noChanges": "スキーマの変更は検出されませんでした",
+    "planFailed": "マイグレーションを計画できませんでした",
+    "applied": "マイグレーションを適用しました（{count, plural, other {{count}件の変更}}）",
+    "applyFailed": "マイグレーションを適用できませんでした",
+    "saved": "データモデルを保存しました",
+    "saveFailed": "保存に失敗しました",
+    "approved": "承認しました",
+    "approveFailed": "承認に失敗しました",
+    "chooseProject": "先に対象プロジェクトを選択してください",
+    "generated": "生成完了：作成{created}件、スキップ{skipped}件",
+    "generatedWithRows": "生成完了：作成{created}件、スキップ{skipped}件、{rows, plural, other {{rows}行をインポート}}",
+    "noRows": "行はインポートされませんでした。各テーブルの理由は下のメモを確認してください。",
+    "pendingChanges": "モデルが既存のテーブルと異なります。適用するには「スキーママイグレーション」の「変更を計画」を使ってください。",
+    "generateFailed": "生成に失敗しました",
+    "deleted": "ブループリントを削除しました",
+    "deleteFailed": "削除に失敗しました"
+  },
+  "applyDialog": {
+    "title": "破壊的なマイグレーションを適用",
+    "text": "この計画には、データが失われる可能性のある破壊的な変更（テーブル／カラムの削除や型の変更）が含まれます。それでも適用しますか？",
+    "confirm": "適用（強制）"
+  },
+  "generateDialog": {
+    "title": "テーブルを生成",
+    "text": "「{project}」のデータベースに{count, plural, other {{count}件のテーブル}}を作成しますか？同じ名前の既存テーブルはそのまま残ります。変更するには「変更を計画」を使ってください。",
+    "textWithRows": "「{project}」のデータベースに{count, plural, other {{count}件のテーブル}}を作成し、選択したファイルの行をインポートしますか？同じ名前の既存テーブルはそのまま残ります。変更するには「変更を計画」を使ってください。",
+    "selectedProject": "選択したプロジェクト",
+    "confirm": "生成"
+  },
+  "deleteDialog": {
+    "title": "ブループリントを削除",
+    "text": "このブループリントを削除しますか？生成されたテーブルは削除されません。",
+    "confirm": "削除"
+  },
+  "detail": {
+    "loadFailed": "このブループリントを読み込めませんでした。",
+    "back": "一覧に戻る",
+    "editsFirst": "先に編集内容を保存するか取り消してください",
+    "sync": "Excelから同期",
+    "delete": "ブループリントを削除",
+    "dataModel": "データモデル（{count, plural, other {{count}件のテーブル}}）",
+    "save": "変更を保存",
+    "edit": "編集",
+    "links": "リンク：{links}"
+  },
+  "editor": {
+    "tableName": "テーブル名",
+    "primaryKey": "主キー",
+    "primaryKeyOf": "{table}の主キー",
+    "generatedKey": "id（自動生成）",
+    "columnName": "カラム名",
+    "columnType": "カラムの型",
+    "nullable": "NULL可",
+    "linkOf": "{column}のリンク",
+    "noLink": "リンクなし",
+    "linkGenerated": "{column}（自動生成）",
+    "linkOtherType": "{column}（型は{type}）",
+    "removeColumnNamed": "カラム{column}を削除",
+    "removeColumn": "カラムを削除",
+    "lastColumn": "テーブルにはカラムが1つ以上必要です",
+    "example": "例：{values}",
+    "addColumn": "カラムを追加"
+  },
+  "column": {
+    "generatedId": "id：uuid（主キー、自動生成）",
+    "primaryKey": "{name}：{type}（主キー）",
+    "required": "{name}：{type}（必須）"
+  },
+  "generate": {
+    "approve": "承認",
+    "selectProject": "対象プロジェクトを選択",
+    "searchProjects": "プロジェクトを検索…",
+    "again": "再生成",
+    "first": "テーブルを生成",
+    "withRows": "行もインポートする",
+    "chooseAgain": "分析では行のサンプルのみ保持しているため、すべてインポートするには同じファイルをもう一度選択してください。",
+    "sheetsReady": "{count, plural, other {{count}件のシートの準備ができました}}",
+    "chooseFile": "ファイルを選択"
+  },
+  "migrations": {
+    "title": "スキーママイグレーション",
+    "plan": "変更を計画",
+    "intro": "モデルを編集するか「Excelから同期」を使ってから、マイグレーションを計画して生成済みテーブルに差分を適用します。カラム名の変更は削除と追加として扱われるため、値は引き継がれません。",
+    "none": "変更なし — 生成されたテーブルは現在のモデルと一致しています。",
+    "apply": "マイグレーションを適用"
+  },
+  "status": {
+    "DRAFT": "下書き",
+    "APPROVED": "承認済み",
+    "GENERATING": "生成中",
+    "GENERATED": "生成済み",
+    "FAILED": "失敗"
+  },
+  "safety": {
+    "safe": "安全",
+    "review": "要確認",
+    "destructive": "破壊的"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "在庫",
+    "orders": "注文",
+    "hr": "人事"
+  }
+}

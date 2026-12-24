@@ -6,6 +6,10 @@ Indexing and searching call the embedding provider, so both are metered against 
 embedding budget; the vector store has no row-level policy, so a search reads the whole
 corpus — that is why every route needs the service key or a dashboard session.
 
+> **Availability.** The tables behind these routes come from the Drizzle migrations, which are applied by
+> hand (`npm run drizzle:migrate` in `apps/platform-api`). Where that has not been done, as on basefyio
+> Cloud today, every route answers `503` with `code: "FEATURE_NOT_AVAILABLE"`.
+
 ## Routes
 
 | Method | Path | Tier | Purpose |
@@ -23,7 +27,7 @@ corpus — that is why every route needs the service key or a dashboard session.
 ```json
 POST /api/projects/:projectId/rag/documents
 {
-  "bucketName": "handbooks",          // the project's bucket name (3-63 chars, letters, digits, hyphens)
+  "bucketName": "handbooks",          // the project's bucket name (1-63 chars)
   "objectKey": "hr/leave-policy.pdf", // the object inside it
   "title": "Leave policy",            // optional, ≤ 512 chars
   "granularity": "context",           // optional: word | sentence | context
@@ -57,7 +61,7 @@ spent on this project's corpus.
 
 | Status | When |
 |---|---|
-| 400 | validation on the body or query (`bucketName must be 3-63 chars…`, `limit must not be greater than 25`, …) |
+| 400 | validation on the body or query (`bucketName must be 1-63 characters…`, `limit must not be greater than 25`, …) |
 | 403 | anon key; caller not a member of the project's team |
 | 404 | `Project not found`; the storage object does not exist; `Document not found` |
 

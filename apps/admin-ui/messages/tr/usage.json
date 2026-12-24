@@ -1,0 +1,29 @@
+{
+  "title": "Kullanım",
+  "description": "Plan limitlerinizin güncel kullanımı",
+  "upgrade": "Planı yükselt",
+  "notAvailable": "Bu organizasyon için kullanım bilgisi yok.",
+  "metric": {
+    "projects": "Projeler",
+    "members": "Ekip üyeleri",
+    "storage": "Depolama",
+    "database": "Veritabanı boyutu",
+    "apiRequests": "API istekleri (bu ay)",
+    "bandwidth": "Bant genişliği (bu ay)",
+    "activeUsers": "Aylık etkin kullanıcılar"
+  },
+  "measuring": "Veritabanı boyutu saatte bir, dosya depolama 6 saatte bir (ve içe aktarmadan sonra) ölçülür; istekler, bant genişliği ve aylık etkin kullanıcılar sürekli güncellenir. Boyutlar ikili birim kullanır: 1 GB = 1.024 MB = 1.073.741.824 bayt.",
+  "lastMeasured": "Son ölçüm: <time>{date}</time>.",
+  "enforced": {
+    "api_requests": "API istekleri: limit uygulanır. Sahiplere %80 ve %100’de e-posta gider; limit artı %10’luk ek pay aşıldığında API istekleri, sayaç ayın 1’inde (UTC) sıfırlanana kadar reddedilir (HTTP 429).",
+    "egress": "Giden trafik: limit uygulanır. Sahiplere %80 ve %100’de e-posta gider; limit artı %10’luk ek pay aşıldığında istekler, sayaç ayın 1’inde (UTC) sıfırlanana kadar reddedilir (HTTP 429).",
+    "mau": "Aylık etkin kullanıcılar: limit uygulanır. Sahiplere %80 ve %100’de e-posta gider; limit artı %10’luk ek pay aşıldığında projelerinize yeni kayıtlar reddedilir (HTTP 402); mevcut kullanıcılar giriş yapmaya devam eder.",
+    "db_size": "Veritabanı boyutu: limit uygulanır. Sahiplere %80 ve %100’de e-posta gider; limit artı %10’luk ek pay aşıldığında veri ekleyen yazmalar reddedilir (HTTP 402); okuma ve silme çalışmaya devam eder."
+  },
+  "counted": {
+    "api_requests": "API istekleri: sayılır ve limitle birlikte gösterilir; şu an reddedilmez.",
+    "egress": "Giden trafik: sayılır ve limitle birlikte gösterilir; şu an reddedilmez.",
+    "mau": "Aylık etkin kullanıcılar: sayılır ve limitle birlikte gösterilir; şu an reddedilmez.",
+    "db_size": "Veritabanı boyutu: sayılır ve limitle birlikte gösterilir; şu an reddedilmez."
+  }
+}

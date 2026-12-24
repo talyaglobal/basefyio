@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "Feedback",
+    "totalRoot": "{count, plural, one {{count} total feedback} other {{count} total feedbacks}}",
+    "totalOwn": "Track all your feedbacks and developer actions ({count})",
+    "refresh": "Refresh",
+    "search": "Search feedback description, user, email...",
+    "empty": "No feedbacks found.",
+    "showMore": "Show more",
+    "showMoreRemaining": "Show more ({count} remaining)",
+    "loadFailed": "Failed to load feedbacks",
+    "loadMoreFailed": "Failed to load more feedbacks"
+  },
+  "filter": {
+    "all": "All ({count})",
+    "allTypes": "All Types",
+    "issues": "Issues ({count})",
+    "ideas": "Ideas ({count})",
+    "showDeleted": "Show deleted ({count})",
+    "hideDeleted": "Hide deleted ({count})",
+    "unread": "{count} unread"
+  },
+  "status": {
+    "OPEN": "Open",
+    "IN_PROGRESS": "In Progress",
+    "AWAITING_REPLY": "Awaiting reply",
+    "DONE": "Done",
+    "CLOSED": "Closed"
+  },
+  "type": {
+    "BUG": "Issue",
+    "FEATURE": "Idea",
+    "GENERAL": "Issue"
+  },
+  "typeCounts": {
+    "every": "Issues and Ideas count feedbacks of every status.",
+    "one": "{status, select, OPEN {Issues and Ideas count only feedbacks with the status Open.} IN_PROGRESS {Issues and Ideas count only feedbacks with the status In progress.} AWAITING_REPLY {Issues and Ideas count only feedbacks with the status Awaiting reply.} DONE {Issues and Ideas count only feedbacks with the status Done.} CLOSED {Issues and Ideas count only feedbacks with the status Closed.} other {Issues and Ideas count only feedbacks with the status {status}.}}"
+  },
+  "card": {
+    "deleted": "Deleted",
+    "title": "Title",
+    "description": "Description",
+    "save": "Save",
+    "cancel": "Cancel",
+    "showLess": "Show less",
+    "showMore": "Show more",
+    "page": "Page",
+    "history": "Open activity history: {title}",
+    "developerAction": "Developer action:",
+    "statusLabel": "Status: {title}",
+    "close": "Close Ticket",
+    "markDone": "Mark done",
+    "edit": "Edit",
+    "more": "More actions",
+    "moreFor": "More actions: {title}",
+    "delete": "Delete",
+    "imagePreview": "Open image attachment preview",
+    "updated": "Feedback updated",
+    "updateFailed": "Failed to update",
+    "statusUpdated": "Status updated",
+    "statusFailed": "Failed to update status",
+    "deleteTitle": "Delete feedback",
+    "deleteDescription": "Are you sure you want to delete this feedback?",
+    "deletedToast": "Feedback deleted",
+    "deleteFailed": "Delete failed"
+  },
+  "developerState": {
+    "deleted": "Deleted",
+    "OPEN": "Waiting for review",
+    "IN_PROGRESS": "Developer is working on it",
+    "AWAITING_REPLY": "Waiting for your reply",
+    "DONE": "Marked as completed",
+    "CLOSED": "Closed by developer"
+  },
+  "comment": {
+    "heading": "Comments",
+    "edited": "edited",
+    "reply": "Reply",
+    "replyLabel": "Reply to comment by {author}",
+    "edit": "Edit",
+    "editLabel": "Edit comment by {author}",
+    "delete": "Delete",
+    "deleteLabel": "Delete comment by {author}",
+    "replyTo": "Reply to <strong>{author}</strong>",
+    "replyingTo": "Replying to <strong>{author}</strong>",
+    "cancel": "Cancel",
+    "save": "Save",
+    "placeholder": "Write a comment for this task (you can paste screenshot with Ctrl+V)",
+    "addMedia": "Add media",
+    "submit": "Comment",
+    "filesSelected": "{count, plural, one {{count} file(s) selected} other {{count} file(s) selected}}",
+    "previewFile": "Preview file",
+    "previewNamed": "Preview file {name}",
+    "removeFile": "Remove file {name}",
+    "remove": "Remove",
+    "added": "Comment added",
+    "addFailed": "Failed to comment",
+    "updated": "Comment updated",
+    "updateFailed": "Failed to update comment",
+    "deleteTitle": "Delete comment",
+    "deleteDescription": "Are you sure you want to delete this comment? Replies to it will be kept.",
+    "deleted": "Comment deleted",
+    "deleteFailed": "Failed to delete comment"
+  },
+  "preview": {
+    "title": "Attachment preview",
+    "openTab": "Open in new tab",
+    "download": "Download"
+  },
+  "history": {
+    "title": "Feedback activity history",
+    "empty": "No activity yet.",
+    "unknown": "Unknown",
+    "loadFailed": "Failed to load activity history"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "Open",
+      "IN_PROGRESS": "In progress",
+      "AWAITING_REPLY": "Awaiting reply",
+      "DONE": "Done",
+      "CLOSED": "Closed"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "Feedback created",
+      "STATUS_CHANGED": "Status changed",
+      "FEEDBACK_EDITED": "Feedback edited",
+      "FEEDBACK_DELETED": "Feedback deleted",
+      "COMMENT_ADDED": "Comment added",
+      "COMMENT_REPLIED": "Comment replied",
+      "COMMENT_EDITED": "Comment edited",
+      "COMMENT_DELETED": "Comment deleted"
+    }
+  }
+}

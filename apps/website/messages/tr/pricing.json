@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "Fiyatlar",
+    "description": "basefyio planları ve limitleri, plan endpoint'inden canlı okunur: her limit neyi sayar, limite ulaşınca ne olur, kullanım ücretleri ve faturalandırma.",
+    "productDescription": "Backend platformu: her projeye kendi SQL veritabanı, kimlik doğrulama, depolama, gerçek zamanlı güncellemeler ve REST API.",
+    "enterpriseOffer": "Başlangıç fiyatı. {maxProjects, plural, one {# proje} other {# proje}}, {databaseGb, number} GB veritabanı, {fileStorageGb, number} GB dosya depolama, ayda {egressGbPerMonth, number} GB bant genişliği ve ayda {apiRequestsPerMonth, plural, one {# API isteği} other {# API isteği}} içerir; daha yüksek limitler için teklif verilir.",
+    "enterprisePriceName": "Aylık başlangıç fiyatı"
+  },
+  "hero": {
+    "lead": "Tüm organizasyonunuz için net bir aylık ücret ve net limitler. Ücretsiz başlayın, büyüdükçe üst plana geçin. Limiti aşan kullanım faturaya asla eklenmez."
+  },
+  "unavailable": {
+    "body": "Planlar şu anda görüntülenemiyor. Bir dakika sonra tekrar deneyin ya da limitleri <link>dokümanlardan</link> okuyun."
+  },
+  "cards": {
+    "price": "<amount>{price}</amount><regular></regular><unit>/ ay</unit>",
+    "enterprisePrice": "<from>Başlangıç:</from><amount>{price}</amount><regular></regular><unit>/ ay</unit>",
+    "regularPrice": "Normal fiyat",
+    "regularPriceTitle": "Lansmandan sonraki normal fiyat",
+    "regularStartingPrice": "Normal başlangıç fiyatı",
+    "regularStartingPriceTitle": "Lansmandan sonraki normal başlangıç fiyatı",
+    "launchBadge": "Lansmana özel fiyat",
+    "noCard": "Kredi kartı gerekmez",
+    "startingLimits": "Aşağıdaki başlangıç limitleriyle",
+    "flatPrice": "Sabit aylık ücret",
+    "start": "Proje başlat",
+    "choose": "{plan} planını seç",
+    "audience": {
+      "free": "Denemeler ve küçük projeler için.",
+      "pro": "Canlıdaki uygulamalar için.",
+      "enterprise": "Daha yüksek limit isteyen iş yükleri için."
+    },
+    "includes": {
+      "free": "Backend'in tamamı: SQL veritabanı, REST API, kimlik doğrulama, dosya depolama ve gerçek zamanlı güncellemeler.",
+      "pro": "Free plandaki her şey, ayrıca platformun anahtarıyla yapay zekâ asistanı ve embedding.",
+      "enterprise": "Pro plandaki her şey, ayrıca öncelikli destek."
+    },
+    "needMore": {
+      "free": "Bu limitler yetmiyor mu? Hazır olduğunuzda Pro'ya geçin. Limiti aşan kullanım faturaya asla eklenmez.",
+      "pro": "Bu limitler yetmiyor mu? Enterprise'ı seçin ya da değerlendirme isteyin, ihtiyacınız için teklif verelim. Limiti aşan kullanım faturaya asla eklenmez.",
+      "enterprise": "Bu limitler yetmiyor mu? Değerlendirme isteyin, aradaki fark için teklif verelim. Daha yüksek kullanım daha yüksek fiyat anlamına gelebilir, ama asla otomatik olarak değil."
+    }
+  },
+  "limitNames": {
+    "projects": "Projeler",
+    "databaseSize": "Veritabanı boyutu",
+    "fileStorage": "Dosya depolama",
+    "bandwidth": "Aylık bant genişliği",
+    "apiRequests": "Aylık API isteği",
+    "activeUsers": "Aylık aktif kullanıcı"
+  },
+  "basics": {
+    "title": "Her planda neler var",
+    "backend": {
+      "title": "Backend'in tamamı",
+      "text": "Her projede SQL veritabanı, REST API, kimlik doğrulama, dosya depolama ve gerçek zamanlı güncellemeler."
+    },
+    "functions": {
+      "title": "Fonksiyonlar",
+      "text": "Plan limitleri dahilinde kendi sunucu kodunuz. Projelere tek tek açılıyor."
+    },
+    "backups": {
+      "title": "Günlük yedekler",
+      "text": "Her aktif proje her gece yedeklenir. Yedekler {days, plural, one {# gün} other {# gün}} saklanır."
+    },
+    "overage": {
+      "title": "Aşım ücreti yok",
+      "text": "Limiti aşan kullanım faturaya asla eklenmez. Free için kredi kartı gerekmez."
+    }
+  },
+  "education": {
+    "line": "Eğitim indirimi: akademik <nowrap>e-posta</nowrap> adresinizi doğruladığınızda Pro planın aylık ücretinde {discount} indirim."
+  },
+  "table": {
+    "title": "Planlar ve limitleri",
+    "limitColumn": "Limit",
+    "notIncluded": "Dahil değil"
+  },
+  "counts": {
+    "title": "Neler sayılır",
+    "caption": "Her limit nasıl ölçülür",
+    "source": "Dokümanlarda fiyatlar ve limitler",
+    "limitColumn": "Limit",
+    "countsColumn": "Neler sayılır",
+    "projects": {
+      "limit": "Projeler",
+      "counts": "Organizasyonun projeleri. Çöp kutusundaki projeler, devre dışı projeler ve önizleme branch'leri sayılmaz."
+    },
+    "databaseSize": {
+      "limit": "Veritabanı boyutu",
+      "counts": "Organizasyonun tüm projelerinin veritabanlarının toplamı; her saat ölçülür."
+    },
+    "fileStorage": {
+      "limit": "Dosya depolama",
+      "counts": "Organizasyonun tüm bucket'larındaki dosyaların toplamı. Tamamlanan yükleme hemen sayılır; toplam {hours, plural, one {# saatte} other {# saatte}} bir yeniden ölçülür."
+    },
+    "apiRequests": {
+      "limit": "API isteği",
+      "counts": "Takvim ayı başına, organizasyonun projelerine gelen istekler."
+    },
+    "bandwidth": {
+      "limit": "Bant genişliği",
+      "counts": "Giden trafik: API üzerinden dosya indirmeleri dahil, API'nin takvim ayı içinde gönderdiği yanıtların baytları. Yüklemeler sayılmaz."
+    },
+    "activeUsers": {
+      "limit": "Aylık aktif kullanıcı",
+      "counts": "Organizasyonun projelerinde bir takvim ayı içinde giriş yapan, oturum yenileyen veya token'ıyla API'yi çağıran tekil son kullanıcılar. Her saat yeniden hesaplanan bir tahminle sayılır (hata payı yaklaşık {error})."
+    },
+    "members": {
+      "limit": "Ekip üyeleri",
+      "counts": "Organizasyonun üyeleri."
+    },
+    "reset": "Aylık sayaçlar (API isteği, bant genişliği, aylık aktif kullanıcı) her ayın 1'inde 00:00 UTC'de sıfırlanır."
+  },
+  "reach": {
+    "title": "Bir limite ulaştığınızda",
+    "add": "Projeler, ekip üyeleri ve dosya depolama, ekleme yaptığınız anda kontrol edilir. Limiti aşacak yeni bir proje, davet veya yükleme, limiti ve planı belirten bir mesaj ve HTTP <code>{status}</code> koduyla reddedilir.",
+    "addExample": "Projeler, ekip üyeleri ve dosya depolama, ekleme yaptığınız anda kontrol edilir. Limiti aşacak yeni bir proje, davet veya yükleme, limiti ve planı belirten bir mesaj ve HTTP <code>{status}</code> koduyla reddedilir; örneğin: “{example}”",
+    "measured": "API istekleri, bant genişliği, aylık aktif kullanıcılar ve veritabanı boyutu sürekli ölçülür. Platformda bu dört ölçümün her biri için, limitin yalnızca uyarı mı vereceğini yoksa uygulanacağını mı belirleyen bir ayar vardır. Ayar uyarıdayken hiçbir şey reddedilmez ve limiti aşan kullanım Billing (Faturalandırma) bölümünde görünür. Limit uygulanıyorsa organizasyonun sahipleri, kullanım limitin {first} ve {second} düzeyine ulaştığında e-posta alır; reddetme ancak {third} aşıldıktan sonra başlar. API istekleri ve bant genişliğinde istekler, bir sonraki ayın 1'ine kadar HTTP <code>{rateStatus}</code> ile reddedilir. Aylık aktif kullanıcılarda yeni kayıtlar <code>{paymentStatus}</code> ile reddedilir; mevcut kullanıcılar giriş yapmaya devam edebilir. Veritabanı boyutunda veri ekleyen yazma işlemleri <code>{paymentStatus}</code> ile reddedilir; okuma ve silme çalışmaya devam eder.",
+    "keep": "Bir limiti aştığınızda hiçbir şey silinmez. Daha küçük bir plana geçmek için organizasyonun projeleri, üyeleri, dosya depolaması ve veritabanı boyutu önce o plana sığmalıdır."
+  },
+  "rates": {
+    "title": "Kullanım ücretleri",
+    "intro": "Bu ücretler, Billing (Faturalandırma) bölümündeki proje başına maliyet tahmininde kullanılır. Yalnızca tahmindir; planın üzerine ayrıca tahsil edilmez.",
+    "usageCaption": "Depolama, giden trafik ve istekler",
+    "itemColumn": "Kalem",
+    "rateColumn": "Ücret",
+    "storage": "Veritabanı ve dosya depolama",
+    "egress": "Giden trafik",
+    "apiRequests": "API istekleri",
+    "perGbMonth": "GB-ay başına {rate}",
+    "perGb": "GB başına {rate}",
+    "perMillion": "milyon başına {rate}",
+    "included": "Dahil",
+    "computeCaption": "Planlanan ayrılmış işlem gücü boyutları",
+    "sizeColumn": "Boyut",
+    "memoryColumn": "Bellek",
+    "perHourColumn": "Saatlik",
+    "perMonthColumn": "Aylık",
+    "shared": "Bugün her proje paylaşımlı veritabanı sunucusunda çalışır ve tek bir proje için CPU veya bellek ayrılmaz. Yukarıdaki ayrılmış boyutlar planlanmaktadır ve henüz seçilemez.",
+    "unavailable": "Kullanım ücretleri şu anda görüntülenemiyor."
+  },
+  "billing": {
+    "title": "Faturalandırma",
+    "advance": "Planlar aylık ücretleri üzerinden, ABD doları olarak ve peşin tahsil edilir. Fiyatlara geçerli vergiler dahil değildir. Başlangıç limitlerinin üzerindeki Enterprise limitleri teklifte anlaşıldığı şekilde faturalandırılır.",
+    "upgrade": "Daha yüksek bir plana geçişte ücret hemen tahsil edilir; mevcut dönemin kullanılmayan kısmı orantılı olarak (pro rata) mahsup edilir.",
+    "cancel": "Dashboard > Billing (Faturalandırma) bölümünden istediğiniz zaman iptal edebilirsiniz. İptal veya daha ucuz bir plana ya da Free'ye geçiş, ödenmiş dönemin sonunda yürürlüğe girer. Free'ye geçmek için önce açık bakiyenin ödenmesi de gerekir.",
+    "card": "Ücretli planda kayıtlı bir kart tutulur. Free plan için kart gerekmez.",
+    "trial": "Ücretsiz deneme süresi yoktur: ücretsiz olan plan Free plandır.",
+    "failed": "Bir yenileme ödemesi başarısız olur ve {days, plural, one {# gün} other {# gün}} sonra hâlâ ödenmemişse, ödeme gerçekleşene kadar organizasyonun hesabı dondurulur."
+  },
+  "faq": {
+    "title": "Sorular",
+    "cost": {
+      "question": "basefyio'nun fiyatı ne kadar?",
+      "answer": "basefyio'nun üç planı vardır: {free, select, listed {Free {freePrice} ({count, plural, one {{projects} proje} other {{projects} proje}}, {database} veritabanı, {storage} dosya depolama)} other {Free {freePrice}}}{pro, select, launch {; Pro aylık {proPrice}, lansmana özel fiyat; lansman bittiğinde aylık {proRegular} olan normal fiyat uygulanır} regular {; Pro aylık {proPrice}} other {}}; {launch, select, active {Enterprise başlangıç fiyatı aylık {enterprisePrice}, lansmana özel fiyat (normal başlangıç fiyatı aylık {enterpriseRegular})} other {Enterprise başlangıç fiyatı aylık {enterprisePrice}}}. Fiyatlar ABD doları cinsindendir, geçerli vergiler dahil değildir ve aylık tahsil edilir; limitler organizasyonun tamamına uygulanır."
+    },
+    "enterprise": {
+      "question": "Enterprise fiyatı nasıl belirlenir?",
+      "answer": "Enterprise'ın başlangıç fiyatı aylık {price}{launch, select, active { (lansmana özel fiyat; normal başlangıç fiyatı aylık {regular})} other {}}. Buna {maxProjects, plural, one {# proje} other {# proje}}, {databaseGb, number} GB veritabanı, {fileStorageGb, number} GB dosya depolama, ayda {egressGbPerMonth, number} GB bant genişliği ve ayda {apiRequestsPerMonth, plural, one {# API isteği} other {# API isteği}} dahildir; planı hemen seçebilirsiniz. Kullanımınız bu limitleri aşarsa plan daha yüksek fiyatlandırılabilir: değerlendirme istersiniz, ne çalıştırdığınızı anlatırsınız, biz de aradaki fark için teklif veririz. Faturaya hiçbir şey otomatik olarak eklenmez."
+    },
+    "perProject": {
+      "question": "Limitler proje başına mı uygulanır?",
+      "answer": "Hayır. Her limit organizasyonun tamamına uygulanır: veritabanı boyutu ve dosya depolama, tüm projelerinin toplamıdır."
+    },
+    "overage": {
+      "question": "Planın üzerindeki kullanım faturaya eklenir mi?",
+      "answer": "Hayır. Her plan aylık ücreti üzerinden, Enterprise ise daha yüksek limitler için bir teklifte anlaşmadıysak başlangıç fiyatı üzerinden tahsil edilir. Veritabanı boyutu, dosya depolama, bant genişliği ve API istekleri ücrete asla eklenmez."
+    },
+    "trial": {
+      "question": "Ücretsiz deneme süresi var mı?",
+      "answer": "Hayır. Ücretsiz olan plan Free plandır ve kart gerektirmez. Ücretli planın ücreti, seçtiğiniz günden itibaren tahsil edilir."
+    },
+    "education": {
+      "question": "Eğitim indirimi var mı?",
+      "answer": "Evet. Organizasyonun sahibi, akademik e-posta adresine gönderilen bir kodla adresi doğruladığında organizasyon Pro planın aylık ücretinde {discount} indirim alır."
+    }
+  },
+  "planRows": {
+    "price": "Aylık ücret",
+    "members": "Ekip üyeleri",
+    "functionsPerProject": "Proje başına fonksiyon",
+    "functionCalls": "Aylık fonksiyon çağrısı",
+    "functionDuration": "En uzun fonksiyon çağrısı",
+    "functionMemory": "Fonksiyon belleği",
+    "functionConcurrency": "Paralel fonksiyon çağrısı",
+    "cronInterval": "En kısa cron aralığı",
+    "embeddings": "Platform anahtarıyla embedding",
+    "support": "Destek"
+  },
+  "planValues": {
+    "noLimit": "Limitsiz",
+    "included": "Dahil",
+    "priority": "Öncelikli"
+  }
+}

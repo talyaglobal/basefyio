@@ -1,0 +1,90 @@
+{
+  "markRead": "पढ़ा हुआ करें",
+  "markDone": "पूरा करें",
+  "reopen": "फिर खोलें",
+  "failed": {
+    "read": "अलर्ट को पढ़ा हुआ मार्क नहीं किया जा सका",
+    "done": "अलर्ट को पूरा मार्क नहीं किया जा सका",
+    "reopen": "अलर्ट फिर नहीं खोला जा सका"
+  },
+  "indicator": {
+    "open": "{count, plural, one {Root अलर्ट: # खुला} other {Root अलर्ट: # खुले}}",
+    "noneOpen": "Root अलर्ट: कोई खुला नहीं",
+    "title": "Root अलर्ट",
+    "counts": "{open, plural, one {# खुला} other {# खुले}} · {unread, plural, one {# अपठित} other {# अपठित}}",
+    "none": "कोई खुला अलर्ट नहीं।",
+    "unread": "अपठित:",
+    "showing": "{total, number} में से {shown, number} दिख रहे हैं",
+    "all": "सभी अलर्ट"
+  },
+  "panel": {
+    "title": "Root अलर्ट",
+    "titleUnread": "Root अलर्ट (अपठित)",
+    "markAllReadDone": "पढ़े हुए पूरे करें",
+    "markAllReadDoneHint": "हर पढ़े हुए और अब भी खुले अलर्ट को पूरा मार्क करें",
+    "refresh": "रीफ़्रेश करें",
+    "statusLabel": "अलर्ट स्टेटस",
+    "status": {
+      "open": "खुले",
+      "resolved": "पूरे",
+      "all": "सभी"
+    },
+    "none": {
+      "open": "कोई खुला अलर्ट नहीं।",
+      "resolved": "अभी कोई अलर्ट पूरा मार्क नहीं हुआ।",
+      "all": "कोई अलर्ट नहीं।"
+    },
+    "loading": "अलर्ट लोड हो रहे हैं…",
+    "loadFailed": "Root अलर्ट लोड नहीं हो सके",
+    "actor": "कर्ता:",
+    "target": "लक्ष्य:",
+    "resolved": "पूरा",
+    "resolvedBy": "{name} ने पूरा किया",
+    "details": "विवरण",
+    "done": "पूरा करें",
+    "bulkDone": "{count, plural, one {# अलर्ट पूरा मार्क हुआ} other {# अलर्ट पूरे मार्क हुए}}",
+    "bulkFailed": "पढ़े हुए अलर्ट को पूरा मार्क नहीं किया जा सका"
+  },
+  "details": {
+    "title": "Root अलर्ट का विवरण",
+    "description": "चेतावनी/त्रुटि का पूरा संदर्भ, संबंधित ऑडिट ट्रेल सहित।",
+    "loadFailed": "अलर्ट का विवरण लोड नहीं हो सका",
+    "kind": "प्रकार:",
+    "created": "बनाया गया:",
+    "read": "पढ़ा गया:",
+    "done": "पूरा:",
+    "yes": "हाँ",
+    "no": "नहीं",
+    "doneAt": "हाँ, {date}",
+    "doneBy": "हाँ, {name} ने",
+    "doneByAt": "हाँ, {name} ने, {date}",
+    "doneByYouAt": "हाँ, आपने, {date}",
+    "note": "नोट:",
+    "id": "ID:",
+    "auditId": "संबंधित ऑडिट ID:",
+    "noAuditId": "(कोई नहीं)",
+    "whoActed": "किसने किया:",
+    "whoAffected": "किस पर / किस चीज़ पर असर हुआ:",
+    "noteLabel": "पूरा मार्क करते समय नोट (वैकल्पिक)",
+    "notePlaceholder": "इस पर क्या किया गया",
+    "noAudit": "इस अलर्ट का कोई संबंधित ऑडिट लॉग नहीं है।",
+    "auditMissing": "हाल के रिकॉर्ड की अवधि में संबंधित ऑडिट लॉग नहीं मिला।"
+  },
+  "audit": {
+    "title": "संबंधित ऑडिट",
+    "traceId": "ट्रेस ID:",
+    "action": "कार्रवाई:",
+    "actor": "कर्ता:",
+    "role": "रोल:",
+    "resource": "रिसोर्स:",
+    "result": "नतीजा:",
+    "success": "सफल",
+    "fail": "विफल",
+    "severity": "गंभीरता:",
+    "time": "समय:",
+    "before": "पहले",
+    "after": "बाद में",
+    "metadata": "मेटाडेटा",
+    "notStored": "(कोई नहीं — पुरानी रो या फ़ील्ड सेव नहीं हुआ)"
+  }
+}

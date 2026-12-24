@@ -1,0 +1,193 @@
+{
+  "skipToContent": "본문으로 건너뛰기",
+  "unreachable": {
+    "title": "서버에 연결할 수 없습니다",
+    "description": "작업 공간을 불러오지 못했습니다. 대개 일시적인 문제이니 잠시 후 다시 시도하세요. 세션은 계속 유지됩니다.",
+    "retry": "다시 시도"
+  },
+  "sessionEnded": {
+    "message": "세션이 종료되었습니다. 저장하려면 다시 로그인하세요. 여기에 입력한 내용은 로그인할 때까지 유지됩니다.",
+    "signIn": "로그인"
+  },
+  "accountSuspended": "계정이 정지되었습니다. 이 페이지에 접근하려면 결제 수단을 업데이트하세요.",
+  "billingBanner": {
+    "suspended": "<plan>{planName}</plan> 플랜: 결제 실패로 계정이 정지되었습니다. 결제 수단을 업데이트하세요.",
+    "pastDue": "<plan>{planName}</plan> 플랜: 결제에 실패했습니다. 서비스 중단을 막으려면 결제 수단을 업데이트하세요.",
+    "noCard": "<plan>{planName}</plan> 플랜: 구독을 유지하려면 결제 수단을 추가하세요.",
+    "action": {
+      "suspended": "결제 다시 시도",
+      "pastDue": "카드 업데이트",
+      "noCard": "결제 수단 추가"
+    },
+    "dismiss": "닫기"
+  },
+  "cardRequired": {
+    "title": "결제 카드가 필요합니다",
+    "titleFor": "{organization}에 결제 카드가 필요합니다",
+    "description": "Free를 제외한 모든 플랜은 카드 등록이 필요합니다. 카드를 추가하기 전까지 이 조직의 대시보드는 결제 화면에 머뭅니다. 프로젝트와 API는 계속 실행됩니다.",
+    "descriptionAskOwner": "Free를 제외한 모든 플랜은 카드 등록이 필요합니다. 카드를 추가하기 전까지 이 조직의 대시보드는 결제 화면에 머뭅니다. 프로젝트와 API는 계속 실행됩니다. 조직 소유자에게 카드 추가를 요청하세요.",
+    "add": "카드 추가"
+  },
+  "tab": {
+    "plain": "{page} | basefyio",
+    "named": "{page} · {name} | basefyio",
+    "unnamedProject": "{page} · 프로젝트 | basefyio",
+    "page": {
+      "overview": "개요",
+      "projects": "프로젝트",
+      "team": "팀",
+      "billing": "결제",
+      "usage": "사용량",
+      "account": "계정",
+      "feedback": "피드백",
+      "whatsNew": "새 소식",
+      "blueprints": "블루프린트",
+      "admin": "관리",
+      "members": "멤버",
+      "settings": "설정",
+      "advisors": "권장 사항",
+      "apiExplorer": "API 탐색기",
+      "auth": "인증",
+      "backup": "백업",
+      "branches": "브랜치",
+      "collections": "컬렉션",
+      "connect": "연결",
+      "data": "데이터",
+      "database": "데이터베이스",
+      "embeddings": "임베딩",
+      "export": "내보내기",
+      "flows": "플로우",
+      "functions": "함수",
+      "integrations": "연동",
+      "logs": "로그",
+      "realtime": "실시간",
+      "sqlEditor": "SQL 편집기",
+      "storage": "스토리지",
+      "tables": "테이블",
+      "newOrganization": "새 조직",
+      "organization": "조직",
+      "projectOverview": "프로젝트 개요"
+    }
+  },
+  "header": {
+    "home": "basefyio 대시보드",
+    "breadcrumb": "조직 및 프로젝트",
+    "allOrgs": "{org, select, organization {모든 조직} other {모든 팀}}",
+    "selectOrg": "{org, select, organization {조직 선택} other {팀 선택}}",
+    "searchOrgs": "{org, select, organization {조직 검색…} other {팀 검색…}}",
+    "allOrgsHint": "{org, select, organization {모든 조직의 프로젝트 보기} other {모든 팀의 프로젝트 보기}}",
+    "noOrgs": "{org, select, organization {조직이 없습니다.} other {팀이 없습니다.}}",
+    "owner": "소유자",
+    "orgCounts": "{members, plural, other {멤버 #명}} · {projects, plural, other {프로젝트 #개}}",
+    "orgOverview": "조직 개요",
+    "orgSettings": "조직 설정",
+    "createOrg": "조직 만들기",
+    "teamSettings": "팀 설정",
+    "newTeam": {
+      "open": "새 팀",
+      "name": "팀 이름…",
+      "create": "만들기",
+      "creating": "만드는 중…",
+      "cancel": "취소",
+      "created": "‘{name}’ 팀을 만들었습니다",
+      "failed": "팀을 만들지 못했습니다"
+    },
+    "selectProject": "프로젝트 선택",
+    "projectsAcross": "{org, select, organization {모든 조직의 프로젝트} other {모든 팀의 프로젝트}}",
+    "projectsIn": "{name}의 프로젝트",
+    "projectsInUnnamed": "{org, select, organization {조직의 프로젝트} other {팀의 프로젝트}}",
+    "searchProjects": "프로젝트 검색…",
+    "loading": "불러오는 중…",
+    "noProjects": "프로젝트가 없습니다.",
+    "allProjects": "모든 프로젝트",
+    "branches": "브랜치",
+    "preview": "프리뷰",
+    "production": "프로덕션",
+    "connect": "연결",
+    "connectTo": "{project}에 연결",
+    "openMenu": "메뉴 열기",
+    "invites": "{count, plural, other {초대 #건}}",
+    "feedback": "의견 보내기",
+    "currentOrg": "{org, select, organization {조직: {name}} other {팀: {name}}}",
+    "currentUser": "사용자: {name}",
+    "signOut": "로그아웃",
+    "accountMenu": "계정 메뉴: {name}",
+    "accountSettings": "계정 설정",
+    "unknownUser": "사용자"
+  },
+  "nav": {
+    "label": "대시보드",
+    "sections": "대시보드 섹션",
+    "overview": "개요",
+    "dashboard": "대시보드",
+    "projects": "프로젝트",
+    "team": "{org, select, organization {조직} other {팀}}",
+    "usage": "사용량",
+    "integrations": "연동",
+    "billing": "결제",
+    "account": "계정",
+    "apiTokens": "API 토큰",
+    "mcp": "MCP",
+    "sheetToApp": "Sheet to App",
+    "yourFeedbacks": "내 피드백",
+    "feedbacks": "피드백",
+    "changelog": "변경 이력",
+    "docs": "문서",
+    "admin": "관리",
+    "updates": "{count, plural, other {업데이트 #건}}",
+    "feedbackBadge": {
+      "awaiting": "{awaiting, plural, other {내 피드백 #건이 답변을 기다리고 있습니다}}. ‘열림’ 상태 피드백의 수가 아닙니다.",
+      "changed": "{changed, plural, other {마지막으로 확인한 이후 내 피드백 #건에 새 상태나 답변이 있습니다}}. ‘열림’ 상태 피드백의 수가 아닙니다.",
+      "both": "{awaiting, plural, other {내 피드백 #건이 답변을 기다리고 있습니다}}. {changed, plural, other {마지막으로 확인한 이후 내 피드백 #건에 새 상태나 답변이 있습니다}}. ‘열림’ 상태 피드백의 수가 아닙니다."
+    }
+  },
+  "sidebar": {
+    "label": "사이드바 설정",
+    "open": "펼침",
+    "collapsed": "접힘",
+    "auto": "마우스를 올리면 펼침"
+  },
+  "notifications": {
+    "title": "알림",
+    "alertsOn": "브라우저 알림 켜짐",
+    "alertsOff": "브라우저 알림 꺼짐",
+    "enable": "브라우저 알림 켜기",
+    "empty": "아직 알림이 없습니다.",
+    "markAllRead": "모두 읽음",
+    "clear": "지우기"
+  },
+  "changelog": {
+    "heading": "새 소식",
+    "dismiss": "닫기",
+    "readMore": "더 보기 →",
+    "kind": {
+      "feature": "새 기능",
+      "bugfix": "버그 수정",
+      "improvement": "개선",
+      "breaking": "비호환 변경"
+    }
+  },
+  "activeTeam": {
+    "one": "{org, select, organization {조직: <name>{team}</name>} other {팀: <name>{team}</name>}}",
+    "all": "{org, select, organization {조직: <name>{team}</name> — 이 페이지는 한 번에 한 조직만 표시합니다. 다른 조직은 헤더의 조직 메뉴에서 선택하세요.} other {팀: <name>{team}</name> — 이 페이지는 한 번에 한 팀만 표시합니다. 다른 팀은 헤더의 팀 메뉴에서 선택하세요.}}"
+  },
+  "guide": {
+    "rail": "가이드",
+    "title": "페이지 가이드",
+    "show": "페이지 가이드 표시",
+    "hide": "페이지 가이드 숨기기",
+    "resize": "드래그하여 페이지 가이드 크기 조절",
+    "resizeHint": "드래그하여 크기 조절"
+  },
+  "sidePanel": {
+    "close": "사이드 패널 닫기",
+    "ai": "AI"
+  },
+  "tour": {
+    "page": "이 페이지 둘러보기",
+    "navigation": "탐색 메뉴 둘러보기",
+    "loadFailed": "둘러보기를 불러올 수 없습니다. 다시 시도하세요.",
+    "stillLoading": "페이지를 아직 불러오는 중입니다. 잠시 후 다시 시도하세요.",
+    "nothing": "이 페이지에는 아직 보여 줄 것이 없습니다."
+  }
+}

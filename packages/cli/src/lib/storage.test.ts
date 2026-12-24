@@ -17,7 +17,8 @@ const created = {
 describe('basefyio storage helpers', () => {
   it('validates bucket names like the API', () => {
     expect(validateBucketName('invoices')).toBeNull();
-    for (const bad of ['ab', '-abc', 'abc-', 'a_b_c', 'x'.repeat(64)]) expect(validateBucketName(bad)).not.toBeNull();
+    expect(validateBucketName('user_files')).toBeNull();
+    for (const bad of ['', '-abc', 'abc-', 'a/b', 'x'.repeat(64)]) expect(validateBucketName(bad)).not.toBeNull();
   });
 
   it('lists keys with the last four of the secret only', () => {

@@ -1,0 +1,198 @@
+{
+  "unavailable": {
+    "title": "AIアシスタントは利用できません",
+    "message": "ここではAIアシスタントを利用できません。",
+    "upgradeOrOwnKey": "<link>プランをアップグレード</link>するか、プロジェクトのAI設定で自分のAIプロバイダーキーを追加してください。",
+    "proFeature": "AIアシスタントはProの機能です",
+    "upgrade": "プランをアップグレード",
+    "orOwnKey": "または、プロジェクトのAI設定で自分のAIプロバイダーキーを追加してください。",
+    "reason": {
+      "AI_PLAN_REQUIRED": "basefyioのAIアシスタントはProプラン以上で利用できます。利用するには、「請求」ページでチームのプランをアップグレードしてください。",
+      "AI_NOT_CONFIGURED": "このプラットフォームではAIアシスタントが設定されていません。",
+      "AI_KEY_UNREADABLE": "このプロジェクトに保存されたAIキーを読み取れません。プロジェクトのAI設定を開き、キーを入力し直して保存してください。"
+    }
+  },
+  "panel": {
+    "newChat": "新しいチャット",
+    "open": "AIアシスタントを開く",
+    "resize": "ドラッグして幅を変更",
+    "closeTitle": "AIパネルを閉じる（チャットは保持されます）",
+    "close": "AIパネルを閉じる",
+    "conversation": "会話",
+    "deleteChatLabel": "チャット{title}を削除",
+    "deleteChatTitle": "このチャットと履歴を削除",
+    "clearChat": "チャットを消去",
+    "stopLabel": "生成を停止",
+    "stopTitle": "停止（Esc）",
+    "send": "メッセージを送信",
+    "agentHint": "エージェントモードは読み取り専用のクエリを自動で実行します。データやスキーマの変更は承認を待ちます",
+    "jumpToLatest": "最新へ移動",
+    "loadingData": "プロジェクトのデータを読み込み中…",
+    "preparing": "返信を準備中…",
+    "mentionHint": "プロジェクト名を挙げるとそのコンテキストを読み込みます — 例：<example>「{name}」</example>",
+    "modeHeading": "{mode, select, ask {質問モード} plan {プランモード} other {エージェントモード}}",
+    "projectDescription": "「{project}」 · {description}"
+  },
+  "mode": {
+    "ask": {
+      "label": "質問",
+      "description": "簡単なQ&A",
+      "placeholder": "何でも聞いてください…"
+    },
+    "plan": {
+      "label": "プラン",
+      "description": "段階的な計画",
+      "placeholder": "何を計画しますか？"
+    },
+    "agent": {
+      "label": "エージェント",
+      "description": "SQLを自動で実行",
+      "placeholder": "何を分析しますか？"
+    }
+  },
+  "badge": {
+    "ask": "質問",
+    "plan": "プラン",
+    "agent": "エージェント"
+  },
+  "suggestion": {
+    "tables": "どんなテーブルがありますか？",
+    "rls": "RLSはどう設定しますか？",
+    "indexes": "インデックスはいつ必要ですか？",
+    "whatCanDo": "basefyioで何ができますか？",
+    "connect": "PostgreSQLへの接続方法は？",
+    "migrationPlan": "スキーマの移行計画を作成して",
+    "softDelete": "論理削除の方針を計画して",
+    "newSchema": "新しいプロジェクトのスキーマを計画して",
+    "auth": "認証はどう設計すべき？",
+    "analyze": "すべてのテーブルを分析して要約して",
+    "missingIndexes": "不足しているインデックスを探して",
+    "review": "プロジェクトをレビューして改善案を挙げて",
+    "healthCheck": "データベースのヘルスチェックを実行して"
+  },
+  "confirm": {
+    "deleteTitle": "このチャットを削除",
+    "deleteDescription": "会話とその履歴が削除されます。残すには、代わりにAIパネルを閉じてください。",
+    "deleteConfirm": "チャットを削除",
+    "publicWriteTitle": "誰でも書き込めるようになります",
+    "publicWriteDescription": "これらのポリシーの1つは書き込みにUSING (true)またはWITH CHECK (true)を使うため、公開キーを持つ訪問者が誰でもこれらの行を変更できます。それでも実行しますか？",
+    "publicWriteConfirm": "このまま実行",
+    "runsOn": "{description}「{project}」で実行されます。"
+  },
+  "confirmRun": {
+    "destructiveTitle": "破壊的なSQLを実行しますか？",
+    "changeTitle": "データベースを変更するSQLを実行しますか？",
+    "run": "実行",
+    "destructive": "{publicWrite, select, yes {このSQLはデータやスキーマオブジェクトを削除します。バックアップがない限り取り消せません。ポリシーの1つは書き込みにUSING (true)またはWITH CHECK (true)を使うため、公開キーを持つ誰でもこれらの行を変更できます。実行前に確認してください。} other {このSQLはデータやスキーマオブジェクトを削除します。バックアップがない限り取り消せません。実行前に確認してください。}}",
+    "change": "{publicWrite, select, yes {このSQLはデータベース（データ、スキーマ、権限）を変更します。ポリシーの1つは書き込みにUSING (true)またはWITH CHECK (true)を使うため、公開キーを持つ誰でもこれらの行を変更できます。実行前に確認してください。} other {このSQLはデータベース（データ、スキーマ、権限）を変更します。実行前に確認してください。}}",
+    "readThatWrites": "このクエリは読み取りに見えますが、データベースを変更します（書き込みを行う関数やシーケンスの更新など）。実行前に確認してください。"
+  },
+  "run": {
+    "openProject": "SQLを実行するにはプロジェクトを開いてください",
+    "finished": "クエリが完了しました — {count, plural, other {#行}}",
+    "ok": "クエリを正常に実行しました。",
+    "result": "**結果**（{count, plural, other {#行}}）：",
+    "sqlError": "SQLエラー：{message}",
+    "sendToChat": "チャットに送る",
+    "aiError": "AIエラー：{message}"
+  },
+  "notify": {
+    "title": "AIが返信しました",
+    "message": "アシスタントに新しいAIの返信があります。"
+  },
+  "status": {
+    "generating": "クエリを生成中…",
+    "analyzing": "結果を分析中…",
+    "readOnly": "読み取り専用クエリを実行中…（{step}/{total}）",
+    "approved": "承認されたSQLを実行中…（{step}/{total}）"
+  },
+  "reply": {
+    "openProject": "このプランを実行するにはプロジェクトを開いてください。",
+    "handoffAwaiting": "上のプランのSQLブロックです。読み取りは自動で実行しました。以下の変更は承認を待っています。",
+    "stopped": "_停止しました。_",
+    "cutOff": "_返信が途中で切れました。もう一度メッセージを送信してください。_"
+  },
+  "announce": {
+    "generating": "返信を生成中",
+    "waiting": "エージェントが承認を待っています",
+    "ready": "返信の準備ができました",
+    "stopped": "停止しました",
+    "cutOff": "返信が途中で切れました",
+    "failed": "アシスタントが回答できませんでした"
+  },
+  "error": {
+    "planRequired": "AIアシスタントはProプラン以上で利用できます。",
+    "forbidden": "ここではAIアシスタントを利用する権限がありません。",
+    "failedWith": "アシスタントが回答できませんでした：{message}",
+    "failed": "アシスタントが回答できませんでした。もう一度お試しください。"
+  },
+  "project": {
+    "writtenFor": "これは「{name}」向けに書かれました。実行するにはそのプロジェクトを開いてください。",
+    "writtenForOther": "これは別のプロジェクト向けに書かれました。実行するにはそのプロジェクトを開いてください。"
+  },
+  "handoff": {
+    "notAPlan": "エージェントモードに渡せるのは、完成したプランだけです。",
+    "tooMany": "このプランにはSQLブロックが{count}個あります。エージェントモードは一度に最大{max}個までです。短いプランを依頼するか、ブロックを1つずつ実行してください。",
+    "runPlan": "上のプランをエージェントモードで実行してください（SQL{count, plural, other {ブロック}}{count}個）。",
+    "carryOut": "上のプランをエージェントモードで実行してください。",
+    "titleSql": "エージェントモードに切り替えて、このプランのSQLを順に実行します。読み取りはすぐ実行し、変更は承認を待ちます。",
+    "title": "エージェントモードに切り替えて、このプランを実行させます。変更は承認を待ちます。",
+    "button": "エージェントモードで実行（SQL {count}件）",
+    "buttonNoSql": "エージェントに引き継ぐ"
+  },
+  "outcome": {
+    "sentence": "{total, plural, other {#件の文}}：{parts}。",
+    "ran": "成功{count}件",
+    "failed": "失敗して何も変更しなかったもの{count}件",
+    "skipped": "前の文が失敗したため未実行{count}件",
+    "cancelled": "ユーザーがキャンセル{count}件",
+    "pending": "承認待ち{count}件",
+    "none": "実行なし"
+  },
+  "trace": {
+    "awaitingHeading": "エージェントがデータベースを変更しようとしています — {outcome}",
+    "heading": "エージェント — {outcome}",
+    "failedNote": "{count, plural, other {#件の文}}が失敗しました。下の要約の内容にかかわらず、失敗した文は何も変更しません。",
+    "step": {
+      "ran": "成功",
+      "failed": "失敗、何も変更なし",
+      "pending": "承認待ち",
+      "skipped": "未実行（前の文が失敗）",
+      "cancelled": "キャンセル"
+    },
+    "restored": "承認待ちでしたが、その後実行されたかは保存されていません。再実行する前にデータを確認してください。",
+    "affected": "成功 · {count, plural, other {#行}}に影響",
+    "returned": "{count, plural, other {#行}}を取得",
+    "publicWarning": "警告：このポリシーでは、公開キーを持つ誰でもこれらの行に書き込めます。",
+    "run": "{count, plural, other {#件の文}}を実行",
+    "cancel": "キャンセル",
+    "nothingChanged": "{named, select, yes {まだ何も変更されていません。「{project}」で順に実行し、最初のエラーで停止します。} other {まだ何も変更されていません。順に実行し、最初のエラーで停止します。}}"
+  },
+  "message": {
+    "showLess": "閉じる",
+    "showFull": "すべて表示",
+    "editResend": "編集して再送信",
+    "cancel": "キャンセル",
+    "sendAgain": "もう一度送信"
+  },
+  "code": {
+    "code": "コード",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copySql": "SQLをコピー",
+    "copyCode": "コードをコピー",
+    "run": "実行",
+    "running": "実行中…"
+  },
+  "sqlCheck": {
+    "checking": "確認中…",
+    "valid": "有効",
+    "error": "エラー",
+    "notChecked": "未確認",
+    "retry": "確認に失敗、再試行",
+    "check": "確認",
+    "checkTitle": "実行せずに、このSQLをプロジェクトのデータベースで確認します",
+    "invalidTitle": "確認でエラーが見つかりました。実行するとおそらく失敗します",
+    "askFix": "AIに修正を依頼"
+  }
+}

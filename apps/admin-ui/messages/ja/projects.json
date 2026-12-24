@@ -1,0 +1,269 @@
+{
+  "title": "プロジェクト",
+  "cancel": "キャンセル",
+  "save": "保存",
+  "saving": "保存中…",
+  "create": "作成",
+  "toolbar": {
+    "dashboard": "ダッシュボード",
+    "sidebar": "フォルダー、タグ、ごみ箱",
+    "folders": "フォルダー",
+    "search": "プロジェクトを検索",
+    "searchPlaceholder": "プロジェクトを検索…",
+    "clearSearch": "検索をクリア",
+    "createdByMe": "自分が作成",
+    "createdByMeHint": "自分が作成したプロジェクトのみ表示",
+    "sort": "プロジェクトの並べ替え：{order}",
+    "sortBy": {
+      "newest": "新しい順",
+      "oldest": "古い順",
+      "name-asc": "名前（A-Z）",
+      "name-desc": "名前（Z-A）",
+      "size-desc": "DBサイズ：大きい順",
+      "size-asc": "DBサイズ：小さい順"
+    },
+    "refresh": "プロジェクトを更新",
+    "gridView": "グリッド表示",
+    "listView": "リスト表示",
+    "sheetToApp": "Sheet to App",
+    "sheetToAppHint": "ExcelやCSVファイルをプロジェクトのデータベーステーブルに変換します",
+    "newProject": "新規プロジェクト"
+  },
+  "selection": {
+    "selectAll": "すべてのプロジェクトを選択",
+    "count": "{total, number}件中{selected, number}件を選択",
+    "deactivate": "{count, plural, other {プロジェクト#件を無効化}}",
+    "delete": "{count, plural, other {プロジェクト#件を削除}}",
+    "clear": "選択を解除",
+    "moveToFolder": "フォルダーに移動",
+    "noFolder": "フォルダーなし（外す）",
+    "createFolder": "新しいフォルダーを作成",
+    "addTag": "タグを追加",
+    "noTags": "タグはまだありません",
+    "createTag": "新しいタグを作成"
+  },
+  "filters": {
+    "status": {
+      "ACTIVE": "ステータス：稼働中",
+      "PAUSED": "ステータス：一時停止",
+      "DEACTIVATED": "ステータス：無効",
+      "DELETED": "ステータス：削除済み",
+      "PROVISIONING": "ステータス：準備中",
+      "FAILED": "ステータス：失敗",
+      "unknown": "ステータス：{status}"
+    },
+    "removeStatus": "ステータスの絞り込みを解除",
+    "thisMonth": "今月作成",
+    "removeThisMonth": "「今月作成」の絞り込みを解除",
+    "removeTag": "タグ{name}の絞り込みを解除",
+    "clearAll": "すべて解除"
+  },
+  "sidebar": {
+    "folders": "フォルダー",
+    "newFolder": "新しいフォルダー",
+    "allProjects": "すべてのプロジェクト",
+    "folder": "{count, plural, other {フォルダー{name}、プロジェクト#件}}",
+    "folderIn": "{count, plural, other {{organization}のフォルダー{name}、プロジェクト#件}}",
+    "editFolder": "フォルダー{name}を編集",
+    "deleteFolder": "フォルダー{name}を削除",
+    "tags": "タグ",
+    "newTag": "新しいタグ",
+    "noTags": "タグはまだありません",
+    "filterByTag": "タグ{name}で絞り込む",
+    "clearTagFilter": "タグ{name}の絞り込みを解除",
+    "tagHint": "クリックで絞り込み・プロジェクトにドラッグして付与",
+    "dropTag": "+タグ",
+    "editTag": "タグ{name}を編集",
+    "deleteTag": "タグ{name}を削除",
+    "trash": "ごみ箱",
+    "deactivated": "無効",
+    "menu": {
+      "folder": {
+        "edit": "フォルダーを編集",
+        "delete": "フォルダーを削除"
+      },
+      "tag": {
+        "edit": "タグを編集",
+        "delete": "タグを削除"
+      }
+    }
+  },
+  "list": {
+    "count": "{count, plural, other {プロジェクト#件}}",
+    "showMore": "さらに{count, number}件表示（残り{left, number}件）",
+    "noMatch": "一致するプロジェクトはありません",
+    "noMatchHint": "絞り込み条件を変更してみてください。",
+    "none": "プロジェクトはまだありません",
+    "noneHint": "最初のプロジェクトを作成して始めましょう。",
+    "newProject": "新規プロジェクト"
+  },
+  "card": {
+    "summary": "作成者：{name} - {date} - サイズ：{size}",
+    "summaryUnknown": "作成者：不明 - {date} - サイズ：{size}",
+    "createdBy": "作成者：{name}",
+    "createdByUnknown": "作成者：不明",
+    "size": "サイズ：{size}",
+    "sizeUnknown": "なし",
+    "branch": "ブランチ",
+    "branchHint": "別のプロジェクトのプレビューブランチ",
+    "branchHintNamed": "別のプロジェクトのプレビューブランチ「{branch}」",
+    "databaseType": "データベースの種類",
+    "actions": "{name}の操作",
+    "moreActions": "その他の操作"
+  },
+  "menu": {
+    "details": "詳細を表示",
+    "edit": "名前の変更 / 編集",
+    "moveTo": "移動先",
+    "noFolder": "フォルダーなし",
+    "addTag": "タグを追加",
+    "moveToTeam": "チームに移動",
+    "activate": "プロジェクトを有効化",
+    "deactivate": "無効化",
+    "delete": "プロジェクトを削除"
+  },
+  "trash": {
+    "title": "削除済みプロジェクト",
+    "back": "プロジェクトに戻る",
+    "policyLabel": "ごみ箱の保持ポリシー",
+    "policy": "プロジェクトは削除から<strong>24時間</strong>ごみ箱に残ります。その後は<strong>完全に削除されます</strong>（データベース、認証レルム、レコード）。消去処理は1時間ごとに、またこの画面を開いたときにも実行されます。それまでの間は、いつでも<strong>復元</strong>または<strong>完全に削除</strong>を選べます。",
+    "none": "ごみ箱は空です",
+    "noneHint": "削除したプロジェクトはここに表示されます",
+    "deleted": "削除済み",
+    "retentionEnded": "{date}に削除・保持期間終了。1時間以内（または更新時）に自動で削除されます",
+    "hoursLeft": "{date}に削除・消去まで{hours}時間{minutes}分",
+    "minutesLeft": "{date}に削除・消去まで{minutes}分",
+    "viewActivity": "アクティビティを表示",
+    "restore": "復元",
+    "restoring": "復元中…",
+    "deleteForever": "完全に削除",
+    "notAllowed": "復元や削除ができるのは、チームのオーナー、管理者、プロジェクトの作成者のみです。"
+  },
+  "activity": {
+    "title": "{name}のアクティビティ",
+    "description": "誰が何をしたかを新しい順に表示します。プロジェクトがごみ箱にある間は保持されます。",
+    "loading": "読み込み中…",
+    "none": "記録されたアクティビティはありません。",
+    "system": "システム",
+    "failed": "アクティビティを読み込めませんでした"
+  },
+  "deactivated": {
+    "title": "無効なプロジェクト",
+    "policyLabel": "無効化のポリシー",
+    "policy": "無効なプロジェクトはリクエストに応答せず、ログインも停止しますが、<strong>データはすべて保持されます</strong>。<strong>削除されることはありません</strong>。ここで、またはステータスバッジから有効化するか、APIキーを付けてリクエストを送ってください。",
+    "none": "無効なプロジェクトはありません",
+    "noneHint": "プロジェクトを無効化すると、何も削除せずに停止できます",
+    "badge": "無効",
+    "since": "{date}に無効化・データは保持、いつでも有効化できます",
+    "sinceUnknown": "無効・データは保持、いつでも有効化できます",
+    "activate": "有効化",
+    "activating": "有効化中…",
+    "delete": "削除",
+    "openHint": "詳細を開く"
+  },
+  "folderDialog": {
+    "new": "新しいフォルダー",
+    "edit": "フォルダーを編集",
+    "name": "フォルダー名",
+    "quickTitle": "新しいフォルダー"
+  },
+  "tagDialog": {
+    "new": "新しいタグ",
+    "edit": "タグを編集",
+    "name": "タグ名",
+    "quickTitle": "新しいタグ"
+  },
+  "color": {
+    "label": "色",
+    "swatch": "色 {value}",
+    "custom": "カスタムカラー"
+  },
+  "editDialog": {
+    "title": "プロジェクトを編集",
+    "name": "名前",
+    "namePlaceholder": "プロジェクト名",
+    "description": "説明",
+    "descriptionPlaceholder": "プロジェクトの説明（任意）"
+  },
+  "groupDelete": {
+    "folder": {
+      "title": "フォルダーの削除",
+      "text": "{count, plural, =0 {このフォルダーにプロジェクトはありません。} other {このフォルダーには#件のプロジェクトがあります。プロジェクトは残り、フォルダーだけが削除されます。}}",
+      "confirm": "フォルダーを削除"
+    },
+    "tag": {
+      "title": "タグの削除",
+      "text": "{count, plural, =0 {このタグが付いたプロジェクトはありません。} other {#件のプロジェクトにこのタグが付いています。プロジェクトは残り、タグだけが削除されます。}}",
+      "confirm": "タグを削除"
+    }
+  },
+  "permanentDelete": {
+    "title": "プロジェクトの完全な削除",
+    "text": "プロジェクト<strong>「{name}」</strong>を、データベース、ユーザー、すべてのデータを含めて完全に破棄します。",
+    "warning": "この操作は元に戻せません。",
+    "confirm": "完全に削除",
+    "deleting": "削除中…"
+  },
+  "deactivateDialog": {
+    "title": "プロジェクトの無効化",
+    "lead": "無効化するプロジェクト：",
+    "text": "プロジェクトはリクエストへの応答を停止し（REST、ログイン、ストレージ、リアルタイムは423を返します）、開いているリアルタイム接続は閉じられますが、<strong>何かが削除されることは一切ありません</strong>。この一覧やステータスバッジからいつでも有効化できます。リクエストでは有効化されません。",
+    "confirm": "無効化",
+    "deactivating": "無効化中…"
+  },
+  "bulkDeactivate": {
+    "title": "{count, plural, other {#件のプロジェクトを無効化}}",
+    "lead": "{count, plural, other {選択した#件のプロジェクトを無効化します。}}",
+    "text": "選択したプロジェクトはリクエストに応答せず、ログインも停止しますが、<strong>データはすべて保持され、何も削除されることはありません</strong>。この一覧やステータスバッジから、後でいつでも有効化できます。",
+    "confirm": "{count, number}件を無効化"
+  },
+  "bulkDelete": {
+    "title": "ごみ箱に移動",
+    "lead": "{count, plural, other {選択した#件のプロジェクトをごみ箱に移動します。}}",
+    "reason": "削除の理由",
+    "details": "詳細（任意）",
+    "detailsPlaceholder": "これらのプロジェクトを削除する理由をお聞かせください…",
+    "retention": "これらのプロジェクトは<strong>24時間</strong>ごみ箱に残ります。この間はチームのオーナーが復元できます。24時間後に完全に削除されます。",
+    "typeWord": "確認のため<strong>{word}</strong>と入力してください。",
+    "typeWordFirst": "確認のため「{word}」と入力してください",
+    "confirm": "{count, number}件をごみ箱に移動",
+    "moving": "移動中…"
+  },
+  "moveToTeam": {
+    "title": "プロジェクトをチームに移動",
+    "lead": "<strong>「{name}」</strong>の移動先：",
+    "note": "プロジェクトは現在のチームから外れ、フォルダーの割り当ては解除されます。",
+    "confirm": "プロジェクトを移動",
+    "moving": "移動中…"
+  },
+  "toast": {
+    "folderNameMissing": "フォルダー名を入力してください。",
+    "folderCreated": "フォルダーを作成しました",
+    "folderUpdated": "フォルダーを更新しました",
+    "folderDeleted": "フォルダーを削除しました",
+    "folderCreateFailed": "フォルダーを作成できませんでした",
+    "tagNameMissing": "タグ名を入力してください。",
+    "tagCreated": "タグを作成しました",
+    "tagUpdated": "タグを更新しました",
+    "tagDeleted": "タグを削除しました",
+    "tagCreateFailed": "タグを作成できませんでした",
+    "projectUpdated": "プロジェクトを更新しました",
+    "movedToFolder": "{count, plural, other {#件のプロジェクトを移動しました}}",
+    "movedToTeam": "「{name}」を「{team}」に移動しました",
+    "moveToTeamFailed": "プロジェクトを移動できませんでした",
+    "restored": "プロジェクトを復元しました",
+    "restoreFailed": "プロジェクトを復元できませんでした",
+    "permanentlyDeleted": "プロジェクトを完全に削除しました",
+    "permanentDeleteFailed": "プロジェクトを削除できませんでした",
+    "deactivated": "プロジェクトを無効化しました。チームメンバーが有効化するまで、APIは423を返します。",
+    "deactivateFailed": "プロジェクトを無効化できませんでした",
+    "activated": "プロジェクトを有効化しました",
+    "activateFailed": "プロジェクトを再有効化できませんでした",
+    "trashed": "{count, plural, other {#件のプロジェクトをごみ箱に移動しました}}",
+    "trashFailed": "ごみ箱に移動できませんでした",
+    "trashPartlyFailed": "{count, plural, other {#件のプロジェクトをごみ箱に移動できませんでした：{reason}}}",
+    "bulkDeactivated": "{count, plural, other {#件のプロジェクトを無効化しました}}",
+    "bulkDeactivatePartlyFailed": "{count, plural, other {#件のプロジェクトを無効化できませんでした}}",
+    "bulkDeactivateFailed": "無効化できませんでした"
+  }
+}

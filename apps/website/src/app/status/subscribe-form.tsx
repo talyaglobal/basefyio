@@ -3,15 +3,21 @@
 import { useState } from "react";
 import { Bell } from "lucide-react";
 import { Button } from "@/ui/button";
-import { Field } from "@/ui/field";
+import { FieldFrame } from "@/ui/field-frame";
 import { Input } from "@/ui/input";
+
+/** The form's words: `status.subscribe` and `ui.field.required`, read by the page. */
+export type SubscribeText = Record<
+  "button" | "formLabel" | "title" | "intro" | "email" | "required" | "sending" | "send" | "close" | "failed" | "already" | "check" | "unreachable",
+  string
+>;
 
 /**
  * "Subscribe to updates": the address gets a confirmation mail first, so
  * nobody can sign somebody else up. Posts straight to the platform API,
  * which answers every origin without credentials.
  */
-export function SubscribeUpdates({ apiUrl }: { apiUrl: string }) {
+export function SubscribeUpdates({ apiUrl, text }: { apiUrl: string; text: SubscribeText }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,15 +36,15 @@ export function SubscribeUpdates({ apiUrl }: { apiUrl: string }) {
       });
       const body = (await res.json().catch(() => ({}))) as { state?: string; message?: string };
       if (!res.ok) {
-        setMessage({ tone: "error", text: body.message || "Could not subscribe right now. Try again in a minute." });
+        setMessage({ tone: "error", text: body.message || text.failed });
       } else if (body.state === "already") {
-        setMessage({ tone: "ok", text: "This address already receives updates." });
+        setMessage({ tone: "ok", text: text.already });
       } else {
-        setMessage({ tone: "ok", text: "Check your inbox: confirm the address and you are in." });
+        setMessage({ tone: "ok", text: text.check });
         setEmail("");
       }
     } catch {
-      setMessage({ tone: "error", text: "Could not reach the API. Try again in a minute." });
+      setMessage({ tone: "error", text: text.unreachable });
     } finally {
       setBusy(false);
     }
@@ -47,19 +53,19 @@ export function SubscribeUpdates({ apiUrl }: { apiUrl: string }) {
   return (
     <div className="relative">
       <Button variant="primary" icon={Bell} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        Subscribe to updates
+        {text.button}
       </Button>
       {open && (
         <form
           onSubmit={submit}
           className="absolute left-0 z-20 mt-2 w-80 max-w-[calc(100vw-3rem)] rounded-[8px] border border-border bg-popover p-4 shadow-float"
-          aria-label="Subscribe to status updates"
+          aria-label={text.formLabel}
         >
-          <p className="text-body font-medium text-foreground">Incident mail</p>
+          <p className="text-body font-medium text-foreground">{text.title}</p>
           <p className="mb-3 mt-0.5 text-body-sm text-muted-foreground">
-            One mail when an incident opens, changes or resolves. Unsubscribe from any of them.
+            {text.intro}
           </p>
-          <Field label="E-mail address" required>
+          <FieldFrame label={text.email} requiredText={text.required} required>
             {(control) => (
               <Input
                 {...control}
@@ -70,13 +76,13 @@ export function SubscribeUpdates({ apiUrl }: { apiUrl: string }) {
                 placeholder="you@company.com"
               />
             )}
-          </Field>
+          </FieldFrame>
           <div className="mt-3 flex items-center gap-2">
             <Button type="submit" variant="primary" disabled={busy || !email}>
-              {busy ? "Sending…" : "Send confirmation"}
+              {busy ? text.sending : text.send}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Close
+              {text.close}
             </Button>
           </div>
           {message && (

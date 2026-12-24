@@ -4,6 +4,7 @@ import { EmbeddingService } from '../embedding/embedding.service';
 import { VectorStoreService } from '../embedding/vector-store.service';
 import type { EntityType, SimilarityResult } from '../embedding/types';
 import type { SearchResult } from './dto/search.dto';
+import { coded } from '../../common/errors/coded';
 
 const RRF_K = 60; // Reciprocal Rank Fusion constant — standard value
 
@@ -87,7 +88,7 @@ export class SearchService {
 
     try {
       // Scope filter: join with embedding_records to get entity metadata
-      const conditions: string[] = ['similarity(er.entity_id, $1) > 0.05'];
+      const conditions: string[] = [];
       const params: unknown[] = [query];
 
       if (opts.entityTypes && opts.entityTypes.length > 0) {
@@ -210,7 +211,7 @@ export class SearchService {
         select: { id: true, teamId: true },
       });
       if (!project || !(await this.isTeamMember(project.teamId, userId))) {
-        throw new NotFoundException('Project not found');
+        throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
       }
       // A teamId that does not match the project's team narrows to nothing.
       if (teamId && teamId !== project.teamId) return null;
@@ -219,7 +220,7 @@ export class SearchService {
 
     if (teamId) {
       if (!(await this.isTeamMember(teamId, userId))) {
-        throw new ForbiddenException('Not a member of this team');
+        throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
       }
       return { teamId };
     }

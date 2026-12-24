@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, FolderOpen, LayoutDashboard, RotateCcw, SearchX } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 
@@ -18,13 +19,10 @@ interface NotFoundAction {
  * and the generic "Failed to load project" toast.
  */
 export function NotFoundView({
-  title = 'Page not found',
-  description = 'The page you are looking for does not exist or has moved.',
+  title,
+  description,
   code = '404',
-  actions = [
-    { label: 'Go to dashboard', href: '/dashboard', icon: 'dashboard' },
-    { label: 'All projects', href: '/dashboard/projects', icon: 'projects' },
-  ],
+  actions,
   showBack = true,
   onRetry,
   fullPage = false,
@@ -39,7 +37,12 @@ export function NotFoundView({
   /** Standalone page (outside the dashboard chrome): adds the basefyio logo. */
   fullPage?: boolean;
 }) {
+  const t = useTranslations('common.notFound');
   const router = useRouter();
+  const links: NotFoundAction[] = actions ?? [
+    { label: t('dashboard'), href: '/dashboard', icon: 'dashboard' },
+    { label: t('projects'), href: '/dashboard/projects', icon: 'projects' },
+  ];
 
   const body = (
     <div data-tour-block className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-16 text-center">
@@ -47,18 +50,18 @@ export function NotFoundView({
         <SearchX className="h-7 w-7 text-muted-foreground" aria-hidden />
       </div>
       {code && (
-        <p className="text-xs font-semibold text-muted-foreground">Error {code}</p>
+        <p className="text-xs font-semibold text-muted-foreground">{t('code', { code })}</p>
       )}
-      <h1 className="mt-2 font-display text-title-lg tracking-normal text-foreground">{title}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+      <h1 className="mt-2 font-display text-title-lg tracking-normal text-foreground">{title ?? t('title')}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{description ?? t('description')}</p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         {onRetry && (
           <Button onClick={onRetry}>
             <RotateCcw className="mr-1.5 h-4 w-4" />
-            Try again
+            {t('retry')}
           </Button>
         )}
-        {actions.map((action, i) => {
+        {links.map((action, i) => {
           const Icon = action.icon === 'projects' ? FolderOpen : action.icon === 'dashboard' ? LayoutDashboard : null;
           return (
             <Button key={action.href} variant={i === 0 && !onRetry ? 'default' : 'outline'} asChild>
@@ -72,7 +75,7 @@ export function NotFoundView({
         {showBack && (
           <Button variant="ghost" onClick={() => router.back()}>
             <ArrowLeft className="mr-1.5 h-4 w-4" />
-            Go back
+            {t('back')}
           </Button>
         )}
       </div>

@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "title": "basefyio — Plataforma backend",
+    "description": "Plataforma backend con una base de datos dedicada por proyecto, autenticación, almacenamiento, API en tiempo real y colaboración en equipo: úsala en la nube o en tu propio servidor.",
+    "socialDescription": "Plataforma backend con gestión de bases de datos, autenticación, almacenamiento, API en tiempo real y colaboración en equipo."
+  },
+  "notifications": "Notificaciones",
+  "newVersion": {
+    "message": "Hay una nueva versión disponible.",
+    "reload": "Recargar",
+    "dismiss": "Descartar"
+  },
+  "language": {
+    "label": "Idioma",
+    "current": "Idioma: {name}",
+    "settingDescription": "El idioma de la interfaz. Se guarda en tu cuenta, así que te acompaña en todos tus dispositivos.",
+    "saveFailed": "El idioma ha cambiado en este navegador, pero no se ha podido guardar en tu cuenta. Vuelve a elegirlo para reintentarlo."
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "versión beta"
+  },
+  "passwordInput": {
+    "show": "Mostrar valor",
+    "hide": "Ocultar valor"
+  },
+  "planOption": {
+    "launchPrice": "Precio de lanzamiento",
+    "startingAt": "Desde",
+    "regularStartingPrice": "Precio inicial normal",
+    "perMonth": "al mes",
+    "regularPrice": "Precio normal: {price} al mes",
+    "needMore": "¿Necesitas más que estos límites? El precio crece según lo que necesites. <link>Solicitar evaluación</link>",
+    "limit": {
+      "projects": "Proyectos",
+      "database": "Tamaño de la base de datos",
+      "storage": "Almacenamiento de archivos",
+      "mau": "Usuarios activos mensuales",
+      "none": "Sin límite",
+      "requests": "Solicitudes a la API al mes",
+      "bandwidth": "Ancho de banda al mes"
+    }
+  },
+  "sessions": {
+    "othersNotEnded": "No hemos podido cerrar la sesión en tus otros dispositivos. Usa «Cerrar sesión en todos los dispositivos»."
+  },
+  "loading": "Cargando",
+  "theme": {
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema",
+    "current": "Tema: {name}",
+    "title": "Tema: {current} (clic para {next})",
+    "label": "Tema: {current}. Cambiar a {next}"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "description": "La página que buscas no existe o se ha movido.",
+    "code": "Error {code}",
+    "dashboard": "Ir al panel",
+    "projects": "Todos los proyectos",
+    "retry": "Reintentar",
+    "back": "Volver"
+  },
+  "crash": {
+    "updating": "Actualizando a la última versión…",
+    "message": "Algo salió mal. Inténtalo de nuevo.",
+    "retry": "Reintentar"
+  },
+  "confirm": {
+    "title": "¿Seguro?",
+    "promptTitle": "Introduce un valor",
+    "confirm": "Confirmar",
+    "delete": "Eliminar",
+    "ok": "Aceptar",
+    "cancel": "Cancelar",
+    "typeToConfirm": "Escribe <strong>{text}</strong> para confirmar.",
+    "typePlaceholder": "Escribe aquí el nombre"
+  },
+  "copy": {
+    "done": "{label}: copiado",
+    "failed": "No se pudo copiar",
+    "failedHint": "Selecciona el texto y pulsa ⌘C.",
+    "code": "Código",
+    "copyCode": "Copiar código",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyLabel": "Copiar {label}",
+    "copyValue": "Copiar {label} {value}",
+    "clickToCopy": "{value} (clic para copiar)",
+    "failedClipboard": "No se pudo copiar al portapapeles",
+    "failedByHand": "No se pudo copiar. Selecciona el texto y cópialo a mano.",
+    "reveal": "Mostrar {label}",
+    "hide": "Ocultar {label}"
+  },
+  "ui": {
+    "close": "Cerrar",
+    "breadcrumb": "Ruta de navegación",
+    "loadingPage": "Cargando…",
+    "remove": "Quitar {label}",
+    "used": "Uso de {label}",
+    "selectDate": "Seleccionar fecha",
+    "select": "Seleccionar...",
+    "search": "Buscar...",
+    "noResults": "No se encontraron resultados.",
+    "suggestions": "Sugerencias",
+    "chooseFile": "Elegir archivo",
+    "noFile": "Ningún archivo elegido"
+  },
+  "saveBar": {
+    "label": "Cambios sin guardar",
+    "count": "{count, plural, one {# cambio sin guardar} many {# de cambios sin guardar} other {# cambios sin guardar}}",
+    "discard": "Descartar",
+    "saving": "Guardando",
+    "save": "Guardar cambios"
+  },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Activo",
+      "PAUSED": "Desactivado",
+      "DEACTIVATED": "Desactivado",
+      "DELETED": "Eliminado",
+      "PROVISIONING": "Aprovisionando",
+      "FAILED": "Error de configuración"
+    },
+    "authRecreated": "Proyecto activado. La autenticación se creó de nuevo; no se pudieron recuperar los usuarios ni los ajustes anteriores."
+  },
+  "projectStatus": {
+    "ACTIVE": "Correcto",
+    "PAUSED": "Pausado",
+    "PROVISIONING": "Aprovisionando",
+    "ERROR": "Error"
+  },
+  "importToast": {
+    "running": "Importando...",
+    "finishedWithIssues": "Finalizado con problemas",
+    "complete": "Importación completada",
+    "failed": "Error en la importación",
+    "open": "Abrir detalles de la importación",
+    "minimize": "Minimizar",
+    "dismiss": "Descartar",
+    "clickToOpen": "Haz clic para abrir los detalles",
+    "tables": "{count, plural, one {{count} tabla} many {{count} de tablas} other {{count} tablas}}",
+    "usersAdded": "{count, plural, one {{count} usuario añadido} many {{count} de usuarios añadidos} other {{count} usuarios añadidos}}",
+    "passwordsKept": " · {count, plural, one {{count} contraseña conservada} many {{count} de contraseñas conservadas} other {{count} contraseñas conservadas}}",
+    "files": "{count, plural, one {{count} archivo} many {{count} de archivos} other {{count} archivos}}",
+    "differ": "{count, plural, one {{count} tabla difiere del origen} many {{count} de tablas difieren del origen} other {{count} tablas difieren del origen}}",
+    "warnings": "Errores y advertencias ({count})",
+    "warningsLabel": "Advertencias de importación",
+    "tablesNotImported": "Tablas no importadas por completo: {tables}",
+    "usersSkipped": "{count, plural, one {Autenticación: {count} usuario omitido.} many {Autenticación: {count} de usuarios omitidos.} other {Autenticación: {count} usuarios omitidos.}}",
+    "autoCancelled": "Se canceló automáticamente la importación anterior atascada",
+    "autoCancelledDescription": "Tu proceso de importación recuperó elementos antiguos de la cola. Vuelve a intentar esta importación.",
+    "gone": "Ya no se puede seguir esta importación. Abre el proyecto para ver qué se importó."
+  },
+  "leaveGuard": {
+    "title": "¿Descartar los cambios sin guardar?",
+    "text": "Tienes cambios sin guardar. Se perderán si sales de esta página.",
+    "confirm": "Descartar cambios"
+  },
+  "exportToast": {
+    "title": "Cola de exportación en curso",
+    "count": "{count, plural, one {# exportación activa} many {# de exportaciones activas} other {# exportaciones activas}}",
+    "open": "Abrir estado de la exportación",
+    "more": "+{count} más en cola",
+    "show": "Mostrar estado de la exportación",
+    "current": "Actual: {name}",
+    "gone": "Esta exportación ya no está disponible. Inicia una nueva."
+  },
+  "toast": {
+    "cancel": "Cancelar",
+    "undo": "Deshacer"
+  },
+  "planLimit": {
+    "message": "Has alcanzado el límite de tu plan.",
+    "upgrade": "Mejorar plan"
+  }
+}

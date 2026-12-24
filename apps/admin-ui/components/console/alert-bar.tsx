@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { friendlyError } from '@/lib/network-error';
 import { alertBarHeadline, alertBarSeverity } from '@/lib/console-alert-tone';
 import type { ConsoleAlertFeed } from '@/lib/console-alert-types';
-import { timeAgo } from '@/components/console/format';
+import { useTimeAgo } from '@/components/console/console-time';
 import { AlertProjectLinks } from '@/components/console/alert-project-links';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
@@ -24,6 +25,8 @@ const POLL_MS = 60_000;
  * which breaks sticky. A spacer of the same height keeps the page below it.
  */
 export function ConsoleAlertBar() {
+  const t = useTranslations('consoleShell.alertBar');
+  const timeAgo = useTimeAgo();
   const [feed, setFeed] = useState<ConsoleAlertFeed | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -56,7 +59,7 @@ export function ConsoleAlertBar() {
     } catch (err) {
       // Left in place (the next poll shows whatever the server holds), but say so: a silent
       // failure looks like a dead button.
-      toast.error(`Could not acknowledge: ${friendlyError(err, 'please try again')}`);
+      toast.error(t('acknowledgeFailed', { reason: friendlyError(err, t('tryAgainReason')) }));
     } finally {
       setBusy(null);
     }
@@ -88,7 +91,7 @@ export function ConsoleAlertBar() {
               critical ? 'bg-white text-red-700' : 'bg-warning-foreground text-warning',
             )}
           >
-            {count} {count === 1 ? 'alert' : 'alerts'}
+            {t('count', { count })}
           </span>
           <span className="min-w-0 flex-1 truncate font-medium">
             {headline}
@@ -100,14 +103,14 @@ export function ConsoleAlertBar() {
               disabled={busy !== null}
               className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-white hover:bg-white/15 disabled:opacity-60"
             >
-              Acknowledge all
+              {t('acknowledgeAll')}
             </button>
           )}
           <button
             onClick={() => setOpen((v) => !v)}
             className="flex shrink-0 items-center gap-1 rounded-md bg-white/15 px-2.5 py-1 text-xs font-medium hover:bg-white/25"
           >
-            {open ? 'Hide' : 'Details'}
+            {open ? t('hide') : t('details')}
             <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} />
           </button>
         </div>
@@ -128,7 +131,7 @@ export function ConsoleAlertBar() {
                     <div className="text-sm text-muted-foreground">{c.detail}</div>
                   </div>
                   <span className="shrink-0 self-start rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-red-700 dark:bg-red-950 dark:text-red-300">
-                    Now
+                    {t('now')}
                   </span>
                 </li>
               ))}
@@ -147,7 +150,7 @@ export function ConsoleAlertBar() {
                     <div className="mt-1 text-xs text-muted-foreground" title={a.occurredAt}>
                       {formatDateTime(a.occurredAt)}{' '}
                       · {timeAgo(a.occurredAt)} ·{' '}
-                      {a.source === 'storage-autopilot' ? 'storage autopilot' : 'platform'}
+                      {a.source === 'storage-autopilot' ? t('source.storageAutopilot') : t('source.platform')}
                     </div>
                   </div>
                   <button
@@ -156,7 +159,7 @@ export function ConsoleAlertBar() {
                     className="flex shrink-0 items-center gap-1 self-start rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-60"
                   >
                     <Check className="h-3.5 w-3.5" />
-                    Acknowledge
+                    {t('acknowledge')}
                   </button>
                 </li>
               ))}

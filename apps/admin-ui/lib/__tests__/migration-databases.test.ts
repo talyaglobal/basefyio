@@ -1,23 +1,28 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
   appwriteChoice,
   awaitingDatabase,
-  BUCKET_FIELD_HINT,
   changeDatabase,
   chooseDatabaseBlocker,
   choiceFor,
-  DATABASE_FIELD_HINT,
   databaseListLines,
-  MONGO_DATABASE_FIELD_HINT,
-  databaseSizeText,
   isDatabaseList,
   listChoice,
   pickDatabase,
 } from '../migration-databases';
+import english from '../../messages/en/migration.json';
 import { connectionDisplay, connectionInput, connectionProblem, EMPTY_POSTGRES_FORM, postgresDatabaseOf, type PostgresForm } from '../postgres-migration';
 import { EMPTY_MYSQL_FORM, mysqlConnectionDisplay, mysqlConnectionInput, mysqlDatabaseOf } from '../mysql-migration';
 import { EMPTY_MSSQL_FORM, mssqlConnectionInput, mssqlDatabaseOf } from '../mssql-migration';
 import type { DatabaseListResult } from '../types';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
+
+// The English catalogs: the tests read the sentences people see.
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
+const tProblems = createTranslator({ locale: 'en', messages: { migrationScreen }, namespace: 'migrationScreen.problems' });
+const tBlockers = createTranslator({ locale: 'en', messages: { migrationScreen }, namespace: 'migrationScreen.blockers' });
 
 const list = (over: Partial<DatabaseListResult> = {}): DatabaseListResult => ({
   valid: true,
@@ -71,31 +76,26 @@ describe('a list answer', () => {
   });
 
   it('writes the console lines: who, what, how many, and the server warnings', () => {
-    const text = databaseListLines(list({ moreDatabases: true, warnings: ['More than 200.'] }), { product: 'PostgreSQL', source: 'postgres' })
+    const text = databaseListLines(list({ moreDatabases: true, warnings: ['More than 200.'] }), { product: 'PostgreSQL', source: 'postgres' }, t)
       .map((l) => `${l.level}:${l.text}`)
       .join('\n');
     expect(text).toContain('success:Connected to reader@db.example.com: PostgreSQL 16.4');
     expect(text).toContain('2+ databases on the server; pick one to migrate, or several (one new project each)');
     // MongoDB and Couchbase can run several too (each with its proposed layout).
-    expect(databaseListLines(list(), { product: 'MongoDB', source: 'mongodb' }).map((l) => l.text).join('\n')).toContain(
+    expect(databaseListLines(list(), { product: 'MongoDB', source: 'mongodb' }, t).map((l) => l.text).join('\n')).toContain(
       '2 databases on the server; pick one to migrate, or several (one new project each)',
     );
-    expect(databaseListLines(list(), { product: 'Couchbase', source: 'couchbase' }).map((l) => l.text).join('\n')).toContain(
+    expect(databaseListLines(list(), { product: 'Couchbase', source: 'couchbase' }, t).map((l) => l.text).join('\n')).toContain(
       '2 buckets on the server; pick one to migrate, or several (one new project each)',
     );
     expect(text).toContain('warn:More than 200.');
     const empty = databaseListLines(list({ databases: [], user: undefined, version: undefined, tls: { verified: false } }), {
       product: 'Couchbase',
       source: 'couchbase',
-    }).map((l) => l.text);
+    }, t).map((l) => l.text);
     expect(empty[0]).toBe('Connected to db.example.com (Couchbase)');
     expect(empty.join('\n')).toMatch(/not verified/);
     expect(empty.join('\n')).toContain('This login can see no buckets on the server.');
-  });
-
-  it('shows sizes, or says when the server did not', () => {
-    expect(databaseSizeText(2 * 1024 * 1024)).toMatch(/MB/);
-    expect(databaseSizeText(null)).toBe('size unknown');
   });
 });
 
@@ -104,8 +104,8 @@ describe('the choice', () => {
     const c = listChoice('mysql', list());
     expect(awaitingDatabase(c, 'mysql')).toBe(true);
     expect(awaitingDatabase(c, 'postgres')).toBe(false);
-    expect(chooseDatabaseBlocker('mysql')).toBe('Choose a database to migrate.');
-    expect(chooseDatabaseBlocker('couchbase')).toBe('Choose a bucket to migrate.');
+    expect(chooseDatabaseBlocker('mysql', tBlockers)).toBe('Choose a database to migrate.');
+    expect(chooseDatabaseBlocker('couchbase', tBlockers)).toBe('Choose a bucket to migrate.');
     // Not in the list: nothing changes.
     expect(pickDatabase(c, 'other')).toBe(c);
     expect(pickDatabase(c, null)).toBe(c);
@@ -143,13 +143,10 @@ describe('the choice', () => {
 
   it('has the field hints', () => {
     // PostgreSQL, MySQL and SQL Server: one database, or several into one new project each.
-    expect(DATABASE_FIELD_HINT).toBe(
+    expect(english.connection.databaseHint).toBe(
       'Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.',
     );
-    expect(BUCKET_FIELD_HINT).toBe(
-      'Leave empty to list the buckets on the cluster. Pick one bucket, or several: each becomes its own new project.',
-    );
-    expect(MONGO_DATABASE_FIELD_HINT).toMatch(/pick one, or several \(each becomes its own new project\)/);
+    expect(migrationScreen.mongodb.databaseHint).toMatch(/pick one, or several \(each becomes its own new project\)/);
   });
 });
 
@@ -157,8 +154,8 @@ describe('the picked database travels with the request', () => {
   const pg = (over: Partial<PostgresForm>): PostgresForm => ({ ...EMPTY_POSTGRES_FORM, ...over });
 
   it('PostgreSQL: an empty database is allowed, and a pick goes next to a string that names none', () => {
-    expect(connectionProblem(pg({ mode: 'fields', host: 'h.example.com', user: 'u', database: '' }))).toBe('');
-    expect(connectionProblem(pg({ mode: 'fields', host: 'h.example.com', user: '', database: 'shop' }))).toBe('Enter the source connection.');
+    expect(connectionProblem(pg({ mode: 'fields', host: 'h.example.com', user: 'u', database: '' }), tProblems)).toBe('');
+    expect(connectionProblem(pg({ mode: 'fields', host: 'h.example.com', user: '', database: 'shop' }), tProblems)).toBe('Enter the source connection.');
     const bare = pg({ connectionString: 'postgresql://u:p@db.example.com:5432/' });
     expect(postgresDatabaseOf(bare)).toBe('');
     expect(connectionInput(bare)).toEqual({ connectionString: 'postgresql://u:p@db.example.com:5432/' });

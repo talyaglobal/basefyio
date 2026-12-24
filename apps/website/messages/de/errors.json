@@ -1,0 +1,17 @@
+{
+  "screen": {
+    "title": "Etwas ist schiefgelaufen",
+    "body": "Die Seite konnte nicht angezeigt werden. Bitte versuchen Sie es erneut.",
+    "retry": "Erneut versuchen",
+    "updating": "Aktualisierung auf die neueste Version…"
+  },
+  "notFound": {
+    "metaTitle": "Seite nicht gefunden",
+    "eyebrow": "Fehler 404",
+    "title": "Diese Seite gibt es nicht",
+    "body": "Die Adresse hat sich vielleicht geändert oder nie existiert. Versuchen Sie stattdessen eine dieser Seiten.",
+    "home": "Start",
+    "docs": "Doku",
+    "pricing": "Preise"
+  }
+}

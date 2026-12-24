@@ -1,0 +1,57 @@
+{
+  "title": "Projektkosten",
+  "intro": "Was Rechenleistung, Speicher und Datenverkehr jedes Projekts in diesem Abrechnungszeitraum ausmachen.",
+  "daysLeft": "{days, plural, one {noch # Tag} other {noch # Tage}}",
+  "updating": "Die Beträge sind zu den regulären Nutzungspreisen berechnet und werden bis zum Ende des Zeitraums am {date} aktualisiert.",
+  "planNote": "Ihr Tarif <plan>{planName}</plan> wird zum monatlichen Festpreis abgerechnet; diese Aufschlüsselung ist nur eine Schätzung zur Information und wird nicht auf Ihre Rechnung gesetzt (Datenbank- und Dateispeicher inbegriffen).{free, select, yes { Der Free-Tarif kostet 0 $, diese Beträge werden Ihnen also nicht berechnet.} other {}}",
+  "currentPlan": "aktuell",
+  "storageNote": "Der Dateispeicher wird alle 6 Stunden gemessen; neue Projekte erscheinen unter Umständen erst nach bis zu 6 Stunden.",
+  "storagePending": " Bei einigen Projekten wurde der Dateispeicher noch nicht gemessen.",
+  "hideRates": "Nutzungspreise ausblenden",
+  "showRates": "Nutzungspreise anzeigen",
+  "compute": "Rechenleistung",
+  "tierSize": "{vcpu} vCPU · {memory} GB",
+  "sharedNote": "Projekte auf gemeinsamer Infrastruktur werden nach dem Umfang ihrer Datenbank bemessen.",
+  "storage": "Datenbank- und Dateispeicher",
+  "egress": "Egress",
+  "apiRequests": "API-Anfragen",
+  "rate": {
+    "included": "Inbegriffen",
+    "hour": "{price}/Std.",
+    "gbMonth": "{price}/GB-Monat",
+    "gb": "{price}/GB",
+    "million": "{price}/Mio."
+  },
+  "noProjects": "Keine aktiven Projekte in diesem Abrechnungszeitraum.",
+  "sortBy": "Sortierung",
+  "sort": {
+    "cost": "Höchste Kosten bisher",
+    "projected": "Höchste Prognose",
+    "name": "Name"
+  },
+  "columns": {
+    "project": "Projekt",
+    "soFar": "Bisher",
+    "projected": "Prognose"
+  },
+  "inactive": "Projekte im Papierkorb oder deaktiviert ({count})",
+  "requests": "{count, plural, one {# Anfrage} other {# Anfragen}}",
+  "traffic": "{size} Datenverkehr",
+  "otherUsage": "Sonstige Nutzung",
+  "totalSoFar": "Nutzungswert bisher",
+  "totalProjected": "Prognostizierter Nutzungswert",
+  "footnote": "{other, select, yes {Die Zeilen oben ergeben zusammen die Karte „Nutzung“ der Organisation. Anfragen und Datenverkehr dieses Zeitraums von Projekten im Papierkorb oder deaktivierten Projekten sowie von inzwischen endgültig gelöschten oder in eine andere Organisation verschobenen Projekten (Sonstige Nutzung) zählen zu Ihren Tariflimits, werden in dieser Tabelle aber nicht bepreist. Ihr Dateispeicher und ihre Datenbankgröße zählen nicht: Nur aufgeführte Projekte fließen in diese Werte ein.} other {Die Zeilen oben ergeben zusammen die Karte „Nutzung“ der Organisation. Anfragen und Datenverkehr dieses Zeitraums von Projekten im Papierkorb oder deaktivierten Projekten zählen zu Ihren Tariflimits, werden in dieser Tabelle aber nicht bepreist. Ihr Dateispeicher und ihre Datenbankgröße zählen nicht: Nur aufgeführte Projekte fließen in diese Werte ein.}}",
+  "row": {
+    "show": "Kostendetails für {name} anzeigen",
+    "hide": "Kostendetails für {name} ausblenden",
+    "compute": "Rechenleistung {tier}",
+    "line": {
+      "compute": "Rechenleistung",
+      "database": "Datenbankspeicher",
+      "storage": "Dateispeicher",
+      "egress": "Egress",
+      "api_requests": "API-Anfragen"
+    },
+    "computeHours": "{tier} · {hours, number} Std."
+  }
+}

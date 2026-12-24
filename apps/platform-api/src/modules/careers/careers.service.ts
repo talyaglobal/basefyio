@@ -105,7 +105,7 @@ export class CareersService {
   settings(): CareersSettings {
     const c = this.config.get<Partial<CareersSettings>>('careers') ?? {};
     return {
-      notifyEmails: c.notifyEmails ?? 'support@talyasmart.com',
+      notifyEmails: c.notifyEmails ?? 'support@basefyio.com',
       retentionDays: c.retentionDays ?? 180,
       talentPoolDays: c.talentPoolDays ?? 730,
       ipHashSecret: c.ipHashSecret ?? '',
@@ -360,7 +360,7 @@ export class CareersService {
         role: app.postingTitle,
         reference: app.reference,
         privacyUrl: `${websiteBase}/careers/privacy`,
-      })
+      }, { locale: app.locale })
       .catch((e) => this.logger.warn(`Careers: confirmation mail for ${app.reference} failed: ${e?.message ?? e}`));
 
     const roots = await this.prisma.user.findMany({ where: { role: UserRole.ROOT }, select: { id: true } });

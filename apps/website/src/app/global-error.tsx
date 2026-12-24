@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useErrorText } from "@/lib/i18n/use-error-text";
 import { useSkewRecovery } from "@/lib/use-skew-recovery";
 import { Button } from "@/ui/button";
 import { Heading } from "@/ui/heading";
@@ -18,27 +19,28 @@ export default function GlobalError({
   reset: () => void;
 }) {
   const { reloading, retry } = useSkewRecovery(error, reset);
+  const { text, lang, dir } = useErrorText();
 
   useEffect(() => {
     console.error("[GLOBAL_ERROR]", error);
   }, [error]);
 
   return (
-    <html lang="en" className="bf-scope">
+    <html lang={lang} dir={dir} className="bf-scope" suppressHydrationWarning>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <div
           role={reloading ? "status" : undefined}
           className="mx-auto flex min-h-screen max-w-6xl flex-col items-start justify-center gap-4 px-6"
         >
           {reloading ? (
-            <p className="text-body text-muted-foreground">Updating to the latest version…</p>
+            <p className="text-body text-muted-foreground">{text.updating}</p>
           ) : (
             <>
               <Heading level={1} size="doc-h1">
-                Something went wrong
+                {text.title}
               </Heading>
               <Button variant="primary" onClick={retry}>
-                Try again
+                {text.retry}
               </Button>
             </>
           )}

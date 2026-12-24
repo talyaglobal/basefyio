@@ -42,6 +42,7 @@ import {
 import { FeedbackService } from './feedback.service';
 import { FeedbackAttachmentDto } from './feedback-attachment.dto';
 import { FeedbackStatus, FeedbackType } from '@prisma/client';
+import { coded } from '../../common/errors/coded';
 
 class CreateFeedbackDto {
   @IsString()
@@ -174,7 +175,7 @@ export class FeedbackController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file?.buffer) {
-      throw new BadRequestException('File is required');
+      throw new BadRequestException(coded('FEEDBACK_FILE_REQUIRED', 'File is required'));
     }
     return this.feedbackService.uploadAttachment(
       user.sub,

@@ -1,6 +1,8 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { BadGatewayException, Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { allGitHubBranches, isProviderRateLimit } from './provider-lists';
+import { coded } from '../../common/errors/coded';
 
 export interface GitHubRepo {
   id: number;
@@ -73,7 +75,7 @@ export class GitHubService {
       );
       return { login: data.login, avatarUrl: data.avatar_url };
     } catch (err: any) {
-      throw new BadRequestException('Invalid GitHub token');
+      throw new BadRequestException(coded('GITHUB_TOKEN_INVALID', 'Invalid GitHub token'));
     }
   }
 
@@ -82,13 +84,25 @@ export class GitHubService {
     let page = 1;
 
     while (page <= 5) {
-      const { data } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/user/repos`, {
-          headers: this.headers(token),
-          params: { per_page: 100, page, sort: 'updated', direction: 'desc' },
-          timeout: 15000,
-        }),
-      );
+      let data: any;
+      try {
+        ({ data } = await firstValueFrom(
+          this.http.get(`${this.baseUrl}/user/repos`, {
+            headers: this.headers(token),
+            params: { per_page: 100, page, sort: 'updated', direction: 'desc' },
+            timeout: 15000,
+          }),
+        ));
+      } catch (err: any) {
+        // A later page that cannot be read: the repositories read so far are better than none.
+        if (page > 1) break;
+        this.logger.warn(`GitHub repository list failed: ${err?.message}`);
+        throw new BadGatewayException(
+          isProviderRateLimit(err)
+            ? coded('GITHUB_RATE_LIMITED', 'GitHub is limiting requests for this connection. Try again in a few minutes.')
+            : coded('GITHUB_REPOSITORIES_READ_FAILED', 'Could not read the repositories from GitHub. Try again in a moment.'),
+        );
+      }
 
       if (!Array.isArray(data) || data.length === 0) break;
 
@@ -176,13 +190,16 @@ export class GitHubService {
     } catch (err: any) {
       const status = err?.response?.status;
       if (status === 404) return null;
+      if (isProviderRateLimit(err)) {
+        throw new BadRequestException(coded('GITHUB_RATE_LIMITED', 'GitHub is limiting requests for this connection. Try again in a few minutes.'));
+      }
       if (status === 401 || status === 403) {
         throw new BadRequestException(
-          'GitHub refused to read this repository with the connected token. Reconnect GitHub with access to it.',
+          coded('GITHUB_REPOSITORY_REFUSED', 'GitHub refused to read this repository with the connected token. Reconnect GitHub with access to it.'),
         );
       }
       this.logger.warn(`GitHub contents listing failed: ${err?.message}`);
-      throw new BadRequestException('Could not read the folder from GitHub; try again.');
+      throw new BadRequestException(coded('GITHUB_FOLDER_READ_FAILED', 'Could not read the folder from GitHub; try again.'));
     }
   }
 
@@ -210,28 +227,26 @@ export class GitHubService {
       return typeof data === 'string' ? data : String(data ?? '');
     } catch (err: any) {
       if (/maxContentLength/i.test(String(err?.message))) {
-        throw new BadRequestException(`${path} is larger than ${Math.round(maxBytes / 1024)} KB`);
+        throw new BadRequestException(coded('GITHUB_FILE_TOO_LARGE', `${path} is larger than ${Math.round(maxBytes / 1024)} KB`, { file: path, max: Math.round(maxBytes / 1024) }));
       }
       this.logger.warn(`GitHub file read failed: ${err?.message}`);
-      throw new BadRequestException(`Could not read ${path} from GitHub; try again.`);
+      throw new BadRequestException(coded('GITHUB_FILE_READ_FAILED', `Could not read ${path} from GitHub; try again.`, { file: path }));
     }
   }
 
   async getBranches(token: string, owner: string, repo: string): Promise<GitHubBranch[]> {
     if (!isRepoName(owner, repo)) return [];
     try {
-      const { data } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/repos/${owner}/${repo}/branches`, {
-          headers: this.headers(token),
-          params: { per_page: 100 },
-          timeout: 10000,
-        }),
-      );
-
-      return (data || []).map((b: any) => ({
-        name: b.name,
-        protected: b.protected || false,
-      }));
+      return await allGitHubBranches(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get(`${this.baseUrl}/repos/${owner}/${repo}/branches`, {
+            headers: this.headers(token),
+            params: { per_page: 100, page },
+            timeout: 10000,
+          }),
+        );
+        return data;
+      });
     } catch (err: any) {
       this.logger.warn(`Failed to fetch branches: ${err.message}`);
       return [];

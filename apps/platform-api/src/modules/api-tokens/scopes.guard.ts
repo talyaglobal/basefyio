@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JWT_ONLY_KEY, SCOPES_KEY } from './scopes.decorator';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The scope rule for a platform-token request, shared by JwtOrPlatformTokenGuard and ScopesGuard.
@@ -16,13 +17,13 @@ export function assertTokenScopes(
   const targets = [context.getHandler(), context.getClass()];
   if (reflector.getAllAndOverride<boolean>(JWT_ONLY_KEY, targets)) {
     throw new ForbiddenException(
-      'API tokens are not accepted on this route; it needs a dashboard session.',
+      coded('API_TOKEN_ROUTE_NOT_ALLOWED', 'API tokens are not accepted on this route; it needs a dashboard session.'),
     );
   }
   const required = reflector.getAllAndOverride<string[]>(SCOPES_KEY, targets) || [];
   if (required.length === 0) {
     throw new ForbiddenException(
-      'API tokens are not accepted on this route; it needs a dashboard session.',
+      coded('API_TOKEN_ROUTE_NOT_ALLOWED', 'API tokens are not accepted on this route; it needs a dashboard session.'),
     );
   }
   const missing = required.filter((s) => !tokenScopes.includes(s));

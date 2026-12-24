@@ -57,6 +57,8 @@ import {
   ProjectActivityKind,
   ProjectActivityService,
 } from '../projects/project-activity.service';
+import { sendStream } from '../../common/utils/send-stream';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Default ceiling for a single-request upload; STORAGE_MAX_UPLOAD_MB overrides
@@ -141,7 +143,7 @@ export function assertBucketBody(body: { name?: unknown; public?: unknown } | un
   }
   const name = body?.name;
   if (typeof name === 'string' && /[A-Z]/.test(name)) {
-    throw new BadRequestException('Bucket name must use lowercase letters, digits and hyphens only');
+    throw new BadRequestException(coded('STORAGE_BUCKET_NAME_INVALID', 'Bucket name must use lowercase letters; digits, hyphens, underscores, dots and spaces are allowed too'));
   }
   if (body?.public !== undefined && typeof body.public !== 'boolean') {
     throw new BadRequestException('"public" must be true or false');
@@ -348,7 +350,7 @@ export class StorageController {
     const result = await this.storage.getPublicUrl(projectId, user?.sub, bucketName, path || '');
     // An end user (anon or signed in) gets the answer a missing bucket gives, so private bucket
     // names cannot be probed here (security tick 2026-12-19, L3).
-    if (!result.public && !isPrivileged(storageCaller(req))) throw new NotFoundException(`Bucket "${bucketName}" not found`);
+    if (!result.public && !isPrivileged(storageCaller(req))) throw new NotFoundException(coded('STORAGE_BUCKET_NOT_FOUND', `Bucket "${bucketName}" not found`, { bucket: bucketName }));
     return result;
   }
 
@@ -509,7 +511,7 @@ export class StorageController {
     await this.access.assertPresetAuthz(caller, projectId);
     const stat = this.statFn(projectId, user?.sub, bucketName);
     const existing = await stat(source);
-    if (!existing) throw new NotFoundException(`Object "${source}" not found`);
+    if (!existing) throw new NotFoundException(coded('STORAGE_OBJECT_NOT_FOUND', `Object "${source}" not found`, { object: source }));
     if (verb === 'read') {
       const mode = await this.access.resolveMode(projectId, bucketName, source);
       this.access.assertCanRead(caller, mode, existing, source);
@@ -522,7 +524,7 @@ export class StorageController {
       );
     }
     if (source !== destination && (await stat(destination))) {
-      throw new ConflictException(`An object already exists at "${destination}"`);
+      throw new ConflictException(coded('STORAGE_OBJECT_EXISTS', `An object already exists at "${destination}"`, { path: destination }));
     }
     return { source, destination };
   }
@@ -590,7 +592,7 @@ export class StorageController {
     const release = uploadSlots.tryAcquire();
     if (!release) {
       await removeSpooled(file.path);
-      throw new ServiceUnavailableException('Too many uploads in progress, retry shortly');
+      throw new ServiceUnavailableException(coded('STORAGE_UPLOADS_BUSY', 'Too many uploads in progress, retry shortly'));
     }
     try {
       // The bucket's own limits, on the length multer counted and the declared type.
@@ -691,7 +693,7 @@ export class StorageController {
       ...cacheHeaders,
     });
 
-    stream.pipe(res);
+    sendStream(res, stream);
   }
 
   // Resize and re-encode an image on the way out. Reachable like the download
@@ -740,18 +742,18 @@ export class StorageController {
       stream.destroy();
       if (check.reason === 'type') {
         throw new UnsupportedMediaTypeException(
-          `"${objectPath}" is not an image that can be transformed (${sourceType})`,
+          coded('STORAGE_IMAGE_NOT_TRANSFORMABLE', `"${objectPath}" is not an image that can be transformed (${sourceType})`, { object: objectPath, type: sourceType }),
         );
       }
       const mb = Math.floor(this.transforms.limits.maxSourceBytes / (1024 * 1024));
-      throw new PayloadTooLargeException(`Source image exceeds the ${mb} MB transform limit`);
+      throw new PayloadTooLargeException(coded('STORAGE_IMAGE_TOO_LARGE', `Source image exceeds the ${mb} MB transform limit`, { max: mb }));
     }
 
     const release = this.transforms.tryAcquire();
     if (!release) {
       stream.destroy();
       res.set('Retry-After', '2');
-      throw new ServiceUnavailableException('Too many image transforms in progress, retry shortly');
+      throw new ServiceUnavailableException(coded('STORAGE_TRANSFORMS_BUSY', 'Too many image transforms in progress, retry shortly'));
     }
 
     const { stream: out, contentType, format } = this.transforms.transform(stream, sourceType, opts);
@@ -765,7 +767,10 @@ export class StorageController {
       ETag: etag,
       'X-Content-Type-Options': 'nosniff',
     });
-    res.once('close', release);
+    res.once('close', () => {
+      release();
+      out.destroy();
+    });
     out.once('error', (err: Error) => {
       release();
       if (res.headersSent) {
@@ -809,7 +814,7 @@ export class StorageController {
       } catch {
         isPublic = false;
       }
-      if (!isPublic) throw new ForbiddenException('Bucket is private');
+      if (!isPublic) throw new ForbiddenException(coded('STORAGE_BUCKET_PRIVATE', 'Bucket is private'));
     }
     const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
     if (mode) {
@@ -825,13 +830,13 @@ export class StorageController {
       // An unknown bucket stays "not found" for privileged callers; anyone else
       // gets the same refusal as a private bucket, so names leak nothing.
       if (isPrivileged(caller)) throw err;
-      throw new ForbiddenException('Bucket is private');
+      throw new ForbiddenException(coded('STORAGE_BUCKET_PRIVATE', 'Bucket is private'));
     }
     if (!isPublic && !isPrivileged(caller)) {
       // A signed-in end user reads a private bucket with no rule, as the signed URL and
       // storage/v1 routes already let them (#320); never cacheable by a CDN.
       if (caller.kind === 'authenticated') return { mode: null, cacheable: false, ruleless: true };
-      throw new ForbiddenException('Bucket is private');
+      throw new ForbiddenException(coded('STORAGE_BUCKET_PRIVATE', 'Bucket is private'));
     }
     return { mode: null, cacheable: isPublic };
   }
@@ -876,7 +881,7 @@ export class StorageController {
     let expirySeconds = expiry ? parseInt(expiry, 10) : 3600;
     if (isNaN(expirySeconds) || expirySeconds < MIN_EXPIRY || expirySeconds > MAX_EXPIRY) {
       throw new BadRequestException(
-        `Expiry must be between ${MIN_EXPIRY} and ${MAX_EXPIRY} seconds`,
+        coded('STORAGE_EXPIRY_RANGE', `Expiry must be between ${MIN_EXPIRY} and ${MAX_EXPIRY} seconds`, { min: MIN_EXPIRY, max: MAX_EXPIRY }),
       );
     }
     if (!objectPath) throw new BadRequestException('path is required');
@@ -887,7 +892,7 @@ export class StorageController {
     const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
     // A URL for a missing object would only fail later, on the first use.
     const stat = await this.statFn(projectId, user?.sub, bucketName)(objectPath);
-    if (!stat) throw new NotFoundException(`Object "${objectPath}" not found`);
+    if (!stat) throw new NotFoundException(coded('STORAGE_OBJECT_NOT_FOUND', `Object "${objectPath}" not found`, { object: objectPath }));
     if (mode && !isPrivileged(caller)) this.access.assertCanRead(caller, mode, stat, objectPath);
 
     return this.storage.getPresignedUrl(

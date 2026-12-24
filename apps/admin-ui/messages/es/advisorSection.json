@@ -1,0 +1,85 @@
+{
+  "ago": {
+    "now": "ahora mismo",
+    "minutes": "{count, plural, one {hace # minuto} many {hace # de minutos} other {hace # minutos}}",
+    "hours": "{count, plural, one {hace # hora} many {hace # de horas} other {hace # horas}}",
+    "days": "{count, plural, one {hace # día} many {hace # de días} other {hace # días}}"
+  },
+  "items": {
+    "deactivated": {
+      "title": "El proyecto está desactivado",
+      "body": "Su API, inicio de sesión, almacenamiento y tiempo real no responden hasta que se vuelva a activar."
+    },
+    "noImport": {
+      "title": "Importar desde Supabase",
+      "body": "Copia las tablas, los usuarios de autenticación y el almacenamiento de tu proyecto de Supabase a basefyio para tener una réplica alojada.",
+      "action": "Conexión e importación"
+    },
+    "tableFailed": {
+      "title": "No se pudo importar la tabla «{table}»",
+      "body": "Revisa la RLS de Supabase y el acceso de service role, o añade la contraseña de la base de datos al volver a importar para hacer una copia directa.",
+      "action": "Volver a importar"
+    },
+    "usersSkipped": {
+      "title": "{count} usuarios de autenticación omitidos",
+      "body": "Se omiten los usuarios que ya existen en este proyecto o no tienen correo. Revisa las advertencias de importación para ver los detalles.",
+      "action": "Ajustes de autenticación"
+    },
+    "warning": {
+      "security": "Nota de seguridad / acceso",
+      "performance": "Nota de rendimiento de la importación",
+      "other": "Nota de importación",
+      "action": "Ver log"
+    },
+    "github": {
+      "title": "Conectar GitHub",
+      "body": "Vincula un repositorio para seguir los commits y habilitar los flujos de despliegue desde la página Integraciones.",
+      "action": "Integraciones"
+    },
+    "vercel": {
+      "title": "Conectar Vercel",
+      "body": "Consulta el estado del despliegue junto a tu proyecto y abre el panel de Vercel con un clic.",
+      "action": "Integraciones"
+    }
+  },
+  "tiles": {
+    "lastBackup": "Última copia de seguridad",
+    "checkFailed": "No se pudo comprobar",
+    "noBackup": "Aún no hay copias",
+    "lastImport": "Última importación",
+    "integrations": "Integraciones",
+    "noneLinked": "Nada vinculado",
+    "snapshot": "Resumen de datos",
+    "snapshotValue": "{tables, plural, one {# tabla} many {# de tablas} other {# tablas}} · ~{rows} filas",
+    "snapshotImport": "Última importación: {tables} tablas · {rows} filas copiadas"
+  },
+  "card": {
+    "title": "Asesor",
+    "count": "{count, plural, one {# elemento} many {# de elementos} other {# elementos}}",
+    "subtitle": "Sugerencias para este proyecto",
+    "noneTitle": "No se detectaron problemas",
+    "noneHint": "Importa datos y conecta integraciones para obtener comprobaciones más profundas. Vuelve a importar después de cambiar Supabase para actualizar esta lista."
+  },
+  "marker": {
+    "SECURITY": {
+      "label": "Alta · Seguridad",
+      "title": "Seguridad · alta"
+    },
+    "PERFORMANCE": {
+      "label": "Media · Rendimiento",
+      "title": "Rendimiento · media"
+    },
+    "DATABASE": {
+      "label": "Media · Base de datos",
+      "title": "Base de datos · media"
+    },
+    "AUTH": {
+      "label": "Baja · Autenticación",
+      "title": "Autenticación · baja"
+    },
+    "INTEGRATIONS": {
+      "label": "Baja · Integraciones",
+      "title": "Integraciones · baja"
+    }
+  }
+}

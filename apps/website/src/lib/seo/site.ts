@@ -1,3 +1,6 @@
+import { getLocale } from "@basefyio/i18n";
+import meta from "../../../messages/en/meta.json";
+
 /**
  * Single source of truth for site-wide SEO defaults.
  *
@@ -9,14 +12,13 @@ export const SITE = {
   name: "basefyio",
   /** Used by RSS <copyright> and JSON-LD publisher. */
   legalName: "basefyio",
+  /** og:locale of the English pages; ogLocale() gives the one of any language. */
   locale: "en_US",
-  /** BCP-47 language tag for HTML lang / JSON-LD inLanguage. */
+  /** The source language. JSON-LD inLanguage starts from it and localizeSchema() changes it. */
   lang: "en",
   twitter: "@basefyio",
-  defaultTitle:
-    "basefyio — Backend-as-a-Service & REST API for Developers",
-  defaultDescription:
-    "basefyio: hosted SQL database, auth, storage and an auto-generated REST API for developers, with a JavaScript SDK and a CLI.",
+  /** The English description, for the RSS feed. A page reads meta.defaultTitle and meta.defaultDescription through the catalog. */
+  defaultDescription: meta.defaultDescription,
   /** Path (relative to site root) of the default social share image. */
   defaultOgImage: "/og-image.png",
   keywords: [
@@ -39,3 +41,8 @@ export const SITE = {
 
 /** Default author shown on blog posts that omit an explicit author. */
 export const DEFAULT_AUTHOR = "basefyio Team";
+
+/** og:locale of a page whose text is in `locale`. */
+export function ogLocale(locale: string): string {
+  return getLocale(locale)?.og ?? SITE.locale;
+}

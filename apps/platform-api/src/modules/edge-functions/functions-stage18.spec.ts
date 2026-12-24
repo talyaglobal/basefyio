@@ -390,7 +390,14 @@ function alertSetup(opts: { windows?: Array<{ projectId: string; slug: string; c
   };
   const redis = opts.redis === false ? undefined : { durable: () => ({ expire: jest.fn(async () => 1), incrby: jest.fn(async () => 1) }), getDurableClient: () => client };
   const invocations = { errorWindow: jest.fn(async () => opts.windows ?? []) };
-  const email = { sendRawHtml: jest.fn(async () => undefined) };
+  const sendRawHtml = jest.fn(async (..._args: any[]) => undefined);
+  const email = {
+    sendRawHtml,
+    sendRendered: jest.fn(async (to: string, _r: unknown, render: (l: string) => { subject: string; html: string }) => {
+      const m = render('en');
+      return sendRawHtml(to, m.subject, m.html);
+    }),
+  };
   const appConfig = { get: (k: string) => (k === 'appUrl' ? 'https://app.example.com' : undefined) };
   const svc = new FunctionAlertsService(prisma, gates, invocations as any, appConfig as any, email as any, redis as any);
   return { prisma, svc, email, invocations, settings, set };
@@ -427,6 +434,15 @@ describe('FunctionAlertsService', () => {
     expect(rotated.webhookSecret).not.toBe(saved.webhookSecret);
     // Clearing the URL drops the secret.
     expect(await svc.update('proj-a', { webhookUrl: null }, 'owner-a')).toMatchObject({ webhookUrl: null, webhookSecretSet: false });
+  });
+
+  it('says that it is the signing secret a server without a key cannot store', async () => {
+    const { svc, settings } = alertSetup();
+    delete process.env.DB_CRED_ENC_KEY;
+    resetFieldCryptoKeyCacheForTests();
+    const err: any = await svc.update('proj-a', { webhookUrl: 'https://hooks.example.com/x' }, 'owner-a').catch((e) => e);
+    expect(err.getResponse()).toMatchObject({ statusCode: 503, code: 'FUNCTION_SECRETS_ENCRYPTION_UNAVAILABLE', details: { secret: 'signing' } });
+    expect(settings.size).toBe(0);
   });
 
   it('refuses bad input, private webhook hosts, readers and other teams', async () => {

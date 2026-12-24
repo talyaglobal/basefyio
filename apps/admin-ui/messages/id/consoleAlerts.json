@@ -1,0 +1,90 @@
+{
+  "markRead": "Tandai dibaca",
+  "markDone": "Tandai selesai",
+  "reopen": "Buka lagi",
+  "failed": {
+    "read": "Gagal menandai peringatan sebagai dibaca",
+    "done": "Gagal menandai peringatan sebagai selesai",
+    "reopen": "Gagal membuka lagi peringatan"
+  },
+  "indicator": {
+    "open": "{count, plural, other {Peringatan Root: # terbuka}}",
+    "noneOpen": "Peringatan Root: tidak ada yang terbuka",
+    "title": "Peringatan Root",
+    "counts": "{open, plural, other {# terbuka}} · {unread, plural, other {# belum dibaca}}",
+    "none": "Tidak ada peringatan terbuka.",
+    "unread": "Belum dibaca:",
+    "showing": "Menampilkan {shown, number} dari {total, number}",
+    "all": "Semua peringatan"
+  },
+  "panel": {
+    "title": "Peringatan Root",
+    "titleUnread": "Peringatan Root (Belum dibaca)",
+    "markAllReadDone": "Selesaikan yang dibaca",
+    "markAllReadDoneHint": "Tandai selesai semua peringatan yang sudah dibaca dan masih terbuka",
+    "refresh": "Segarkan",
+    "statusLabel": "Status peringatan",
+    "status": {
+      "open": "Terbuka",
+      "resolved": "Selesai",
+      "all": "Semua"
+    },
+    "none": {
+      "open": "Tidak ada peringatan terbuka.",
+      "resolved": "Belum ada peringatan yang ditandai selesai.",
+      "all": "Tidak ada peringatan."
+    },
+    "loading": "Memuat peringatan…",
+    "loadFailed": "Gagal memuat peringatan Root",
+    "actor": "Pelaku:",
+    "target": "Target:",
+    "resolved": "Selesai",
+    "resolvedBy": "Diselesaikan oleh {name}",
+    "details": "Detail",
+    "done": "Tandai selesai",
+    "bulkDone": "{count, plural, other {# peringatan ditandai selesai}}",
+    "bulkFailed": "Gagal menandai selesai peringatan yang sudah dibaca"
+  },
+  "details": {
+    "title": "Detail Peringatan Root",
+    "description": "Konteks lengkap peringatan/error, termasuk jejak audit terkait.",
+    "loadFailed": "Gagal memuat detail peringatan",
+    "kind": "Jenis:",
+    "created": "Dibuat:",
+    "read": "Dibaca:",
+    "done": "Selesai:",
+    "yes": "Ya",
+    "no": "Tidak",
+    "doneAt": "Ya, {date}",
+    "doneBy": "Ya, oleh {name}",
+    "doneByAt": "Ya, oleh {name}, {date}",
+    "doneByYouAt": "Ya, oleh Anda, {date}",
+    "note": "Catatan:",
+    "id": "ID:",
+    "auditId": "ID Audit terkait:",
+    "noAuditId": "(tidak ada)",
+    "whoActed": "Siapa pelakunya:",
+    "whoAffected": "Siapa / apa yang terdampak:",
+    "noteLabel": "Catatan saat menandai selesai (opsional)",
+    "notePlaceholder": "Apa yang sudah dilakukan",
+    "noAudit": "Peringatan ini tidak memiliki log audit terkait.",
+    "auditMissing": "Log audit terkait tidak ditemukan dalam rentang catatan terbaru."
+  },
+  "audit": {
+    "title": "Audit Terkait",
+    "traceId": "ID Trace:",
+    "action": "Tindakan:",
+    "actor": "Pelaku:",
+    "role": "Peran:",
+    "resource": "Resource:",
+    "result": "Hasil:",
+    "success": "BERHASIL",
+    "fail": "GAGAL",
+    "severity": "Tingkat keparahan:",
+    "time": "Waktu:",
+    "before": "Sebelum",
+    "after": "Sesudah",
+    "metadata": "Metadata",
+    "notStored": "(tidak ada — baris lama atau field tidak disimpan)"
+  }
+}

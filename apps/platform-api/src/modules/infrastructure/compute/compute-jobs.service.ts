@@ -57,6 +57,11 @@ const QUEUED_MAX_MS = 10 * 60_000;
 /** A provision password the API never read is cleared after this. */
 const SECRET_MAX_AGE_MS = 10 * 60_000;
 
+/** Matches a job only while the attempt that claimed it is the current one. */
+function claimOf(job: Pick<ComputeJobRow, 'id' | 'workerId' | 'attempts'>) {
+  return { id: job.id, workerId: job.workerId, attempts: job.attempts };
+}
+
 /**
  * The queue between the API and the compute worker (pattern of pitr-restore-jobs.service.ts).
  *
@@ -173,13 +178,19 @@ export class ComputeJobsService {
     });
   }
 
-  async heartbeat(jobId: string): Promise<void> {
-    await this.prisma.computeJob.updateMany({ where: { id: jobId, status: 'running' }, data: { heartbeatAt: new Date() } });
+  async heartbeat(job: ComputeJobRow): Promise<void> {
+    await this.prisma.computeJob.updateMany({ where: { ...claimOf(job), status: 'running' }, data: { heartbeatAt: new Date() } });
   }
 
-  async succeed(jobId: string, result: Record<string, unknown>, secret?: string): Promise<void> {
-    await this.prisma.computeJob.update({
-      where: { id: jobId },
+  /** Whether this attempt still holds the job; false once the reaper gave it to another attempt. */
+  async owns(job: Pick<ComputeJobRow, 'id' | 'workerId' | 'attempts'>): Promise<boolean> {
+    return (await this.prisma.computeJob.count({ where: { ...claimOf(job), status: 'running' } })) > 0;
+  }
+
+  /** With `claim` (the row a worker claimed) nothing is written once another attempt holds the job. */
+  async succeed(jobId: string, result: Record<string, unknown>, secret?: string, claim?: ComputeJobRow): Promise<void> {
+    const r = await this.prisma.computeJob.updateMany({
+      where: claim ? { ...claimOf(claim), status: 'running' } : { id: jobId },
       data: {
         status: 'succeeded',
         result: result as any,
@@ -189,11 +200,12 @@ export class ComputeJobsService {
         finishedAt: new Date(),
       },
     });
+    if (!r.count) this.logger.warn(`Compute job ${jobId}: a late success was not recorded, the job is no longer held by this attempt`);
   }
 
-  async fail(jobId: string, error: string): Promise<void> {
-    await this.prisma.computeJob.update({
-      where: { id: jobId },
+  async fail(jobId: string, error: string, claim?: ComputeJobRow): Promise<void> {
+    await this.prisma.computeJob.updateMany({
+      where: claim ? { ...claimOf(claim), status: 'running' } : { id: jobId },
       data: { status: 'failed', error: error.slice(0, 8000), finishedAt: new Date() },
     });
   }
@@ -207,7 +219,9 @@ export class ComputeJobsService {
       where: {
         OR: [
           { status: 'running', OR: [{ heartbeatAt: null }, { heartbeatAt: { lt: new Date(now - COMPUTE_HEARTBEAT_STALE_MS) } }] },
-          { status: 'queued', createdAt: { lt: new Date(now - QUEUED_MAX_MS) } },
+          // Requeued jobs count from when they were requeued (heartbeatAt), not from when they were made.
+          { status: 'queued', heartbeatAt: null, createdAt: { lt: new Date(now - QUEUED_MAX_MS) } },
+          { status: 'queued', heartbeatAt: { lt: new Date(now - QUEUED_MAX_MS) } },
         ],
       },
     })) as ComputeJobRow[];
@@ -217,7 +231,7 @@ export class ComputeJobsService {
       if (job.status === 'running' && job.attempts < maxAttempts) {
         const r = await this.prisma.computeJob.updateMany({
           where: { id: job.id, status: 'running', heartbeatAt: job.heartbeatAt },
-          data: { status: 'queued', workerId: null, heartbeatAt: null },
+          data: { status: 'queued', workerId: null, heartbeatAt: new Date(now) },
         });
         requeued += r.count;
         if (r.count) this.logger.warn(`Compute job ${job.id} (${job.kind} ${job.clusterName}) requeued: its worker stopped`);

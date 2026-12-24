@@ -13,6 +13,7 @@ import {
   KeycloakUserLike,
   upsertAuthUsersSql,
 } from './project-auth-users.sql';
+import { coded } from '../../common/errors/coded';
 
 export interface AuthUsersStatus {
   enabled: boolean;
@@ -55,6 +56,17 @@ const ENSURE_LOCK_TIMEOUT = '2s';
  * foreign key refuses marks the row (`deleted_at`, `banned_until`) instead.
  * A failure is logged and never fails the auth request that caused it.
  */
+/**
+ * True when the database refused the row itself (a constraint, a value, or the project's own trigger on
+ * auth.users), so other rows may still go in. A lost connection, a lock or a missing table is not that.
+ */
+export function rowRefused(err: any): boolean {
+  const code = typeof err?.code === 'string' ? err.code : '';
+  if (/^(22|23|P0)/.test(code)) return true;
+  // Any other error raised inside a trigger function carries its context.
+  return /^(42|44|2[0-9A-F]|0[AL])/.test(code) && /PL\/pgSQL function|SQL function/.test(String(err?.where ?? ''));
+}
+
 @Injectable()
 export class ProjectAuthUsersService implements OnModuleInit {
   private readonly logger = new Logger('ProjectAuthUsers');
@@ -118,7 +130,7 @@ export class ProjectAuthUsersService implements OnModuleInit {
     const k = kind.rows[0]?.kind;
     if (k && k !== 'r' && k !== 'p') {
       throw new ConflictException(
-        'auth.users already exists in this database and is not a table (a view?). Rename or drop it, then turn the users table on again.',
+        coded('AUTH_USERS_NOT_A_TABLE', 'auth.users already exists in this database and is not a table (a view?). Rename or drop it, then turn the users table on again.'),
       );
     }
     let existing: Set<string> | null = null;
@@ -144,13 +156,40 @@ export class ProjectAuthUsersService implements OnModuleInit {
       await client.query('ROLLBACK').catch(() => undefined);
       if (err?.code === '55P03') {
         // lock_not_available: a long transaction holds auth.users. Nothing was changed.
-        throw new ConflictException('auth.users is in use by a long-running transaction; nothing was changed. Try again in a moment.');
+        throw new ConflictException(coded('AUTH_USERS_BUSY', 'auth.users is in use by a long-running transaction; nothing was changed. Try again in a moment.'));
       }
       throw err;
     } finally {
       client.release();
     }
     this.ensured.add(projectId);
+  }
+
+  /**
+   * Writes a batch; when the database refuses it because of a row, writes the users one by one, so one
+   * user the project's trigger or a constraint refuses does not keep the others out. `refused` is the
+   * first such error.
+   */
+  private async writeBatch(pool: Pool, users: KeycloakUserLike[]): Promise<{ written: number; skipped: number; refused?: any }> {
+    try {
+      return await this.writeUsers(pool, users);
+    } catch (err: any) {
+      if (!rowRefused(err)) throw err;
+      if (users.length === 1) return { written: 0, skipped: 1, refused: err };
+    }
+    const out: { written: number; skipped: number; refused?: any } = { written: 0, skipped: 0 };
+    for (const u of users) {
+      try {
+        const one = await this.writeUsers(pool, [u]);
+        out.written += one.written;
+        out.skipped += one.skipped;
+      } catch (err: any) {
+        if (!rowRefused(err)) throw err;
+        out.skipped++;
+        out.refused ??= err;
+      }
+    }
+    return out;
   }
 
   private async writeUsers(pool: Pool, users: KeycloakUserLike[]): Promise<{ written: number; skipped: number }> {
@@ -197,30 +236,38 @@ export class ProjectAuthUsersService implements OnModuleInit {
     }
   }
 
-  /** Writes every user of the project's realm. Never deletes. */
+  /** Writes every user of the project's realm; one its database refuses is skipped and counted. Never deletes. */
   async backfill(projectId: string): Promise<BackfillResult> {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
       select: { id: true, keycloakRealm: true, status: true },
     });
-    if (!project || project.status !== 'ACTIVE') throw new NotFoundException('Project not found or inactive');
-    if (!project.keycloakRealm) throw new BadRequestException('This project has no auth service yet');
+    if (!project || project.status !== 'ACTIVE') throw new NotFoundException(coded('PROJECT_NOT_ACTIVE', 'Project not found or inactive'));
+    if (!project.keycloakRealm) throw new BadRequestException(coded('AUTH_NOT_SET_UP', 'This project has no auth service yet'));
     const pool = await this.runner.getPool(projectId);
     await this.ensureTable(projectId, pool);
 
     let users = 0;
     let written = 0;
     let skipped = 0;
+    let refused: any;
     for (let first = 0; first < BACKFILL_MAX_USERS; first += PAGE) {
       const page = await this.keycloak.listRealmUsersPage(project.keycloakRealm, first, PAGE);
       const batch = (page?.users ?? []) as KeycloakUserLike[];
       if (batch.length === 0) break;
       users += batch.length;
-      const r = await this.writeUsers(pool, batch);
+      const r = await this.writeBatch(pool, batch);
+      refused ??= r.refused;
       written += r.written;
       skipped += r.skipped;
       if (batch.length < PAGE) break;
     }
+    if (refused && written === 0) {
+      throw new ConflictException(
+        coded('AUTH_USERS_REFUSED', `Your database refused every user: ${String(refused.message ?? refused).slice(0, 300)}. Check the triggers and constraints on auth.users, then try again.`, { reason: String(refused.message ?? refused).slice(0, 300) }),
+      );
+    }
+    if (refused) this.logger.warn(`auth.users of project ${projectId}: some users were refused by its database (${refused.code})`);
     await this.prisma.project.update({ where: { id: projectId }, data: { authUsersSyncedAt: new Date() } });
     this.logger.log(`auth.users backfill for project ${projectId}: ${written} written, ${skipped} skipped of ${users}`);
     return { users, written, skipped };
@@ -231,7 +278,7 @@ export class ProjectAuthUsersService implements OnModuleInit {
       where: { id: projectId },
       select: { authUsersSync: true, authUsersSyncedAt: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     let table: AuthUsersStatus['table'] = 'absent';
     let rows: number | null = null;
     try {

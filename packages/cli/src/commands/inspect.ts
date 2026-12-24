@@ -115,16 +115,17 @@ async function inspectTable(pool: Pool, tableName: string) {
 
   // Foreign keys
   const { rows: fkeys } = await pool.query(`
-    SELECT
-      kcu.column_name,
-      ccu.table_name  AS foreign_table,
-      ccu.column_name AS foreign_column
-    FROM information_schema.table_constraints tc
-    JOIN information_schema.key_column_usage kcu
-      ON tc.constraint_name = kcu.constraint_name
-    JOIN information_schema.constraint_column_usage ccu
-      ON tc.constraint_name = ccu.constraint_name
-    WHERE tc.table_name = $1 AND tc.constraint_type = 'FOREIGN KEY'
+    SELECT a.attname AS column_name,
+      CASE WHEN n.nspname = 'public' THEN f.relname ELSE n.nspname || '.' || f.relname END AS foreign_table,
+      fa.attname AS foreign_column
+    FROM pg_constraint c
+    CROSS JOIN LATERAL unnest(c.conkey, c.confkey) WITH ORDINALITY AS k(col, foreign_col, pos)
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.col
+    JOIN pg_class f ON f.oid = c.confrelid
+    JOIN pg_namespace n ON n.oid = f.relnamespace
+    JOIN pg_attribute fa ON fa.attrelid = c.confrelid AND fa.attnum = k.foreign_col
+    WHERE c.contype = 'f' AND c.conrelid = to_regclass(format('public.%I', $1::text))
+    ORDER BY c.conname, k.pos
   `, [tableName]);
 
   // Row count + size

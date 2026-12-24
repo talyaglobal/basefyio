@@ -20,11 +20,11 @@ export function secretHeaderNames(action: FlowAction): string[] {
   return Object.keys(action.headers ?? {}).filter(isSecretHeader);
 }
 
-/** Why a header of this name cannot be added, or null when it can. */
-export function headerNameProblem(action: FlowAction, name: string): string | null {
-  if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) return 'A header name has no spaces or colons.';
+/** Why a header of this name cannot be added (a key of flows.header), or null when it can. */
+export function headerNameProblem(action: FlowAction, name: string): 'invalid' | 'taken' | null {
+  if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) return 'invalid';
   const taken = Object.keys(action.headers ?? {}).some((k) => k.toLowerCase() === name.toLowerCase());
-  return taken ? 'This header is already listed.' : null;
+  return taken ? 'taken' : null;
 }
 
 /** What the form sends for a typed value: an empty field means "keep the stored one" (the mask). */

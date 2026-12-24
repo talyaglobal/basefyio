@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { SiteShell } from "@/components/site-shell";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { CompanyBlock } from "@/components/page/company-block";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { Container } from "@/ui/container";
@@ -9,16 +11,18 @@ import { Prose } from "@/ui/prose";
 const TITLE = "Terms of Service";
 const DESCRIPTION =
   "The terms that govern your use of basefyio — accounts, acceptable use, billing, liability, and termination.";
-const UPDATED = "December 17, 2026";
+const UPDATED = "December 24, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/terms", title: TITLE, description: DESCRIPTION });
 }
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const body = await bodyLanguage("/terms");
   return (
     <SiteShell>
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
+        <EnglishOnlyNotice className="mb-6" />
         <PageHeader title={TITLE} meta={`Last updated: ${UPDATED}`} />
 
         <Measure>
@@ -92,7 +96,7 @@ export default function TermsPage() {
 
           <h2>9. Contact</h2>
           <p>
-            Questions: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
+            Questions: <a href="mailto:support@basefyio.com">support@basefyio.com</a>.
           </p>
 
           <h2>Marketing communications</h2>
@@ -102,7 +106,7 @@ export default function TermsPage() {
             products and services operated by the same company, only if you ticked the
             separate, optional marketing box when you signed up. You can withdraw that
             consent at any time by using the unsubscribe option in a message or by writing
-            to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>. Service,
+            to <a href="mailto:support@basefyio.com">support@basefyio.com</a>. Service,
             security, billing, and account notices are not marketing and we continue to send
             them.
           </p>

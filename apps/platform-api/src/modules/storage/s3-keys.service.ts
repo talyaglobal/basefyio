@@ -19,8 +19,10 @@ import { CronLeaderService } from '../cluster/cron-leader.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
 import { StorageService } from './storage.service';
 import { MINIO_ADMIN, MinioAdmin, MinioAdminError } from './minio-admin.client';
+import { displayBucketName } from './bucket-names';
 import { GrantResult, computeGrantSet, s3KeyPolicy, s3KeyPolicyName } from './s3-key-policy';
 import { ProjectHoldFields, isProjectHeld } from '../../common/project-hold';
+import { coded, type CodedError } from '../../common/errors/coded';
 
 const UPPER_DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -145,20 +147,20 @@ export class S3KeysService implements OnModuleInit {
     return `${ssl ? 'https' : 'http'}://${host}${port === defaultPort ? '' : `:${port}`}`;
   }
 
-  private unavailableReason(project: { id: string; slug: string; storageAuthz: string; status: string; deactivatedAt?: Date | null }): string | null {
-    if (!this.enabled) return 'S3 access keys are not enabled on this server.';
-    if (this.storage.driver !== 'minio') return 'S3 access keys need the bundled MinIO object store.';
+  private unavailableReason(project: { id: string; slug: string; storageAuthz: string; status: string; deactivatedAt?: Date | null }): CodedError | null {
+    if (!this.enabled) return coded('S3_KEYS_NOT_ON_SERVER', 'S3 access keys are not enabled on this server.');
+    if (this.storage.driver !== 'minio') return coded('S3_KEYS_NEED_MINIO', 'S3 access keys need the bundled MinIO object store.');
     const allow = String(this.config.get('storage.s3Keys.projects') || '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
     if (allow.length && !allow.includes(project.id) && !allow.includes(project.slug)) {
-      return 'S3 access keys are not enabled for this project.';
+      return coded('S3_KEYS_NOT_FOR_PROJECT', 'S3 access keys are not enabled for this project.');
     }
-    if (!SERVING.has(project.status)) return 'The project is not active.';
-    if (!s3KeysServe(project)) return 'The project is deactivated. Activate it to use S3 access keys.';
+    if (!SERVING.has(project.status)) return coded('PROJECT_NOT_RUNNING', 'The project is not active.');
+    if (!s3KeysServe(project)) return coded('S3_KEYS_PROJECT_DEACTIVATED', 'The project is deactivated. Activate it to use S3 access keys.');
     if (project.storageAuthz === 'rls') {
-      return "This project authorises storage with database policies (storageAuthz 'rls'); an S3 key would write around them.";
+      return coded('S3_KEYS_POLICY_STORAGE', "This project authorises storage with database policies (storageAuthz 'rls'); an S3 key would write around them.");
     }
     return null;
   }
@@ -171,11 +173,11 @@ export class S3KeysService implements OnModuleInit {
     const grant = await this.grantFor(project);
     return {
       enabled: reason === null,
-      unavailableReason: reason,
+      unavailableReason: reason?.message ?? null,
       endpoint: this.endpoint(),
       region: this.region,
       pathStyle: true,
-      buckets: this.refs(project, grant.granted),
+      buckets: await this.refs(project, grant.granted),
       unreachable: grant.unreachable,
       maxKeys: this.maxKeys,
     };
@@ -197,11 +199,11 @@ export class S3KeysService implements OnModuleInit {
 
     const name = typeof rawName === 'string' ? rawName.trim() : '';
     if (!name || name.length > 60 || /[\u0000-\u001f]/.test(name)) {
-      throw new BadRequestException('Give the key a name of 1–60 characters');
+      throw new BadRequestException(coded('SECRET_KEY_NAME_LENGTH', 'Give the key a name of 1–60 characters'));
     }
     const active = await this.prisma.projectS3Key.count({ where: { projectId, revokedAt: null } });
     if (active >= this.maxKeys) {
-      throw new ConflictException(`A project can have at most ${this.maxKeys} S3 access keys; revoke one first`);
+      throw new ConflictException(coded('S3_KEY_LIMIT', `A project can have at most ${this.maxKeys} S3 access keys; revoke one first`, { max: this.maxKeys }));
     }
 
     // The policy first: a user attached to it reaches exactly the project's buckets from its first request.
@@ -248,7 +250,7 @@ export class S3KeysService implements OnModuleInit {
       endpoint: this.endpoint(),
       region: this.region,
       pathStyle: true,
-      buckets: this.refs(project, grant.granted),
+      buckets: await this.refs(project, grant.granted),
     };
   }
 
@@ -256,7 +258,7 @@ export class S3KeysService implements OnModuleInit {
   async revoke(projectId: string, userId: string, keyId: string, via: 'session' | 'token' | 'mcp' = 'session'): Promise<{ revoked: true }> {
     await this.access(projectId, userId, true);
     const row = await this.prisma.projectS3Key.findFirst({ where: { id: keyId, projectId, revokedAt: null } });
-    if (!row) throw new NotFoundException('S3 access key not found');
+    if (!row) throw new NotFoundException(coded('S3_KEY_NOT_FOUND', 'S3 access key not found'));
     try {
       await this.admin.removeUser(row.accessKeyId);
     } catch (err) {
@@ -394,9 +396,19 @@ export class S3KeysService implements OnModuleInit {
 
   // ── Helpers ───────────────────────────────────────────────────────────
 
-  private refs(project: { slug: string; storagePrefix: string | null }, physical: string[]): S3BucketRef[] {
+  private async refs(project: { slug: string; storagePrefix: string | null }, physical: string[]): Promise<S3BucketRef[]> {
     const prefix = this.storage.projectBucketPrefix(project);
-    return physical.map((p) => ({ name: p.startsWith(prefix) ? p.slice(prefix.length) : null, physical: p }));
+    const rows = physical.length
+      ? await this.prisma.storageBucketOwner.findMany({
+          where: { physicalName: { in: physical } },
+          select: { physicalName: true, name: true },
+        })
+      : [];
+    const names = new Map(rows.map((r) => [r.physicalName, r.name]));
+    return physical.map((p) => ({
+      name: p.startsWith(prefix) ? displayBucketName(p, prefix, names.get(p)) : null,
+      physical: p,
+    }));
   }
 
   private view(r: { id: string; name: string; accessKeyId: string; secretLast4: string; createdAt: Date; createdBy: string | null }): S3KeyView {
@@ -426,13 +438,13 @@ export class S3KeysService implements OnModuleInit {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { id: true, slug: true, storagePrefix: true, status: true, deactivatedAt: true, storageAuthz: true, teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = project.teamId
       ? await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } } })
       : null;
-    if (!member) throw new ForbiddenException("Not a member of this project's team");
+    if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
     if (manage && !(await roleAllows(this.prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-      throw new ForbiddenException("Your role cannot manage this project's S3 keys (it needs the credentials permission)");
+      throw new ForbiddenException(coded('S3_KEY_ROLE', 'Your role cannot manage this project\'s S3 keys (it needs the "Reset database password" permission)'));
     }
     return { project, role: member.role };
   }
@@ -440,7 +452,7 @@ export class S3KeysService implements OnModuleInit {
   private adminFailure(what: string, projectId: string, err: unknown): Error {
     const code = err instanceof MinioAdminError ? `${err.status} ${err.code}` : (err as any)?.message ?? String(err);
     this.logger.error(`S3 key ${what} for project ${projectId} failed at MinIO: ${code}`);
-    return new BadGatewayException('The object store did not accept the change. Nothing was issued or revoked; try again.');
+    return new BadGatewayException(coded('S3_KEY_STORE_FAILED', 'The object store did not accept the change. Nothing was issued or revoked; try again.'));
   }
 
   private async audit(userId: string, via: string, action: string, resourceId: string, meta: Record<string, string>): Promise<void> {

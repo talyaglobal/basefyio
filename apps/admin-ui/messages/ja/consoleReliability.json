@@ -1,0 +1,131 @@
+{
+  "title": "信頼性",
+  "description": "自動チェックが観測した可用性、指標ごとのエラーバジェット、ステータスページで公開するインシデントのタイムラインです。",
+  "loadFailed": "信頼性データを読み込めませんでした",
+  "updateFailed": "更新できませんでした",
+  "announceMaintenance": "メンテナンスを告知",
+  "openIncident": "インシデントを登録",
+  "state": {
+    "operational": "正常",
+    "degraded": "機能低下",
+    "down": "停止",
+    "unknown": "不明"
+  },
+  "status": {
+    "INVESTIGATING": "調査中",
+    "IDENTIFIED": "原因特定",
+    "MONITORING": "監視中",
+    "RESOLVED": "解決済み"
+  },
+  "impact": {
+    "NONE": "影響なし",
+    "MINOR": "軽微",
+    "MAJOR": "重大",
+    "CRITICAL": "深刻"
+  },
+  "newIncident": {
+    "maintenanceTitle": "メンテナンスを告知",
+    "incidentTitle": "インシデントの登録",
+    "maintenanceDescription": "この時間はSLOに算入されません。48時間以上前に告知してください。",
+    "incidentDescription": "何が起きているかを1行で入力してください。分かったことはあとから追記できます。",
+    "announce": "告知する",
+    "open": "登録",
+    "announced": "メンテナンスを告知しました",
+    "opened": "インシデントを登録しました",
+    "saveFailed": "保存できませんでした"
+  },
+  "advance": {
+    "resolveTitle": "インシデントを解決",
+    "markTitle": {
+      "IDENTIFIED": "原因特定にする",
+      "MONITORING": "監視中にする",
+      "INVESTIGATING": "調査中にする"
+    },
+    "note": "ステータスページに載せるメモ（任意）。",
+    "resolve": "解決",
+    "update": "更新",
+    "resolved": "インシデントを解決しました",
+    "updated": "インシデントを更新しました"
+  },
+  "maintenance": {
+    "countTitle": "SLOに算入しますか？",
+    "markTitle": "メンテナンスにしますか？",
+    "countDescription": "この時間は再びダウンタイムとして算入されます。",
+    "markDescription": "この時間は可用性の数値から除外されます。事前に告知したメンテナンスにのみ使用してください。",
+    "countConfirm": "算入する",
+    "markConfirm": "メンテナンスにする"
+  },
+  "incomplete": {
+    "title": "測定が完全ではありません",
+    "proberOff": "内部の自動チェックはオフです（PLATFORM_STATUS_ENABLED）。内部からは何も測定されていません。",
+    "noMonitorToken": "外部監視トークン（PLATFORM_STATUS_PROBE_TOKEN）がありません。届くのは内部サンプルだけで、停止したホストは検知できません。"
+  },
+  "canary": {
+    "missing": "カナリアプロジェクトがまだないため、キーを使うREST、データベース、ストレージ、リアルタイムのチェックはスキップされます。",
+    "confirmTitle": "カナリアプロジェクトを作成しますか？",
+    "confirmDescription": "個人の組織にslo-canaryという実プロジェクトを作成します（プロジェクト枠を1つ使います）。テーブル1つと公開オブジェクト1つを持ちます。次回のチェックから対象になります。",
+    "confirm": "カナリアを作成",
+    "created": "カナリアプロジェクトを作成しました",
+    "failed": "カナリアを作成できませんでした",
+    "creating": "作成中…",
+    "createNow": "今すぐ作成"
+  },
+  "stats": {
+    "overall": "全体",
+    "stale": "古いデータ",
+    "updated": "更新：{ago}",
+    "noProbe": "直近5分間のチェックなし",
+    "worst": "今月最も低い指標",
+    "worstHint": "6指標のうち最も低い稼働率",
+    "latency": "APIのp95レイテンシ",
+    "latencyHint": "目標300 ms未満（今日）",
+    "errorRate": "エラー率",
+    "errorRateHint": "5xxの割合（直近5分）、目標0.1%未満"
+  },
+  "subscribers": "ステータスページの購読者：確認済み<b>{confirmed}</b>人{hasPending, select, yes {・確認待ち{pending}人} other {}}。ここで登録、更新、解決したインシデントはすべて購読者にメールで送られます。",
+  "indicators": {
+    "title": "指標",
+    "description": "暦月の実績と目標の比較です。バジェットは分単位、バーンレート1は月のバジェットを均等に使うペースです。",
+    "indicator": "指標",
+    "now": "現在",
+    "month": "今月",
+    "budgetLeft": "残りバジェット",
+    "burn": "バーン 1h / 6h / 24h",
+    "days90": "90日間",
+    "last90Days": "過去90日間",
+    "target": "目標{pct}%",
+    "downObserved": "停止{down}分 / 観測{observed}分",
+    "budget": "{remaining} / {budget}分",
+    "noData": "データなし"
+  },
+  "incidents": {
+    "title": "インシデント",
+    "summary": "{open, plural, other {未解決のインシデント#件}}・{maintenance, plural, other {告知済みメンテナンス#件}}",
+    "empty": "未解決のものはなく、過去30日間にもありません。",
+    "auto": "自動",
+    "maintenance": "メンテナンス",
+    "ongoing": "継続中",
+    "toggleMaintenance": "メンテナンスを切り替え（SLOから除外）"
+  },
+  "timeline": {
+    "title": "タイムライン",
+    "description": "デプロイとホスト側のイベントです。一時的な不具合の原因がすぐ横で分かります。",
+    "empty": "デプロイの印やイベントはまだありません。",
+    "deploy": "デプロイ {tag}",
+    "deployNote": "デプロイ {tag}：{note}"
+  },
+  "probes": {
+    "title": "チェックの詳細",
+    "description": "指標と監視拠点ごとの最新サンプル（{vantages}）。",
+    "noVantage": "まだなし",
+    "when": "日時",
+    "vantage": "監視拠点",
+    "result": "結果",
+    "latency": "レイテンシ",
+    "detail": "詳細",
+    "empty": "サンプルはまだありません。",
+    "ok": "成功",
+    "fail": "失敗",
+    "failCode": "失敗 {code}"
+  }
+}

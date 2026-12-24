@@ -1,0 +1,78 @@
+{
+  "checkbox": [
+    "714274b65f44",
+    "714274b65f44"
+  ],
+  "column.canAccessManagement": [
+    "aa6578c24cd0",
+    "94c55901a3ab"
+  ],
+  "column.canManagePlans": [
+    "a0b08e0c9198",
+    "5541f95cd168"
+  ],
+  "column.canManageTeams": [
+    "be0fe4c3bfd3",
+    "3063f08833b9"
+  ],
+  "column.canManageUserPackages": [
+    "441334b8aeb9",
+    "2d4cee07ba83"
+  ],
+  "column.canManageUsers": [
+    "3a943f562a22",
+    "99614d4b6938"
+  ],
+  "column.canModerateFeedback": [
+    "8c02b0874505",
+    "dc231ff51f7d"
+  ],
+  "column.canViewAuditLogs": [
+    "a9232e56aa59",
+    "26df83629817"
+  ],
+  "column.canViewRootAlerts": [
+    "03d542e60ad6",
+    "d323a6221c13"
+  ],
+  "failed": [
+    "49c7230712dc",
+    "49ba583c4060"
+  ],
+  "grant.confirm": [
+    "faf04ca4985b",
+    "39c1734f62dd"
+  ],
+  "grant.description": [
+    "c0a05a1f0838",
+    "d64656dd8bbf"
+  ],
+  "grant.title": [
+    "f3a4422eb488",
+    "b988693148ef"
+  ],
+  "intro": [
+    "b54df4c5952d",
+    "e2c9405d73c2"
+  ],
+  "role": [
+    "14736a2eb9f4",
+    "57d98553e54a"
+  ],
+  "saved": [
+    "b5c120b316c2",
+    "05c57c68de57"
+  ],
+  "saving": [
+    "23e39291d613",
+    "fc351498e589"
+  ],
+  "title": [
+    "3b59b01db932",
+    "a86569ceaea9"
+  ],
+  "updated": [
+    "189f0f983d25",
+    "6d3cbf4b8c48"
+  ]
+}

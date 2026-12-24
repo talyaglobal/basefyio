@@ -10,6 +10,7 @@ import {
   ManagementPermission,
 } from '../decorators/management-permission.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
+import { coded } from '../errors/coded';
 
 @Injectable()
 export class ManagementPermissionGuard implements CanActivate {
@@ -23,17 +24,18 @@ export class ManagementPermissionGuard implements CanActivate {
       MANAGEMENT_PERMISSION_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (!requiredPermission) return true;
+    // A route that uses this guard without naming a permission is a mistake: refuse it, never let it through.
+    if (!requiredPermission) throw new ForbiddenException(coded('FORBIDDEN', 'Forbidden'));
 
     const req = context.switchToHttp().getRequest();
     const sub: string | undefined = req.user?.sub;
-    if (!sub) throw new ForbiddenException('Forbidden');
+    if (!sub) throw new ForbiddenException(coded('FORBIDDEN', 'Forbidden'));
 
     const user = await this.prisma.user.findUnique({
       where: { id: sub },
       select: { role: true },
     });
-    if (!user) throw new ForbiddenException('Forbidden');
+    if (!user) throw new ForbiddenException(coded('FORBIDDEN', 'Forbidden'));
     if (user.role === 'ROOT') return true;
 
     const rolePermission = await this.prisma.rolePermission.findUnique({
@@ -52,7 +54,7 @@ export class ManagementPermissionGuard implements CanActivate {
 
     if (!rolePermission || rolePermission[requiredPermission] !== true) {
       throw new ForbiddenException(
-        `You do not have permission: ${requiredPermission}`,
+        coded('PERMISSION_REQUIRED', `You do not have permission: ${requiredPermission}`, { permission: requiredPermission }),
       );
     }
 

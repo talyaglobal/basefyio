@@ -3,15 +3,15 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { api } from '@/lib/api';
 import type { ChannelAccess, ChannelAccessSettings, ChannelRule } from '@/lib/realtime-types';
 import {
-  ACTION_LABEL,
-  ACTOR_LABEL,
   CHANNEL_ACTIONS,
   CHANNEL_ACTORS,
-  channelAccessSavedMessage,
   channelPatternProblem,
+  type PatternProblem,
   newChannelRule,
   toggleActor,
 } from '@/lib/realtime-channel-access';
@@ -31,11 +31,12 @@ function AccessGrid({
   disabled: boolean;
   onChange: (next: ChannelAccess) => void;
 }) {
+  const t = useTranslations('realtime.access');
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       {CHANNEL_ACTIONS.map((action) => (
         <fieldset key={action} className="space-y-1">
-          <legend className="text-sm font-medium">{ACTION_LABEL[action]}</legend>
+          <legend className="text-sm font-medium">{t(`action.${action}`)}</legend>
           {CHANNEL_ACTORS.map((actor) => {
             const id = `${idPrefix}-${action}-${actor}`;
             return (
@@ -48,7 +49,7 @@ function AccessGrid({
                   disabled={disabled}
                   onChange={(e) => onChange(toggleActor(access, action, actor, e.target.checked))}
                 />
-                <label htmlFor={id}>{ACTOR_LABEL[actor]}</label>
+                <label htmlFor={id}>{t(`actor.${actor}`)}</label>
               </div>
             );
           })}
@@ -64,14 +65,16 @@ function AccessGrid({
  */
 export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) {
   const uid = useId();
+  const t = useTranslations('realtime.access');
+  const tErrors = useTranslations('errors');
   const [saved, setSaved] = useState<ChannelAccessSettings | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [rules, setRules] = useState<ChannelRule[]>([]);
   const [def, setDef] = useState<ChannelAccess | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  /** Confirmation of the last save, read out by the live region below. */
-  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<{ rule: number; problem: PatternProblem } | { failure: unknown } | null>(null);
+  /** Whether the last save left the rules on, confirmed by the live region below. */
+  const [status, setStatus] = useState<boolean | null>(null);
 
   const apply = (s: ChannelAccessSettings) => {
     setSaved(s);
@@ -101,7 +104,7 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
     e.preventDefault();
     const first = problems.findIndex(Boolean);
     if (first >= 0) {
-      setError(`Rule ${first + 1}: ${problems[first]}`);
+      setError({ rule: first + 1, problem: problems[first]! });
       document.getElementById(`${uid}-pattern-${first}`)?.focus();
       return;
     }
@@ -111,11 +114,10 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
     try {
       const next = await api.projects.setRealtimeChannelAccess(projectId, { enabled, default: def, rules });
       apply(next);
-      const message = channelAccessSavedMessage(next.enabled);
-      setStatus(message);
-      toast.success(message);
+      setStatus(next.enabled);
+      toast.success(next.enabled ? t('savedOn') : t('savedOff'));
     } catch (err: any) {
-      setError(err?.message || 'Could not save the channel access rules');
+      setError({ failure: err });
     } finally {
       setBusy(false);
     }
@@ -127,38 +129,35 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-5 w-5 text-primary" />
         <h2 id={titleId} className="text-lg font-semibold">
-          Channel access
+          {t('title')}
         </h2>
       </div>
       <p className="text-sm text-muted-foreground">
-        Decide who may listen to a <code>broadcast:</code> channel, send broadcasts to it, and appear in its presence
-        list. Rules are checked on the server when a stream opens, on every broadcast, and again on open streams every
-        30 seconds. Table and collection rows stay governed by row level security.
+        {t.rich('intro', { code: (chunks) => <code>{chunks}</code> })}
       </p>
       <form className="space-y-4" aria-labelledby={titleId} onSubmit={save}>
         <div className="flex items-center gap-3 text-sm">
           <Switch id={`${uid}-enabled`} checked={enabled} disabled={busy} onCheckedChange={setEnabled} />
           <label htmlFor={`${uid}-enabled`}>
-            {enabled ? 'Rules are enforced' : 'Off: any key may listen, send and join presence on any channel'}
+            {enabled ? t('enforced') : t('off')}
           </label>
         </div>
 
         {enabled && (
           <>
             <div className="space-y-2">
-              <h3 className="text-sm font-medium">Rules (the first matching pattern decides)</h3>
+              <h3 className="text-sm font-medium">{t('rulesTitle')}</h3>
               <p className="text-xs text-muted-foreground">
-                Patterns name the whole channel, like <code>broadcast:room-*</code> or <code>table:orders</code>; * matches
-                any characters. They are not regular expressions. Up to {saved.limits.maxRules} rules.
+                {t.rich('rulesHelp', { max: String(saved.limits.maxRules), code: (chunks) => <code>{chunks}</code> })}
               </p>
-              {rules.length === 0 && <p className="text-sm text-muted-foreground">No rules: the default below applies.</p>}
+              {rules.length === 0 && <p className="text-sm text-muted-foreground">{t('noRules')}</p>}
               {rules.map((rule, i) => (
                 <fieldset key={i} className="space-y-3 rounded-md border p-3">
-                  <legend className="px-1 text-sm font-medium">Rule {i + 1}</legend>
+                  <legend className="px-1 text-sm font-medium">{t('rule', { number: String(i + 1) })}</legend>
                   <div className="flex flex-wrap items-end gap-2">
                     <div className="min-w-0 flex-1 space-y-1">
                       <label htmlFor={`${uid}-pattern-${i}`} className="text-sm">
-                        Channel pattern
+                        {t('pattern')}
                       </label>
                       <Input
                         id={`${uid}-pattern-${i}`}
@@ -174,12 +173,12 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
                       />
                     </div>
                     <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setRules(rules.filter((_, j) => j !== i))}>
-                      Remove
+                      {t('remove')}
                     </Button>
                   </div>
                   {problems[i] && (
                     <p id={`${uid}-pattern-${i}-error`} className="text-xs text-destructive">
-                      {problems[i]}
+                      {t(`problem.${problems[i]!.key}`, problems[i]!.values)}
                     </p>
                   )}
                   <AccessGrid
@@ -197,21 +196,21 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
                 disabled={busy || rules.length >= saved.limits.maxRules}
                 onClick={() => setRules([...rules, newChannelRule()])}
               >
-                Add rule
+                {t('add')}
               </Button>
             </div>
 
             <fieldset className="space-y-3 rounded-md border p-3">
-              <legend className="px-1 text-sm font-medium">Channels no rule matches</legend>
+              <legend className="px-1 text-sm font-medium">{t('unmatched')}</legend>
               <p className="text-xs text-muted-foreground">
                 {def
-                  ? 'A custom default is stored.'
-                  : 'The safe default: anyone may listen, only signed-in users and the service key may send or join presence.'}
+                  ? t('customDefault')
+                  : t('safeDefault')}
               </p>
               <AccessGrid idPrefix={`${uid}-default`} access={effectiveDefault} disabled={busy} onChange={setDef} />
               {def && (
                 <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setDef(null)}>
-                  Use the safe default
+                  {t('useSafeDefault')}
                 </Button>
               )}
             </fieldset>
@@ -220,13 +219,17 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
 
         <div aria-live="polite">
           {error ? (
-            <p className="text-sm text-destructive">{error}</p>
+            <p className="text-sm text-destructive">
+              {'problem' in error
+                ? t('ruleProblem', { number: String(error.rule), problem: t(`problem.${error.problem.key}`, error.problem.values) })
+                : errorText(error.failure, tErrors, { fallback: t('saveFailed') })}
+            </p>
           ) : (
-            status && <p className="text-sm text-success-text">{status}</p>
+            status !== null && <p className="text-sm text-success-text">{status ? t('savedOn') : t('savedOff')}</p>
           )}
         </div>
         <Button type="submit" size="sm" disabled={busy}>
-          Save channel access
+          {t('save')}
         </Button>
       </form>
     </section>

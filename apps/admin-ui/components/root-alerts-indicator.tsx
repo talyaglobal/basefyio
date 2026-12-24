@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import * as Popover from '@radix-ui/react-popover';
 import { Check, CheckCheck, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
@@ -11,6 +12,7 @@ import type { RootAlert, RootAlertList } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 import { RootAlertDetailsDialog } from '@/components/root-alert-details-dialog';
 import {
   ROOT_ALERTS_CHANGED_EVENT,
@@ -34,6 +36,9 @@ const FULL_PANEL_HREF = '/dashboard/admin?tab=rootAlerts';
  * users only. A failed request keeps the last answer (or nothing) and never shows an error.
  */
 export function RootAlertsIndicator() {
+  const t = useTranslations('consoleAlerts.indicator');
+  const tAlerts = useTranslations('consoleAlerts');
+  const tErrors = useTranslations('errors');
   const pathname = usePathname();
   const [data, setData] = useState<RootAlertList | null>(null);
   const [open, setOpen] = useState(false);
@@ -84,7 +89,7 @@ export function RootAlertsIndicator() {
       else await api.observability.resolveRootAlert(id);
       notifyRootAlertsChanged();
     } catch (err: any) {
-      toast.error(err?.message || (action === 'read' ? 'Failed to mark the alert as read' : 'Failed to mark the alert as done'));
+      toast.error(errorText(err, tErrors, { fallback: tAlerts(`failed.${action}`) }));
     } finally {
       setBusyId(null);
     }
@@ -117,8 +122,8 @@ export function RootAlertsIndicator() {
             openCount > 0 && (top === 'CRITICAL' ? 'text-danger-text' : 'text-warning-text'),
             openCount === 0 && 'text-muted-foreground',
           )}
-          aria-label={openCount > 0 ? `ROOT alerts: ${openCount} open` : 'ROOT alerts: none open'}
-          title="ROOT alerts"
+          aria-label={openCount > 0 ? t('open', { count: openCount }) : t('noneOpen')}
+          title={t('title')}
         >
           <ShieldAlert className="h-4 w-4" />
           {label && (
@@ -141,13 +146,13 @@ export function RootAlertsIndicator() {
           className="z-50 w-[380px] max-w-[calc(100vw-16px)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-float outline-none animate-in fade-in-0 zoom-in-95"
         >
           <div className="flex items-center justify-between border-b px-3 py-2">
-            <span className="text-sm font-medium">ROOT alerts</span>
+            <span className="text-sm font-medium">{t('title')}</span>
             <span className="text-xs text-muted-foreground">
-              {openCount} open · {data.counts.unread} unread
+              {t('counts', { open: openCount, unread: data.counts.unread })}
             </span>
           </div>
           {data.items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">No open alerts.</p>
+            <p className="px-3 py-6 text-center text-sm text-muted-foreground">{t('none')}</p>
           ) : (
             <ul className="max-h-[360px] divide-y overflow-y-auto">
               {data.items.map((a) => (
@@ -164,7 +169,7 @@ export function RootAlertsIndicator() {
                   >
                     <span className="flex items-start justify-between gap-2">
                       <span className={cn('min-w-0 text-sm', a.isRead ? 'text-muted-foreground' : 'font-medium')}>
-                        {!a.isRead && <span className="sr-only">Unread: </span>}
+                        {!a.isRead && <span className="sr-only">{t('unread')} </span>}
                         {a.title}
                       </span>
                       <span className={cn('shrink-0 rounded-xs px-1.5 py-0.5 text-xs', severityBadgeClass(a.severity))}>
@@ -187,7 +192,7 @@ export function RootAlertsIndicator() {
                             void act(a.id, 'read');
                           }}
                         >
-                          Mark read
+                          {tAlerts('markRead')}
                         </Button>
                       )}
                       <Button
@@ -201,7 +206,7 @@ export function RootAlertsIndicator() {
                         }}
                       >
                         <Check className="mr-1" aria-hidden />
-                        Mark done
+                        {tAlerts('markDone')}
                       </Button>
                     </div>
                   </div>
@@ -211,13 +216,13 @@ export function RootAlertsIndicator() {
           )}
           <div className="flex items-center justify-between border-t px-3 py-2">
             <span className="text-xs text-muted-foreground">
-              {openCount > data.items.length ? `Showing ${data.items.length} of ${openCount}` : ''}
+              {openCount > data.items.length ? t('showing', { shown: data.items.length, total: openCount }) : ''}
             </span>
             {onAdminPage ? (
               // The admin page reads ?tab= only when it mounts: a full load switches the tab.
               <a href={FULL_PANEL_HREF} className="inline-flex items-center gap-1 text-sm font-medium text-link hover:underline">
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden />
-                All alerts
+                {t('all')}
               </a>
             ) : (
               <Link
@@ -226,7 +231,7 @@ export function RootAlertsIndicator() {
                 className="inline-flex items-center gap-1 text-sm font-medium text-link hover:underline"
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden />
-                All alerts
+                {t('all')}
               </Link>
             )}
           </div>

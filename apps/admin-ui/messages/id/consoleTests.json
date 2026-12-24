@@ -1,0 +1,53 @@
+{
+  "title": "Pengujian",
+  "description": "Pemeriksaan terencana per sprint dan setiap test run yang tercatat. Disegarkan tiap 30 detik.",
+  "refresh": "Segarkan",
+  "loadFailed": "Tidak dapat memuat hasil pengujian",
+  "status": {
+    "passed": "Lulus",
+    "fixed": "Diperbaiki",
+    "failed": "Gagal",
+    "running": "Berjalan",
+    "blocked": "Terblokir",
+    "planned": "Direncanakan"
+  },
+  "stats": {
+    "lastRun": "Run terakhir",
+    "noneYet": "Belum ada",
+    "skipped": "{count, plural, other {# pengujian dilewati}}",
+    "version": "Versi {version}",
+    "plannedDone": "Pemeriksaan terencana selesai",
+    "sprints": "{count, plural, other {# sprint}}"
+  },
+  "runs": {
+    "title": "Run",
+    "description": "Terbaru lebih dulu. Buka run untuk melihat suite dan kegagalannya.",
+    "empty": "Belum ada run tercatat.",
+    "caption": "Test run",
+    "loadFailed": "Tidak dapat memuat run ini"
+  },
+  "columns": {
+    "run": "Run",
+    "result": "Hasil",
+    "where": "Di mana",
+    "passed": "Lulus",
+    "failed": "Gagal",
+    "skipped": "Dilewati",
+    "took": "Durasi",
+    "started": "Dimulai",
+    "check": "Pemeriksaan",
+    "area": "Area",
+    "proves": "Yang dibuktikan",
+    "status": "Status"
+  },
+  "sprint": {
+    "progress": "{done} dari {total} selesai",
+    "progressFailed": "{done} dari {total} selesai, {failed} gagal"
+  },
+  "suiteSummary": "{passed, plural, other {# lulus}}, {failed, plural, other {# gagal}}, {skipped, plural, other {# dilewati}} · {duration}",
+  "flaky": "Lulus pada percobaan kedua: {name}",
+  "duration": {
+    "seconds": "{seconds} dtk",
+    "minutes": "{minutes} mnt {seconds} dtk"
+  }
+}

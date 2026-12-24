@@ -1,0 +1,74 @@
+{
+  "compute": [
+    "cedc516df056",
+    "ec6ee1d1def2"
+  ],
+  "databaseLimit": [
+    "4a6bfa0a36e6",
+    "a9d540461921"
+  ],
+  "databaseSize": [
+    "9632a7120a14",
+    "469711f2b3f0"
+  ],
+  "dedicatedCompute": [
+    "9c370eff8e5b",
+    "b760eb64916f"
+  ],
+  "fileLimit": [
+    "f9ccfc86ea2f",
+    "3341c65322d2"
+  ],
+  "fileStorage": [
+    "879ebfba113e",
+    "6af17fc891fe"
+  ],
+  "pricing": [
+    "16f5d222ff02",
+    "da26fd0100c0"
+  ],
+  "region": [
+    "d3a008ef1335",
+    "9cd522e3ab16"
+  ],
+  "regionDefault": [
+    "21b111cbfe6e",
+    "faa922d12f70"
+  ],
+  "sharedCompute": [
+    "5c1aaf97a340",
+    "652ab42e1e1d"
+  ],
+  "storageBilling": [
+    "c91921d9f4ba",
+    "bc33f45c9ec7"
+  ],
+  "summary.atLimit": [
+    "8398a6262645",
+    "9d846c222fe4"
+  ],
+  "summary.billing": [
+    "3ac8bbca9a74",
+    "cd279f58e8be"
+  ],
+  "summary.limit": [
+    "f55cfd8dc0f7",
+    "c7e9f159065b"
+  ],
+  "summary.limitUnknown": [
+    "3871e5372d22",
+    "44710c85cd71"
+  ],
+  "summary.title": [
+    "41a1acbef296",
+    "837a4d0829bc"
+  ],
+  "summary.titleOnPlan": [
+    "16470ef71f42",
+    "89864d7f513e"
+  ],
+  "summary.unlimited": [
+    "fa1883fd1a94",
+    "480dcbd0b11d"
+  ]
+}

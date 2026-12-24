@@ -1,0 +1,8 @@
+{
+  "updating": "En son sürüme güncelleniyor…",
+  "title": "Bir şeyler ters gitti",
+  "description": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin. Sorun sürerse destek ekibine başvurun.",
+  "descriptionWithReference": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin. Sorun sürerse destek ekibine başvurun ve şu referansı belirtin: {reference}.",
+  "retry": "Tekrar dene",
+  "home": "Panele git"
+}

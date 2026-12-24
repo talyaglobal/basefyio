@@ -1,0 +1,41 @@
+{
+  "title": "Fehlende Primärschlüssel ergänzen",
+  "description": "In <project>{name}</project> ohne Primärschlüssel importierte Tabellen erhalten den Schlüssel der Quelle, wenn die Zeilen hier darauf eindeutig sind. Zuerst Vorschau; nichts ändert sich, bis Sie anwenden. Jede reparierte Tabelle wird kurz gesperrt, während ihr Index erstellt wird.",
+  "url": "Supabase-Projekt-URL",
+  "serviceKey": "Service-Role-Schlüssel",
+  "serviceKeyHint": "Der Schlüssel nennt den Primärschlüssel jeder veröffentlichten Tabelle. Mit dem Datenbankpasswort werden die Schlüssel direkt aus dem Quellkatalog gelesen.",
+  "password": "Datenbankpasswort (optional)",
+  "allKeyed": "Jede Tabelle hat bereits einen Primärschlüssel.",
+  "nothing": "Nichts zu ergänzen",
+  "noneKeyable": "Keine Tabelle kann so einen Schlüssel erhalten; die Gründe stehen in der Liste.",
+  "added": "{count, plural, one {Primärschlüssel zu {count} Tabelle hinzugefügt} other {Primärschlüssel zu {count} Tabellen hinzugefügt}}",
+  "waiting": "{count, plural, one {{count} Tabelle wartet noch} other {{count} Tabellen warten noch}}",
+  "waitingHint": "Der Lauf hat sein Zeitlimit erreicht. Wenden Sie erneut an, um fortzufahren.",
+  "notKeyed": "{count, plural, one {{count} Tabelle konnte keinen Schlüssel erhalten} other {{count} Tabellen konnten keinen Schlüssel erhalten}}",
+  "failed": "Die Reparatur konnte nicht ausgeführt werden",
+  "summary": {
+    "applied": "Angewendet: {added} hinzugefügt, {skipped} übersprungen, {failed} fehlgeschlagen",
+    "appliedPending": "Angewendet: {added} hinzugefügt, {skipped} übersprungen, {failed} fehlgeschlagen, {pending} ausstehend",
+    "preview": "Vorschau: {toAdd} zu ergänzen, {skipped} übersprungen von {examined} geprüften"
+  },
+  "results": "Ergebnisse der Primärschlüssel-Reparatur",
+  "result": {
+    "present": "hat bereits einen Primärschlüssel",
+    "wouldAdd": "fügt einen Schlüssel auf ({columns}) hinzu",
+    "added": "Schlüssel auf ({columns}) hinzugefügt",
+    "noSourceKey": "die Quelle hat für diese Tabelle keinen Primärschlüssel",
+    "columnMissing": "hier fehlt eine Schlüsselspalte",
+    "notUnique": "Zeilen sind auf ({columns}) nicht eindeutig",
+    "notUniqueGroups": "Zeilen sind auf ({columns}) nicht eindeutig: {groups, plural, one {{groups} Gruppe doppelter Werte} other {{groups} Gruppen doppelter Werte}}",
+    "notUniqueNulls": "Zeilen sind auf ({columns}) nicht eindeutig: {rows, plural, one {{rows} Zeile mit leerer Schlüsselspalte} other {{rows} Zeilen mit leerer Schlüsselspalte}}",
+    "notUniqueBoth": "Zeilen sind auf ({columns}) nicht eindeutig: {groups, plural, one {{groups} Gruppe doppelter Werte} other {{groups} Gruppen doppelter Werte}}, {rows, plural, one {{rows} Zeile mit leerer Schlüsselspalte} other {{rows} Zeilen mit leerer Schlüsselspalte}}",
+    "failed": "die Anweisung wurde abgelehnt",
+    "pending": "Zeit abgelaufen; erneut ausführen, um fortzufahren"
+  },
+  "close": "Schließen",
+  "preview": "Vorschau",
+  "checking": "Wird geprüft…",
+  "apply": "Anwenden",
+  "applyCount": "Anwenden ({count})",
+  "applying": "Wird ergänzt…"
+}

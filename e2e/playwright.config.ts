@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_LOCALE, englishCookie } from './helpers/locale';
+
+const baseURL = process.env.E2E_BASE_URL || process.env.BASE_URL || 'http://localhost:3000';
 
 /**
  * Runs against a configurable base URL (a local stack or a deployed environment):
@@ -28,7 +31,11 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list']] : [['list']],
   globalSetup: require.resolve('./global-setup'),
   use: {
-    baseURL: process.env.E2E_BASE_URL || process.env.BASE_URL || 'http://localhost:3000',
+    baseURL,
+    // The suite stays English whatever languages are switched on. `authenticated` replaces this state
+    // with .auth/state.json, into which global-setup.ts puts the same cookie.
+    locale: E2E_LOCALE,
+    storageState: { cookies: [englishCookie(baseURL)], origins: [] },
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     viewport: { width: 1280, height: 800 },

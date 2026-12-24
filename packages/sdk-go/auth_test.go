@@ -110,6 +110,66 @@ func TestARefusedRefreshEndsTheSessionButATransportFailureKeepsIt(t *testing.T) 
 	}
 }
 
+func TestOnlyARefusedTokenEndsTheSession(t *testing.T) {
+	for _, status := range []int{403, 408, 429, 503} {
+		c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) })
+		c.Auth.setSession(&Tokens{AccessToken: "a", RefreshToken: "r", ExpiresIn: 3600})
+		if _, err := c.Auth.Refresh(); err == nil {
+			t.Fatalf("%d must be an error", status)
+		}
+		if c.Auth.GetSession() == nil {
+			t.Errorf("a %d signed the user out", status)
+		}
+	}
+}
+
+func TestALateRefreshDoesNotTouchAnotherSession(t *testing.T) {
+	for _, status := range []int{200, 401} {
+		var c *Client
+		var during func()
+		c, _ = newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			during()
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"accessToken":"late","refreshToken":"late-r","expiresIn":3600}`))
+		})
+
+		during = func() { c.Auth.SignOut() }
+		c.Auth.setSession(&Tokens{AccessToken: "a", RefreshToken: "r", ExpiresIn: 3600})
+		if _, err := c.Auth.Refresh(); err == nil {
+			t.Error("the session has ended, so there is nothing to return")
+		}
+		if c.Auth.GetSession() != nil {
+			t.Error("the refresh signed the user back in")
+		}
+
+		during = func() { c.Auth.setSession(&Tokens{AccessToken: "b", RefreshToken: "rb", ExpiresIn: 3600}) }
+		c.Auth.setSession(&Tokens{AccessToken: "a", RefreshToken: "r", ExpiresIn: 3600})
+		_, _ = c.Auth.Refresh()
+		if s := c.Auth.GetSession(); s == nil || s.AccessToken != "b" {
+			t.Errorf("the other user's session changed: %v", s)
+		}
+	}
+}
+
+func TestSetAccessTokenReplacesTheSession(t *testing.T) {
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer ext" {
+			t.Errorf("%s with auth %q", r.URL.Path, r.Header.Get("Authorization"))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[]`))
+	})
+	c.Auth.setSession(&Tokens{AccessToken: "a", RefreshToken: "r", ExpiresIn: 1})
+	c.Auth.SetAccessToken("ext")
+	if _, err := c.From("t").Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if s := c.Auth.GetSession(); s == nil || s.RefreshToken != "" {
+		t.Errorf("the old refresh token is still there: %v", s)
+	}
+}
+
 func TestSetAccessTokenIsNeverRefreshed(t *testing.T) {
 	var n int
 	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {

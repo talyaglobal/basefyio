@@ -95,6 +95,21 @@ export function objectMetadata(input: CatalogObjectInput): CatalogObjectMetadata
   };
 }
 
+/** What the object store takes as user metadata in all (names and values), with room to spare below its 2 KB. */
+const MAX_META_HEADER_BYTES = 1900;
+
+/**
+ * User metadata as the value of USER_METADATA_HEADER: JSON in ASCII only, because an HTTP header holds no other letters
+ * ("Şirket" failed the whole upload). Null when it does not fit next to the other metadata; the catalog row then holds
+ * the only copy.
+ */
+export function userMetadataHeader(metadata: Record<string, unknown>, others: Record<string, string> = {}): string | null {
+  const json = JSON.stringify(metadata).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  let bytes = USER_METADATA_HEADER.length + json.length;
+  for (const [k, v] of Object.entries(others)) if (/^x-amz-meta-/i.test(k)) bytes += k.length + Buffer.byteLength(v);
+  return bytes <= MAX_META_HEADER_BYTES ? json : null;
+}
+
 /**
  * Reads the catalog-relevant parts out of the headers an upload carried:
  * the owner tag, the cache directive and the user metadata document.
@@ -158,6 +173,11 @@ export const UPDATE_BUCKET_SQL = `
     allowed_mime_types = CASE WHEN $5::boolean THEN $6 ELSE allowed_mime_types END,
     updated_at = now()
   WHERE id = $1`;
+
+/** The rows of one bucket (`$1` = canonicalBucketName), the one it was created as first. */
+export const SELECT_BUCKET_IDS_SQL = `
+  SELECT id FROM storage.buckets
+  WHERE regexp_replace(lower(id), '[^a-z0-9-]', '-', 'g') = $1 ORDER BY created_at, id`;
 
 export const DELETE_BUCKET_SQL = `DELETE FROM storage.buckets WHERE id = $1`;
 export const DELETE_BUCKET_OBJECTS_SQL = `DELETE FROM storage.objects WHERE bucket_id = $1`;

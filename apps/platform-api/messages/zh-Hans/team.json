@@ -1,0 +1,20 @@
+{
+  "invite": {
+    "subject": "{inviter} 邀请你加入 basefyio 上的 {team}",
+    "title": "你收到了邀请！",
+    "intro": "<b>{name}</b>，你好！<b>{inviter}</b> 邀请你加入 basefyio 上的 <b>{team}</b> 组织。",
+    "organization": "组织",
+    "invitedBy": "邀请人：{inviter}",
+    "next": "接下来会怎样？",
+    "member": {
+      "accept": "接受邀请 →",
+      "link": "也可以前往<link>控制台</link>查看所有待处理的邀请。",
+      "next": "接受邀请后，你即可访问 <b>{team}</b> 组织内共享的所有项目和资源。你也可以在控制台中拒绝邀请。"
+    },
+    "newcomer": {
+      "accept": "创建账户并加入 →",
+      "link": "还没有账户？没关系，注册不到一分钟。",
+      "next": "创建免费的 basefyio 账户后，你会自动看到加入 <b>{team}</b> 的邀请。在控制台中接受邀请即可加入！"
+    }
+  }
+}

@@ -8,7 +8,7 @@ function build() {
   const svc = new KeycloakAdminService({ get: () => undefined } as any);
   (svc as any).client = { realms: { create, del: jest.fn() } };
   jest.spyOn(svc as any, 'ensureAuth').mockResolvedValue(undefined);
-  jest.spyOn(svc as any, 'realmExists').mockResolvedValue(false);
+  jest.spyOn(svc as any, 'getRealmState').mockResolvedValue('missing');
   jest.spyOn(svc as any, 'getAdminAccessToken').mockResolvedValue('t');
   jest.spyOn(svc as any, 'ensureSocialLoginProfile').mockResolvedValue([]);
   (axios.get as jest.Mock).mockResolvedValue({ data: [] });

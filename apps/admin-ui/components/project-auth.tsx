@@ -1,11 +1,14 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { senderEmailError, smtpFieldErrors } from '@/lib/smtp-form';
 import { useEscape } from '@/lib/keyboard';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { latestRequest, uniqueById } from '@/lib/latest-request';
 import { api } from '@/lib/api';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type { RealmInfo, RealmUser, RealmUserDetail, RealmSession, RealmSessionFull, MfaUser, RealmPolicies, ProjectAuthConfig, AuthUsersTableStatus } from '@/lib/types';
@@ -52,6 +55,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 import { hostedLoginInfo, type HostedLoginInfo } from '@/lib/hosted-login';
 import { FormSelect } from '@/components/ui/form-select';
 
@@ -69,12 +73,15 @@ interface ProjectAuthProps {
 type TabId = 'users' | 'sessions' | 'mfa' | 'policies' | 'settings' | 'providers' | 'email';
 
 export function ProjectAuth({ projectId }: ProjectAuthProps) {
+  const t = useTranslations('projectAuth.page');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [activeTab, setActiveTab] = useState<TabId>('users');
   const [realm, setRealm] = useState<RealmInfo | null>(null);
   const [users, setUsers] = useState<RealmUser[]>([]);
   const [config, setConfig] = useState<ProjectAuthConfig | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [repairing, setRepairing] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -89,9 +96,9 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
       setRealm(r);
       setUsers(u);
       setConfig(c);
-      setLoadError(null);
-    } catch (err: any) {
-      setLoadError(err?.message || 'Failed to load authentication');
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -100,15 +107,26 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
   const repairRealm = useCallback(async () => {
     setRepairing(true);
     try {
-      const res = await api.projects.repairRealm(projectId);
-      toast.success(res.message || 'Authentication repaired');
+      const res = await api.projects.repairRealm(projectId).catch(async (err: any) => {
+        if (err?.code !== 'realm_reset_required') throw err;
+        const ok = await confirmDialog({
+          title: t('repair.title'),
+          description: t('repair.description'),
+          confirmText: t('repair.confirm'),
+          destructive: true,
+        });
+        return ok ? api.projects.repairRealm(projectId, { resetUsers: true }) : null;
+      });
+      if (!res) return;
+      if (res.problems?.length) toast.warning(t('repair.withProblems', { problems: res.problems.join('; ') }));
+      else toast.success(t(res.previousRealm ? 'repair.replaced' : 'repair.done'));
       await loadAll();
     } catch (err: any) {
-      toast.error(err?.message || 'Repair failed');
+      toast.error(errorText(err, tErrors, { fallback: t('repair.failed') }));
     } finally {
       setRepairing(false);
     }
-  }, [projectId, loadAll]);
+  }, [projectId, loadAll, t, tErrors]);
 
   const [purging, setPurging] = useState(false);
   const purgeAnonymous = useCallback(async () => {
@@ -116,24 +134,24 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
     try {
       const preview = await api.projects.purgeAnonymousUsers(projectId, { olderThanDays: 30, dryRun: true });
       if (preview.matched === 0) {
-        toast.info('No anonymous users older than 30 days');
+        toast.info(t('purge.none'));
         return;
       }
       const ok = await confirmDialog({
-        title: 'Purge anonymous users',
-        description: `Delete ${preview.matched} anonymous user${preview.matched === 1 ? '' : 's'} created more than 30 days ago? Their sessions have already expired. This cannot be undone.`,
+        title: t('purge.title'),
+        description: t('purge.confirm', { count: preview.matched }),
         destructive: true,
       });
       if (!ok) return;
       const result = await api.projects.purgeAnonymousUsers(projectId, { olderThanDays: 30 });
-      toast.success(`Deleted ${result.deleted} anonymous user${result.deleted === 1 ? '' : 's'}`);
+      toast.success(t('purge.done', { count: result.deleted }));
       await loadAll();
     } catch (err: any) {
-      toast.error(err?.message || 'Purge failed');
+      toast.error(errorText(err, tErrors, { fallback: t('purge.failed') }));
     } finally {
       setPurging(false);
     }
-  }, [projectId, loadAll]);
+  }, [projectId, loadAll, t, tErrors]);
 
   useLiveProjectRefresh(projectId, ['auth.'], loadAll);
 
@@ -146,7 +164,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
     // 8-row users table, so nothing moves when the realm and users arrive.
     return (
       <div className="space-y-6">
-        <PageHeader title="Authentication" />
+        <PageHeader title={t('title')} />
         <div className="grid gap-4 sm:grid-cols-3" aria-hidden>
           {[0, 1, 2].map((i) => (
             <div key={i} className="flex h-[108px] flex-col gap-3 rounded-lg border bg-card p-4">
@@ -159,7 +177,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
         <div className="flex gap-4 border-b pb-3" aria-hidden>
           {[52, 64, 36, 56, 56, 64, 44].map((w, i) => <Skeleton key={i} className="h-4" style={{ width: w }} />)}
         </div>
-        <TableSkeleton rows={8} columns={6} label="Loading users…" />
+        <TableSkeleton rows={8} columns={6} label={t('loadingUsers')} />
       </div>
     );
   }
@@ -169,19 +187,16 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
       <div className="mx-auto max-w-lg p-6">
         <div className="rounded-lg border border-danger/30 bg-danger/5 p-6 text-center">
           <ShieldCheck className="mx-auto mb-3 h-8 w-8 text-danger-text" />
-          <h2 className="text-base font-semibold">Authentication service unavailable</h2>
+          <h2 className="text-base font-semibold">{t('unavailable.title')}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            This project&apos;s authentication realm could not be loaded — it may be
-            unhealthy and need to be re-provisioned. Re-provisioning creates a fresh
-            realm; your project API keys are unchanged, but existing Keycloak users
-            (SDK sign-in identities) will be reset.
+            {t('unavailable.text')}
           </p>
           <div className="mt-4 flex items-center justify-center gap-2">
             <Button variant="outline" onClick={() => loadAll()} disabled={repairing}>
-              Retry
+              {t('unavailable.retry')}
             </Button>
             <Button onClick={repairRealm} disabled={repairing}>
-              {repairing ? 'Repairing…' : 'Repair authentication'}
+              {repairing ? t('unavailable.repairing') : t('unavailable.repair')}
             </Button>
           </div>
         </div>
@@ -189,35 +204,37 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
     );
   }
 
-  const tabs: { id: TabId; label: string; icon: React.ReactNode; tourAnchor?: string }[] = [
-    { id: 'users', label: 'Users', icon: <Users className="h-3.5 w-3.5" /> },
-    { id: 'sessions', label: 'Sessions', icon: <Monitor className="h-3.5 w-3.5" /> },
-    { id: 'mfa', label: 'MFA', icon: <ShieldCheck className="h-3.5 w-3.5" /> },
-    { id: 'policies', label: 'Policies', icon: <Lock className="h-3.5 w-3.5" /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className="h-3.5 w-3.5" />, tourAnchor: 'project-auth-tab-settings' },
-    { id: 'providers', label: 'Providers', icon: <KeyRound className="h-3.5 w-3.5" />, tourAnchor: 'project-auth-tab-providers' },
-    { id: 'email', label: 'Email', icon: <Mail className="h-3.5 w-3.5" />, tourAnchor: 'project-auth-tab-email' },
+  const tabs: { id: TabId; icon: React.ReactNode; tourAnchor?: string }[] = [
+    { id: 'users', icon: <Users className="h-3.5 w-3.5" /> },
+    { id: 'sessions', icon: <Monitor className="h-3.5 w-3.5" /> },
+    { id: 'mfa', icon: <ShieldCheck className="h-3.5 w-3.5" /> },
+    { id: 'policies', icon: <Lock className="h-3.5 w-3.5" /> },
+    { id: 'settings', icon: <Settings className="h-3.5 w-3.5" />, tourAnchor: 'project-auth-tab-settings' },
+    { id: 'providers', icon: <KeyRound className="h-3.5 w-3.5" />, tourAnchor: 'project-auth-tab-providers' },
+    { id: 'email', icon: <Mail className="h-3.5 w-3.5" />, tourAnchor: 'project-auth-tab-email' },
   ];
+
+  const endpointBadge = (path: React.ReactNode) => <Badge variant="outline" className="ml-1 font-mono text-xs">{path}</Badge>;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Authentication"
+        title={t('title')}
         actions={
         <>
-          <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">
+          <Button variant="outline" size="icon" onClick={loadAll} aria-label={tShared('refresh')} title={tShared('refresh')}>
             <RefreshCw className="h-4 w-4" />
           </Button>
           {activeTab === 'users' && users.some((u) => u.isAnonymous) && (
-            <Button variant="outline" onClick={purgeAnonymous} disabled={purging} title="Delete anonymous users created more than 30 days ago">
+            <Button variant="outline" onClick={purgeAnonymous} disabled={purging} title={t('purge.hint')}>
               <Trash2 className="mr-2 h-4 w-4" />
-              {purging ? 'Purging…' : 'Purge anonymous'}
+              {purging ? t('purge.busy') : t('purge.button')}
             </Button>
           )}
           {activeTab === 'users' && (
             <Button onClick={() => setDialogOpen(true)} data-tour="project-auth-add-user">
               <Plus className="mr-2 h-4 w-4" />
-              Add User
+              {t('addUser')}
             </Button>
           )}
         </>
@@ -230,25 +247,25 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Shield className="h-4 w-4" />
-              Realm
+              {t('stats.realm')}
             </div>
             <p className="mt-1 break-all text-title-sm">{realm.name}</p>
             <Badge variant={realm.enabled ? 'default' : 'secondary'} className="mt-1">
-              {realm.enabled ? 'Enabled' : 'Disabled'}
+              {realm.enabled ? t('stats.enabled') : t('stats.disabled')}
             </Badge>
           </div>
           <div className="rounded-lg border bg-card p-4">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Users className="h-4 w-4" />
-              Users
+              {t('stats.users')}
             </div>
             <p className="mt-1 text-3xl font-semibold">{realm.userCount}</p>
           </div>
           <div className="rounded-lg border bg-card p-4">
-            <div className="text-sm text-muted-foreground">SDK Auth Endpoints</div>
+            <div className="text-sm text-muted-foreground">{t('stats.endpoints')}</div>
             <div className="mt-2 space-y-1 text-sm">
-              <p>Signup: <Badge variant="outline" className="ml-1 font-mono text-xs">POST /rest/v1/auth/signup</Badge></p>
-              <p>Signin: <Badge variant="outline" className="ml-1 font-mono text-xs">POST /rest/v1/auth/signin</Badge></p>
+              <p>{t.rich('stats.signup', { path: 'POST /rest/v1/auth/signup', endpoint: endpointBadge })}</p>
+              <p>{t.rich('stats.signin', { path: 'POST /rest/v1/auth/signin', endpoint: endpointBadge })}</p>
             </div>
           </div>
         </div>
@@ -269,7 +286,7 @@ export function ProjectAuth({ projectId }: ProjectAuthProps) {
               }`}
             >
               {tab.icon}
-              {tab.label}
+              {t(`tabs.${tab.id}`)}
             </button>
           ))}
         </nav>
@@ -322,6 +339,12 @@ function UsersTab({
   projectId: string;
   onRefresh: () => void;
 }) {
+  const t = useTranslations('projectAuth.users');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
+  // The effects read it here: a new `t` must not ask the server again.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   // The search runs on the server, over every user of the project — not only the page shown.
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<RealmUser[] | null>(null);
@@ -330,8 +353,16 @@ function UsersTab({
   const [loadingMore, setLoadingMore] = useState(false);
   const [anonOnly, setAnonOnly] = useState(false);
   const term = query.trim();
+  // Raised after an edit, so that the search is asked again.
+  const [revision, setRevision] = useState(0);
+  const [morePages] = useState(latestRequest);
+  const [lastPageFull, setLastPageFull] = useState(true);
 
   useEffect(() => {
+    // An answer for the next page of the old list must not end up under the new one.
+    morePages.next();
+    setLoadingMore(false);
+    setLastPageFull(true);
     setMore([]);
     if (!term) {
       setResults(null);
@@ -342,23 +373,31 @@ function UsersTab({
     const timer = setTimeout(() => {
       api.projects
         .realmUsers(projectId, { search: term, max: USERS_PAGE })
-        .then((r) => !cancelled && setResults(r))
-        .catch((err: any) => !cancelled && toast.error(err?.message || 'Search failed'))
+        .then((r) => {
+          if (cancelled) return;
+          setResults(r);
+          setLastPageFull(r.length >= USERS_PAGE);
+        })
+        .catch((err: any) => !cancelled && toast.error(errorText(err, text.current.tErrors, { fallback: text.current.t('searchFailed') })))
         .finally(() => !cancelled && setSearching(false));
     }, 300);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [term, projectId]);
+  }, [term, projectId, revision, morePages]);
 
   const base = term ? results ?? [] : firstPage;
-  const all = [...base, ...more];
+  const all = uniqueById([...base, ...more]);
   const users = anonOnly ? all.filter((u) => u.isAnonymous) : all;
-  const fullPage = base.length > 0 && (base.length + more.length) % USERS_PAGE === 0;
-  const hasMore = term ? fullPage : fullPage && (total == null || all.length < total);
+  const hasMore = term
+    ? base.length > 0 && lastPageFull
+    : total == null
+      ? firstPage.length >= USERS_PAGE && lastPageFull
+      : lastPageFull && all.length < total;
 
   async function loadMore() {
+    const isNewest = morePages.next();
     setLoadingMore(true);
     try {
       const next = await api.projects.realmUsers(projectId, {
@@ -366,11 +405,13 @@ function UsersTab({
         first: all.length,
         max: USERS_PAGE,
       });
+      if (!isNewest()) return;
       setMore((m) => [...m, ...next]);
+      setLastPageFull(next.length >= USERS_PAGE);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not load more users');
+      if (isNewest()) toast.error(errorText(err, tErrors, { fallback: t('moreFailed') }));
     } finally {
-      setLoadingMore(false);
+      if (isNewest()) setLoadingMore(false);
     }
   }
 
@@ -379,19 +420,27 @@ function UsersTab({
   const [viewingUser, setViewingUser] = useState<RealmUser | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  /** Takes a deleted user out of the search results and the further pages; the first page is loaded again. */
+  function dropUser(userId: string) {
+    const others = (list: RealmUser[]) => list.filter((u) => u.id !== userId);
+    setResults((list) => list && others(list));
+    setMore(others);
+    onRefresh();
+  }
+
   async function handleDelete(userId: string, email: string) {
-    if (!(await confirmDialog({ title: 'Delete user', description: `Delete user "${email}"?`, destructive: true }))) return;
+    if (!(await confirmDialog({ title: tShared('delete'), description: tShared('deleteConfirm', { email }), destructive: true }))) return;
     try {
       await api.projects.deleteRealmUser(projectId, userId);
-      toast.success('User deleted');
-      onRefresh();
+      toast.success(tShared('deleted'));
+      dropUser(userId);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
-  function copyId(id: string) {
-    navigator.clipboard.writeText(id);
+  async function copyId(id: string) {
+    if (!(await copyText(id))) return;
     setCopiedId(id);
     setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500);
   }
@@ -400,9 +449,9 @@ function UsersTab({
     return (
       <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
         <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><Users className="h-6 w-6" /></span>
-        <p className="font-medium">No users yet</p>
+        <p className="font-medium">{t('emptyTitle')}</p>
         <p className="text-sm text-muted-foreground">
-          Users can sign up via SDK or be added manually above.
+          {t('emptyText')}
         </p>
       </div>
     );
@@ -416,42 +465,43 @@ function UsersTab({
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by e-mail, name or username"
-            aria-label="Search users"
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchLabel')}
             className="pl-8"
           />
         </div>
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <input type="checkbox" checked={anonOnly} onChange={(e) => setAnonOnly(e.target.checked)} />
-          Anonymous only
+          {t('anonymousOnly')}
         </label>
         <span className="text-xs text-muted-foreground" aria-live="polite">
           {searching
-            ? 'Searching…'
+            ? t('searching')
             : term
-              ? `${users.length}${hasMore ? '+' : ''} matching`
+              ? t(hasMore ? 'matchingMore' : 'matching', { count: users.length })
               : total != null
-                ? `Showing ${users.length} of ${total}`
-                : `${users.length} users`}
+                ? t('showing', { shown: users.length, total })
+                : t('count', { count: users.length })}
         </span>
       </div>
 
       {term && !searching && users.length === 0 ? (
         <div className="rounded-md border px-4 py-8 text-center text-sm text-muted-foreground">
-          No users match “{term}”.
+          {t('noMatch', { term })}
         </div>
       ) : (
       <div className="rounded-md border overflow-x-auto">
         <table className="w-full text-sm">
           <thead data-tour="project-auth-user-list">
             <tr className="border-b bg-muted/50">
-              <th className="px-4 py-2 text-left font-medium">User</th>
-              <th className="px-4 py-2 text-left font-medium">UID</th>
-              <th className="px-4 py-2 text-left font-medium">Phone</th>
-              <th className="px-4 py-2 text-left font-medium">Confirmed</th>
-              <th className="min-w-[120px] whitespace-nowrap px-4 py-2 text-left font-medium">Created</th>
-              <th className="px-4 py-2 text-left font-medium">Status</th>
-              <th className="sticky right-0 bg-muted px-4 py-2 text-right font-medium">Actions</th>
+              <th className="px-4 py-2 text-left font-medium">{t('column.user')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('column.uid')}</th>
+              {/* Phone and date fit from xl on; below it they are in the user's details, one click away. */}
+              <th className="hidden px-4 py-2 text-left font-medium xl:table-cell">{t('column.phone')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('column.confirmed')}</th>
+              <th className="hidden min-w-[120px] whitespace-nowrap px-4 py-2 text-left font-medium xl:table-cell">{t('column.created')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('column.status')}</th>
+              <th className="sticky right-0 bg-muted px-4 py-2 text-right font-medium">{t('column.actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -463,10 +513,10 @@ function UsersTab({
               >
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-2 font-medium">
-                    {u.email}
+                    <span className="max-w-48 truncate xl:max-w-xs" title={u.email}>{u.email}</span>
                     {u.isAnonymous && (
-                      <Badge variant="outline" className="text-xs" title="Created by anonymous sign-in; no real email">
-                        Anonymous
+                      <Badge variant="outline" className="text-xs" title={t('anonymousHint')}>
+                        {tShared('anonymous')}
                       </Badge>
                     )}
                   </div>
@@ -478,41 +528,41 @@ function UsersTab({
                   <button
                     type="button"
                     className="flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
-                    title="Copy user ID"
+                    title={t('copyId')}
                     onClick={(e) => { e.stopPropagation(); copyId(u.id); }}
                   >
                     {u.id.slice(0, 8)}…
                     {copiedId === u.id ? <Check className="h-3 w-3 text-success-text" /> : <Copy className="h-3 w-3" />}
                   </button>
                 </td>
-                <td className="px-4 py-2 text-muted-foreground">{u.phoneNumber || '—'}</td>
+                <td className="hidden px-4 py-2 text-muted-foreground xl:table-cell">{u.phoneNumber || '—'}</td>
                 <td className="px-4 py-2">
                   {u.emailVerified ? (
-                    <Badge variant="default" className="bg-success/15 text-success-text hover:bg-success/15">Confirmed</Badge>
+                    <Badge variant="default" className="bg-success/15 text-success-text hover:bg-success/15">{t('confirmed')}</Badge>
                   ) : (
-                    <Badge variant="secondary">Unconfirmed</Badge>
+                    <Badge variant="secondary">{t('unconfirmed')}</Badge>
                   )}
                 </td>
-                <td className="min-w-[120px] whitespace-nowrap px-4 py-2 text-muted-foreground">{fmtDateOnly(u.createdTimestamp)}</td>
+                <td className="hidden min-w-[120px] whitespace-nowrap px-4 py-2 text-muted-foreground xl:table-cell">{fmtDateOnly(u.createdTimestamp)}</td>
                 <td className="px-4 py-2">
                   <Badge variant={u.enabled ? 'default' : 'secondary'}>
-                    {u.enabled ? 'Active' : 'Disabled'}
+                    {u.enabled ? tShared('active') : tShared('disabled')}
                   </Badge>
                 </td>
                 <td className="sticky right-0 bg-card px-4 py-2 text-right" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-end gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" title="View details" onClick={() => setViewingUser(u)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" title={t('view')} onClick={() => setViewingUser(u)}>
                       <Eye className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit user" onClick={() => setEditingUser(u)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" title={t('edit')} onClick={() => setEditingUser(u)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                     {!u.isAnonymous && (
-                      <Button variant="ghost" size="icon" className="h-8 w-8" title="Reset password" onClick={() => setResetingUser(u)}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" title={t('resetPassword')} onClick={() => setResetingUser(u)}>
                         <KeyRound className="h-4 w-4" />
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete user" onClick={() => handleDelete(u.id, u.email)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title={tShared('delete')} onClick={() => handleDelete(u.id, u.email)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -527,7 +577,7 @@ function UsersTab({
       {hasMore && (
         <div className="mt-3 flex justify-center">
           <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
-            {loadingMore ? 'Loading…' : 'Load more'}
+            {loadingMore ? t('loading') : t('more')}
           </Button>
         </div>
       )}
@@ -539,7 +589,7 @@ function UsersTab({
           onClose={() => setViewingUser(null)}
           onEdit={() => { setEditingUser(viewingUser); setViewingUser(null); }}
           onReset={() => { setResetingUser(viewingUser); setViewingUser(null); }}
-          onDeleted={() => { setViewingUser(null); onRefresh(); }}
+          onDeleted={() => { setViewingUser(null); dropUser(viewingUser.id); }}
         />
       )}
 
@@ -549,7 +599,7 @@ function UsersTab({
           user={editingUser}
           projectId={projectId}
           onOpenChange={(o) => { if (!o) setEditingUser(null); }}
-          onSaved={() => { setEditingUser(null); onRefresh(); }}
+          onSaved={() => { setEditingUser(null); setRevision((n) => n + 1); onRefresh(); }}
         />
       )}
 
@@ -582,6 +632,11 @@ function UserDetailDrawer({
   onReset: () => void;
   onDeleted: () => void;
 }) {
+  const t = useTranslations('projectAuth.detail');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const [detail, setDetail] = useState<RealmUserDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -591,7 +646,7 @@ function UserDetailDrawer({
     try {
       setDetail(await api.projects.realmUserDetail(projectId, user.id));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to load user');
+      toast.error(errorText(err, text.current.tErrors, { fallback: text.current.t('loadFailed') }));
     } finally {
       setLoading(false);
     }
@@ -602,7 +657,7 @@ function UserDetailDrawer({
   async function act(fn: () => Promise<any>, ok: string) {
     setBusy(true);
     try { await fn(); toast.success(ok); await load(); }
-    catch (err: any) { toast.error(err.message); }
+    catch (err: any) { toast.error(errorText(err, tErrors)); }
     finally { setBusy(false); }
   }
 
@@ -616,7 +671,7 @@ function UserDetailDrawer({
     setConfirming(true);
     let ok = false;
     try {
-      ok = await confirmDialog({ title: 'Delete user', description: `Delete user "${user.email}"?`, destructive: true });
+      ok = await confirmDialog({ title: tShared('delete'), description: tShared('deleteConfirm', { email: user.email }), destructive: true });
     } finally {
       setConfirming(false);
     }
@@ -624,11 +679,11 @@ function UserDetailDrawer({
     setBusy(true);
     try {
       await api.projects.deleteRealmUser(projectId, user.id);
-      toast.success('User deleted');
+      toast.success(tShared('deleted'));
       // Close without refetching: the user no longer exists.
       onDeleted();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setBusy(false);
     }
@@ -643,7 +698,7 @@ function UserDetailDrawer({
             <h2 className="truncate text-base font-semibold">{[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}</h2>
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose} aria-label={t('close')}><X className="h-4 w-4" /></Button>
         </div>
 
         {loading || !detail ? (
@@ -654,36 +709,36 @@ function UserDetailDrawer({
           <div className="space-y-6 p-5">
             {/* Overview */}
             <section className="space-y-2 text-sm">
-              <DetailRow label="User UID" value={
+              <DetailRow label={t('uid')} value={
                 <button type="button" className="flex items-center gap-1 font-mono text-xs hover:text-foreground"
-                  onClick={() => { navigator.clipboard.writeText(detail.id); toast.success('Copied'); }}>
+                  onClick={() => void copyText(detail.id, t('copied'))}>
                   {detail.id} <Copy className="h-3 w-3" />
                 </button>
               } />
-              <DetailRow label="Email confirmed" value={detail.emailVerified
-                ? <span className="text-success-text">Yes</span>
-                : <span className="text-warning-text">No</span>} />
-              <DetailRow label="Phone" value={detail.phoneNumber || '—'} />
+              <DetailRow label={t('emailConfirmed')} value={detail.emailVerified
+                ? <span className="text-success-text">{t('yes')}</span>
+                : <span className="text-warning-text">{t('no')}</span>} />
+              <DetailRow label={t('phone')} value={detail.phoneNumber || '—'} />
               {detail.phoneNumber && (
-                <DetailRow label="Phone verified" value={detail.phoneVerified
-                  ? <span className="text-success-text">Yes</span>
-                  : <span className="text-warning-text">No</span>} />
+                <DetailRow label={t('phoneVerified')} value={detail.phoneVerified
+                  ? <span className="text-success-text">{t('yes')}</span>
+                  : <span className="text-warning-text">{t('no')}</span>} />
               )}
-              <DetailRow label="Status" value={detail.enabled ? 'Active' : 'Disabled'} />
-              <DetailRow label="Created" value={fmtTs(detail.createdTimestamp)} />
-              <DetailRow label="Last signed in" value={fmtTs(detail.lastSignIn)} />
-              <DetailRow label="Active sessions" value={String(detail.sessionCount)} />
+              <DetailRow label={t('status')} value={detail.enabled ? tShared('active') : tShared('disabled')} />
+              <DetailRow label={t('created')} value={fmtTs(detail.createdTimestamp)} />
+              <DetailRow label={t('lastSignIn')} value={fmtTs(detail.lastSignIn)} />
+              <DetailRow label={t('activeSessions')} value={String(detail.sessionCount)} />
             </section>
 
             {/* Providers */}
             <section>
-              <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Sign-in providers</h3>
+              <h3 className="mb-2 text-xs font-semibold text-muted-foreground">{t('providers')}</h3>
               <div className="flex flex-wrap gap-2">
                 {user.isAnonymous ? (
-                  <Badge variant="secondary">Anonymous</Badge>
+                  <Badge variant="secondary">{tShared('anonymous')}</Badge>
                 ) : (
                   detail.providers.map((p) => (
-                    <Badge key={p} variant="secondary" className="capitalize">{p}</Badge>
+                    <Badge key={p} variant="secondary" className="capitalize">{p === 'password' ? t('passwordProvider') : p}</Badge>
                   ))
                 )}
               </div>
@@ -691,19 +746,19 @@ function UserDetailDrawer({
 
             {/* Actions */}
             <section className="grid grid-cols-2 gap-2">
-              <Button variant="outline" size="sm" onClick={onEdit}><Pencil className="mr-2 h-3.5 w-3.5" />Edit</Button>
+              <Button variant="outline" size="sm" onClick={onEdit}><Pencil className="mr-2 h-3.5 w-3.5" />{t('edit')}</Button>
               {user.isAnonymous ? (
-                <p className="col-span-2 text-xs text-muted-foreground">Anonymous user: no real e-mail or password. Recovery and verification mails are unavailable until it is upgraded to a real account.</p>
+                <p className="col-span-2 text-xs text-muted-foreground">{t('anonymousNote')}</p>
               ) : (
                 <>
-                  <Button variant="outline" size="sm" onClick={onReset}><KeyRound className="mr-2 h-3.5 w-3.5" />Set password</Button>
+                  <Button variant="outline" size="sm" onClick={onReset}><KeyRound className="mr-2 h-3.5 w-3.5" />{t('setPassword')}</Button>
               <Button variant="outline" size="sm" disabled={busy}
-                onClick={() => act(() => api.projects.sendRealmUserRecovery(projectId, user.id), 'Recovery email sent')}>
-                <Mail className="mr-2 h-3.5 w-3.5" />Send recovery
+                onClick={() => act(() => api.projects.sendRealmUserRecovery(projectId, user.id), t('recoverySent'))}>
+                <Mail className="mr-2 h-3.5 w-3.5" />{t('sendRecovery')}
               </Button>
               <Button variant="outline" size="sm" disabled={busy}
-                onClick={() => act(() => api.projects.sendRealmUserVerification(projectId, user.id), 'Verification email sent')}>
-                <Mail className="mr-2 h-3.5 w-3.5" />Send verify
+                onClick={() => act(() => api.projects.sendRealmUserVerification(projectId, user.id), t('verifySent'))}>
+                <Mail className="mr-2 h-3.5 w-3.5" />{t('sendVerify')}
               </Button>
                 </>
               )}
@@ -712,21 +767,21 @@ function UserDetailDrawer({
                   {detail?.mfa && (
                     <p className="text-xs text-muted-foreground" data-testid="mfa-state">
                       {detail.mfa.enrolled
-                        ? 'MFA: set up'
+                        ? t('mfa.enrolled')
                         : detail.mfa.enrollmentRequired
-                          ? 'MFA: required, not set up yet. The user is asked at the next sign-in.'
-                          : 'MFA: not set up, not required'}
+                          ? t('mfa.required')
+                          : t('mfa.off')}
                     </p>
                   )}
                   {detail?.mfa?.enrollmentRequired && !detail.mfa.enrolled ? (
                     <Button variant="outline" size="sm" className="w-full" disabled={busy}
-                      onClick={() => act(() => api.projects.requireRealmUserMfa(projectId, user.id, false), 'MFA requirement removed')}>
-                      <ShieldCheck className="mr-2 h-3.5 w-3.5" />Remove MFA requirement
+                      onClick={() => act(() => api.projects.requireRealmUserMfa(projectId, user.id, false), t('mfa.removed'))}>
+                      <ShieldCheck className="mr-2 h-3.5 w-3.5" />{t('mfa.remove')}
                     </Button>
                   ) : !detail?.mfa?.enrolled ? (
                     <Button variant="outline" size="sm" className="w-full" disabled={busy}
-                      onClick={() => act(() => api.projects.requireRealmUserMfa(projectId, user.id, true), 'User must set up MFA at next login')}>
-                      <ShieldCheck className="mr-2 h-3.5 w-3.5" />Require MFA enrollment
+                      onClick={() => act(() => api.projects.requireRealmUserMfa(projectId, user.id, true), t('mfa.requireDone'))}>
+                      <ShieldCheck className="mr-2 h-3.5 w-3.5" />{t('mfa.require')}
                     </Button>
                   ) : null}
                 </div>
@@ -736,40 +791,41 @@ function UserDetailDrawer({
             {/* Sessions */}
             <section>
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-muted-foreground">Sessions</h3>
+                <h3 className="text-xs font-semibold text-muted-foreground">{t('sessions')}</h3>
                 {sessions.length > 0 && (
                   <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy}
-                    onClick={() => act(() => api.projects.logoutRealmUser(projectId, user.id), 'Signed out of all sessions')}>
-                    <LogOut className="mr-1 h-3.5 w-3.5" />Sign out all
+                    onClick={() => act(() => api.projects.logoutRealmUser(projectId, user.id), t('signedOut'))}>
+                    <LogOut className="mr-1 h-3.5 w-3.5" />{t('signOutAll')}
                   </Button>
                 )}
               </div>
               {sessions.length === 0 ? (
-                <p className="rounded-md border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">No active sessions</p>
+                <p className="rounded-md border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">{tShared('noSessions')}</p>
               ) : (
                 <div className="space-y-2">
                   {sessions.map((s: RealmSession) => (
                     <div key={s.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-xs">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 font-medium">
-                          <Globe className="h-3.5 w-3.5 text-muted-foreground" />{s.ipAddress || 'unknown IP'}
+                          <Globe className="h-3.5 w-3.5 text-muted-foreground" />{s.ipAddress || t('unknownIp')}
                           {s.location && <span className="font-normal text-muted-foreground">· {s.location}</span>}
                         </div>
                         <div className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
                           <Monitor className="h-3 w-3" />
-                          {(s.clients || []).join(', ') || '—'} · last {fmtTs(s.lastAccess)}
+                          {t('session', { clients: (s.clients || []).join(', ') || '—', date: fmtTs(s.lastAccess) })}
                         </div>
                       </div>
                       <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy}
                         onClick={async () => {
                           const ok = await confirmDialog({
-                            title: 'Revoke session',
-                            description: `Sign ${user.email ? `"${user.email}"` : 'this user'} out of this session? Its refresh token stops working at once.`,
+                            title: tShared('revokeTitle'),
+                            confirmText: tShared('revoke'),
+                            description: user.email ? tShared('revokeConfirm', { name: user.email }) : tShared('revokeConfirmUnnamed'),
                             destructive: true,
                           });
-                          if (ok) await act(() => api.projects.revokeRealmUserSession(projectId, user.id, s.id), 'Session revoked');
+                          if (ok) await act(() => api.projects.revokeRealmUserSession(projectId, user.id, s.id), tShared('revoked'));
                         }}>
-                        Revoke
+                        {tShared('revoke')}
                       </Button>
                     </div>
                   ))}
@@ -781,7 +837,7 @@ function UserDetailDrawer({
             <section className="border-t pt-4">
               <Button variant="destructive" size="sm" className="w-full" disabled={busy}
                 onClick={handleDeleteUser}>
-                <Trash2 className="mr-2 h-3.5 w-3.5" />Delete user
+                <Trash2 className="mr-2 h-3.5 w-3.5" />{tShared('delete')}
               </Button>
             </section>
           </div>
@@ -803,6 +859,11 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 
 /* ──────────────────────────────────────────────────────── Sessions Tab */
 function SessionsTab({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectAuth.sessions');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
+  const errors = useRef(tErrors);
+  errors.current = tErrors;
   const [sessions, setSessions] = useState<RealmSessionFull[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -810,7 +871,7 @@ function SessionsTab({ projectId }: { projectId: string }) {
   const load = useCallback(async () => {
     setLoading(true);
     try { setSessions(await api.projects.realmSessions(projectId)); }
-    catch (err: any) { toast.error(err.message); }
+    catch (err: any) { toast.error(errorText(err, errors.current)); }
     finally { setLoading(false); }
   }, [projectId]);
 
@@ -818,14 +879,15 @@ function SessionsTab({ projectId }: { projectId: string }) {
 
   async function revoke(id: string, who?: string) {
     const ok = await confirmDialog({
-      title: 'Revoke session',
-      description: `Sign ${who ? `"${who}"` : 'this user'} out of this session? Its refresh token stops working at once.`,
+      title: tShared('revokeTitle'),
+      confirmText: tShared('revoke'),
+      description: who ? tShared('revokeConfirm', { name: who }) : tShared('revokeConfirmUnnamed'),
       destructive: true,
     });
     if (!ok) return;
     setBusy(true);
-    try { await api.projects.revokeRealmSession(projectId, id); toast.success('Session revoked'); await load(); }
-    catch (err: any) { toast.error(err.message); }
+    try { await api.projects.revokeRealmSession(projectId, id); toast.success(tShared('revoked')); await load(); }
+    catch (err: any) { toast.error(errorText(err, tErrors)); }
     finally { setBusy(false); }
   }
 
@@ -836,26 +898,26 @@ function SessionsTab({ projectId }: { projectId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{sessions.length} active session{sessions.length === 1 ? '' : 's'} across all users</p>
-        <Button variant="outline" size="sm" onClick={load}><RefreshCw className="mr-2 h-3.5 w-3.5" />Refresh</Button>
+        <p className="text-sm text-muted-foreground">{t('count', { count: sessions.length })}</p>
+        <Button variant="outline" size="sm" onClick={load}><RefreshCw className="mr-2 h-3.5 w-3.5" />{tShared('refresh')}</Button>
       </div>
       {sessions.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
           <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><Monitor className="h-6 w-6" /></span>
-          <p className="font-medium">No active sessions</p>
+          <p className="font-medium">{tShared('noSessions')}</p>
         </div>
       ) : (
         <div className="rounded-md border overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="px-4 py-2 text-left font-medium">User</th>
-                <th className="px-4 py-2 text-left font-medium">IP</th>
-                <th className="px-4 py-2 text-left font-medium">Location</th>
-                <th className="px-4 py-2 text-left font-medium">Clients</th>
-                <th className="px-4 py-2 text-left font-medium">Started</th>
-                <th className="px-4 py-2 text-left font-medium">Last access</th>
-                <th className="sticky right-0 bg-muted px-4 py-2 text-right font-medium">Actions</th>
+                <th className="px-4 py-2 text-left font-medium">{t('column.user')}</th>
+                <th className="px-4 py-2 text-left font-medium">{t('column.ip')}</th>
+                <th className="px-4 py-2 text-left font-medium">{t('column.location')}</th>
+                <th className="px-4 py-2 text-left font-medium">{t('column.clients')}</th>
+                <th className="px-4 py-2 text-left font-medium">{t('column.started')}</th>
+                <th className="px-4 py-2 text-left font-medium">{t('column.lastAccess')}</th>
+                <th className="sticky right-0 bg-muted px-4 py-2 text-right font-medium">{t('column.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -868,7 +930,7 @@ function SessionsTab({ projectId }: { projectId: string }) {
                   <td className="px-4 py-2 text-muted-foreground">{fmtTs(s.start)}</td>
                   <td className="px-4 py-2 text-muted-foreground">{fmtTs(s.lastAccess)}</td>
                   <td className="sticky right-0 bg-card px-4 py-2 text-right">
-                    <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => revoke(s.id, s.username || s.userId || undefined)}>Revoke</Button>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => revoke(s.id, s.username || s.userId || undefined)}>{tShared('revoke')}</Button>
                   </td>
                 </tr>
               ))}
@@ -882,6 +944,11 @@ function SessionsTab({ projectId }: { projectId: string }) {
 
 /* ──────────────────────────────────────────────────────── MFA Tab */
 function MfaTab({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectAuth.mfa');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
+  const errors = useRef(tErrors);
+  errors.current = tErrors;
   const [users, setUsers] = useState<MfaUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -889,22 +956,22 @@ function MfaTab({ projectId }: { projectId: string }) {
   const load = useCallback(async () => {
     setLoading(true);
     try { setUsers(await api.projects.realmMfaUsers(projectId)); }
-    catch (err: any) { toast.error(err.message); }
+    catch (err: any) { toast.error(errorText(err, errors.current)); }
     finally { setLoading(false); }
   }, [projectId]);
 
   useEffect(() => { load(); }, [load]);
 
   async function removeFactor(userId: string, credentialId: string, email: string, source?: string) {
-    if (!(await confirmDialog({ title: 'Reset MFA', description: `Remove this MFA factor for "${email}"? They will need to re-enroll.`, destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('resetTitle'), description: t('resetConfirm', { email }), confirmText: t('remove'), destructive: true }))) return;
     setBusy(true);
     try {
       if (source === 'basefyio') await api.projects.removeRealmUserAppMfa(projectId, userId);
       else await api.projects.removeRealmUserMfa(projectId, userId, credentialId);
-      toast.success('MFA factor removed');
+      toast.success(t('removed'));
       await load();
     }
-    catch (err: any) { toast.error(err.message); }
+    catch (err: any) { toast.error(errorText(err, tErrors)); }
     finally { setBusy(false); }
   }
 
@@ -916,16 +983,16 @@ function MfaTab({ projectId }: { projectId: string }) {
     <div className="space-y-4">
       <div className="flex items-center gap-2 rounded-lg border border-info-border bg-info-subtle p-4 text-sm text-info-text">
         <Info className="h-4 w-4 shrink-0" />
-        <p>Users with an enrolled MFA factor: authenticator apps enrolled through the SDK (client.auth.enrollMfa) and factors set up in the hosted login (authenticator app / security key). Removing a factor forces re-enrollment on next login.</p>
+        <p>{t('intro')}</p>
       </div>
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{users.length} user{users.length === 1 ? '' : 's'} with MFA</p>
-        <Button variant="outline" size="sm" onClick={load}><RefreshCw className="mr-2 h-3.5 w-3.5" />Refresh</Button>
+        <p className="text-sm text-muted-foreground">{t('count', { count: users.length })}</p>
+        <Button variant="outline" size="sm" onClick={load}><RefreshCw className="mr-2 h-3.5 w-3.5" />{tShared('refresh')}</Button>
       </div>
       {users.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed">
           <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-md text-brand-text" aria-hidden><ShieldCheck className="h-6 w-6" /></span>
-          <p className="font-medium">No users have MFA enrolled</p>
+          <p className="font-medium">{t('empty')}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -937,10 +1004,10 @@ function MfaTab({ projectId }: { projectId: string }) {
                   <div key={f.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
                     <div className="flex items-center gap-2">
                       <Badge variant="secondary">{f.type}</Badge>
-                      <Badge variant="outline" className="text-xs">{f.source === 'basefyio' ? 'SDK' : 'Hosted login'}</Badge>
-                      <span className="text-muted-foreground">{f.userLabel || ''} {f.createdDate ? `· enrolled ${fmtDateOnly(f.createdDate)}` : ''}</span>
+                      <Badge variant="outline" className="text-xs">{f.source === 'basefyio' ? t('sdk') : t('hosted')}</Badge>
+                      <span className="text-muted-foreground">{f.userLabel || ''} {f.createdDate ? t('enrolled', { date: fmtDateOnly(f.createdDate) }) : ''}</span>
                     </div>
-                    <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => removeFactor(u.id, f.id, u.email, f.source)}>Remove</Button>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" disabled={busy} onClick={() => removeFactor(u.id, f.id, u.email, f.source)}>{t('remove')}</Button>
                   </div>
                 ))}
               </div>
@@ -954,6 +1021,10 @@ function MfaTab({ projectId }: { projectId: string }) {
 
 /* ──────────────────────────────────────────────────────── Policies Tab */
 function PoliciesTab({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectAuth.policies');
+  const tErrors = useTranslations('errors');
+  const errors = useRef(tErrors);
+  errors.current = tErrors;
   const [pol, setPol] = useState<RealmPolicies | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -961,7 +1032,7 @@ function PoliciesTab({ projectId }: { projectId: string }) {
   useEffect(() => {
     api.projects.getAuthPolicies(projectId)
       .then((p) => setPol({ ...p, password: { ...p.password, minLength: p.password.minLength || 6 } }))
-      .catch((err) => toast.error(err.message))
+      .catch((err) => toast.error(errorText(err, errors.current)))
       .finally(() => setLoading(false));
   }, [projectId]);
 
@@ -990,8 +1061,8 @@ function PoliciesTab({ projectId }: { projectId: string }) {
         ...(pol.revokeRefreshToken !== undefined ? { revokeRefreshToken: pol.revokeRefreshToken } : {}),
       });
       setPol(updated);
-      toast.success('Policies saved');
-    } catch (err: any) { toast.error(err.message); }
+      toast.success(t('saved'));
+    } catch (err: any) { toast.error(errorText(err, tErrors)); }
     finally { setSaving(false); }
   }
 
@@ -1008,19 +1079,19 @@ function PoliciesTab({ projectId }: { projectId: string }) {
       <div className="rounded-lg border p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold">Brute-force protection</h3>
-            <p className="text-xs text-muted-foreground">Temporarily lock accounts after repeated failed logins.</p>
+            <h3 className="text-sm font-semibold">{t('bruteForce')}</h3>
+            <p className="text-xs text-muted-foreground">{t('bruteForceHint')}</p>
           </div>
-          <Toggle label="Brute-force protection" checked={pol.bruteForceProtected} onChange={(v) => set({ bruteForceProtected: v })} />
+          <Toggle label={t('bruteForce')} checked={pol.bruteForceProtected} onChange={(v) => set({ bruteForceProtected: v })} />
         </div>
         {pol.bruteForceProtected && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <NumField label="Max login failures" min={1} max={100} value={pol.failureFactor} onChange={(v) => set({ failureFactor: v })} />
-            <NumField label="Wait increment (seconds)" min={0} max={86400} value={pol.waitIncrementSeconds} onChange={(v) => set({ waitIncrementSeconds: v })} />
-            <NumField label="Max wait (seconds)" min={0} max={86400} value={pol.maxFailureWaitSeconds} onChange={(v) => set({ maxFailureWaitSeconds: v })} />
+            <NumField label={t('maxFailures')} min={1} max={100} value={pol.failureFactor} onChange={(v) => set({ failureFactor: v })} />
+            <NumField label={t('waitIncrement')} min={0} max={86400} value={pol.waitIncrementSeconds} onChange={(v) => set({ waitIncrementSeconds: v })} />
+            <NumField label={t('maxWait')} min={0} max={86400} value={pol.maxFailureWaitSeconds} onChange={(v) => set({ maxFailureWaitSeconds: v })} />
             <div className="flex items-center justify-between rounded-md border px-3 py-2">
-              <span className="text-sm">Permanent lockout</span>
-              <Toggle label="Permanent lockout" checked={pol.permanentLockout} onChange={(v) => set({ permanentLockout: v })} />
+              <span className="text-sm">{t('lockout')}</span>
+              <Toggle label={t('lockout')} checked={pol.permanentLockout} onChange={(v) => set({ permanentLockout: v })} />
             </div>
           </div>
         )}
@@ -1031,15 +1102,12 @@ function PoliciesTab({ projectId }: { projectId: string }) {
         <div className="rounded-lg border p-6 space-y-2">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-semibold">Single-use refresh tokens</h3>
+              <h3 className="text-sm font-semibold">{t('singleUse')}</h3>
               <p className="text-xs text-muted-foreground">
-                Each refresh token works once; a token that was already used is refused, so a stolen token stops
-                working after the next refresh. Off by default. Before you turn it on, make sure your app refreshes
-                from one place at a time: two tabs or requests refreshing with the same token at once will sign one
-                of them out.
+                {t('singleUseHint')}
               </p>
             </div>
-            <Toggle label="Single-use refresh tokens" checked={pol.revokeRefreshToken} onChange={(v) => set({ revokeRefreshToken: v })} />
+            <Toggle label={t('singleUse')} checked={pol.revokeRefreshToken} onChange={(v) => set({ revokeRefreshToken: v })} />
           </div>
         </div>
       )}
@@ -1047,23 +1115,23 @@ function PoliciesTab({ projectId }: { projectId: string }) {
       {/* Password policy */}
       <div className="rounded-lg border p-6 space-y-4">
         <div>
-          <h3 className="text-sm font-semibold">Password policy</h3>
-          <p className="text-xs text-muted-foreground">Complexity rules enforced when users set a password.</p>
+          <h3 className="text-sm font-semibold">{t('password')}</h3>
+          <p className="text-xs text-muted-foreground">{t('passwordHint')}</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <NumField label="Minimum length (6-128)" min={6} max={128} value={pol.password.minLength} onChange={(v) => setPw({ minLength: v })} />
-          <NumField label="Password history (remembered)" min={0} max={24} value={pol.password.historyCount} onChange={(v) => setPw({ historyCount: v })} />
-          <NumField label="Expiry (days, 0 = never)" min={0} max={3650} value={pol.password.expiryDays} onChange={(v) => setPw({ expiryDays: v })} />
+          <NumField label={t('minLength')} min={6} max={128} value={pol.password.minLength} onChange={(v) => setPw({ minLength: v })} />
+          <NumField label={t('history')} min={0} max={24} value={pol.password.historyCount} onChange={(v) => setPw({ historyCount: v })} />
+          <NumField label={t('expiry')} min={0} max={3650} value={pol.password.expiryDays} onChange={(v) => setPw({ expiryDays: v })} />
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <CheckRow label="Require uppercase letter" checked={pol.password.requireUppercase} onChange={(v) => setPw({ requireUppercase: v })} />
-          <CheckRow label="Require lowercase letter" checked={pol.password.requireLowercase} onChange={(v) => setPw({ requireLowercase: v })} />
-          <CheckRow label="Require digit" checked={pol.password.requireDigits} onChange={(v) => setPw({ requireDigits: v })} />
-          <CheckRow label="Require special character" checked={pol.password.requireSpecial} onChange={(v) => setPw({ requireSpecial: v })} />
+          <CheckRow label={t('uppercase')} checked={pol.password.requireUppercase} onChange={(v) => setPw({ requireUppercase: v })} />
+          <CheckRow label={t('lowercase')} checked={pol.password.requireLowercase} onChange={(v) => setPw({ requireLowercase: v })} />
+          <CheckRow label={t('digit')} checked={pol.password.requireDigits} onChange={(v) => setPw({ requireDigits: v })} />
+          <CheckRow label={t('special')} checked={pol.password.requireSpecial} onChange={(v) => setPw({ requireSpecial: v })} />
         </div>
       </div>
 
-      <Button onClick={save} disabled={saving || policyProblem}>{saving ? 'Saving…' : 'Save policies'}</Button>
+      <Button onClick={save} disabled={saving || policyProblem}>{saving ? t('saving') : t('save')}</Button>
     </div>
   );
 }
@@ -1084,13 +1152,14 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 function NumField({ label, value, onChange, min, max }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number }) {
+  const t = useTranslations('projectAuth.policies');
   const bad = (min != null && value < min) || (max != null && value > max) || !Number.isInteger(value);
   return (
     <div className="space-y-1">
       <Label className="text-xs">{label}</Label>
       <Input type="number" value={value} min={min} max={max} aria-invalid={bad} className={bad ? 'border-destructive' : undefined}
         onChange={(e) => onChange(Number(e.target.value) || 0)} />
-      {bad && <p className="text-xs text-destructive">Enter a whole number{min != null && max != null ? ` between ${min} and ${max}` : ''}.</p>}
+      {bad && <p className="text-xs text-destructive">{min != null && max != null ? t('numberBetween', { min, max }) : t('number')}</p>}
     </div>
   );
 }
@@ -1115,15 +1184,15 @@ type ProviderId =
   | 'facebook'
   | 'twitter';
 
-const PROVIDER_DEFS: { id: ProviderId; label: string; iconText: string }[] = [
-  { id: 'google', label: 'Google', iconText: 'G' },
-  { id: 'microsoft', label: 'Microsoft', iconText: 'M' },
-  { id: 'apple', label: 'Apple', iconText: 'A' },
-  { id: 'github', label: 'GitHub', iconText: 'GH' },
-  { id: 'gitlab', label: 'GitLab', iconText: 'GL' },
-  { id: 'linkedin', label: 'LinkedIn', iconText: 'in' },
-  { id: 'facebook', label: 'Facebook', iconText: 'f' },
-  { id: 'twitter', label: 'Twitter', iconText: 'X' },
+const PROVIDER_DEFS: { id: ProviderId; name: string; iconText: string }[] = [
+  { id: 'google', name: 'Google', iconText: 'G' },
+  { id: 'microsoft', name: 'Microsoft', iconText: 'M' },
+  { id: 'apple', name: 'Apple', iconText: 'A' },
+  { id: 'github', name: 'GitHub', iconText: 'GH' },
+  { id: 'gitlab', name: 'GitLab', iconText: 'GL' },
+  { id: 'linkedin', name: 'LinkedIn', iconText: 'in' },
+  { id: 'facebook', name: 'Facebook', iconText: 'f' },
+  { id: 'twitter', name: 'Twitter', iconText: 'X' },
 ];
 
 function ProviderLogo({ provider }: { provider: ProviderId }) {
@@ -1174,7 +1243,7 @@ function ProviderLogo({ provider }: { provider: ProviderId }) {
   if (provider === 'linkedin') {
     return (
       <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-[#0A66C2] text-xs font-semibold text-white">
-        in
+        in{/* i18n-lint-disable-line -- logo */}
       </div>
     );
   }
@@ -1201,6 +1270,7 @@ function ProvidersTab({
   config: ProjectAuthConfig;
   onSaved: (c: ProjectAuthConfig) => void;
 }) {
+  const t = useTranslations('projectAuth.providers');
   const [callbackUrls, setCallbackUrls] = useState<Record<string, string>>({});
   // alias → whether the identity provider trusts the address it hands over.
   const [trustEmail, setTrustEmail] = useState<Record<string, boolean>>({});
@@ -1230,7 +1300,7 @@ function ProvidersTab({
     <div className="space-y-6">
       <div className="flex items-center gap-2 rounded-lg border border-info-border bg-info-subtle p-4 text-sm text-info-text">
         <Info className="h-4 w-4 shrink-0" />
-        <p>Configure sign-in providers for your app. Users can sign in with enabled providers via basefyio Auth SDK.</p>
+        <p>{t('intro')}</p>
       </div>
 
       <RedirectUrlsCard projectId={projectId} config={config} onSaved={onSaved} />
@@ -1240,7 +1310,7 @@ function ProvidersTab({
           key={p.id}
           projectId={projectId}
           provider={p.id}
-          label={p.label}
+          label={p.name}
           icon={<ProviderLogo provider={p.id} />}
           enabled={Boolean((config as any)[`${p.id}Enabled`])}
           clientId={String((config as any)[`${p.id}ClientId`] || '')}
@@ -1263,6 +1333,8 @@ function RedirectUrlsCard({
   config: ProjectAuthConfig;
   onSaved: (c: ProjectAuthConfig) => void;
 }) {
+  const t = useTranslations('projectAuth.providers.redirect');
+  const tErrors = useTranslations('errors');
   const [urls, setUrls] = useState<string[]>(config.redirectUrls ?? []);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -1273,9 +1345,9 @@ function RedirectUrlsCard({
       const updated = await api.projects.updateAuthConfig(projectId, { redirectUrls: next });
       setUrls(updated.redirectUrls ?? next);
       onSaved(updated);
-      toast.success('Redirect URLs saved');
+      toast.success(t('saved'));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -1289,11 +1361,11 @@ function RedirectUrlsCard({
       const url = new URL(value);
       if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('scheme');
       if (url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
-        toast.error('Use https. Plain http is only allowed for localhost, because the tokens travel in the URL.');
+        toast.error(t('needsHttps'));
         return;
       }
     } catch {
-      toast.error('Enter a full http(s) URL, e.g. https://app.example.com/auth/callback');
+      toast.error(t('invalid'));
       return;
     }
     if (urls.includes(value)) {
@@ -1309,19 +1381,16 @@ function RedirectUrlsCard({
       <div className="flex items-center gap-3">
         <Globe className="h-5 w-5 text-muted-foreground" />
         <div>
-          <h3 className="text-sm font-semibold">Redirect URLs</h3>
+          <h3 className="text-sm font-semibold">{t('title')}</h3>
           <p className="text-xs text-muted-foreground">
-            Where a social sign-in may send the browser back to. Pass one as{' '}
-            <code className="font-mono">redirect_to</code>{' '}
-            and the tokens arrive in that URL&apos;s fragment.
+            {t.rich('hint', { code: (chunks) => <code className="font-mono">{chunks}</code> })}
           </p>
         </div>
       </div>
 
       {urls.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          None yet — without one, sign-in can only return to a path on the API host,
-          which is no use to an app on its own domain.
+          {t('empty')}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -1334,7 +1403,7 @@ function RedirectUrlsCard({
                 className="shrink-0"
                 disabled={saving}
                 onClick={() => void save(urls.filter((u) => u !== url))}
-                aria-label={`Remove ${url}`}
+                aria-label={t('remove', { url })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -1357,13 +1426,11 @@ function RedirectUrlsCard({
           className="font-mono text-xs"
         />
         <Button variant="outline" className="shrink-0" disabled={saving} onClick={add}>
-          <Plus className="mr-1 h-4 w-4" /> Add
+          <Plus className="mr-1 h-4 w-4" /> {t('add')}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        A URL also covers the paths under it, so{' '}
-        <code className="font-mono">https://app.example.com</code>{' '}
-        allows any callback on that origin. Anything not listed falls back to the API host.
+        {t.rich('scope', { code: (chunks) => <code className="font-mono">{chunks}</code> })}
       </p>
     </div>
   );
@@ -1392,6 +1459,9 @@ function ProviderCard({
   trustEmail: boolean;
   onSaved: (c: ProjectAuthConfig) => void;
 }) {
+  const t = useTranslations('projectAuth.providers.card');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [isEnabled, setIsEnabled] = useState(enabled);
   const [trustEmail, setTrustEmail] = useState(initialTrustEmail);
   const [clientId, setClientId] = useState(initialClientId);
@@ -1411,16 +1481,16 @@ function ProviderCard({
       const updated = await api.projects.saveProvider(projectId, provider, payload);
       onSaved(updated);
       setClientSecret('');
-      toast.success(`${label} provider ${isEnabled ? 'enabled' : 'disabled'}`);
+      toast.success(t(isEnabled ? 'enabled' : 'disabled', { provider: label }));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
   }
 
-  function copyCallback() {
-    navigator.clipboard.writeText(callbackUrl);
+  async function copyCallback() {
+    if (!(await copyText(callbackUrl))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -1432,14 +1502,14 @@ function ProviderCard({
           {icon}
           <div>
             <h3 className="text-sm font-semibold">{label}</h3>
-            <p className="text-xs text-muted-foreground">Allow users to sign in with {label}</p>
+            <p className="text-xs text-muted-foreground">{t('hint', { provider: label })}</p>
           </div>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={isEnabled}
-          aria-label={`Enable ${label} sign-in`}
+          aria-label={t('enable', { provider: label })}
           onClick={() => setIsEnabled(!isEnabled)}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
             isEnabled ? 'bg-primary' : 'bg-input'
@@ -1452,34 +1522,34 @@ function ProviderCard({
       {isEnabled && (
         <div className="space-y-4 pt-2">
           <div className="space-y-1.5">
-            <Label>Callback URL</Label>
+            <Label>{t('callback')}</Label>
             <div className="flex gap-2">
               <Input value={callbackUrl} readOnly className="font-mono text-xs bg-muted" />
-              <Button variant="outline" size="icon" className="shrink-0" onClick={copyCallback} aria-label="Copy callback URL">
+              <Button variant="outline" size="icon" className="shrink-0" onClick={copyCallback} aria-label={t('copyCallback')}>
                 {copied ? <Check className="h-4 w-4 text-success-text" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Add this URL to your {label} OAuth app&apos;s authorized redirect URIs.
+              {t('callbackHint', { provider: label })}
             </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Client ID</Label>
+              <Label>{t('clientId')}</Label>
               <Input
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-                placeholder={`${label} Client ID`}
+                placeholder={t('clientIdPlaceholder', { provider: label })}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Client Secret</Label>
+              <Label>{t('clientSecret')}</Label>
               <Input
                 type="password"
                 value={clientSecret}
                 onChange={(e) => setClientSecret(e.target.value)}
-                placeholder={hasSecret ? '••••••••  (saved)' : 'Enter client secret'}
+                placeholder={hasSecret ? tShared('saved') : t('clientSecretPlaceholder')}
               />
             </div>
           </div>
@@ -1492,16 +1562,15 @@ function ProviderCard({
               onChange={(e) => setTrustEmail(e.target.checked)}
             />
             <span>
-              <span className="font-medium">Trust the e-mail address from {label}</span>
+              <span className="font-medium">{t('trust', { provider: label })}</span>
               <span className="block text-xs text-muted-foreground">
-                Users who sign in with {label} get <code>email_verified: true</code> without a verification
-                mail. {label} only shares addresses it has verified. Turn off to require your own verification.
+                {t.rich('trustHint', { provider: label, code: (chunks) => <code>{chunks}</code> })}
               </span>
             </span>
           </label>
 
           <Button onClick={handleSave} disabled={saving || !clientId}>
-            {saving ? 'Saving...' : `Save ${label} Settings`}
+            {saving ? tShared('saving') : t('save', { provider: label })}
           </Button>
         </div>
       )}
@@ -1509,7 +1578,7 @@ function ProviderCard({
       {!isEnabled && enabled && (
         <div className="pt-2">
           <Button variant="outline" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving...' : `Disable ${label}`}
+            {saving ? tShared('saving') : t('disable', { provider: label })}
           </Button>
         </div>
       )}
@@ -1527,6 +1596,9 @@ function SettingsTab({
   config: ProjectAuthConfig;
   onSaved: (c: ProjectAuthConfig) => void;
 }) {
+  const t = useTranslations('projectAuth.settings');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [selfSignup, setSelfSignup] = useState(config.allowSignup);
   const [emailVerification, setEmailVerification] = useState(config.requireEmailVerify);
   const [minPwLen, setMinPwLen] = useState(String(config.minPasswordLength));
@@ -1538,11 +1610,11 @@ function SettingsTab({
 
   const minPwNum = Number(minPwLen);
   const minPwError = !/^\d+$/.test(minPwLen.trim()) || minPwNum < 6 || minPwNum > 128
-    ? 'Enter a whole number between 6 and 128.' : null;
+    ? t('password.minLengthError') : null;
   const expiryEmpty = tokenExpiry.trim() === '';
   const expiryNum = expiryEmpty ? 0 : Number(tokenExpiry);
   const expiryError = !expiryEmpty && (!/^\d+$/.test(tokenExpiry.trim()) || expiryNum < 300 || expiryNum > 2000000000)
-    ? 'Leave empty to stay signed in until sign-out, or enter at least 300 seconds.' : null;
+    ? t('password.expiryError') : null;
 
   async function handleSave() {
     if (minPwError || expiryError) return;
@@ -1557,9 +1629,9 @@ function SettingsTab({
         mfaEnforceEnrollment: enforceMfa,
       });
       onSaved(updated);
-      toast.success('Settings saved');
+      toast.success(t('saved'));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -1570,21 +1642,21 @@ function SettingsTab({
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <KeyRound className="h-4 w-4 text-muted-foreground" />
-          Registration
+          {t('registration')}
         </h3>
         <ToggleSetting
-          label="Allow self-signup"
-          description="Users can create accounts via SDK (client.auth.signUp)"
+          label={t('signup.label')}
+          description={t('signup.description')}
           checked={selfSignup}
           onChange={setSelfSignup}
         />
         <ToggleSetting
-          label="Allow anonymous sign-in"
-          description="client.auth.signInAnonymously() creates a temporary user whose tokens carry is_anonymous: true (readable in policies through auth.jwt()). It can be turned into a real account later with upgradeAnonymous(), keeping the same user id. Off by default."
+          label={t('anonymous.label')}
+          description={t('anonymous.description')}
           checked={allowAnonymous}
           onChange={setAllowAnonymous}
         />
-        <p className="text-xs text-muted-foreground">Saved with “Save Settings” at the bottom of this page.</p>
+        <p className="text-xs text-muted-foreground">{t('savedBelow')}</p>
       </div>
 
       <BotProtectionCard projectId={projectId} config={config} onSaved={onSaved} />
@@ -1598,11 +1670,11 @@ function SettingsTab({
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-          Multi-factor authentication
+          {t('mfa.title')}
         </h3>
         <ToggleSetting
-          label="Enforce MFA enrollment at sign-in"
-          description="Users you marked with “Require MFA enrollment” get no session until they enroll an authenticator app through the SDK (an enrollment challenge is returned instead). Off: they sign in and the response carries mfaEnrollmentRequired for your app to prompt."
+          label={t('mfa.label')}
+          description={t('mfa.description')}
           checked={enforceMfa}
           onChange={setEnforceMfa}
         />
@@ -1611,11 +1683,11 @@ function SettingsTab({
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Mail className="h-4 w-4 text-muted-foreground" />
-          Email Verification
+          {t('verification.title')}
         </h3>
         <ToggleSetting
-          label="Send an email verification code at sign-up"
-          description="Mail a 6-digit code when users sign up through the SDK or the API. Users can still sign in; emailVerified stays false until they enter the code. Sign-ups on the hosted login page do not get the code: send them one with verify-email/resend (resendVerification in the SDK)."
+          label={t('verification.label')}
+          description={t('verification.description')}
           checked={emailVerification}
           onChange={setEmailVerification}
         />
@@ -1624,24 +1696,24 @@ function SettingsTab({
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Shield className="h-4 w-4 text-muted-foreground" />
-          Password Policy
+          {t('password.title')}
         </h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label>Minimum length</Label>
+            <Label>{t('password.minLength')}</Label>
             <Input type="number" value={minPwLen} onChange={(e) => setMinPwLen(e.target.value)} min={6} max={128}
               aria-invalid={!!minPwError} className={minPwError ? 'border-destructive' : undefined} />
             {minPwError && <p className="text-xs text-destructive">{minPwError}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label>Token expiry (seconds)</Label>
+            <Label>{t('password.expiry')}</Label>
             <Input type="number" value={tokenExpiry} onChange={(e) => setTokenExpiry(e.target.value)} min={300}
-              placeholder="Empty: until sign-out"
+              placeholder={t('password.expiryPlaceholder')}
               aria-invalid={!!expiryError} className={expiryError ? 'border-destructive' : undefined} />
             {expiryError ? (
               <p className="text-xs text-destructive">{expiryError}</p>
             ) : expiryEmpty ? (
-              <p className="text-xs text-muted-foreground">Users stay signed in until they sign out. Access tokens renew in the background every hour.</p>
+              <p className="text-xs text-muted-foreground">{t('password.expiryEmpty')}</p>
             ) : null}
           </div>
         </div>
@@ -1649,11 +1721,11 @@ function SettingsTab({
 
       <div className="flex items-center gap-2 rounded-lg border border-info-border bg-info-subtle p-4 text-sm text-info-text">
         <Info className="h-4 w-4 shrink-0" />
-        <p>Settings are saved per-project. Changes will take effect immediately for new auth requests.</p>
+        <p>{t('note')}</p>
       </div>
 
       <Button onClick={handleSave} disabled={saving || !!minPwError || !!expiryError}>
-        {saving ? 'Saving...' : 'Save Settings'}
+        {saving ? tShared('saving') : t('save')}
       </Button>
     </div>
   );
@@ -1669,6 +1741,9 @@ function BotProtectionCard({
   config: ProjectAuthConfig;
   onSaved: (c: ProjectAuthConfig) => void;
 }) {
+  const t = useTranslations('projectAuth.settings.bot');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [enabled, setEnabled] = useState(config.captchaEnabled ?? false);
   const [provider, setProvider] = useState<'turnstile' | 'hcaptcha'>(config.captchaProvider ?? 'turnstile');
   const [siteKey, setSiteKey] = useState(config.captchaSiteKey ?? '');
@@ -1686,7 +1761,7 @@ function BotProtectionCard({
       setEnabled(updated.captchaEnabled ?? false);
       toast.success(ok);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -1696,39 +1771,39 @@ function BotProtectionCard({
     <div className="rounded-lg border p-6 space-y-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         <Bot className="h-4 w-4 text-muted-foreground" />
-        Bot protection
+        {t('title')}
       </h3>
       <ToggleSetting
-        label="Require a CAPTCHA"
-        description="When on, sign-up, sign-in, anonymous sign-in, magic link, password reset and verification resend are refused unless the request carries a captchaToken your app got from the widget (SDK: captchaToken option; supabase-js: options.captchaToken). If the provider cannot be reached, these requests are refused too. Off by default."
+        label={t('label')}
+        description={t('description')}
         checked={enabled}
         onChange={setEnabled}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="captcha-provider">Provider</Label>
+          <Label htmlFor="captcha-provider">{t('provider')}</Label>
           <FormSelect id="captcha-provider"
             className="h-9 w-full"
             value={provider}
             onChange={(e) => setProvider(e.target.value as 'turnstile' | 'hcaptcha')}
 >
-            <option value="turnstile">Cloudflare Turnstile</option>
+            <option value="turnstile">Cloudflare Turnstile</option>{/* i18n-lint-disable-line -- product name */}
             <option value="hcaptcha">hCaptcha</option>
           </FormSelect>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="captcha-site-key">Site key (public)</Label>
-          <Input id="captcha-site-key" value={siteKey} onChange={(e) => setSiteKey(e.target.value)} placeholder="Used by your app's widget" autoComplete="off" />
+          <Label htmlFor="captcha-site-key">{t('siteKey')}</Label>
+          <Input id="captcha-site-key" value={siteKey} onChange={(e) => setSiteKey(e.target.value)} placeholder={t('siteKeyPlaceholder')} autoComplete="off" />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor="captcha-secret">Secret key</Label>
+          <Label htmlFor="captcha-secret">{t('secretKey')}</Label>
           <Input id="captcha-secret" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password"
-            placeholder={secretSet ? 'Set. Leave empty to keep it, or paste a new one' : 'Paste the secret key from your provider'}
+            placeholder={secretSet ? t('secretKeep') : t('secretPaste')}
             aria-invalid={missingSecret} className={missingSecret ? 'border-destructive' : undefined} />
           <p className="text-xs text-muted-foreground">
-            {secretSet ? 'A secret key is stored (encrypted). It is never shown again.' : 'Stored encrypted and never shown again.'}
+            {secretSet ? t('secretStored') : t('secretNote')}
           </p>
-          {missingSecret && <p className="text-xs text-destructive">A secret key is needed to turn this on.</p>}
+          {missingSecret && <p className="text-xs text-destructive">{t('secretMissing')}</p>}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -1738,16 +1813,16 @@ function BotProtectionCard({
             captchaProvider: provider,
             captchaSiteKey: siteKey.trim() || null,
             ...(secret.trim() ? { captchaSecretKey: secret.trim() } : {}),
-          }, 'Bot protection saved')}>
-          {saving ? 'Saving...' : 'Save bot protection'}
+          }, t('saved'))}>
+          {saving ? tShared('saving') : t('save')}
         </Button>
         {secretSet && (
           <Button size="sm" variant="outline" disabled={saving}
-            onClick={() => save({ captchaSecretKey: null }, 'Secret key removed; bot protection is off')}>
-            Remove secret key
+            onClick={() => save({ captchaSecretKey: null }, t('removed'))}>
+            {t('remove')}
           </Button>
         )}
-        <span className="text-xs text-muted-foreground">Saves the bot protection settings above only.</span>
+        <span className="text-xs text-muted-foreground">{t('saveNote')}</span>
       </div>
     </div>
   );
@@ -1758,6 +1833,7 @@ function BotProtectionCard({
  * run there, and nothing else in the dashboard said where "there" was.
  */
 function HostedLoginCard({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectAuth.settings.hosted');
   const [info, setInfo] = useState<HostedLoginInfo | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -1776,44 +1852,42 @@ function HostedLoginCard({ projectId }: { projectId: string }) {
     };
   }, [projectId]);
 
-  async function copy(value: string, what: string) {
+  async function copy(value: string, done: string) {
     try {
       await navigator.clipboard.writeText(value);
-      toast.success(`${what} copied`);
+      toast.success(done);
     } catch {
-      toast.error('Could not copy. Select the text and copy it instead.');
+      toast.error(t('copyFailed'));
     }
   }
 
-  const rows: { label: string; value: string }[] = info
+  const rows: { id: 'page' | 'passkey'; value: string }[] = info
     ? [
-        { label: 'Hosted login page', value: info.pageBase },
-        { label: 'Start a passkey sign-in', value: info.startUrl('passkey') },
+        { id: 'page', value: info.pageBase },
+        { id: 'passkey', value: info.startUrl('passkey') },
       ]
     : [];
+
+  const mono = (chunks: React.ReactNode) => <code className="font-mono">{chunks}</code>;
 
   return (
     <div className="rounded-lg border p-6 space-y-4" data-testid="hosted-login-card">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         <Globe className="h-4 w-4 text-muted-foreground" />
-        Hosted login page
+        {t('title')}
       </h3>
       <p className="text-xs text-muted-foreground">
-        Social sign-in, passkeys and authenticator-app (MFA) setup run on this project&apos;s hosted login page,
-        served by basefyio{info ? <> on <code className="font-mono">{info.host}</code></> : null}. Your app does not
-        link to a fixed page: it starts one sign-in with the SDK (
-        <code className="font-mono">bf.auth.signInWithPasskey()</code>,{' '}
-        <code className="font-mono">registerPasskey()</code>,{' '}
-        <code className="font-mono">signInWithProvider(&apos;google&apos;)</code>) or with{' '}
-        <code className="font-mono">GET …/auth/signin/&lt;provider&gt;?redirect_to=&lt;your URL&gt;</code> and the anon
-        key, which answers the page&apos;s address for that attempt. Afterwards the browser returns to{' '}
-        <code className="font-mono">redirect_to</code>, which must be listed under Providers → Redirect URLs. A passkey
-        belongs to the login page&apos;s host name, so it works there and not on your own domain.
+        {info ? t.rich('introHost', { host: info.host, code: mono }) : t('intro')}{' '}
+        {t.rich('usage', {
+          providerCall: "signInWithProvider('google')",
+          request: `GET …/auth/signin/<provider>?redirect_to=<${t('requestUrl')}>`,
+          code: mono,
+        })}
       </p>
-      {failed && <p className="text-xs text-muted-foreground">The address could not be loaded. Reload the page to try again.</p>}
+      {failed && <p className="text-xs text-muted-foreground">{t('failed')}</p>}
       {rows.map((row) => (
-        <div key={row.label} className="space-y-1">
-          <Label className="text-xs">{row.label}</Label>
+        <div key={row.id} className="space-y-1">
+          <Label className="text-xs">{t(`${row.id}.label`)}</Label>
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-xs" title={row.value}>
               {row.value}
@@ -1823,8 +1897,8 @@ function HostedLoginCard({ projectId }: { projectId: string }) {
               variant="outline"
               size="icon"
               className="h-8 w-8 shrink-0"
-              aria-label={`Copy ${row.label.toLowerCase()}`}
-              onClick={() => void copy(row.value, row.label)}
+              aria-label={t(`${row.id}.copy`)}
+              onClick={() => void copy(row.value, t(`${row.id}.copied`))}
             >
               <Copy className="h-3.5 w-3.5" />
             </Button>
@@ -1845,6 +1919,9 @@ function PasskeysCard({
   config: ProjectAuthConfig;
   onSaved: (c: ProjectAuthConfig) => void;
 }) {
+  const t = useTranslations('projectAuth.settings.passkeys');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const saved = config.passkeyEnabled ?? false;
   const [enabled, setEnabled] = useState(saved);
   const [saving, setSaving] = useState(false);
@@ -1855,10 +1932,10 @@ function PasskeysCard({
       const updated = await api.projects.updateAuthConfig(projectId, { passkeyEnabled: enabled });
       onSaved(updated);
       setEnabled(updated.passkeyEnabled ?? false);
-      toast.success(updated.passkeyEnabled ? 'Passkeys are on' : 'Passkeys are off');
+      toast.success(updated.passkeyEnabled ? t('on') : t('off'));
     } catch (err: any) {
       setEnabled(saved);
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -1868,17 +1945,17 @@ function PasskeysCard({
     <div className="rounded-lg border p-6 space-y-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         <KeyRound className="h-4 w-4 text-muted-foreground" />
-        Passkeys
+        {t('title')}
       </h3>
       <ToggleSetting
-        label="Allow sign-in with a passkey"
-        description="Users register and use passkeys on this project's hosted login page (SDK: signInWithPasskey, registerPasskey), not in a sign-in form on your own site. A passkey belongs to the hostname of that login page, the platform's sign-in hostname, so it cannot be used on your own domain. Password and social sign-in keep working. Turning this off restores the previous login flow; registered passkeys are kept. Off by default."
+        label={t('label')}
+        description={t('description')}
         checked={enabled}
         onChange={setEnabled}
       />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={saving || enabled === saved} onClick={save}>
-          {saving ? 'Saving...' : 'Save passkeys'}
+          {saving ? tShared('saving') : t('save')}
         </Button>
       </div>
     </div>
@@ -1887,6 +1964,9 @@ function PasskeysCard({
 
 /** The read-only `auth.users` copy of the end users in the project database. Saved on its own. */
 function AuthUsersTableCard({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectAuth.settings.usersTable');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [status, setStatus] = useState<AuthUsersTableStatus | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -1915,10 +1995,10 @@ function AuthUsersTableCard({ projectId }: { projectId: string }) {
       const updated = await api.projects.setAuthUsersTable(projectId, enabled);
       setStatus(updated);
       setEnabled(updated.enabled);
-      toast.success(updated.enabled ? 'The auth.users table is on' : 'The auth.users table is off');
+      toast.success(updated.enabled ? t('on') : t('off'));
     } catch (err: any) {
       setEnabled(status?.enabled ?? false);
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -1928,29 +2008,30 @@ function AuthUsersTableCard({ projectId }: { projectId: string }) {
     <div className="rounded-lg border p-6 space-y-4" data-testid="auth-users-table-card">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         <Users className="h-4 w-4 text-muted-foreground" />
-        auth.users table
+        {t('title')}
       </h3>
       {failed ? (
-        <p className="text-xs text-muted-foreground">This setting could not be loaded. Reload the page to try again.</p>
+        <p className="text-xs text-muted-foreground">{t('failed')}</p>
       ) : !status ? (
-        <p className="text-xs text-muted-foreground">Loading...</p>
+        <p className="text-xs text-muted-foreground">{t('loading')}</p>
       ) : (
         <>
           <ToggleSetting
-            label="Keep a copy of your users in the database"
-            description="Creates auth.users in this project's database and keeps it in step with your users, so foreign keys and sign-up triggers that reference it work. Treat it as read-only: manage users here or through the SDK. The anon and authenticated roles cannot read it. Turning this off stops the updates and keeps the table and its rows. Off by default."
+            label={t('label')}
+            description={t('description')}
             checked={enabled}
             onChange={setEnabled}
           />
           {status.enabled && status.rows !== null && (
             <p className="text-xs text-muted-foreground">
-              {status.rows} {status.rows === 1 ? 'row' : 'rows'}
-              {status.syncedAt ? `, last full copy ${formatDateTime(status.syncedAt)}` : ''}
+              {status.syncedAt
+                ? t('rowsSynced', { count: status.rows, date: formatDateTime(status.syncedAt) })
+                : t('rows', { count: status.rows })}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={saving || enabled === status.enabled} onClick={save}>
-              {saving ? 'Saving...' : 'Save users table'}
+              {saving ? tShared('saving') : t('save')}
             </Button>
           </div>
         </>
@@ -1960,6 +2041,11 @@ function AuthUsersTableCard({ projectId }: { projectId: string }) {
 }
 
 /* ────────────────────────────────────────────────────── Email Tab */
+const SES_REGIONS = [
+  'us-east-1', 'us-east-2', 'us-west-2', 'eu-west-1', 'eu-central-1',
+  'ap-south-1', 'ap-southeast-1', 'ap-southeast-2', 'ap-northeast-1',
+] as const;
+
 function EmailTab({
   projectId,
   config,
@@ -1969,6 +2055,10 @@ function EmailTab({
   config: ProjectAuthConfig;
   onSaved: (c: ProjectAuthConfig) => void;
 }) {
+  const t = useTranslations('projectAuth.email');
+  const tTemplates = useTranslations('projectAuth.templates');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [provider, setProvider] = useState(config.emailProvider || (config.smtpHost ? 'smtp' : ''));
   const [smtpHost, setSmtpHost] = useState(config.smtpHost || '');
   const [smtpPort, setSmtpPort] = useState(String(config.smtpPort || 587));
@@ -1990,10 +2080,7 @@ function EmailTab({
   const senderError = senderEmailError(senderEmail);
   const smtpInvalid = (provider === 'smtp' && Object.keys(smtpErrors).length > 0) || (!!provider && !!senderError);
 
-  const [editingTemplate, setEditingTemplate] = useState<{
-    key: string;
-    label: string;
-  } | null>(null);
+  const [editingTemplate, setEditingTemplate] = useState<TemplateKey | null>(null);
 
   type TemplateKey = 'verify' | 'reset' | 'welcome' | 'invite' | 'magic_link' | 'change_email' | 'reauth';
   type SubjectField = keyof ProjectAuthConfig & `${string}Subject`;
@@ -2001,8 +2088,6 @@ function EmailTab({
 
   const templates: {
     key: TemplateKey;
-    name: string;
-    description: string;
     subjectField: SubjectField;
     bodyField: BodyField;
     defaultSubject: string;
@@ -2011,8 +2096,6 @@ function EmailTab({
   }[] = [
     {
       key: 'verify',
-      name: 'Confirm Sign Up',
-      description: 'Sent when a user signs up to confirm their email address.',
       subjectField: 'verifyEmailSubject',
       bodyField: 'verifyEmailBody',
       defaultSubject: '[{{project_name}}] Verify your email',
@@ -2025,8 +2108,6 @@ function EmailTab({
     },
     {
       key: 'invite',
-      name: 'Invite User',
-      description: 'Invite users who don\'t yet have an account to sign up.',
       subjectField: 'inviteUserSubject',
       bodyField: 'inviteUserBody',
       defaultSubject: "You've been invited to {{project_name}}",
@@ -2038,8 +2119,6 @@ function EmailTab({
     },
     {
       key: 'magic_link',
-      name: 'Magic Link',
-      description: 'Allow users to sign in via a one-time link sent to their email.',
       subjectField: 'magicLinkSubject',
       bodyField: 'magicLinkBody',
       defaultSubject: 'Sign in to {{project_name}}',
@@ -2052,8 +2131,6 @@ function EmailTab({
     },
     {
       key: 'change_email',
-      name: 'Change Email Address',
-      description: 'Ask users to verify their new email address after changing it.',
       subjectField: 'changeEmailSubject',
       bodyField: 'changeEmailBody',
       defaultSubject: '[{{project_name}}] Confirm your new email',
@@ -2066,8 +2143,6 @@ function EmailTab({
     },
     {
       key: 'reset',
-      name: 'Reset Password',
-      description: 'Allow users to reset their password if they forget it.',
       subjectField: 'resetPasswordSubject',
       bodyField: 'resetPasswordBody',
       defaultSubject: '[{{project_name}}] Reset your password',
@@ -2079,8 +2154,6 @@ function EmailTab({
     },
     {
       key: 'reauth',
-      name: 'Reauthentication',
-      description: 'Ask users to re-authenticate before performing a sensitive action.',
       subjectField: 'reauthSubject',
       bodyField: 'reauthBody',
       defaultSubject: '[{{project_name}}] Confirm your identity',
@@ -2092,8 +2165,6 @@ function EmailTab({
     },
     {
       key: 'welcome',
-      name: 'Welcome Email',
-      description: 'Sent after email verification is completed.',
       subjectField: 'welcomeSubject',
       bodyField: 'welcomeBody',
       defaultSubject: 'Welcome to {{project_name}}!',
@@ -2112,51 +2183,46 @@ function EmailTab({
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
             <Server className="h-4 w-4 text-muted-foreground" />
-            Email Provider
+            {t('title')}
           </h3>
-          <Badge variant="secondary">Optional</Badge>
+          <Badge variant="secondary">{t('optional')}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">
-          By default, emails are sent via basefyio&apos;s built-in email service.
-          Configure a custom provider to send emails from your own domain.
+          {t('intro')}
         </p>
 
         <div className="space-y-1.5">
-          <Label>Provider</Label>
-          <FormSelect aria-label="Provider"
+          <Label>{t('provider')}</Label>
+          <FormSelect aria-label={t('provider')}
             className="h-9 w-full"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
 >
-            <option value="">Platform Default (basefyio)</option>
-            <option value="smtp">Custom SMTP</option>
-            <option value="tsmartsend">Email API</option>
-            {config.emailProvider === 'resend' && <option value="resend">Resend (current)</option>}
-            <option value="sendgrid">SendGrid</option>
-            <option value="ses">Amazon SES</option>
-            <option value="none">None — my app sends the e-mails</option>
+            <option value="">{t('providers.default')}</option>
+            <option value="smtp">{t('providers.smtp')}</option>
+            <option value="tsmartsend">{t('providers.tsmartsend')}</option>
+            {config.emailProvider === 'resend' && <option value="resend">{t('providers.resend')}</option>}
+            <option value="sendgrid">SendGrid</option>{/* i18n-lint-disable-line -- product name */}
+            <option value="ses">Amazon SES</option>{/* i18n-lint-disable-line -- product name */}
+            <option value="none">{t('providers.none')}</option>
           </FormSelect>
         </div>
 
         {provider === 'none' && (
           <p className="text-sm text-muted-foreground">
-            No auth e-mail is sent for this project: verification, password reset, magic link, invitation,
-            e-mail change and welcome mails are all skipped. Create the links and codes on your server with
-            the service key (<code className="text-xs">POST /api/auth/v1/admin/generate_link</code>) and send
-            them with your own mailer.
+            {t.rich('noneNote', { code: (chunks) => <code className="text-xs">{chunks}</code> })}
           </p>
         )}
 
         {provider === 'smtp' && (
           <div className="grid gap-4 sm:grid-cols-2">
             {([
-              { key: 'host', label: 'SMTP Host', placeholder: 'smtp.example.com', value: smtpHost, set: setSmtpHost, type: 'text' },
-              { key: 'port', label: 'SMTP Port', placeholder: '587', value: smtpPort, set: setSmtpPort, type: 'text' },
-              { key: 'user', label: 'Username', placeholder: 'user@example.com', value: smtpUser, set: setSmtpUser, type: 'text' },
+              { key: 'host', placeholder: 'smtp.example.com', value: smtpHost, set: setSmtpHost, type: 'text' },
+              { key: 'port', placeholder: '587', value: smtpPort, set: setSmtpPort, type: 'text' },
+              { key: 'user', placeholder: 'user@example.com', value: smtpUser, set: setSmtpUser, type: 'text' },
               {
                 key: 'pass',
-                label: 'Password',
-                placeholder: config.smtpPass ? '••••••••  (saved)' : 'Enter password',
+                placeholder: config.smtpPass ? tShared('saved') : t('smtp.passPlaceholder'),
                 value: smtpPass,
                 set: setSmtpPass,
                 type: 'password',
@@ -2166,7 +2232,7 @@ function EmailTab({
               return (
                 <div key={f.key} className="space-y-1.5">
                   <Label htmlFor={`smtp-${f.key}`}>
-                    {f.label}
+                    {t(`smtp.${f.key}`)}
                     <span className="ml-0.5 text-destructive" aria-hidden>*</span>
                   </Label>
                   <Input
@@ -2175,7 +2241,7 @@ function EmailTab({
                     placeholder={f.placeholder}
                     value={f.value}
                     onChange={(e) => f.set(e.target.value)}
-                    onBlur={() => setSmtpTouched((t) => ({ ...t, [f.key]: true }))}
+                    onBlur={() => setSmtpTouched((prev) => ({ ...prev, [f.key]: true }))}
                     required
                     aria-required
                     aria-invalid={error ? true : undefined}
@@ -2183,7 +2249,7 @@ function EmailTab({
                   />
                   {error && (
                     <p id={`smtp-${f.key}-error`} className="text-xs text-destructive">
-                      {error}
+                      {t(`error.${error}`)}
                     </p>
                   )}
                 </div>
@@ -2194,58 +2260,50 @@ function EmailTab({
 
         {provider === 'tsmartsend' && (
           <div className="space-y-1.5">
-            <Label>Email API Key</Label>
-            <Input type="password" placeholder={config.tsmartsendApiKey ? '••••••••  (saved)' : 'ts_xxxx...'} value={tsmartsendApiKey} onChange={(e) => setTsmartsendApiKey(e.target.value)} />
+            <Label>{t('emailApiKey')}</Label>
+            <Input type="password" placeholder={config.tsmartsendApiKey ? tShared('saved') : 'ts_xxxx...'} value={tsmartsendApiKey} onChange={(e) => setTsmartsendApiKey(e.target.value)} />
             <p className="text-xs text-muted-foreground">
-              No mail service project yet?{' '}
-              <a href="https://app.tsmartsend.com/signup" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">Create one</a>
-              , copy its API key here, and verify the domain of your sender address there: mail from an unverified domain is refused.
+              {t.rich('emailApiHelp', {
+                link: (chunks) => <a href="https://app.tsmartsend.com/signup" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">{chunks}</a>,
+              })}
             </p>
           </div>
         )}
 
         {provider === 'resend' && (
           <div className="space-y-1.5">
-            <Label>Resend API Key</Label>
-            <Input type="password" placeholder={config.resendApiKey ? '••••••••  (saved)' : 're_xxxx...'} value={resendApiKey} onChange={(e) => setResendApiKey(e.target.value)} />
-            <p className="text-xs text-muted-foreground">Get your API key from <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">resend.com/api-keys</a></p>
+            <Label>{t('resendKey')}</Label>
+            <Input type="password" placeholder={config.resendApiKey ? tShared('saved') : 're_xxxx...'} value={resendApiKey} onChange={(e) => setResendApiKey(e.target.value)} />
+            <p className="text-xs text-muted-foreground">{t.rich('keyFrom', { place: 'resend.com/api-keys', link: (chunks) => <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">{chunks}</a> })}</p>
           </div>
         )}
 
         {provider === 'sendgrid' && (
           <div className="space-y-1.5">
-            <Label>SendGrid API Key</Label>
-            <Input type="password" placeholder={config.sendgridApiKey ? '••••••••  (saved)' : 'SG.xxxx...'} value={sendgridApiKey} onChange={(e) => setSendgridApiKey(e.target.value)} />
-            <p className="text-xs text-muted-foreground">Get your API key from <a href="https://app.sendgrid.com/settings/api_keys" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">SendGrid Settings</a></p>
+            <Label>{t('sendgridKey')}</Label>
+            <Input type="password" placeholder={config.sendgridApiKey ? tShared('saved') : 'SG.xxxx...'} value={sendgridApiKey} onChange={(e) => setSendgridApiKey(e.target.value)} />
+            <p className="text-xs text-muted-foreground">{t.rich('sendgridHelp', { link: (chunks) => <a href="https://app.sendgrid.com/settings/api_keys" target="_blank" rel="noopener noreferrer" className="text-link hover:underline">{chunks}</a> })}</p>
           </div>
         )}
 
         {provider === 'ses' && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Access Key</Label>
-              <Input type="password" placeholder={config.sesAccessKey ? '••••••••  (saved)' : 'AKIA...'} value={sesAccessKey} onChange={(e) => setSesAccessKey(e.target.value)} />
+              <Label>{t('accessKey')}</Label>
+              <Input type="password" placeholder={config.sesAccessKey ? tShared('saved') : 'AKIA...'} value={sesAccessKey} onChange={(e) => setSesAccessKey(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Secret Key</Label>
-              <Input type="password" placeholder={config.sesSecretKey ? '••••••••  (saved)' : 'Enter secret key'} value={sesSecretKey} onChange={(e) => setSesSecretKey(e.target.value)} />
+              <Label>{t('secretKey')}</Label>
+              <Input type="password" placeholder={config.sesSecretKey ? tShared('saved') : t('secretKeyPlaceholder')} value={sesSecretKey} onChange={(e) => setSesSecretKey(e.target.value)} />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <Label>Region</Label>
-              <FormSelect aria-label="Region"
+              <Label>{t('region')}</Label>
+              <FormSelect aria-label={t('region')}
                 className="h-9 w-full"
                 value={sesRegion}
                 onChange={(e) => setSesRegion(e.target.value)}
 >
-                <option value="us-east-1">US East (N. Virginia)</option>
-                <option value="us-east-2">US East (Ohio)</option>
-                <option value="us-west-2">US West (Oregon)</option>
-                <option value="eu-west-1">EU (Ireland)</option>
-                <option value="eu-central-1">EU (Frankfurt)</option>
-                <option value="ap-south-1">Asia Pacific (Mumbai)</option>
-                <option value="ap-southeast-1">Asia Pacific (Singapore)</option>
-                <option value="ap-southeast-2">Asia Pacific (Sydney)</option>
-                <option value="ap-northeast-1">Asia Pacific (Tokyo)</option>
+                {SES_REGIONS.map((region) => <option key={region} value={region}>{t(`regions.${region}`)}</option>)}
               </FormSelect>
             </div>
           </div>
@@ -2255,7 +2313,7 @@ function EmailTab({
           <>
             {provider && <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t">
               <div className="space-y-1.5">
-                <Label htmlFor="sender-email">Sender Email</Label>
+                <Label htmlFor="sender-email">{t('senderEmail')}</Label>
                 <Input
                   id="sender-email"
                   type="email"
@@ -2268,13 +2326,13 @@ function EmailTab({
                 />
                 {senderTouched && senderError && (
                   <p id="sender-email-error" className="text-xs text-destructive">
-                    {senderError}
+                    {t(`error.${senderError}`)}
                   </p>
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label>Sender Name</Label>
-                <Input placeholder="My App" value={senderName} onChange={(e) => setSenderName(e.target.value)} />
+                <Label>{t('senderName')}</Label>
+                <Input placeholder={t('senderNamePlaceholder')} value={senderName} onChange={(e) => setSenderName(e.target.value)} />
               </div>
             </div>}
 
@@ -2307,18 +2365,18 @@ function EmailTab({
                   onSaved(updated);
                   setSmtpPass(''); setResendApiKey(''); setSendgridApiKey('');
                   setSesAccessKey(''); setSesSecretKey('');
-                  toast.success('Email provider settings saved');
+                  toast.success(t('saved'));
                 } catch (err: any) {
-                  toast.error(err.message);
+                  toast.error(errorText(err, tErrors));
                 } finally {
                   setSaving(false);
                 }
               }}
             >
-              {saving ? 'Saving...' : 'Save Email Settings'}
+              {saving ? tShared('saving') : t('save')}
             </Button>
             {smtpInvalid && (
-              <p className="text-xs text-muted-foreground">Fill in the fields marked * and fix any highlighted field to save the e-mail settings.</p>
+              <p className="text-xs text-muted-foreground">{t('fixFields')}</p>
             )}
           </>
         )}
@@ -2326,7 +2384,7 @@ function EmailTab({
         {!provider && (
           <div className="flex items-center gap-2 rounded-lg border border-info-border bg-info-subtle p-3 text-sm text-info-text">
             <Info className="h-4 w-4 shrink-0" />
-            <p>Emails are sent using basefyio&apos;s built-in service. Select a provider above to use your own.</p>
+            <p>{t('builtIn')}</p>
           </div>
         )}
       </div>
@@ -2335,27 +2393,33 @@ function EmailTab({
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Mail className="h-4 w-4 text-muted-foreground" />
-          Email Templates
+          {tTemplates('title')}
         </h3>
         <p className="text-sm text-muted-foreground">
-          Customize the emails sent to your project&apos;s users. Use variables: <code className="rounded bg-muted px-1 text-xs">{'{{otp}}'}</code> <code className="rounded bg-muted px-1 text-xs">{'{{project_name}}'}</code> <code className="rounded bg-muted px-1 text-xs">{'{{verify_url}}'}</code> <code className="rounded bg-muted px-1 text-xs">{'{{email}}'}</code>
+          {tTemplates.rich('intro', {
+            otp: '{{otp}}',
+            projectName: '{{project_name}}',
+            verifyUrl: '{{verify_url}}',
+            email: '{{email}}',
+            code: (chunks) => <code className="rounded bg-muted px-1 text-xs">{chunks}</code>,
+          })}
         </p>
 
         <div className="space-y-3">
-          {templates.map((t) => (
-            <div key={t.key} className="flex items-center justify-between rounded-md border p-4">
+          {templates.map((template) => (
+            <div key={template.key} className="flex items-center justify-between rounded-md border p-4">
               <div className="flex-1 min-w-0 mr-3">
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium">{t.name}</p>
-                  {config[t.subjectField] && (
-                    <Badge variant="outline" className="text-xs">Customized</Badge>
+                  <p className="text-sm font-medium">{tTemplates(`item.${template.key}.name`)}</p>
+                  {config[template.subjectField] && (
+                    <Badge variant="outline" className="text-xs">{tTemplates('customized')}</Badge>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">{t.description}</p>
+                <p className="text-sm text-muted-foreground">{tTemplates(`item.${template.key}.description`)}</p>
               </div>
-              <Button variant="outline" size="sm" onClick={() => setEditingTemplate({ key: t.key, label: t.name })}>
+              <Button variant="outline" size="sm" onClick={() => setEditingTemplate(template.key)}>
                 <Pencil className="mr-1.5 h-3.5 w-3.5" />
-                Customize
+                {tTemplates('customize')}
               </Button>
             </div>
           ))}
@@ -2366,18 +2430,18 @@ function EmailTab({
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Info className="h-4 w-4 text-muted-foreground" />
-          SDK Usage
+          {t('sdkUsage')}
         </h3>
         <SdkCodeBlock />
       </div>
 
       {editingTemplate && (() => {
-        const tpl = templates.find((t) => t.key === editingTemplate.key)!;
+        const tpl = templates.find((template) => template.key === editingTemplate)!;
         return (
           <TemplateEditorDialog
             projectId={projectId}
             config={config}
-            templateLabel={editingTemplate.label}
+            templateLabel={tTemplates(`item.${editingTemplate}.name`)}
             subjectField={tpl.subjectField}
             bodyField={tpl.bodyField}
             defaultSubject={tpl.defaultSubject}
@@ -2416,6 +2480,9 @@ function TemplateEditorDialog({
   onClose: () => void;
   onSaved: (c: ProjectAuthConfig) => void;
 }) {
+  const t = useTranslations('projectAuth.templates.editor');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [subject, setSubject] = useState(
     (config[subjectField] as string | null) || defaultSubject,
   );
@@ -2457,10 +2524,10 @@ function TemplateEditorDialog({
       payload[bodyField as string] = body || null;
       const updated = await api.projects.updateAuthConfig(projectId, payload);
       onSaved(updated);
-      toast.success(`${templateLabel} template saved`);
+      toast.success(t('saved', { template: templateLabel }));
       onClose();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -2470,9 +2537,9 @@ function TemplateEditorDialog({
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Customize {templateLabel} Template</DialogTitle>
+          <DialogTitle>{t('title', { template: templateLabel })}</DialogTitle>
           <DialogDescription>
-            Available variables:{' '}
+            {t('variables')}{' '}
             {variables.map((v, i) => (
               <span key={v}>
                 <code className="rounded bg-muted px-1 text-xs">{v}</code>
@@ -2484,7 +2551,7 @@ function TemplateEditorDialog({
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Subject</Label>
+            <Label>{t('subject')}</Label>
             <Input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -2494,7 +2561,7 @@ function TemplateEditorDialog({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <Label>Body (HTML)</Label>
+              <Label>{t('body')}</Label>
               <Button
                 variant="ghost"
                 size="sm"
@@ -2502,16 +2569,16 @@ function TemplateEditorDialog({
                 className="h-7 text-xs"
               >
                 <Eye className="mr-1 h-3 w-3" />
-                {showPreview ? 'Edit' : 'Preview'}
+                {showPreview ? t('edit') : t('preview')}
               </Button>
             </div>
 
             {showPreview ? (
               <div className="rounded-md border bg-background p-4 min-h-[200px]">
-                <p className="mb-2 text-xs font-medium text-muted-foreground">Subject: {applyVars(subject)}</p>
+                <p className="mb-2 text-xs font-medium text-muted-foreground">{t('previewSubject', { subject: applyVars(subject) })}</p>
                 {/* Isolated, script-less frame: the email renders on its own white page, not with the app theme. */}
                 <iframe
-                  title="Email preview"
+                  title={t('previewTitle')}
                   sandbox=""
                   className="h-[360px] w-full border-t bg-background pt-2"
                   srcDoc={`<!doctype html><meta charset="utf-8"><body style="margin:8px;background:#fff;color:#111;font:14px/1.5 system-ui,sans-serif">${sanitizeHtmlPreview(applyVars(body))}`}
@@ -2521,7 +2588,7 @@ function TemplateEditorDialog({
               <Textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
-                placeholder="<h2>Your HTML template here...</h2>"
+                placeholder={`<h2>${t('bodyPlaceholder')}</h2>`}
                 className="min-h-[200px] font-mono text-xs"
               />
             )}
@@ -2531,11 +2598,11 @@ function TemplateEditorDialog({
         <DialogFooter className="flex-col gap-2 sm:flex-row">
           <Button variant="ghost" size="sm" onClick={() => { setSubject(defaultSubject); setBody(defaultBody); }} className="mr-auto">
             <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-            Reset to Default
+            {t('reset')}
           </Button>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="outline" onClick={onClose}>{tShared('cancel')}</Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving...' : 'Save Template'}
+            {saving ? tShared('saving') : t('save')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -2583,6 +2650,7 @@ function ToggleSetting({
 }
 
 function SdkCodeBlock() {
+  const t = useTranslations('projectAuth.email');
   const [copied, setCopied] = useState(false);
 
   const code = `import { createClient } from 'basefyio-js'
@@ -2639,8 +2707,8 @@ await client.auth.inviteUser('newuser@example.com')
 // Get current user
 const { data: user } = await client.auth.getUser()`;
 
-  function handleCopy() {
-    navigator.clipboard.writeText(code);
+  async function handleCopy() {
+    if (!(await copyText(code))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -2650,7 +2718,7 @@ const { data: user } = await client.auth.getUser()`;
       <button
         type="button"
         onClick={handleCopy}
-        aria-label={copied ? 'Copied' : 'Copy code'}
+        aria-label={copied ? t('codeCopied') : t('copyCode')}
         className="absolute right-3 top-3 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
       >
         {copied ? <Check className="h-4 w-4 text-success-text" /> : <Copy className="h-4 w-4" />}
@@ -2676,6 +2744,9 @@ function EditUserDialog({
   onOpenChange: (o: boolean) => void;
   onSaved: () => void;
 }) {
+  const t = useTranslations('projectAuth.editUser');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [form, setForm] = useState({
     firstName: user.firstName || '',
     lastName: user.lastName || '',
@@ -2691,10 +2762,10 @@ function EditUserDialog({
     setSaving(true);
     try {
       await api.projects.updateRealmUser(projectId, user.id, form);
-      toast.success('User updated');
+      toast.success(t('updated'));
       onSaved();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -2704,15 +2775,15 @@ function EditUserDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit User</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            Update user details for <span className="font-medium">{user.email}</span>
+            {t.rich('description', { email: user.email, strong: (chunks) => <span className="font-medium">{chunks}</span> })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="eu-first">First Name</Label>
+              <Label htmlFor="eu-first">{tShared('firstName')}</Label>
               <Input
                 id="eu-first"
                 value={form.firstName}
@@ -2720,7 +2791,7 @@ function EditUserDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="eu-last">Last Name</Label>
+              <Label htmlFor="eu-last">{tShared('lastName')}</Label>
               <Input
                 id="eu-last"
                 value={form.lastName}
@@ -2729,7 +2800,7 @@ function EditUserDialog({
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="eu-email">Email *</Label>
+            <Label htmlFor="eu-email">{tShared('emailRequired')}</Label>
             <Input
               id="eu-email"
               type="email"
@@ -2740,7 +2811,7 @@ function EditUserDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="eu-phone">Phone</Label>
+              <Label htmlFor="eu-phone">{t('phone')}</Label>
               <Input
                 id="eu-phone"
                 value={form.phoneNumber}
@@ -2749,7 +2820,7 @@ function EditUserDialog({
               />
             </div>
             <label className="flex items-end justify-between gap-2 pb-1">
-              <span className="text-sm">Phone verified</span>
+              <span className="text-sm">{t('phoneVerified')}</span>
               <input
                 type="checkbox"
                 checked={form.phoneVerified}
@@ -2760,14 +2831,14 @@ function EditUserDialog({
           </div>
           <div className="flex items-center justify-between rounded-lg border p-3">
             <div>
-              <p className="text-sm font-medium">Account Status</p>
-              <p className="text-xs text-muted-foreground">Enable or disable this user account</p>
+              <p className="text-sm font-medium">{t('status')}</p>
+              <p className="text-xs text-muted-foreground">{t('statusHint')}</p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={form.enabled}
-              aria-label="Account enabled"
+              aria-label={t('enabled')}
               onClick={() => setForm((p) => ({ ...p, enabled: !p.enabled }))}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
                 form.enabled ? 'bg-primary' : 'bg-input'
@@ -2777,8 +2848,8 @@ function EditUserDialog({
             </button>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save Changes'}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tShared('cancel')}</Button>
+            <Button type="submit" disabled={saving}>{saving ? tShared('saving') : t('save')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -2800,6 +2871,9 @@ function ResetPasswordDialog({
   onOpenChange: (o: boolean) => void;
   onDone: () => void;
 }) {
+  const t = useTranslations('projectAuth.resetPassword');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -2807,17 +2881,17 @@ function ResetPasswordDialog({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+      toast.error(tShared('passwordTooShort'));
       return;
     }
     setSaving(true);
     try {
       await api.projects.resetRealmUserPassword(projectId, user.id, password);
-      toast.success('Password reset successfully');
+      toast.success(t('done'));
       setPassword('');
       onDone();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -2827,14 +2901,14 @@ function ResetPasswordDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Reset Password</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            Set a new password for <span className="font-medium">{user.email}</span>
+            {t.rich('description', { email: user.email, strong: (chunks) => <span className="font-medium">{chunks}</span> })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="rp-pass">New Password *</Label>
+            <Label htmlFor="rp-pass">{t('new')}</Label>
             <div className="relative">
               <Input
                 id="rp-pass"
@@ -2843,13 +2917,13 @@ function ResetPasswordDialog({
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={6}
-                placeholder="Min. 6 characters"
+                placeholder={t('placeholder')}
                 className="pr-10"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? tShared('hidePassword') : tShared('showPassword')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 tabIndex={-1}
               >
@@ -2858,8 +2932,8 @@ function ResetPasswordDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'Resetting...' : 'Reset Password'}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tShared('cancel')}</Button>
+            <Button type="submit" disabled={saving}>{saving ? t('busy') : t('submit')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -2879,6 +2953,9 @@ function CreateUserDialog({
   projectId: string;
   onCreated: () => void;
 }) {
+  const t = useTranslations('projectAuth.createUser');
+  const tShared = useTranslations('projectAuth.shared');
+  const tErrors = useTranslations('errors');
   const [form, setForm] = useState({
     email: '',
     password: '',
@@ -2902,11 +2979,11 @@ function CreateUserDialog({
     // Inline errors and focus, as in the create-table dialog, instead of the browser's own bubble.
     const next = {
       email: !form.email.trim()
-        ? 'Email is required'
-        : /^[^\s@]+@[^\s@]+$/.test(form.email.trim()) ? undefined : 'Enter a valid email address',
+        ? t('emailMissing')
+        : /^[^\s@]+@[^\s@]+$/.test(form.email.trim()) ? undefined : t('emailInvalid'),
       password: !form.password
-        ? 'Password is required'
-        : form.password.length < 6 ? 'Password must be at least 6 characters' : undefined,
+        ? t('passwordMissing')
+        : form.password.length < 6 ? tShared('passwordTooShort') : undefined,
     };
     setErrors(next);
     if (next.email || next.password) {
@@ -2916,12 +2993,12 @@ function CreateUserDialog({
     setSaving(true);
     try {
       await api.projects.createRealmUser(projectId, form);
-      toast.success('User created');
+      toast.success(t('created'));
       setForm({ email: '', password: '', firstName: '', lastName: '' });
       onOpenChange(false);
       onCreated();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -2931,32 +3008,31 @@ function CreateUserDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Create User</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            Add a new user to this project&apos;s auth realm.
-            The user will have emailVerified: true (admin-created).
+            {t('description')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} noValidate className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="cu-first">First Name</Label>
+              <Label htmlFor="cu-first">{tShared('firstName')}</Label>
               <Input id="cu-first" value={form.firstName} onChange={(e) => update('firstName', e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cu-last">Last Name</Label>
+              <Label htmlFor="cu-last">{tShared('lastName')}</Label>
               <Input id="cu-last" value={form.lastName} onChange={(e) => update('lastName', e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cu-email">Email *</Label>
+            <Label htmlFor="cu-email">{tShared('emailRequired')}</Label>
             <Input id="cu-email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} required
               aria-invalid={!!errors.email} aria-describedby={errors.email ? 'cu-email-error' : undefined}
               className={errors.email ? 'border-destructive' : undefined} />
             {errors.email && <p id="cu-email-error" role="alert" className="text-xs text-destructive">{errors.email}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cu-pass">Password *</Label>
+            <Label htmlFor="cu-pass">{t('password')}</Label>
             <div className="relative">
               <Input
                 id="cu-pass"
@@ -2972,7 +3048,7 @@ function CreateUserDialog({
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? tShared('hidePassword') : tShared('showPassword')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 tabIndex={-1}
               >
@@ -2982,8 +3058,8 @@ function CreateUserDialog({
             {errors.password && <p id="cu-pass-error" role="alert" className="text-xs text-destructive">{errors.password}</p>}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'Creating...' : 'Create User'}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tShared('cancel')}</Button>
+            <Button type="submit" disabled={saving}>{saving ? t('busy') : t('submit')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

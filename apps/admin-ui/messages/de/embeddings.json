@@ -1,0 +1,169 @@
+{
+  "title": "KI / Embeddings",
+  "description": "Aktivieren Sie die Vektorsuche in Ihrer Projektdatenbank, um semantische Suche, RAG und KI-Funktionen zu bauen.",
+  "loadFailedTitle": "Die Embedding-Einstellungen konnten nicht geladen werden.",
+  "loadFailed": "Embedding-Status konnte nicht geladen werden",
+  "tryAgain": "Erneut versuchen",
+  "retry": "Erneut versuchen",
+  "cancel": "Abbrechen",
+  "toast": {
+    "enabled": "Vector-Erweiterung in Ihrer Projektdatenbank aktiviert",
+    "toggleFailed": "Vektorsuche konnte nicht umgeschaltet werden",
+    "disabledDeleted": "Vektorsuche deaktiviert und gespeicherte Embeddings gelöscht",
+    "disabled": "Vektorsuche deaktiviert",
+    "keySaved": "API-Schlüssel gespeichert",
+    "keyCleared": "API-Schlüssel entfernt",
+    "keyFailed": "API-Schlüssel konnte nicht gespeichert werden",
+    "providerSet": "Anbieter auf {model} gesetzt",
+    "providerSetReembed": "{count, plural, one {Anbieter auf {model} gesetzt; {shown} Vektor wird neu eingebettet} other {Anbieter auf {model} gesetzt; {shown} Vektoren werden neu eingebettet}}",
+    "oldKeyRemoved": "Der API-Schlüssel des Projekts gehörte zum vorherigen Anbieter und wurde entfernt.",
+    "switchFailed": "Anbieterwechsel fehlgeschlagen",
+    "reembedding": "{count, plural, one {{shown} Vektor wird neu eingebettet} other {{shown} Vektoren werden neu eingebettet}}",
+    "nothing": "Nichts neu einzubetten",
+    "reembedFailed": "Neu-Einbetten konnte nicht gestartet werden",
+    "anonCopied": "anon-Schlüssel kopiert",
+    "snippetCopied": "Code-Snippet kopiert"
+  },
+  "purge": {
+    "title": "Gespeicherte Embeddings löschen?",
+    "description": "Die Tabellen kb_embeddings und kb_embeddings_store samt aller Vektoren werden aus Ihrer Projektdatenbank gelöscht. Das kann nicht rückgängig gemacht werden. Beim erneuten Aktivieren der Vektorsuche entstehen leere Tabellen.",
+    "confirm": "Deaktivieren und Embeddings löschen"
+  },
+  "switch": {
+    "title": "Vorhandene Vektoren neu einbetten?",
+    "confirm": "Wechseln und neu einbetten"
+  },
+  "toggle": {
+    "title": "Vektorsuche",
+    "help": "Schaltet den verwalteten Embedding-Speicher ein: die <code>kb_embeddings</code>-Tabellen und die API <code>/rest/v1/embeddings</code>. Auch die Erweiterung <code>vector</code> wird aktiviert, falls noch nicht geschehen. Für eigene Vektorspalten genügt es, <code>vector</code> unter Datenbank → Erweiterungen (oder per <code>CREATE EXTENSION</code>) zu aktivieren; dieser Schalter ist dafür nicht nötig.",
+    "aria": "Vektorsuche aktivieren",
+    "enabled": "Aktiviert",
+    "since": "seit {date}",
+    "count": "{count, plural, one {{shown} Embedding} other {{shown} Embeddings}}",
+    "disabling": "Wird deaktiviert ...",
+    "creating": "Erweiterung und Tabellen werden erstellt ..."
+  },
+  "platformKey": {
+    "blocked": "Das Berechnen von Embeddings mit dem Schlüssel der Plattform ist ab dem Pro-Tarif verfügbar. Upgraden Sie den Teamtarif unter Abrechnung oder hinterlegen Sie unten den Schlüssel Ihres eigenen Embedding-Anbieters; Ihr Schlüssel funktioniert in jedem Tarif ohne Limit.",
+    "usage": "Plattformschlüssel: heute {used} von {limit} Embedding-Tokens verbraucht; das Limit wird um 00:00 UTC zurückgesetzt. Ihr eigener Anbieterschlüssel ist nicht begrenzt."
+  },
+  "reembed": {
+    "failed": "{count, plural, one {Neu-Einbetten nach {done} von {shown} Vektor fehlgeschlagen} other {Neu-Einbetten nach {done} von {shown} Vektoren fehlgeschlagen}}",
+    "queued": "{count, plural, one {Neu-Einbetten eingereiht ({shown} Vektor)} other {Neu-Einbetten eingereiht ({shown} Vektoren)}}",
+    "running": "{count, plural, one {Neu-Einbetten {done} / {shown} Vektor mit {model}} other {Neu-Einbetten {done} / {shown} Vektoren mit {model}}}",
+    "note": "Die Trefferqualität ist vermindert, bis jeder Vektor mit dem neuen Modell neu geschrieben ist."
+  },
+  "provider": {
+    "title": "Embedding-Anbieter",
+    "help": "Welcher Dienst Ihren Text in Vektoren umwandelt. Belassen Sie den Plattformstandard oder wählen Sie Anbieter und Modell für dieses Projekt.",
+    "override": "Projekteinstellung",
+    "platformDefault": "Plattformstandard",
+    "platformDefaultWith": "Plattformstandard ({provider} · {model})",
+    "label": "Anbieter",
+    "select": "Anbieter wählen",
+    "model": "Modell",
+    "platformModel": "Plattformmodell",
+    "defaultModel": "{model} (Standard)",
+    "endpoint": "Endpunkt (optional)",
+    "selfHostedPlaceholder": "https://ollama.example.com – leer lassen für den Plattform-Host",
+    "gatewayPlaceholder": "https://… ein OpenAI-kompatibles Gateway; leer lassen für den Anbieter",
+    "hosts": "Nur öffentliche https-Hosts.",
+    "hostsPrivate": "Nur öffentliche https-Hosts (private Hosts sind auf diesem Server erlaubt).",
+    "save": "Anbieter speichern",
+    "usesPlatformKey": "Verwendet den {name}-Schlüssel der Plattform, sofern Sie unten keinen Projektschlüssel setzen.",
+    "needsKey": "Benötigt einen {name}-API-Schlüssel – unten hinzufügen.",
+    "noKey": "Kein API-Schlüssel erforderlich.",
+    "unavailable": "Anbieterliste nicht verfügbar.",
+    "changeNote": "{count, plural, one {Ein Modellwechsel bettet den {shown} Vektor neu ein, den dieses Projekt bereits enthält; Sie werden um Bestätigung gebeten.} other {Ein Modellwechsel bettet die {shown} Vektoren neu ein, die dieses Projekt bereits enthält; Sie werden um Bestätigung gebeten.}}"
+  },
+  "key": {
+    "title": "{name}-API-Schlüssel",
+    "placeholder": "{name}-API-Schlüssel",
+    "required": "Projekteigener Schlüssel zum Erzeugen von Embeddings. Ohne ihn wird der Schlüssel der Plattform verwendet.",
+    "optional": "Für selbst gehostete Anbieter optional – nur nötig, wenn der Host hinter einem Proxy mit Authentifizierung liegt.",
+    "picked": "Sie haben oben {name} gewählt. Geben Sie hier dessen Schlüssel ein und klicken Sie auf „Anbieter speichern“: Der Schlüssel wird bei {name} getestet und mit dem Wechsel gespeichert. Der aktuelle Schlüssel gehört zu {current} und wird beim Anbieterwechsel entfernt.",
+    "project": "Projektschlüssel",
+    "platform": "Plattformschlüssel",
+    "none": "Kein Schlüssel nötig",
+    "label": "API-Schlüssel",
+    "hide": "API-Schlüssel ausblenden",
+    "show": "API-Schlüssel anzeigen",
+    "save": "Speichern",
+    "clearHint": "Leer lassen und auf „Speichern“ klicken, um den Projektschlüssel zu entfernen und zum Plattformschlüssel zurückzukehren."
+  },
+  "data": {
+    "title": "Wohin Ihre Daten gehen",
+    "help": "Der Text, den Sie speichern oder suchen, wird an den Anbieter unten gesendet und in Vektoren umgewandelt. Die Vektoren bleiben in Ihrer Projektdatenbank.",
+    "selfHosted": "Selbst gehostet",
+    "provider": "Anbieter",
+    "model": "Modell",
+    "dimensions": "Vektordimensionen",
+    "padded": "{dimensions} (auf {stored} aufgefüllt gespeichert)",
+    "holds": "Speicher fasst {stored}",
+    "unknown": "nicht bestimmt",
+    "region": "Datenregion",
+    "retention": "Aufbewahrung beim Anbieter",
+    "policy": "Richtlinie zur Datennutzung",
+    "storage": "Vektorspeicher",
+    "storageRegion": " · Region {region}",
+    "failover": "Ausweichanbieter",
+    "differs": "– ein anderer Vektorraum; die Trefferqualität sinkt, solange der Ausweichanbieter verwendet wird",
+    "unavailable": "Angaben nicht verfügbar."
+  },
+  "api": {
+    "title": "API-Referenz",
+    "help": "Nutzen Sie diese Endpunkte aus Ihrer Anwendung, um Embeddings zu speichern und zu durchsuchen.",
+    "endpoints": "Endpunkte",
+    "store": "Ein Embedding speichern",
+    "storeMany": "Mehrere Embeddings speichern",
+    "search": "Semantische Suche",
+    "delete": "Nach IDs löschen",
+    "status": "Status prüfen",
+    "disclosure": "Anbieter, Modell und Datenregion",
+    "keys": "Ihre API-Schlüssel",
+    "anonKey": "anon-Schlüssel",
+    "serviceKey": "Service-Schlüssel",
+    "copyAnon": "anon-Schlüssel kopieren",
+    "serviceNote": "Verwenden Sie einen geheimen Schlüssel aus <strong>Verbinden → API-Schlüssel</strong>; Server-Schlüssel werden hier nicht angezeigt.",
+    "quickStart": "Schnellstart",
+    "copyCode": "Code kopieren",
+    "how": "So funktioniert es",
+    "convert": "Text wird mit dem Modell <code>{model}</code> von {provider} in einen Vektor umgewandelt",
+    "convertSized": "Text wird mit dem Modell <code>{model}</code> von {provider} in einen Vektor mit {dimensions} Dimensionen umgewandelt",
+    "convertPadded": "Text wird mit dem Modell <code>{model}</code> von {provider} in einen Vektor mit {dimensions} Dimensionen umgewandelt und mit Nullen auf {stored} Dimensionen aufgefüllt gespeichert",
+    "stored": "Vektoren werden in der SQL-Datenbank Ihres Projekts mit der Erweiterung vector und HNSW-Index gespeichert",
+    "finds": "Die Suche findet semantisch ähnliche Inhalte per Kosinusdistanz – ohne exakten Stichworttreffer"
+  },
+  "disable": {
+    "title": "Vektorsuche deaktivieren?",
+    "description": "Embedding- und Suchanfragen für dieses Projekt werden abgelehnt, solange die Vektorsuche aus ist. Standardmäßig bleiben Ihre Embeddings erhalten: Die Tabellen kb_embeddings und kb_embeddings_store bleiben in Ihrer Datenbank und sind beim erneuten Aktivieren wieder da.",
+    "alsoDelete": "Gespeicherte Embeddings ebenfalls löschen",
+    "alsoDeleteHint": "Entfernt die Tabellen kb_embeddings und kb_embeddings_store samt aller Vektoren. Sie werden noch einmal um Bestätigung gebeten.",
+    "confirmDelete": "Deaktivieren und Embeddings löschen",
+    "confirm": "Vektorsuche deaktivieren"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (selbst gehostet)"
+    },
+    "region": {
+      "unspecified": "Region nicht angegeben",
+      "platform": "Selbst gehostet auf diesem Server ({region})",
+      "customer": "Selbst gehostet auf {host} (Ihr eigener Endpunkt)",
+      "openrouter": "{region} (OpenRouter; der Anbieter des Modells kann den Text anderswo verarbeiten)"
+    },
+    "engine": {
+      "project": "PostgreSQL + pgvector in der Projektdatenbank",
+      "platform": "PostgreSQL + pgvector in der Plattformdatenbank"
+    },
+    "retention": {
+      "openai": "Text, der an die OpenAI-API gesendet wird, wird nicht zum Training von OpenAI-Modellen verwendet. OpenAI kann API-Eingaben bis zu 30 Tage zur Erkennung von Missbrauch aufbewahren und löscht sie danach.",
+      "ollama": "Der Text wird auf dem eingerichteten Ollama-Server in Vektoren umgewandelt und an keine Dritten gesendet. Kein Anbieter bewahrt ihn auf.",
+      "cohere": "Text, der an die Cohere-API gesendet wird, wird auf der Infrastruktur von Cohere verarbeitet und nicht zum Training von Cohere-Modellen verwendet, außer Sie stimmen dem zu.",
+      "openrouter": "Der Text wird an OpenRouter gesendet und von dort an das Unternehmen weitergeleitet, das das gewählte Modell betreibt (zum Beispiel OpenAI oder Google). Dieses Unternehmen verarbeitet den Text nach seinen eigenen Bedingungen. OpenRouter gibt an, Prompt-Inhalte nicht zu speichern, solange die Protokollierung im Konto nicht aktiviert ist.",
+      "google": "Der Text wird von der Google-Gemini-API verarbeitet. Google gibt an, dass Inhalte aus der kostenpflichtigen API-Nutzung nicht zur Verbesserung der eigenen Produkte verwendet werden; in der kostenlosen Stufe ist das möglich. Verwenden Sie einen Schlüssel mit aktivierter Abrechnung, damit die Bedingungen der kostenpflichtigen Nutzung gelten.",
+      "voyage": "Text, der an die Voyage-AI-API gesendet wird, wird auf der Infrastruktur von Voyage verarbeitet. Voyage gibt an, dass API-Daten nicht zum Training der eigenen Modelle verwendet werden, außer Sie stimmen dem zu.",
+      "mistral": "Text, der an die Mistral-AI-API gesendet wird, wird auf der Infrastruktur von Mistral in der EU verarbeitet. Mistral gibt an, dass API-Eingaben nicht zum Training der eigenen Modelle verwendet und nur für begrenzte Zeit zur Erkennung von Missbrauch aufbewahrt werden."
+    }
+  }
+}

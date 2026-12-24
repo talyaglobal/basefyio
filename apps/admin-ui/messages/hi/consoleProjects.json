@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "प्रोजेक्ट",
+    "description": "{total, plural, one {{total} में से {shown} प्रोजेक्ट · ग्राहक कीमत के मुकाबले हमारी लागत, महीने के अंत तक का अनुमान · बकेट {ago} मापे गए} other {{total} में से {shown} प्रोजेक्ट · ग्राहक कीमत के मुकाबले हमारी लागत, महीने के अंत तक का अनुमान · बकेट {ago} मापे गए}}",
+    "descriptionEmpty": "प्लेटफ़ॉर्म का हर प्रोजेक्ट",
+    "loadFailed": "प्रोजेक्ट लोड नहीं हो सके",
+    "csv": "CSV",
+    "refresh": "रीफ़्रेश करें",
+    "searchPlaceholder": "प्रोजेक्ट, ऑर्गनाइज़ेशन या ओनर",
+    "filter": {
+      "ALL": "सभी",
+      "ACTIVE": "ऐक्टिव",
+      "PAUSED": "डीऐक्टिवेटेड",
+      "DELETED": "डिलीट किया गया"
+    },
+    "columns": {
+      "project": "प्रोजेक्ट",
+      "teamOwner": "ऑर्गनाइज़ेशन · ओनर",
+      "plan": "प्लान",
+      "database": "डेटाबेस",
+      "files": "फ़ाइलें",
+      "total": "कुल",
+      "buckets": "बकेट",
+      "apiRequests": "API रिक्वे.",
+      "egress": "इग्रेस",
+      "costPrice": "लागत · कीमत"
+    },
+    "loadingDeleted": "डिलीट किए गए प्रोजेक्ट लोड हो रहे हैं…",
+    "deletedFailed": "डिलीट किए गए प्रोजेक्ट लोड नहीं हो सके।",
+    "noMatch": "कोई मेल खाता प्रोजेक्ट नहीं।",
+    "totalRow": "{count, plural, one {कुल · {count} प्रोजेक्ट} other {कुल · {count} प्रोजेक्ट}}"
+  },
+  "detail": {
+    "loadFailed": "प्रोजेक्ट लोड नहीं हो सका",
+    "back": "प्रोजेक्ट",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · {date} को बना} other {{slug} · {team} · {date} को बना}}",
+    "remeasure": "दोबारा मापें",
+    "footprint": "डिस्क जगह",
+    "footprintHint": "{database} डेटाबेस · {files} फ़ाइलें",
+    "fileStorage": "फ़ाइल स्टोरेज",
+    "fileStorageHint": "{buckets, plural, one {{buckets} बकेट} other {{buckets} बकेट}} · {objectCount, plural, one {{objects} ऑब्जेक्ट} other {{objects} ऑब्जेक्ट}}",
+    "ourCost": "हमारी लागत, महीना",
+    "costSoFar": "अब तक {amount} · {tier}",
+    "notBillable": "इस स्थिति में बिल योग्य नहीं",
+    "priced": "कीमत, महीना",
+    "teamPays": "ऑर्गनाइज़ेशन {plan} पर {amount} चुकाता है",
+    "noSubscription": "कोई सब्सक्रिप्शन नहीं",
+    "breakdown": {
+      "title": "लागत का ब्योरा",
+      "description": "कैलेंडर महीना, महीने के अंत तक सीधा अनुमान",
+      "line": "मद",
+      "usage": "इस्तेमाल",
+      "soFar": "अब तक हमारी लागत",
+      "projected": "हमारी लागत, अनुमान",
+      "priced": "कीमत, अनुमान",
+      "total": "कुल"
+    },
+    "buckets": {
+      "title": "बकेट",
+      "live": "अभी लाइव मापा गया",
+      "fromPass": "{ago} के स्टोरेज पास से",
+      "notMeasured": "अभी मापा नहीं गया",
+      "none": "इस प्रोजेक्ट में कोई बकेट नहीं।",
+      "bucket": "बकेट",
+      "objects": "ऑब्जेक्ट",
+      "size": "साइज़",
+      "public": "पब्लिक",
+      "private": "प्राइवेट"
+    },
+    "tables": {
+      "title": "सबसे बड़ी टेबल",
+      "description": "डेटाबेस {name} · {size} · {ago} मापा गया",
+      "readFailed": "टेबल साइज़ पढ़े नहीं जा सके: {error}",
+      "none": "अभी कोई टेबल नहीं।",
+      "table": "टेबल",
+      "rows": "रो (अनु.)",
+      "indexes": "इंडेक्स",
+      "total": "कुल"
+    },
+    "team": {
+      "title": "ऑर्गनाइज़ेशन",
+      "description": "{count, plural, one {{team} · {count} प्रोजेक्ट} other {{team} · {count} प्रोजेक्ट}}",
+      "plan": "प्लान: {plan}",
+      "planRenews": "प्लान: {plan} · {date} को रिन्यू",
+      "noPlan": "कोई नहीं"
+    },
+    "role": {
+      "owner": "ओनर",
+      "admin": "एडमिन",
+      "member": "सदस्य"
+    },
+    "planStatus": {
+      "active": "ऐक्टिव",
+      "past_due": "बकाया",
+      "canceled": "रद्द",
+      "trialing": "ट्रायल पर"
+    },
+    "setup": {
+      "title": "सेटअप",
+      "dataModel": "डेटा मॉडल",
+      "origin": "स्रोत",
+      "compute": "कंप्यूट",
+      "shared": "साझा",
+      "sharedTier": "साझा · {tier}",
+      "apiRequests": "API रिक्वेस्ट",
+      "egress": "इग्रेस",
+      "thisMonth": "इस महीने {value}",
+      "deactivated": "डीऐक्टिवेटेड",
+      "deleted": "डिलीट किया गया"
+    },
+    "databaseType": {
+      "relational": "रिलेशनल",
+      "nosql": "nosql"
+    },
+    "origin": {
+      "manual": "मैनुअल",
+      "branch": "ब्रांच"
+    },
+    "history": {
+      "title": "मासिक इतिहास",
+      "description": "इस्तेमाल लेजर से बंद महीने",
+      "none": "अभी कोई महीना बंद नहीं हुआ।",
+      "month": "महीना",
+      "database": "DB",
+      "files": "फ़ाइलें",
+      "api": "API"
+    },
+    "activity": {
+      "title": "गतिविधि",
+      "description": "किसने क्या किया, सबसे नया पहले (प्रोजेक्ट ट्रैश में रहने तक रखा जाता है)",
+      "none": "कोई गतिविधि दर्ज नहीं।",
+      "when": "कब",
+      "who": "किसने",
+      "what": "क्या"
+    }
+  }
+}

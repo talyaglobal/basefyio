@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { Gauge } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import type { RealtimeProjectStatus } from '@/lib/realtime-types';
-import { describeRealtimeLimits } from '@/lib/realtime-inspector';
+import { formatList } from '@/lib/format';
+import { describeRealtimeLimits, silentSource } from '@/lib/realtime-inspector';
 
 interface RealtimeLimitsCardProps {
   projectId: string;
@@ -18,6 +20,7 @@ interface RealtimeLimitsCardProps {
 export function RealtimeLimitsCard({ projectId }: RealtimeLimitsCardProps) {
   const [status, setStatus] = useState<RealtimeProjectStatus | null>(null);
   const [failed, setFailed] = useState(false);
+  const t = useTranslations('realtime.limits');
 
   useEffect(() => {
     let cancelled = false;
@@ -35,18 +38,18 @@ export function RealtimeLimitsCard({ projectId }: RealtimeLimitsCardProps) {
     };
   }, [projectId]);
 
-  const rows = status ? describeRealtimeLimits(status) : [];
+  const rows = status ? describeRealtimeLimits(status, t) : [];
 
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" aria-labelledby="realtime-limits-title">
       <div className="flex items-center gap-2">
         <Gauge className="h-5 w-5 text-primary" />
         <h2 id="realtime-limits-title" className="text-title-sm">
-          Limits
+          {t('title')}
         </h2>
       </div>
       {failed ? (
-        <p className="text-sm text-muted-foreground">Could not load the realtime limits.</p>
+        <p className="text-sm text-muted-foreground">{t('loadFailed')}</p>
       ) : !status ? (
         <div className="flex h-12 items-center justify-center">
           <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -65,7 +68,7 @@ export function RealtimeLimitsCard({ projectId }: RealtimeLimitsCardProps) {
           </dl>
           {status.sources.silent.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              No events are produced by: {status.sources.silent.join(', ')}.
+              {t('silent', { sources: formatList(status.sources.silent.map((source) => silentSource(source, t))) })}
             </p>
           )}
         </>

@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "CLI 연결",
+    "description": "basefyio CLI가 터미널에서 계정에 액세스할 수 있도록 승인합니다(브라우저 방식)."
+  },
+  "invalid": {
+    "title": "잘못된 요청",
+    "body": "이 링크에는 필수 매개변수가 없습니다. <command></command> 명령을 다시 실행하세요."
+  },
+  "consent": {
+    "title": "CLI를 계정에 연결",
+    "intro": "basefyio CLI가 계정 액세스를 요청하고 있습니다. 터미널에서 프로젝트를 관리할 수 있도록 허용하세요.",
+    "listTitle": "CLI에 허용되는 작업",
+    "projects": "프로젝트 조회 및 관리",
+    "migrations": "데이터베이스 마이그레이션 실행",
+    "secrets": "시크릿과 환경 변수 액세스",
+    "allow": "액세스 허용",
+    "cancel": "취소"
+  }
+}

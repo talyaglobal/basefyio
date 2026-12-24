@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/i18n/error-text';
 import { Copy, Check } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { OrganizationKind } from '@/lib/types';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { useOrganization } from '@/contexts/organization-context';
-import { SELECTABLE_ORGANIZATION_KINDS, kindMeta } from '@/components/organization-kind';
+import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,10 +19,13 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { FormSelect } from '@/components/ui/form-select';
 
 export default function OrganizationSettingsPage() {
+  const tOrganizations = useTranslations('organizations');
+  const t = useTranslations('org.settings');
+  const tErrors = useTranslations('errors');
   const router = useRouter();
   const { organization, refresh } = useOrganization();
   const { teams, refreshTeams, setActiveTeamId } = useDashboard();
-  const membership = teams.find((t) => t.id === organization?.id);
+  const membership = teams.find((item) => item.id === organization?.id);
   const canEdit = membership?.role === 'OWNER' || membership?.role === 'ADMIN';
   const isOwner = membership?.role === 'OWNER';
 
@@ -56,7 +61,7 @@ export default function OrganizationSettingsPage() {
     if (!organization) return;
     const trimmed = name.trim();
     if (trimmed.length < 2 || trimmed.length > 60) {
-      toast.error('Name must be between 2 and 60 characters');
+      toast.error(t('nameLength'));
       return;
     }
     setSaving(true);
@@ -68,11 +73,11 @@ export default function OrganizationSettingsPage() {
         websiteUrl: websiteUrl.trim() || null,
         logoUrl: logoUrl.trim() || null,
       });
-      toast.success('Organization updated');
+      toast.success(t('updated'));
       refresh();
       refreshTeams();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not save');
+      toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
     } finally {
       setSaving(false);
     }
@@ -84,24 +89,23 @@ export default function OrganizationSettingsPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error('Could not copy');
+      toast.error(t('copyFailed'));
     }
   }
 
   async function remove() {
     if (!organization) return;
     const ok = await confirmDialog({
-      title: 'Delete this organization?',
-      description:
-        'Its members lose access and its settings are gone. The organization must have no projects. This cannot be undone.',
-      confirmText: 'Delete organization',
+      title: t('confirmTitle'),
+      description: t('confirmDescription'),
+      confirmText: t('confirm'),
       destructive: true,
     });
     if (!ok) return;
     try {
       await api.teams.deleteTeam(organization.id);
-      toast.success('Organization deleted');
-      const personal = teams.find((t) => t.isPersonal) ?? teams.find((t) => t.id !== organization.id);
+      toast.success(t('deleted'));
+      const personal = teams.find((item) => item.isPersonal) ?? teams.find((item) => item.id !== organization.id);
       if (personal) {
         setActiveTeamId(personal.id);
         await api.teams.setActive(personal.id).catch(() => {});
@@ -109,7 +113,7 @@ export default function OrganizationSettingsPage() {
       refreshTeams();
       router.push('/dashboard/projects');
     } catch (err: any) {
-      toast.error(err?.message || 'Could not delete');
+      toast.error(errorText(err, tErrors, { fallback: t('deleteFailed') }));
     }
   }
 
@@ -117,23 +121,22 @@ export default function OrganizationSettingsPage() {
     <div className="max-w-2xl space-y-8">
       <section className="space-y-4 rounded-md border p-5" data-tour="org-settings-profile">
         <div>
-          <h2 className="font-semibold">Profile</h2>
+          <h2 className="font-semibold">{t('profile')}</h2>
           <p className="text-xs text-muted-foreground">
-            {canEdit ? 'What members and invitees see.' : 'Only an owner or an admin can change these.'}
+            {canEdit ? t('canEdit') : t('readOnly')}
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="org-name">Name</Label>
+          <Label htmlFor="org-name">{t('name')}</Label>
           <Input id="org-name" value={name} onChange={(e) => setName(e.target.value)} disabled={!canEdit} maxLength={60} />
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="org-kind">Type</Label>
+          <Label htmlFor="org-kind">{t('type')}</Label>
           {organization.isPersonal ? (
             <p className="text-sm text-muted-foreground">
-              {kindMeta('PERSONAL').label} — {kindMeta('PERSONAL').description.toLowerCase()}. Create another organization for a
-              company or a team.
+              {tOrganizations('personalNote')}
             </p>
           ) : (
             <FormSelect
@@ -145,7 +148,7 @@ export default function OrganizationSettingsPage() {
 >
               {SELECTABLE_ORGANIZATION_KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
-                  {k.label}
+                  {tOrganizations(`kind.${k.value}.label`)}
                 </option>
               ))}
             </FormSelect>
@@ -153,7 +156,7 @@ export default function OrganizationSettingsPage() {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="org-description">Description</Label>
+          <Label htmlFor="org-description">{t('description')}</Label>
           <Textarea
             id="org-description"
             value={description}
@@ -161,29 +164,31 @@ export default function OrganizationSettingsPage() {
             disabled={!canEdit}
             maxLength={512}
             rows={3}
-            placeholder="A line about what this organization builds"
+            placeholder={t('descriptionPlaceholder')}
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="org-website">Website</Label>
+            <Label htmlFor="org-website">{t('website')}</Label>
             <Input
               id="org-website"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
               disabled={!canEdit}
+              // i18n-lint-disable-next-line -- the start of an address
               placeholder="https://"
               maxLength={512}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="org-logo">Logo URL</Label>
+            <Label htmlFor="org-logo">{t('logo')}</Label>
             <Input
               id="org-logo"
               value={logoUrl}
               onChange={(e) => setLogoUrl(e.target.value)}
               disabled={!canEdit}
+              // i18n-lint-disable-next-line -- a sample address
               placeholder="https://…/logo.png"
               maxLength={1024}
             />
@@ -193,7 +198,7 @@ export default function OrganizationSettingsPage() {
         {canEdit && (
           <div className="flex justify-end">
             <Button onClick={save} disabled={saving} data-tour="org-settings-save">
-              {saving ? 'Saving…' : 'Save changes'}
+              {saving ? t('saving') : t('save')}
             </Button>
           </div>
         )}
@@ -201,14 +206,14 @@ export default function OrganizationSettingsPage() {
 
       <section className="space-y-3 rounded-md border p-5" data-tour="org-settings-address">
         <div>
-          <h2 className="font-semibold">Address</h2>
+          <h2 className="font-semibold">{t('address')}</h2>
           <p className="text-xs text-muted-foreground">
-            The organization's permanent link. It never changes, even if the name does; share it with members.
+            {t('addressHint')}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <code className="flex-1 truncate rounded-md border bg-muted/40 px-3 py-2 text-xs">{address}</code>
-          <Button variant="outline" size="sm" onClick={copyAddress} aria-label="Copy address">
+          <Button variant="outline" size="sm" onClick={copyAddress} aria-label={t('copyAddress')}>
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           </Button>
         </div>
@@ -217,18 +222,17 @@ export default function OrganizationSettingsPage() {
       {isOwner && !organization.isPersonal && (
         <section className="space-y-3 rounded-md border border-destructive/40 p-5">
           <div>
-            <h2 className="font-semibold text-destructive">Delete organization</h2>
+            <h2 className="font-semibold text-destructive">{t('delete')}</h2>
             <p className="text-xs text-muted-foreground">
-              Move or delete its projects first. Members lose access the moment it is gone.
+              {t('deleteHint')}
             </p>
           </div>
           <Button variant="destructive" size="sm" onClick={remove} disabled={organization.counts.projects > 0}>
-            Delete organization
+            {t('delete')}
           </Button>
           {organization.counts.projects > 0 && (
             <p className="text-xs text-muted-foreground">
-              {organization.counts.projects} project{organization.counts.projects === 1 ? '' : 's'} still belong
-              {organization.counts.projects === 1 ? 's' : ''} to it.
+              {t('stillHasProjects', { count: organization.counts.projects })}
             </p>
           )}
         </section>

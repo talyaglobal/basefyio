@@ -1,0 +1,85 @@
+{
+  "ago": {
+    "now": "gerade eben",
+    "minutes": "{count, plural, one {vor # Minute} other {vor # Minuten}}",
+    "hours": "{count, plural, one {vor # Stunde} other {vor # Stunden}}",
+    "days": "{count, plural, one {vor # Tag} other {vor # Tagen}}"
+  },
+  "items": {
+    "deactivated": {
+      "title": "Projekt ist deaktiviert",
+      "body": "API, Anmeldung, Speicher und Echtzeit antworten erst wieder, wenn es aktiviert wird."
+    },
+    "noImport": {
+      "title": "Aus Supabase importieren",
+      "body": "Kopieren Sie Tabellen, Anmeldenutzer und Dateien aus Ihrem Supabase-Projekt nach basefyio, um einen gehosteten Spiegel zu erhalten.",
+      "action": "Verbindung und Import"
+    },
+    "tableFailed": {
+      "title": "Import der Tabelle „{table}“ fehlgeschlagen",
+      "body": "Prüfen Sie Supabase RLS und den Service-Role-Zugriff, oder geben Sie beim erneuten Import das Datenbankpasswort für eine direkte Datenbankkopie an.",
+      "action": "Erneut importieren"
+    },
+    "usersSkipped": {
+      "title": "{count} Anmeldenutzer übersprungen",
+      "body": "Nutzer, die in diesem Projekt bereits existieren oder keine E-Mail haben, werden übersprungen. Details finden Sie in den Importwarnungen.",
+      "action": "Anmeldeeinstellungen"
+    },
+    "warning": {
+      "security": "Hinweis zu Sicherheit / Zugriff",
+      "performance": "Hinweis zur Importleistung",
+      "other": "Importhinweis",
+      "action": "Protokoll ansehen"
+    },
+    "github": {
+      "title": "GitHub verbinden",
+      "body": "Verknüpfen Sie ein Repository, um Commits zu verfolgen und Deployment-Workflows auf der Seite „Integrationen“ zu aktivieren.",
+      "action": "Integrationen"
+    },
+    "vercel": {
+      "title": "Vercel verbinden",
+      "body": "Sehen Sie den Deployment-Status neben Ihrem Projekt und öffnen Sie das Vercel-Dashboard mit einem Klick.",
+      "action": "Integrationen"
+    }
+  },
+  "tiles": {
+    "lastBackup": "Letztes Backup",
+    "checkFailed": "Prüfung nicht möglich",
+    "noBackup": "Noch kein Backup",
+    "lastImport": "Letzter Import",
+    "integrations": "Integrationen",
+    "noneLinked": "Keine verknüpft",
+    "snapshot": "Datenstand",
+    "snapshotValue": "{tables, plural, one {# Tabelle} other {# Tabellen}} · ~{rows} Zeilen",
+    "snapshotImport": "Letzter Import: {tables} Tabellen · {rows} Zeilen kopiert"
+  },
+  "card": {
+    "title": "Empfehlungen",
+    "count": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "subtitle": "Vorschläge für dieses Projekt",
+    "noneTitle": "Keine Probleme gefunden",
+    "noneHint": "Importieren Sie Daten und verbinden Sie Integrationen, um gründlichere Prüfungen zu erhalten. Importieren Sie nach Änderungen in Supabase erneut, um diese Liste zu aktualisieren."
+  },
+  "marker": {
+    "SECURITY": {
+      "label": "Hoch · Sicherheit",
+      "title": "Sicherheit · hoch"
+    },
+    "PERFORMANCE": {
+      "label": "Mittel · Leistung",
+      "title": "Leistung · mittel"
+    },
+    "DATABASE": {
+      "label": "Mittel · Datenbank",
+      "title": "Datenbank · mittel"
+    },
+    "AUTH": {
+      "label": "Niedrig · Anmeldung",
+      "title": "Anmeldung · niedrig"
+    },
+    "INTEGRATIONS": {
+      "label": "Niedrig · Integrationen",
+      "title": "Integrationen · niedrig"
+    }
+  }
+}

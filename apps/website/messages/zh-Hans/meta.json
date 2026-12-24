@@ -1,0 +1,16 @@
+{
+  "defaultTitle": "basefyio — 面向开发者的后端即服务和 REST API",
+  "defaultDescription": "basefyio：面向开发者的托管 SQL 数据库、认证、存储和自动生成的 REST API，附带 JavaScript SDK 和 CLI。",
+  "schema": {
+    "organization": "面向开发者的后端即服务平台：数据库、身份认证、存储和自动生成的 REST API。",
+    "webSite": "用于构建生产级后端的托管数据库、认证、REST API、SDK 和 CLI。",
+    "product": "后端平台，每个项目有独立的 SQL 数据库，并提供认证、兼容 S3 的存储、REST API、JavaScript SDK 和 CLI。",
+    "offers": "提供 Free 套餐和付费套餐",
+    "features": {
+      "database": "每个项目独立的 SQL 数据库",
+      "restApi": "查询语法强大的 REST API",
+      "auth": "OAuth 和邮箱认证",
+      "storage": "对象存储"
+    }
+  }
+}

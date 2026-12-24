@@ -1,0 +1,290 @@
+{
+  "deletions.column.by": [
+    "125466b821c6",
+    "0a3e347e958a"
+  ],
+  "deletions.column.details": [
+    "45989de49fb7",
+    "fb5f27d5457c"
+  ],
+  "deletions.column.event": [
+    "4e1f49a9c8ae",
+    "37b8c8cdf425"
+  ],
+  "deletions.column.organization": [
+    "d764d42592fc",
+    "56bae7e05b28"
+  ],
+  "deletions.column.project": [
+    "985959785319",
+    "3fcad0af0ccc"
+  ],
+  "deletions.column.reason": [
+    "f81ab834de5f",
+    "146ba9e19078"
+  ],
+  "deletions.column.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "deletions.column.time": [
+    "33b93476cf59",
+    "6986e0f0a5d8"
+  ],
+  "deletions.empty": [
+    "3953e0a38031",
+    "d7e62d254f75"
+  ],
+  "deletions.event.permanent": [
+    "a37b8e4ca600",
+    "d403dbf97df7"
+  ],
+  "deletions.event.restored": [
+    "5d561a1e3f17",
+    "778898b745be"
+  ],
+  "deletions.event.trashed": [
+    "a086066395cd",
+    "09bbf8d91fca"
+  ],
+  "deletions.intro": [
+    "993bb340dbfb",
+    "e5d20bd05d58"
+  ],
+  "deletions.noReason": [
+    "bc549cc97eda",
+    "e8205b73db77"
+  ],
+  "deletions.previewBranch": [
+    "0cf11d5e09a1",
+    "0cf11d5e09a1"
+  ],
+  "deletions.status.permanent": [
+    "a37b8e4ca600",
+    "d403dbf97df7"
+  ],
+  "deletions.status.restored": [
+    "5d561a1e3f17",
+    "778898b745be"
+  ],
+  "deletions.status.trashed": [
+    "df7edc0ddb34",
+    "7dc2b2c1f166"
+  ],
+  "deletions.system": [
+    "ddc9ab0074f5",
+    "5ca336313052"
+  ],
+  "deletions.title": [
+    "31052bbc3af2",
+    "7d8f476dfa5a"
+  ],
+  "entry.http": [
+    "855a834446bd",
+    "855a834446bd"
+  ],
+  "entry.latency": [
+    "7839136b0629",
+    "f885e108f2a9"
+  ],
+  "entry.logId": [
+    "4cce46c2be24",
+    "c7e89c05e8eb"
+  ],
+  "entry.metadata": [
+    "d1ed52911c9a",
+    "0a1a85cf2386"
+  ],
+  "entry.organization": [
+    "5300e286a517",
+    "17002306061d"
+  ],
+  "entry.project": [
+    "5917f32311fd",
+    "01b726724ea3"
+  ],
+  "entry.resource": [
+    "bc7538d5d44c",
+    "bc7538d5d44c"
+  ],
+  "entry.title": [
+    "a3e6d30acc59",
+    "528b4ec80df0"
+  ],
+  "entry.trace": [
+    "8f1f10814c26",
+    "8f1f10814c26"
+  ],
+  "entry.when": [
+    "4bff21fcf3f4",
+    "dc0d5ffe0b49"
+  ],
+  "entry.who": [
+    "c569f9fa8960",
+    "bf6afbd85af7"
+  ],
+  "logs.actorId": [
+    "ecbb48b41cda",
+    "38c675ac4ba6"
+  ],
+  "logs.clear": [
+    "5776503c1a52",
+    "d498737ba54d"
+  ],
+  "logs.column.action": [
+    "64cff1319d2f",
+    "5b3062c5bcc9"
+  ],
+  "logs.column.actor": [
+    "449995c4fe8f",
+    "8adc0b2d9765"
+  ],
+  "logs.column.resource": [
+    "eb7a842ff958",
+    "eb7a842ff958"
+  ],
+  "logs.column.result": [
+    "6e7d50e84f47",
+    "9fbeaf6304a5"
+  ],
+  "logs.column.severity": [
+    "5e9f98120dbe",
+    "09e971281be2"
+  ],
+  "logs.column.time": [
+    "02d0628f9ed4",
+    "a919872bdf13"
+  ],
+  "logs.column.trace": [
+    "c4cbbc62b684",
+    "c4cbbc62b684"
+  ],
+  "logs.empty": [
+    "9b69dd132dba",
+    "4bfbc9c2e3b5"
+  ],
+  "logs.failed": [
+    "90e29fef09b0",
+    "6cd7ccfedead"
+  ],
+  "logs.failure": [
+    "02bd34929917",
+    "e625db30aa55"
+  ],
+  "logs.from": [
+    "218197693424",
+    "69d78137c7b8"
+  ],
+  "logs.fromDate": [
+    "3813fd079009",
+    "b81803ed0b99"
+  ],
+  "logs.localTime": [
+    "a7989beb0108",
+    "02f744158303"
+  ],
+  "logs.notLoaded": [
+    "9b41ba20b8a3",
+    "cec6a79f831c"
+  ],
+  "logs.openDetails": [
+    "d4ec9a69551d",
+    "64487b6545af"
+  ],
+  "logs.range": [
+    "8a8575b30400",
+    "eb8f1b65ea27"
+  ],
+  "logs.rangeInvalid": [
+    "90713e31b7f3",
+    "43afd3c446d2"
+  ],
+  "logs.resourceId": [
+    "db5f2f038452",
+    "215be40caeee"
+  ],
+  "logs.result.ALL": [
+    "155e1ccd97d0",
+    "be02e283901c"
+  ],
+  "logs.result.FAILED": [
+    "f4f7837e740d",
+    "e615eef7414e"
+  ],
+  "logs.result.SUCCESS": [
+    "e2cc50a1107a",
+    "6c71b4bffe64"
+  ],
+  "logs.resultFilter": [
+    "155b7a0515ee",
+    "4ed0e36cbb95"
+  ],
+  "logs.search": [
+    "7bbe7cfc87db",
+    "70ae88e98358"
+  ],
+  "logs.severity.ALL": [
+    "e729cc3f1fc9",
+    "e12dc09e6d99"
+  ],
+  "logs.severity.CRITICAL": [
+    "1286fecf33f8",
+    "1ea401011202"
+  ],
+  "logs.severity.HIGH": [
+    "d48a39b8fad3",
+    "ac7352400b15"
+  ],
+  "logs.severity.LOW": [
+    "38d6501fc7db",
+    "cf4e766d4f92"
+  ],
+  "logs.severity.MEDIUM": [
+    "c91b1d20f479",
+    "e91d5bfe6431"
+  ],
+  "logs.severityFilter": [
+    "8ddd2c1b37bd",
+    "5aa4fee5586f"
+  ],
+  "logs.success": [
+    "e2a8aca48c5b",
+    "66f0cf41b61d"
+  ],
+  "logs.summary": [
+    "e7713349ea07",
+    "59d9011d2412"
+  ],
+  "logs.summaryAbout": [
+    "b3de55de7d22",
+    "70dfb39ae595"
+  ],
+  "logs.timeZoneHint": [
+    "98eb096ab5cc",
+    "34ba0e7b9fce"
+  ],
+  "logs.title": [
+    "5428d7fe5929",
+    "f7f3c09dae41"
+  ],
+  "logs.to": [
+    "f4b06ef6d3c8",
+    "86747997676d"
+  ],
+  "logs.toDate": [
+    "485348889fed",
+    "e08e492351ec"
+  ],
+  "logs.traceId": [
+    "c4cbbc62b684",
+    "c4cbbc62b684"
+  ],
+  "logs.unreachable": [
+    "411be28c4b72",
+    "b2241baec00a"
+  ],
+  "logs.window": [
+    "f24c0618e578",
+    "8b22a760b356"
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "title": "Sheet to App",
+  "loading": "Загрузка…",
+  "retry": "Повторить",
+  "cancel": "Отмена",
+  "genericDomain": "общий",
+  "list": {
+    "description": "Загрузите файл Excel/CSV и превратите его в настоящие таблицы базы данных проекта.",
+    "template": "Начальный шаблон",
+    "new": "Новый из Excel",
+    "name": "Название blueprint",
+    "analyze": "Анализировать",
+    "loadFailed": "Не удалось загрузить blueprint-ы.",
+    "empty": "Blueprint-ов пока нет. Загрузите файл Excel, чтобы начать.",
+    "untitled": "Без названия"
+  },
+  "file": {
+    "wrongType": "Импортировать можно только файлы .xlsx, .xls и .csv.",
+    "noSheetsHint": "Подходящих листов нет (нужны строка заголовков и данные)",
+    "noSheets": "Подходящих листов нет",
+    "overLimit": "С листа можно импортировать только первые {limit, number} строк, поэтому {left, plural, one {{left, number} строка будет пропущена} few {{left, number} строки будут пропущены} many {{left, number} строк будут пропущены} other {{left, number} строки будут пропущены}}. Листы сверх лимита: {sheets}.",
+    "overLimitSheet": "{name} ({count, plural, one {{count, number} строка} few {{count, number} строки} many {{count, number} строк} other {{count, number} строки}})"
+  },
+  "toast": {
+    "listFailed": "Не удалось загрузить blueprint-ы",
+    "loadFailed": "Не удалось загрузить blueprint",
+    "analyzed": "Проанализировано: {sheets, plural, one {{sheets} лист} few {{sheets} листа} many {{sheets} листов} other {{sheets} листа}}, найдено: {rows, plural, one {{rows, number} строка данных} few {{rows, number} строки данных} many {{rows, number} строк данных} other {{rows, number} строки данных}}",
+    "analyzeFailed": "Не удалось проанализировать файл",
+    "synced": "Модель данных обновлена — теперь можно спланировать миграцию",
+    "syncFailed": "Не удалось синхронизировать",
+    "readFailed": "Не удалось прочитать файл",
+    "noChanges": "Изменений схемы не обнаружено",
+    "planFailed": "Не удалось спланировать миграцию",
+    "applied": "Миграция применена ({count, plural, one {{count} изменение} few {{count} изменения} many {{count} изменений} other {{count} изменения}})",
+    "applyFailed": "Не удалось применить миграцию",
+    "saved": "Модель данных сохранена",
+    "saveFailed": "Не удалось сохранить",
+    "approved": "Одобрено",
+    "approveFailed": "Не удалось одобрить",
+    "chooseProject": "Сначала выберите целевой проект",
+    "generated": "Генерация: создано {created}, пропущено {skipped}",
+    "generatedWithRows": "Генерация: создано {created}, пропущено {skipped}, {rows, plural, one {импортирована {rows} строка} few {импортировано {rows} строки} many {импортировано {rows} строк} other {импортировано {rows} строки}}",
+    "noRows": "Строки не импортированы. Ниже указана причина по каждой таблице.",
+    "pendingChanges": "Модель отличается от существующих таблиц. Чтобы применить её, нажмите «Спланировать изменения» в разделе «Миграции схемы».",
+    "generateFailed": "Не удалось сгенерировать",
+    "deleted": "Blueprint удалён",
+    "deleteFailed": "Не удалось удалить"
+  },
+  "applyDialog": {
+    "title": "Применить разрушающую миграцию",
+    "text": "План содержит разрушающие изменения (удаление таблиц/столбцов или смену типов), из-за которых можно потерять данные. Всё равно применить?",
+    "confirm": "Применить (принудительно)"
+  },
+  "generateDialog": {
+    "title": "Сгенерировать таблицы",
+    "text": "Создать {count, plural, one {{count} таблицу} few {{count} таблицы} many {{count} таблиц} other {{count} таблицы}} в базе проекта «{project}»? Существующие таблицы с тем же именем не изменятся; меняйте их через «Спланировать изменения».",
+    "textWithRows": "Создать {count, plural, one {{count} таблицу} few {{count} таблицы} many {{count} таблиц} other {{count} таблицы}} в базе проекта «{project}» и импортировать строки выбранного файла? Существующие таблицы с тем же именем не изменятся; меняйте их через «Спланировать изменения».",
+    "selectedProject": "выбранный проект",
+    "confirm": "Сгенерировать"
+  },
+  "deleteDialog": {
+    "title": "Удалить blueprint",
+    "text": "Удалить этот blueprint? Созданные таблицы не удаляются.",
+    "confirm": "Удалить"
+  },
+  "detail": {
+    "loadFailed": "Не удалось загрузить этот blueprint.",
+    "back": "К списку",
+    "editsFirst": "Сначала сохраните или отмените изменения",
+    "sync": "Синхронизировать из Excel",
+    "delete": "Удалить blueprint",
+    "dataModel": "Модель данных ({count, plural, one {{count} таблица} few {{count} таблицы} many {{count} таблиц} other {{count} таблицы}})",
+    "save": "Сохранить изменения",
+    "edit": "Изменить",
+    "links": "Связи: {links}"
+  },
+  "editor": {
+    "tableName": "Имя таблицы",
+    "primaryKey": "Первичный ключ",
+    "primaryKeyOf": "Первичный ключ таблицы {table}",
+    "generatedKey": "id (генерируется)",
+    "columnName": "Имя столбца",
+    "columnType": "Тип столбца",
+    "nullable": "допускает NULL",
+    "linkOf": "Связь для {column}",
+    "noLink": "Без связи",
+    "linkGenerated": "{column} (генерируется)",
+    "linkOtherType": "{column} (тип: {type})",
+    "removeColumnNamed": "Удалить столбец {column}",
+    "removeColumn": "Удалить столбец",
+    "lastColumn": "В таблице нужен хотя бы один столбец",
+    "example": "например, {values}",
+    "addColumn": "Добавить столбец"
+  },
+  "column": {
+    "generatedId": "id: uuid (первичный ключ, генерируется)",
+    "primaryKey": "{name}: {type} (первичный ключ)",
+    "required": "{name}: {type} (обязательный)"
+  },
+  "generate": {
+    "approve": "Одобрить",
+    "selectProject": "Выбрать целевой проект",
+    "searchProjects": "Поиск проектов…",
+    "again": "Сгенерировать заново",
+    "first": "Сгенерировать таблицы",
+    "withRows": "Импортировать и строки",
+    "chooseAgain": "Анализ сохранил только выборку строк: выберите тот же файл ещё раз, чтобы импортировать все.",
+    "sheetsReady": "{count, plural, one {{count} лист готов} few {{count} листа готовы} many {{count} листов готовы} other {{count} листа готовы}}",
+    "chooseFile": "Выбрать файл"
+  },
+  "migrations": {
+    "title": "Миграции схемы",
+    "plan": "Спланировать изменения",
+    "intro": "Измените модель или используйте «Синхронизировать из Excel», затем спланируйте миграцию, чтобы применить разницу к созданным таблицам. Переименованный столбец считается удалённым и новым, поэтому его значения не сохраняются.",
+    "none": "Изменений нет — созданные таблицы соответствуют текущей модели.",
+    "apply": "Применить миграцию"
+  },
+  "status": {
+    "DRAFT": "Черновик",
+    "APPROVED": "Одобрено",
+    "GENERATING": "Генерируется",
+    "GENERATED": "Сгенерировано",
+    "FAILED": "Ошибка"
+  },
+  "safety": {
+    "safe": "Безопасно",
+    "review": "Проверить",
+    "destructive": "Разрушающее"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "склад",
+    "orders": "заказы",
+    "hr": "кадры"
+  }
+}

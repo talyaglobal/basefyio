@@ -1,3 +1,4 @@
+// i18n-lint-disable-file -- presentations stay English: slide content, exported files and the deck model's messages
 import {
   AlignmentType,
   BorderStyle,

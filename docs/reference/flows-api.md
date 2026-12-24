@@ -95,9 +95,10 @@ as `input` to the flow run.
 | `name` | required |
 | `trigger.type` | `manual`, `webhook` or `schedule` |
 | `trigger.cron` | required when `type` is `schedule`; standard 5-field cron, at most 500 characters |
-| `actions` | at least one; each `type` is `log` (`message`), `http.request` (`method`, `url`, `headers?`, `body?`, `timeoutMs?`) or `sql.read` (`query`) |
+| `actions` | 1 to 100; each `type` is `log` (`message`), `http.request` (`method`, `url`, `headers?`, `body?`, `timeoutMs?`) or `sql.read` (`query`) |
 | `timeoutMs` | `http.request` only, optional: 1000 to 30000, the longest the whole call may take |
 | `continueOnError` | per action; otherwise a failing action stops the run |
+| `enabled` | optional, `true` or `false`; a new flow is on by default, and an update without it keeps the current state |
 
 A webhook flow is assigned a random 32-byte HMAC secret on creation.
 The secret is returned once in the create response (`webhookSecret`); subsequent reads return
@@ -126,7 +127,7 @@ Template values (`flow-template.ts`): a log `message`, an `http.request` `url` (
 only: a placeholder in the scheme or host is a 400 when the flow is saved), its header values and its
 `body` may use `{{input.<path>}}` (the run's input), `{{steps.<n>.ok|status|detail|type}}` (an earlier
 step, 0-based), `{{run.id}}`, `{{flow.id}}` and `{{flow.name}}`. A missing value is the empty string, an
-object or array is its JSON, values in a URL are URL-encoded (the rendered URL is checked by the SSRF
+object or array is its JSON, values in a URL are URL-encoded, a value that is only dots fails the step when it stands in the path (the rendered URL is checked by the SSRF
 guard again), a header value that would contain a line break is dropped, and a body string that is exactly
 one placeholder keeps the value's JSON type. `{{…}}` with any other root is sent as written. `sql.read`
 queries take no template values.

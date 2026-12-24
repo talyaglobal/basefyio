@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "{name} çöp kutusuna taşınsın mı?",
+    "description": "{hours, plural, one {Proje hemen çalışmayı durdurur ve # saat çöp kutusunda kalır. O zamana kadar ekip sahibi Projeler → Çöp kutusu bölümünden geri yükleyebilir; sonrasında tüm verileriyle birlikte kalıcı olarak silinir.} other {Proje hemen çalışmayı durdurur ve # saat çöp kutusunda kalır. O zamana kadar ekip sahibi Projeler → Çöp kutusu bölümünden geri yükleyebilir; sonrasında tüm verileriyle birlikte kalıcı olarak silinir.}}",
+    "warning": "{hours, plural, one {Çöp kutusunda # saat kaldıktan sonra {name} projesinin veritabanı, dosyaları, kullanıcıları ve ayarları kurtarılamaz.} other {Çöp kutusunda # saat kaldıktan sonra {name} projesinin veritabanı, dosyaları, kullanıcıları ve ayarları kurtarılamaz.}}",
+    "branches": "{count, plural, one {# preview branch de onunla birlikte çöp kutusuna taşınır:} other {# preview branch de onunla birlikte çöp kutusuna taşınır:}}",
+    "branchesNote": "Projeyi daha sonra geri yüklemek onları geri getirmez; her branch ayrı ayrı geri yüklenir.",
+    "why": "Neden siliyorsunuz? (isteğe bağlı)",
+    "details": "Bize söylemek istediğiniz başka bir şey",
+    "detailsPlaceholder": "Bize söylemek istediğiniz başka bir şey (isteğe bağlı)",
+    "typeName": "Onaylamak için <strong>{name}</strong> yazın.",
+    "namePlaceholder": "Proje adı",
+    "cancel": "İptal",
+    "confirm": "Çöp kutusuna taşı",
+    "moving": "Taşınıyor…",
+    "moved": "“{name}” çöp kutusuna taşındı",
+    "failed": "Proje çöp kutusuna taşınamadı"
+  },
+  "reasons": {
+    "performance": "Performans veya güvenilirlik yetersiz.",
+    "trust": "Şirkete veya gelecekteki yönüne güvenim kalmadı.",
+    "exploring": "Sadece deniyordum ya da bir hobi/öğrenci projesiydi.",
+    "cancelled": "Projem iptal edildi veya beklemeye alındı.",
+    "support": "Aldığım müşteri desteğinden memnun kalmadım.",
+    "pricing_unpredictable": "Fiyatlandırma öngörülemiyor ve bütçelemesi zor.",
+    "too_expensive": "Çok pahalı",
+    "missing_feature": "basefyio’da ihtiyacım olan belirli bir özellik yok.",
+    "company_closed": "Şirketim kapandı veya satın alındı.",
+    "difficult": "Kullanmakta veya geliştirme yapmakta zorlandım.",
+    "none": "Yukarıdakilerin hiçbiri"
+  }
+}

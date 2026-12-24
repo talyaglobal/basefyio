@@ -1,11 +1,6 @@
 import { baseLayout } from './base.template';
-
-function escapeHtmlAttr(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;');
-}
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 interface FeedbackData {
   displayName: string;
@@ -38,45 +33,41 @@ export function feedbackTemplate(data: FeedbackData): string {
 
         <div class="info-card">
           <div class="info-card-title">From</div>
-          <p class="info-card-value">${data.displayName} (${data.email})</p>
+          <p class="info-card-value">${escapeHtml(data.displayName)} (${escapeHtml(data.email)})</p>
         </div>
 
         <div class="info-card">
           <div class="info-card-title">Page URL</div>
-          <p class="info-card-value" style="word-break: break-all;">${data.url}</p>
+          <p class="info-card-value" style="word-break: break-all;">${escapeHtml(data.url)}</p>
         </div>
 
         <div class="info-card">
           <div class="info-card-title">Title</div>
-          <p class="info-card-value">${data.title}</p>
+          <p class="info-card-value">${escapeHtml(data.title)}</p>
         </div>
 
         ${data.description ? `
         <div class="info-card">
           <div class="info-card-title">Description</div>
-          <p style="font-size: 14px; color: #475569; line-height: 1.6; margin: 0; white-space: pre-wrap;">${data.description}</p>
+          <p style="font-size: 14px; color: #475569; line-height: 1.6; margin: 0; white-space: pre-wrap;">${escapeHtml(data.description)}</p>
         </div>` : ''}
 
         ${data.attachments && data.attachments.length > 0 ? `
         <div class="info-card">
           <div class="info-card-title">Attachments</div>
           <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #475569;">
-            ${data.attachments.map((a) => `<li style="margin-bottom: 6px;"><a href="${escapeHtmlAttr(a.url)}" target="_blank" rel="noopener noreferrer">${a.kind === 'video' ? 'Video' : 'Image'}</a></li>`).join('')}
+            ${data.attachments.map((a) => `<li style="margin-bottom: 6px;"><a href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${a.kind === 'video' ? 'Video' : 'Image'}</a></li>`).join('')}
           </ul>
         </div>` : ''}
 
         <div class="divider"></div>
 
         <p class="text" style="text-align: center; font-size: 13px; color: #94a3b8;">
-          Submitted on ${data.createdAt}
+          Submitted on ${escapeHtml(data.createdAt)}
         </p>
       </div>`;
 
   return baseLayout(content);
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /** Tells the reporter what changed on their feedback item (comment text is shown as written). */
@@ -85,20 +76,21 @@ export function feedbackUpdateTemplate(data: {
   lines: string[];
   comment?: string;
   link: string;
-}): string {
+}, locale = 'en'): string {
+  const t = mailText(locale, 'feedback.update');
   const content = `
       <div class="body">
-        <h1 class="greeting">Update on your feedback</h1>
+        <h1 class="greeting">${t('title')}</h1>
         <div class="info-card">
           <div class="info-card-title">${escapeHtml(data.title)}</div>
           ${data.lines.map((l) => `<p class="info-card-value">${escapeHtml(l)}</p>`).join('')}
         </div>
         ${data.comment ? `
         <div class="info-card">
-          <div class="info-card-title">Comment</div>
+          <div class="info-card-title">${t('comment')}</div>
           <p style="font-size: 14px; color: #475569; line-height: 1.6; margin: 0; white-space: pre-wrap;">${escapeHtml(data.comment)}</p>
         </div>` : ''}
-        <p class="text" style="text-align: center;"><a href="${escapeHtmlAttr(data.link)}">Open your feedback</a></p>
+        <p class="text" style="text-align: center;"><a href="${escapeHtml(data.link)}">${t('open')}</a></p>
       </div>`;
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

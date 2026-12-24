@@ -1,0 +1,586 @@
+{
+  "announce.cutOff": [
+    "72cdf9df397a",
+    "1de6e24a0b3b"
+  ],
+  "announce.failed": [
+    "6292cb1b6a9b",
+    "57ca1f30df79"
+  ],
+  "announce.generating": [
+    "38b6097684b5",
+    "512ac5ecedf1"
+  ],
+  "announce.ready": [
+    "6c6d9650e0d6",
+    "1af10102e2f4"
+  ],
+  "announce.stopped": [
+    "1a4f630ac1b6",
+    "3028fa0907c0"
+  ],
+  "announce.waiting": [
+    "39bdebc91468",
+    "eac44c0a6562"
+  ],
+  "badge.agent": [
+    "d4f0bc5a29de",
+    "8f3bd8553c61"
+  ],
+  "badge.ask": [
+    "2f2fc7f2e9ce",
+    "ae19c3563ebd"
+  ],
+  "badge.plan": [
+    "64879f7d6b96",
+    "a1b16732b3bb"
+  ],
+  "code.code": [
+    "5694d08a2e53",
+    "87fc5157a761"
+  ],
+  "code.copied": [
+    "8d525e5f158b",
+    "d2d08c715ee6"
+  ],
+  "code.copy": [
+    "e21f935f11d7",
+    "1ecddf40bfeb"
+  ],
+  "code.copyCode": [
+    "49a0053f3b0d",
+    "fbec5a421d3e"
+  ],
+  "code.copySql": [
+    "4f61ddf87f04",
+    "c7e25d905943"
+  ],
+  "code.run": [
+    "00d60e31a4e6",
+    "50799cfd526a"
+  ],
+  "code.running": [
+    "46c541363b02",
+    "176e44dd22ac"
+  ],
+  "confirm.deleteConfirm": [
+    "93291d9c41dd",
+    "78b90e5d570a"
+  ],
+  "confirm.deleteDescription": [
+    "dd4f8ff8e772",
+    "63caf215c4e5"
+  ],
+  "confirm.deleteTitle": [
+    "45b0a773a0cd",
+    "c449b1fe0e79"
+  ],
+  "confirm.publicWriteConfirm": [
+    "fd245ea564ad",
+    "6a9bb2ec83ce"
+  ],
+  "confirm.publicWriteDescription": [
+    "666690f38935",
+    "68716e4d9183"
+  ],
+  "confirm.publicWriteTitle": [
+    "16ad993c89a4",
+    "3317b999f98a"
+  ],
+  "confirm.runsOn": [
+    "fc67ffbd373a",
+    "da1630416a2f"
+  ],
+  "confirmRun.change": [
+    "24b7afaa5574",
+    "34caa7b20d7e"
+  ],
+  "confirmRun.changeTitle": [
+    "270c44874e1d",
+    "3778af56bd9e"
+  ],
+  "confirmRun.destructive": [
+    "914c33033b8f",
+    "1f8863007d7d"
+  ],
+  "confirmRun.destructiveTitle": [
+    "13b90142315c",
+    "e7d5e84ccf30"
+  ],
+  "confirmRun.readThatWrites": [
+    "d34c89880034",
+    "729bfb45b9ec"
+  ],
+  "confirmRun.run": [
+    "00d60e31a4e6",
+    "50799cfd526a"
+  ],
+  "error.failed": [
+    "f91b594b1c5f",
+    "f0f2ab6e26dc"
+  ],
+  "error.failedWith": [
+    "8a01162ba943",
+    "3015ea5886b7"
+  ],
+  "error.forbidden": [
+    "60b4b50630f2",
+    "b02a3fb2ea9a"
+  ],
+  "error.planRequired": [
+    "188a1e992ccf",
+    "a49e9dcf3e51"
+  ],
+  "handoff.button": [
+    "7a1429dcfcb4",
+    "c5ae2d517223"
+  ],
+  "handoff.buttonNoSql": [
+    "658330b38929",
+    "7eac367ef5d9"
+  ],
+  "handoff.carryOut": [
+    "50a0c31c9be4",
+    "3302023c110b"
+  ],
+  "handoff.notAPlan": [
+    "286c753ac49b",
+    "00ecbc44e41a"
+  ],
+  "handoff.runPlan": [
+    "357bff0ee5ff",
+    "39a692e845bf"
+  ],
+  "handoff.title": [
+    "9abcfb6d859e",
+    "cc85fb8ef7bd"
+  ],
+  "handoff.titleSql": [
+    "fc00210a7e6b",
+    "493db350ca7b"
+  ],
+  "handoff.tooMany": [
+    "20eb482c0ead",
+    "5859a189cb9f"
+  ],
+  "message.cancel": [
+    "19766ed6ccb2",
+    "8fbe9b75cbdf"
+  ],
+  "message.editResend": [
+    "baa9ae4b7e30",
+    "7b317dcd1247"
+  ],
+  "message.sendAgain": [
+    "feead925e260",
+    "c46d55c4fe07"
+  ],
+  "message.showFull": [
+    "0ccb52bbbe91",
+    "2faf619494a4"
+  ],
+  "message.showLess": [
+    "94ea9b1d33a0",
+    "36c25d9ffcfd"
+  ],
+  "mode.agent.description": [
+    "437d1173e733",
+    "fbbdc648c228"
+  ],
+  "mode.agent.label": [
+    "11b39c93777e",
+    "d5fd08be28ee"
+  ],
+  "mode.agent.placeholder": [
+    "ad042f9c9646",
+    "c00b298280f9"
+  ],
+  "mode.ask.description": [
+    "f5b509559f31",
+    "79e7a8196eee"
+  ],
+  "mode.ask.label": [
+    "b8c209cdead6",
+    "1103b46ce909"
+  ],
+  "mode.ask.placeholder": [
+    "de781187cbfb",
+    "64513cd9d3a3"
+  ],
+  "mode.plan.description": [
+    "50727df81937",
+    "1f64d727cdbf"
+  ],
+  "mode.plan.label": [
+    "fa8ed0bdabdd",
+    "610d4c2115f6"
+  ],
+  "mode.plan.placeholder": [
+    "a1de4b02d875",
+    "5e2c3cb2a2f5"
+  ],
+  "notify.message": [
+    "0e6f084c7fe4",
+    "766d79cd87aa"
+  ],
+  "notify.title": [
+    "2d0eb8d6cd98",
+    "ef406b61d39a"
+  ],
+  "outcome.cancelled": [
+    "8c2d58d3ae95",
+    "921a431b971c"
+  ],
+  "outcome.failed": [
+    "2dd5100b05d0",
+    "0be9bf3c7730"
+  ],
+  "outcome.none": [
+    "cc3818797204",
+    "15ded9b202c2"
+  ],
+  "outcome.pending": [
+    "bc4b7b5c53d4",
+    "0693ce0545e9"
+  ],
+  "outcome.ran": [
+    "672cb92eebf8",
+    "21d43d89e7e1"
+  ],
+  "outcome.sentence": [
+    "424ae3c1d0e8",
+    "edff357b1ace"
+  ],
+  "outcome.skipped": [
+    "a58131118468",
+    "ede0cb8d568e"
+  ],
+  "panel.agentHint": [
+    "5cd1b368b1f1",
+    "3a9e42d83fce"
+  ],
+  "panel.clearChat": [
+    "10a9a8152dcd",
+    "1c81fd9445ee"
+  ],
+  "panel.close": [
+    "bd72152d3624",
+    "e5f125ddd6c5"
+  ],
+  "panel.closeTitle": [
+    "0aafc98bfeaa",
+    "828aac7ecc99"
+  ],
+  "panel.conversation": [
+    "ccca18175753",
+    "721b6d6d0b98"
+  ],
+  "panel.deleteChatLabel": [
+    "c0b42b79f090",
+    "920f555ad440"
+  ],
+  "panel.deleteChatTitle": [
+    "8a0b80e95650",
+    "bfd3eb03efc7"
+  ],
+  "panel.jumpToLatest": [
+    "867524581f01",
+    "b0b5a19c1174"
+  ],
+  "panel.loadingData": [
+    "84d624a8a738",
+    "62b53a1cb744"
+  ],
+  "panel.mentionHint": [
+    "d1ec6c2ebe5e",
+    "c98058a992db"
+  ],
+  "panel.modeHeading": [
+    "8d4b01c24e10",
+    "d4fabd30a8aa"
+  ],
+  "panel.newChat": [
+    "db18382a249e",
+    "c44ad59fc33d"
+  ],
+  "panel.open": [
+    "5eac6d7593f7",
+    "883d74c574e8"
+  ],
+  "panel.preparing": [
+    "42445f26bf2a",
+    "b612e26505c2"
+  ],
+  "panel.projectDescription": [
+    "e49017f0b3b1",
+    "e49017f0b3b1"
+  ],
+  "panel.resize": [
+    "3ff17c40cfd7",
+    "8cc697e727eb"
+  ],
+  "panel.send": [
+    "93a26b1eaff9",
+    "c7557b58f1aa"
+  ],
+  "panel.stopLabel": [
+    "f6a74a2716d9",
+    "c96d12f4765b"
+  ],
+  "panel.stopTitle": [
+    "df79452869c1",
+    "01366792af6d"
+  ],
+  "project.writtenFor": [
+    "fb3f321c9d7f",
+    "e7995a3bc027"
+  ],
+  "project.writtenForOther": [
+    "27d26450aa1e",
+    "f8e03961c0f2"
+  ],
+  "reply.cutOff": [
+    "ff86ccee0522",
+    "33e1c8f312b1"
+  ],
+  "reply.handoffAwaiting": [
+    "90eb55cc5696",
+    "6ebe78ac394b"
+  ],
+  "reply.openProject": [
+    "6f4ddc7b5f46",
+    "b3bca9f3acb9"
+  ],
+  "reply.stopped": [
+    "d4d41683411d",
+    "26caed52b061"
+  ],
+  "run.aiError": [
+    "63816888cc75",
+    "07229f633964"
+  ],
+  "run.finished": [
+    "bdf8c4447008",
+    "d24fedb5ea70"
+  ],
+  "run.ok": [
+    "a3be012a0076",
+    "239566dad087"
+  ],
+  "run.openProject": [
+    "f0768718f155",
+    "489e1e0381c6"
+  ],
+  "run.result": [
+    "0f7d55581a09",
+    "793d54c05a0d"
+  ],
+  "run.sendToChat": [
+    "6798b9b16e4a",
+    "c0bd76dd9801"
+  ],
+  "run.sqlError": [
+    "0704797196f4",
+    "f745e5a584ff"
+  ],
+  "sqlCheck.askFix": [
+    "5671621b4dc1",
+    "b97b7803e8dd"
+  ],
+  "sqlCheck.check": [
+    "9d60841e0a78",
+    "e4424a6df6f6"
+  ],
+  "sqlCheck.checkTitle": [
+    "8cdf48f4759b",
+    "62d967761ee9"
+  ],
+  "sqlCheck.checking": [
+    "ec963ffc911b",
+    "638f8008a173"
+  ],
+  "sqlCheck.error": [
+    "54a0e8c17ebb",
+    "bf22dfeeba8b"
+  ],
+  "sqlCheck.invalidTitle": [
+    "2d993ca6cf07",
+    "ad6d1fdcd6f9"
+  ],
+  "sqlCheck.notChecked": [
+    "d16948e73a68",
+    "7d690966a262"
+  ],
+  "sqlCheck.retry": [
+    "052bca106c66",
+    "ee0170181772"
+  ],
+  "sqlCheck.valid": [
+    "f5162206318e",
+    "7c72c36e3091"
+  ],
+  "status.analyzing": [
+    "d2c3525bb810",
+    "8aabcc7b99fa"
+  ],
+  "status.approved": [
+    "af3a4fbcb043",
+    "3c670517e3a4"
+  ],
+  "status.generating": [
+    "96d8babf3d28",
+    "595a69f4f483"
+  ],
+  "status.readOnly": [
+    "f13549062044",
+    "35e4b83fc761"
+  ],
+  "suggestion.analyze": [
+    "6fffb85a0355",
+    "a9f202064e42"
+  ],
+  "suggestion.auth": [
+    "75d60545ebdb",
+    "9a672d2b14f7"
+  ],
+  "suggestion.connect": [
+    "1324bded6d55",
+    "a65cbceacc0f"
+  ],
+  "suggestion.healthCheck": [
+    "c9c685d4aad4",
+    "3ad3aff258b3"
+  ],
+  "suggestion.indexes": [
+    "ee76d2702671",
+    "5147b1ac13a3"
+  ],
+  "suggestion.migrationPlan": [
+    "97764a5d09a8",
+    "ccee3d05bd55"
+  ],
+  "suggestion.missingIndexes": [
+    "d857b6867d73",
+    "4d6d3b978b9b"
+  ],
+  "suggestion.newSchema": [
+    "07fe4e6f7db9",
+    "149b35288c9d"
+  ],
+  "suggestion.review": [
+    "5a564500cd71",
+    "be02a46a1702"
+  ],
+  "suggestion.rls": [
+    "b6625e14f18d",
+    "4ddb05885ada"
+  ],
+  "suggestion.softDelete": [
+    "e9745034945b",
+    "8624375e995c"
+  ],
+  "suggestion.tables": [
+    "372fff13986d",
+    "a30fb38b54af"
+  ],
+  "suggestion.whatCanDo": [
+    "95699aed29cf",
+    "ad7609ce3c89"
+  ],
+  "trace.affected": [
+    "a5a20382fcd8",
+    "21b45d287bbb"
+  ],
+  "trace.awaitingHeading": [
+    "713029fa5512",
+    "260f8486fe8c"
+  ],
+  "trace.cancel": [
+    "19766ed6ccb2",
+    "8fbe9b75cbdf"
+  ],
+  "trace.failedNote": [
+    "b86fd8576b1d",
+    "2e09adec7801"
+  ],
+  "trace.heading": [
+    "7bc2725164c8",
+    "675deba2e84d"
+  ],
+  "trace.nothingChanged": [
+    "175d5b00d5ad",
+    "a72cfd96366a"
+  ],
+  "trace.publicWarning": [
+    "0017b8cfda27",
+    "4ad15aa1ecd9"
+  ],
+  "trace.restored": [
+    "f902d087961f",
+    "c9b34f9545fe"
+  ],
+  "trace.returned": [
+    "6851a5545f2a",
+    "55cf77318c4b"
+  ],
+  "trace.run": [
+    "eb383b71cf3b",
+    "3365aef71038"
+  ],
+  "trace.step.cancelled": [
+    "d353a99eb455",
+    "23a2a9bfcf74"
+  ],
+  "trace.step.failed": [
+    "e66e46674f9d",
+    "66302815fa2d"
+  ],
+  "trace.step.pending": [
+    "af7a94b91a74",
+    "d9939dda2fbf"
+  ],
+  "trace.step.ran": [
+    "6d9a6f97a5fd",
+    "4ad64e13c9a3"
+  ],
+  "trace.step.skipped": [
+    "e30f6052ed8f",
+    "4f87bb83a10e"
+  ],
+  "unavailable.message": [
+    "686439d44df6",
+    "7f90335d9029"
+  ],
+  "unavailable.orOwnKey": [
+    "030b908c7fbd",
+    "13db7c1a247a"
+  ],
+  "unavailable.proFeature": [
+    "f91aaa552144",
+    "a0f448a468cf"
+  ],
+  "unavailable.reason.AI_KEY_UNREADABLE": [
+    "8a3b7ce6cd30",
+    "1dcd7f1f8f38"
+  ],
+  "unavailable.reason.AI_NOT_CONFIGURED": [
+    "7fc1bd7e56a0",
+    "21c91b5a9b51"
+  ],
+  "unavailable.reason.AI_PLAN_REQUIRED": [
+    "0e8ca5c77a79",
+    "3e28918c2eab"
+  ],
+  "unavailable.title": [
+    "1c07dd1f175d",
+    "6a8a9af0d481"
+  ],
+  "unavailable.upgrade": [
+    "39b7ec1e8402",
+    "ab7cfb716757"
+  ],
+  "unavailable.upgradeOrOwnKey": [
+    "8ba1f0885565",
+    "54c5416fe1f8"
+  ]
+}

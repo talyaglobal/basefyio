@@ -401,8 +401,7 @@ export class ProjectMfaService {
     }
 
     const attemptsKey = this.attemptsKey(projectId, challengeId);
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, this.challengeTtlSeconds);
+    const attempts = await this.redis.hit(attemptsKey, this.challengeTtlSeconds);
 
     const exhaust = async () => {
       await this.redis.del(this.challengeKey(projectId, challengeId));
@@ -417,15 +416,11 @@ export class ProjectMfaService {
 
     const row = await this.getState(projectId, stored.userId);
     const match = row ? this.matchFactor(row, input) : null;
-    if (!match) {
+    if (!row || !match || !(await this.useFactor(row, match.data))) {
       if (attempts >= this.maxAttempts) await exhaust();
       throw new UnauthorizedException({ message: 'Invalid code', code: 'invalid_code' });
     }
 
-    await this.prisma.projectUserMfa.update({
-      where: this.whereUser(projectId, stored.userId),
-      data: match.data,
-    });
     const released = await this.consumeChallenge(projectId, challengeId);
     return { ...released.tokens, userId: released.userId, emailVerified: released.emailVerified };
   }
@@ -472,13 +467,11 @@ export class ProjectMfaService {
     if (!row?.verifiedAt) throw new BadRequestException('No authenticator is enrolled for this account.');
     await this.countUserAttempt(projectId, userId);
     const match = this.matchFactor(row, { code });
-    if (!match) throw new UnauthorizedException({ message: 'Invalid code', code: 'invalid_code' });
-    await this.clearUserAttempts(projectId, userId);
     const recoveryCodes = generateRecoveryCodes();
-    await this.prisma.projectUserMfa.update({
-      where: this.whereUser(projectId, userId),
-      data: { ...match.data, recoveryCodeHashes: recoveryCodes.map(hashRecoveryCode) },
-    });
+    if (!match || !(await this.useFactor(row, { ...match.data, recoveryCodeHashes: recoveryCodes.map(hashRecoveryCode) }))) {
+      throw new UnauthorizedException({ message: 'Invalid code', code: 'invalid_code' });
+    }
+    await this.clearUserAttempts(projectId, userId);
     return { recoveryCodes };
   }
 
@@ -491,12 +484,31 @@ export class ProjectMfaService {
     if (!row?.verifiedAt) throw new BadRequestException('No authenticator is enrolled for this account.');
     await this.countUserAttempt(projectId, userId);
     const match = this.matchFactor(row, input);
-    if (!match) throw new UnauthorizedException({ message: 'Invalid code', code: 'invalid_code' });
+    if (!match || !(await this.useFactor(row, match.data))) {
+      throw new UnauthorizedException({ message: 'Invalid code', code: 'invalid_code' });
+    }
     await this.clearUserAttempts(projectId, userId);
-    await this.prisma.projectUserMfa.update({ where: this.whereUser(projectId, userId), data: match.data });
   }
 
   // ── Internals ───────────────────────────────────────────────────────────
+
+  /**
+   * Marks a matched code as used, only while the factor is still as it was read: of two requests that
+   * bring the same code at once one gets it, and two recovery codes used at once are both used up.
+   */
+  private async useFactor(row: MfaRow, data: Record<string, unknown>): Promise<boolean> {
+    const { count } = await this.prisma.projectUserMfa.updateMany({
+      where: {
+        projectId: row.projectId,
+        keycloakUserId: row.keycloakUserId,
+        verifiedAt: row.verifiedAt,
+        lastUsedStep: row.lastUsedStep,
+        recoveryCodeHashes: { equals: row.recoveryCodeHashes },
+      },
+      data,
+    });
+    return count === 1;
+  }
 
   /**
    * Check a code or recovery code against the live factor. Returns the row
@@ -531,8 +543,7 @@ export class ProjectMfaService {
 
   private async countUserAttempt(projectId: string, userId: string): Promise<void> {
     const key = this.userAttemptsKey(projectId, userId);
-    const n = await this.redis.incr(key);
-    if (n === 1) await this.redis.expire(key, USER_ATTEMPT_WINDOW_SECONDS);
+    const n = await this.redis.hit(key, USER_ATTEMPT_WINDOW_SECONDS);
     if (n > USER_ATTEMPT_LIMIT) {
       throw new ForbiddenException({
         message: 'Too many attempts. Wait a few minutes before trying again.',

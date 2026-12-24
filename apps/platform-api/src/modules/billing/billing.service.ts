@@ -8,9 +8,12 @@ import {
   BadRequestException,
   ConflictException,
   OnModuleInit,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { activeTeamOf } from '../teams/active-team';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StripeService } from '../stripe/stripe.service';
+import { hasDashboardLanguages, hostedPageLocale, localeParam } from '../stripe/stripe-locale';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
@@ -21,6 +24,7 @@ import { PlatformAlertsService } from '../platform-alerts/platform-alerts.servic
 import { ACADEMIC_DOMAINS } from './academic-domains';
 import { DEFAULT_PLANS, ENTERPRISE_CONTACT_EMAIL, ENTERPRISE_PLAN } from './default-plans';
 import { UsageService } from './usage.service';
+import { ChargeNotCompleted, chargeOutcome, outcomeOfStatus } from './charge-outcome';
 import {
   LimitFinding,
   UNPAID_INVOICE_STATUSES,
@@ -46,6 +50,7 @@ import {
   nextBillingDateAfter,
   renewalDueDate,
 } from './billing-cycle';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The subscription as a member may read it. The joined `team` row never leaves the server (it
@@ -65,6 +70,8 @@ export function redactSubscriptionForRole<T extends Record<string, any>>(sub: T,
 
 /** Remembers a renewal the processor charged, so a lost DB write can never lead to a second charge. */
 const CHARGED_MARKER_TTL_SECONDS = 45 * 24 * 60 * 60;
+/** How long the portal waits for the customer's saved language before it opens without one. */
+const LOCALE_LOOKUP_TIMEOUT_MS = 1000;
 /** One customer mail per failure event. */
 const BILLING_MAIL_TTL_SECONDS = 45 * 24 * 60 * 60;
 /**
@@ -214,7 +221,7 @@ export class BillingService implements OnModuleInit {
   private assertSelfServePlan(plan: { name: string; features?: unknown; isPublic?: boolean; priceMonthly?: number }): void {
     if (isEnterprisePlan(plan) && !(plan.isPublic === true && (plan.priceMonthly ?? 0) > 0)) {
       throw new BadRequestException(
-        `This Enterprise plan is arranged with our team and cannot be bought here. Write to ${ENTERPRISE_CONTACT_EMAIL} and we will set it up for your organization.`,
+        coded('ENTERPRISE_PLAN_BY_CONTACT', `This Enterprise plan is arranged with our team and cannot be bought here. Write to ${ENTERPRISE_CONTACT_EMAIL} and we will set it up for your organization.`, { email: ENTERPRISE_CONTACT_EMAIL }),
       );
     }
   }
@@ -322,7 +329,7 @@ export class BillingService implements OnModuleInit {
   /** Get a plan by name */
   async getPlanByName(name: string) {
     const plan = await this.prisma.plan.findUnique({ where: { name } });
-    if (!plan) throw new NotFoundException(`Plan "${name}" not found`);
+    if (!plan) throw new NotFoundException(coded('PLAN_NOT_FOUND', `Plan "${name}" not found`, { plan: name }));
     return plan;
   }
 
@@ -391,17 +398,22 @@ export class BillingService implements OnModuleInit {
       }
     }
 
-    const subscription = await this.prisma.subscription.create({
-      data: {
-        teamId,
-        planId: freePlan.id,
-        status: 'ACTIVE',
-        stripeCustomerId,
-      },
+    // Another request of the team may have made the row meanwhile: it stays as it is (atomic upsert),
+    // and only a missing Stripe customer is filled in.
+    let subscription = await this.prisma.subscription.upsert({
+      where: { teamId },
+      update: {},
+      create: { teamId, planId: freePlan.id, status: 'ACTIVE', stripeCustomerId },
     });
+    if (stripeCustomerId && !subscription.stripeCustomerId) {
+      await this.prisma.subscription.updateMany({ where: { teamId, stripeCustomerId: null }, data: { stripeCustomerId } });
+      subscription = await this.prisma.subscription.findUniqueOrThrow({ where: { teamId } });
+    }
 
-    await this.prisma.teamUsage.create({
-      data: {
+    await this.prisma.teamUsage.upsert({
+      where: { teamId },
+      update: {},
+      create: {
         teamId,
         projectCount: 0,
         storageBytes: BigInt(0),
@@ -431,13 +443,13 @@ export class BillingService implements OnModuleInit {
     this.assertSelfServePlan(plan);
     if (!plan.stripePriceId) {
       if (!this.stripe.isEnabled() || plan.priceMonthly <= 0) {
-        throw new BadRequestException(`Plan "${planName}" is not a paid plan`);
+        throw new BadRequestException(coded('PLAN_NOT_PAID', `Plan "${planName}" is not a paid plan`, { plan: planName }));
       }
       plan = await this.ensureStripePlanArtifacts(plan);
     }
     const checkoutPriceId = plan.stripePriceId;
     if (!checkoutPriceId) {
-      throw new BadRequestException(`Plan "${planName}" has no Stripe price`);
+      throw new BadRequestException(coded('PLAN_WITHOUT_PRICE', `Plan "${planName}" has no Stripe price`, { plan: planName }));
     }
 
     const sub = await this.getTeamSubscription(teamId);
@@ -455,7 +467,7 @@ export class BillingService implements OnModuleInit {
     }
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!team || !user) throw new NotFoundException('Team or user not found');
+    if (!team || !user) throw new NotFoundException(coded('BILLING_ACCOUNT_NOT_FOUND', 'Team or user not found'));
 
     const customer = await this.stripe.getOrCreateCustomer({
       teamId,
@@ -483,6 +495,7 @@ export class BillingService implements OnModuleInit {
       teamId,
       successUrl,
       cancelUrl,
+      ...localeParam(hostedPageLocale(user.locale)),
     });
 
     return { url: session.url, sessionId: session.id };
@@ -494,15 +507,35 @@ export class BillingService implements OnModuleInit {
 
     const sub = await this.getTeamSubscription(teamId);
     if (!sub?.stripeCustomerId) {
-      throw new BadRequestException('No active Stripe subscription found');
+      throw new BadRequestException(coded('STRIPE_SUBSCRIPTION_NOT_FOUND', 'No active Stripe subscription found'));
     }
 
     const session = await this.stripe.createPortalSession({
       customerId: sub.stripeCustomerId,
       returnUrl,
+      ...localeParam(await this.portalLocale(userId)),
     });
 
     return { url: session.url };
+  }
+
+  /** The portal's language, from the acting user's account. A failed or slow lookup must not block the portal. */
+  private async portalLocale(userId: string): Promise<string | undefined> {
+    if (!hasDashboardLanguages()) return undefined;
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const timeout = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), LOCALE_LOOKUP_TIMEOUT_MS);
+      });
+      const lookup = this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true } });
+      return hostedPageLocale((await Promise.race([lookup, timeout]))?.locale);
+    } catch {
+      // The error text is left out: a database error can quote the query's values.
+      this.logger.warn('Could not read the saved language for the billing portal, continuing without it');
+      return undefined;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   // ── Student / education discount ───────────────────────────────────────────
@@ -563,6 +596,7 @@ export class BillingService implements OnModuleInit {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({ email }),
+            signal: AbortSignal.timeout(15_000),
           },
         );
         const data: any = await res.json().catch(() => ({}));
@@ -590,13 +624,14 @@ export class BillingService implements OnModuleInit {
     await this.assertTeamOwner(teamId, userId);
     const clean = (email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) {
-      throw new BadRequestException('Please enter a valid email address');
+      throw new BadRequestException(coded('STUDENT_EMAIL_INVALID', 'Please enter a valid email address'));
     }
 
     const eligible = await this.checkStudentEligibility(clean);
     if (!eligible) {
       return {
         otpSent: false,
+        messageCode: 'NOT_ACADEMIC',
         message:
           'This does not look like a recognized academic email. Use your school/university address (e.g. name@university.edu).',
       };
@@ -605,7 +640,7 @@ export class BillingService implements OnModuleInit {
     // Rate-limit: one code per 60s per (team,email).
     const rateKey = `${this.studentOtpKey(teamId, clean)}:rate`;
     if (await this.redis.get(rateKey)) {
-      throw new BadRequestException('Please wait a moment before requesting a new code.');
+      throw new BadRequestException(coded('STUDENT_CODE_TOO_SOON', 'Please wait a moment before requesting a new code.'));
     }
 
     // Math.random is not a cryptographic generator: its output is predictable
@@ -617,12 +652,12 @@ export class BillingService implements OnModuleInit {
     // A new code starts a fresh attempt budget.
     await this.redis.del(`${this.studentOtpKey(teamId, clean)}:fails`);
     await this.redis.set(rateKey, '1', 60);
-    await this.email.sendStudentVerifyEmail(clean, otp).catch((err) => {
+    await this.email.sendStudentVerifyEmail(clean, otp, { userId }).catch((err) => {
       this.logger.error(`Failed to send student OTP to ${clean}: ${err.message}`);
     });
 
     this.logger.log(`Student verification code sent to ${clean} (team ${teamId})`);
-    return { otpSent: true, message: `We sent a 6-digit code to ${clean}.` };
+    return { otpSent: true, messageCode: 'CODE_SENT', message: `We sent a 6-digit code to ${clean}.` };
   }
 
   /**
@@ -635,19 +670,18 @@ export class BillingService implements OnModuleInit {
     const key = this.studentOtpKey(teamId, clean);
     const stored = await this.redis.get(key);
     if (!stored) {
-      return { verified: false, discountPercent: 0, message: 'Code expired. Please request a new one.' };
+      return { verified: false, discountPercent: 0, messageCode: 'CODE_EXPIRED', message: 'Code expired. Please request a new one.' };
     }
     if (stored !== (code || '').trim()) {
       // A code allows a few wrong guesses only; after that it is void and a new one must be requested.
       const failsKey = `${key}:fails`;
-      const fails = await this.redis.incr(failsKey);
-      if (fails === 1) await this.redis.expire(failsKey, 600);
+      const fails = await this.redis.hit(failsKey, 600);
       if (fails >= STUDENT_OTP_MAX_ATTEMPTS) {
         await this.redis.del(key);
         await this.redis.del(failsKey);
-        return { verified: false, discountPercent: 0, message: 'Too many wrong codes. Please request a new one.' };
+        return { verified: false, discountPercent: 0, messageCode: 'TOO_MANY_CODES', message: 'Too many wrong codes. Please request a new one.' };
       }
-      return { verified: false, discountPercent: 0, message: 'Invalid code. Please try again.' };
+      return { verified: false, discountPercent: 0, messageCode: 'CODE_WRONG', message: 'Invalid code. Please try again.' };
     }
 
     await this.redis.del(key);
@@ -666,6 +700,7 @@ export class BillingService implements OnModuleInit {
     return {
       verified: true,
       discountPercent: DISCOUNT,
+      messageCode: 'VERIFIED',
       message: `Verified! ${DISCOUNT}% education discount applied to your subscription.`,
     };
   }
@@ -685,7 +720,7 @@ export class BillingService implements OnModuleInit {
       where: { id: invoiceId, teamId },
       include: { team: true, lineItems: true },
     });
-    if (!invoice) throw new NotFoundException('Invoice not found');
+    if (!invoice) throw new NotFoundException(coded('INVOICE_NOT_FOUND', 'Invoice not found'));
 
     const account = await this.prisma.billingAccount.findUnique({ where: { teamId } });
     const sub = await this.prisma.subscription.findUnique({
@@ -743,7 +778,7 @@ export class BillingService implements OnModuleInit {
     const colTop = y;
     doc.font('Helvetica-Bold').fontSize(9).fillColor(DARK).text('basefyio (Talya Smart)', 50, y);
     doc.font('Helvetica').fillColor(GREY)
-      .text('support@talyasmart.com', 50, y + 14)
+      .text('support@basefyio.com', 50, y + 14)
       .text('basefyio.com', 50, y + 28);
 
     let by = colTop;
@@ -826,7 +861,7 @@ export class BillingService implements OnModuleInit {
 
     // Footer
     doc.font('Helvetica').fontSize(8).fillColor(MUTE)
-      .text('basefyio by Talya Smart · support@talyasmart.com · basefyio.com', 50, 770, { width: 495, align: 'center' });
+      .text('basefyio by Talya Smart · support@basefyio.com · basefyio.com', 50, 770, { width: 495, align: 'center' });
 
     doc.end();
     return done;
@@ -1204,12 +1239,9 @@ export class BillingService implements OnModuleInit {
 
   /** Get user's active team ID */
   async getUserActiveTeamId(userId: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { activeTeamId: true },
-    });
-    if (!user?.activeTeamId) throw new NotFoundException('No active team');
-    return user.activeTeamId;
+    const teamId = await activeTeamOf(this.prisma, userId);
+    if (!teamId) throw new NotFoundException(coded('NO_ACTIVE_TEAM', 'No active team'));
+    return teamId;
   }
 
   /** Get subscription with membership check */
@@ -1240,9 +1272,9 @@ export class BillingService implements OnModuleInit {
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!m) throw new ForbiddenException('Not a member of this team');
+    if (!m) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     if (m.role !== 'OWNER' && !(await grantedByRole(this.prisma, teamId, m.role, 'canManageBilling'))) {
-      throw new ForbiddenException('Only the team owner can manage billing');
+      throw new ForbiddenException(coded('BILLING_OWNER_ONLY', 'Only the team owner can manage billing'));
     }
   }
 
@@ -1254,22 +1286,22 @@ export class BillingService implements OnModuleInit {
    */
   private async assertCanViewBilling(teamId: string, userId: string): Promise<TeamMemberRole> {
     // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
-    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException(coded('TEAM_NOT_SPECIFIED', 'No team specified'));
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!m) throw new ForbiddenException('Not a member of this team');
+    if (!m) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     await requireRolePermission(this.prisma, this.logger, { teamId, userId, role: m.role, key: 'canViewBilling' });
     return m.role;
   }
 
   private async assertTeamMember(teamId: string, userId: string) {
     // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
-    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException(coded('TEAM_NOT_SPECIFIED', 'No team specified'));
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!m) throw new ForbiddenException('Not a member of this team');
+    if (!m) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
   }
 
   // ── Setup Intent & Payment Method ────────────────────
@@ -1279,11 +1311,11 @@ export class BillingService implements OnModuleInit {
     await this.assertTeamOwner(teamId, userId);
 
     const sub = await this.prisma.subscription.findUnique({ where: { teamId } });
-    if (!sub) throw new BadRequestException('No subscription found');
+    if (!sub) throw new BadRequestException(coded('SUBSCRIPTION_NOT_FOUND', 'No subscription found'));
 
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!team || !user) throw new NotFoundException('Team or user not found');
+    if (!team || !user) throw new NotFoundException(coded('BILLING_ACCOUNT_NOT_FOUND', 'Team or user not found'));
 
     // A stored id Stripe no longer knows (17 teams on 2026-11-06, test-mode leftovers) used to
     // make this a 500; getOrCreateCustomer replaces it and we persist the new one.
@@ -1313,13 +1345,13 @@ export class BillingService implements OnModuleInit {
     await this.assertTeamOwner(teamId, userId);
 
     const sub = await this.prisma.subscription.findUnique({ where: { teamId } });
-    if (!sub?.stripeCustomerId) throw new BadRequestException('No Stripe customer found');
+    if (!sub?.stripeCustomerId) throw new BadRequestException(coded('BILLING_CUSTOMER_NOT_FOUND', 'No Stripe customer found'));
 
     // Reject non-credit cards (debit, prepaid, unknown)
     const pm = await this.stripe.retrievePaymentMethod(paymentMethodId);
     if (pm.card?.funding !== 'credit') {
       throw new BadRequestException(
-        'Only credit cards are accepted. Please use a credit card to continue.',
+        coded('CREDIT_CARD_REQUIRED', 'Only credit cards are accepted. Please use a credit card to continue.'),
       );
     }
 
@@ -1342,6 +1374,7 @@ export class BillingService implements OnModuleInit {
       error: 'Bad Request',
       code: 'card_required',
       message: `Add a card and make it your default before choosing the ${plan.displayName || plan.name} plan.`,
+      details: { reason: 'choose_plan', plan: plan.displayName || plan.name },
     });
   }
 
@@ -1351,7 +1384,7 @@ export class BillingService implements OnModuleInit {
       statusCode: 400,
       error: 'Bad Request',
       code: 'processor_subscription',
-      message: `This subscription is billed as a recurring card subscription; contact support to move to ${plan.displayName || plan.name}.`,
+      message: `This subscription is billed as a recurring card subscription; contact support to move to ${plan.displayName || plan.name}.`, details: { plan: plan.displayName || plan.name },
     });
   }
 
@@ -1435,10 +1468,10 @@ export class BillingService implements OnModuleInit {
     try {
       pm = await this.stripe.retrievePaymentMethod(paymentMethodId);
     } catch {
-      throw new NotFoundException('Card not found');
+      throw new NotFoundException(coded('CARD_NOT_FOUND', 'Card not found'));
     }
     const owner = typeof pm?.customer === 'string' ? pm.customer : pm?.customer?.id;
-    if (!owner || owner !== customerId) throw new NotFoundException('Card not found');
+    if (!owner || owner !== customerId) throw new NotFoundException(coded('CARD_NOT_FOUND', 'Card not found'));
     return pm;
   }
 
@@ -1480,7 +1513,7 @@ export class BillingService implements OnModuleInit {
   async setDefaultPaymentMethod(teamId: string, userId: string, paymentMethodId: string) {
     await this.assertTeamOwner(teamId, userId);
     const sub = await this.prisma.subscription.findUnique({ where: { teamId } });
-    if (!sub?.stripeCustomerId) throw new NotFoundException('Card not found');
+    if (!sub?.stripeCustomerId) throw new NotFoundException(coded('CARD_NOT_FOUND', 'Card not found'));
     await this.ownedCard(sub.stripeCustomerId, paymentMethodId);
     await this.stripe.setDefaultPaymentMethod(sub.stripeCustomerId, paymentMethodId);
     this.logger.log(`Default card ${paymentMethodId} set for team ${teamId}`);
@@ -1495,7 +1528,7 @@ export class BillingService implements OnModuleInit {
   async removePaymentMethod(teamId: string, userId: string, paymentMethodId: string) {
     await this.assertTeamOwner(teamId, userId);
     const sub = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
-    if (!sub?.stripeCustomerId) throw new NotFoundException('Card not found');
+    if (!sub?.stripeCustomerId) throw new NotFoundException(coded('CARD_NOT_FOUND', 'Card not found'));
     const customerId = sub.stripeCustomerId;
     await this.ownedCard(customerId, paymentMethodId);
 
@@ -1508,11 +1541,11 @@ export class BillingService implements OnModuleInit {
       this.logger.warn(`Card change lock unavailable for team ${teamId}: ${err.message}`);
     }
     if (!locked) {
-      throw new ConflictException('Another card change for this team is in progress. Try again in a moment.');
+      throw new ConflictException(coded('CARD_CHANGE_IN_PROGRESS', 'Another card change for this team is in progress. Try again in a moment.'));
     }
     try {
       const cards = await this.stripe.listPaymentMethods(customerId);
-      if (!cards.some((c) => c.id === paymentMethodId)) throw new NotFoundException('Card not found');
+      if (!cards.some((c) => c.id === paymentMethodId)) throw new NotFoundException(coded('CARD_NOT_FOUND', 'Card not found'));
       const remaining = cards.filter((c) => c.id !== paymentMethodId);
       if (remaining.length === 0) {
         const policy = await this.cardRemovalPolicy(teamId, sub);
@@ -1522,6 +1555,9 @@ export class BillingService implements OnModuleInit {
             error: 'Bad Request',
             code: 'last_card_required',
             message: policy.lastCardReason,
+            details: policy.cardRequired
+              ? { reason: 'plan_needs_card', plan: sub?.plan?.displayName || sub?.plan?.name }
+              : { reason: 'outstanding_balance' },
           });
         }
       } else {
@@ -1560,6 +1596,19 @@ export class BillingService implements OnModuleInit {
     };
   }
 
+  /**
+   * The team's plan and what it has used of it, for a reader of billing. Writes nothing and asks no payment
+   * provider, unlike getTeamSubscription. `plan` is null for a team without a subscription row.
+   */
+  async planUsage(teamId: string, userId: string) {
+    await this.assertCanViewBilling(teamId, userId);
+    const [sub, usage] = await Promise.all([
+      this.prisma.subscription.findUnique({ where: { teamId }, select: { plan: true } }),
+      this.usageSnapshot(teamId),
+    ]);
+    return { plan: sub?.plan ?? null, usage };
+  }
+
   /** When a move to Free takes effect: the end of a paid period still running, otherwise now (null). */
   private downgradeEffectiveAt(sub: any): Date | null {
     const end: Date | null = sub.stripeSubscriptionId
@@ -1572,10 +1621,10 @@ export class BillingService implements OnModuleInit {
 
   private async downgradeContext(teamId: string) {
     const sub: any = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
-    if (!sub) throw new BadRequestException('No subscription found');
-    if (sub.plan?.name === 'free') throw new BadRequestException('You are already on the Free plan');
+    if (!sub) throw new BadRequestException(coded('SUBSCRIPTION_NOT_FOUND', 'No subscription found'));
+    if (sub.plan?.name === 'free') throw new BadRequestException(coded('ALREADY_ON_FREE_PLAN', 'You are already on the Free plan'));
     const freePlan = await this.prisma.plan.findUnique({ where: { name: 'free' } });
-    if (!freePlan) throw new NotFoundException('The Free plan is not available');
+    if (!freePlan) throw new NotFoundException(coded('FREE_PLAN_NOT_AVAILABLE', 'The Free plan is not available'));
     const [outstanding, usage] = await Promise.all([this.outstandingBalance(teamId, sub), this.usageSnapshot(teamId)]);
     const limits = planLimitFindings(freePlan as any, usage);
     let card: { brand: string | null; last4: string | null } | null = null;
@@ -1595,7 +1644,10 @@ export class BillingService implements OnModuleInit {
     return `${f.label}: ${fmt(f.current)} of ${fmt(f.limit)}`;
   }
 
-  /** The three steps of a move to Free, with what blocks each, for the confirmation dialog. */
+  /**
+   * The three steps of a move to Free, with what blocks each, for the confirmation dialog. `detailCode` and `params`
+   * say what `detail` says, for the dashboard's own text; the limits are named by their `resource`.
+   */
   async previewDowngrade(teamId: string, userId: string) {
     await this.assertTeamOwner(teamId, userId);
     const { sub, freePlan, outstanding, limits, card, scheduled } = await this.downgradeContext(teamId);
@@ -1627,6 +1679,8 @@ export class BillingService implements OnModuleInit {
               : needsCard
                 ? 'Add a card to pay the outstanding balance.'
                 : `${(outstanding.total / 100).toFixed(2)} USD is charged to your default card first.`,
+          detailCode: outstanding.total === 0 ? 'NOTHING_OUTSTANDING' : needsCard ? 'CARD_NEEDED' : 'CHARGED_FIRST',
+          params: { amountCents: outstanding.total },
         },
         {
           key: 'limits',
@@ -1635,6 +1689,8 @@ export class BillingService implements OnModuleInit {
           detail: limits.blockers.length
             ? `Reduce first: ${limits.blockers.map((b) => this.describeLimit(b)).join('; ')}.`
             : 'Your usage fits the Free plan.',
+          detailCode: limits.blockers.length ? 'REDUCE_FIRST' : 'USAGE_FITS',
+          params: { plan: freePlan.displayName },
         },
         {
           key: 'switch',
@@ -1643,6 +1699,12 @@ export class BillingService implements OnModuleInit {
           detail: effectiveAt
             ? `Your plan stays ${sub.plan.displayName} until ${effectiveAt.toISOString().slice(0, 10)}, then moves to Free. The remaining days are not refunded.`
             : 'Your plan moves to Free right away.',
+          detailCode: effectiveAt ? 'AFTER_PERIOD' : 'RIGHT_AWAY',
+          params: {
+            plan: freePlan.displayName,
+            currentPlan: sub.plan.displayName,
+            ...(effectiveAt ? { effectiveAt: effectiveAt.toISOString() } : {}),
+          },
         },
       ],
     };
@@ -1664,7 +1726,7 @@ export class BillingService implements OnModuleInit {
     try {
       held = (await this.redis.getClient().set(key, token, 'EX', BILLING_CHANGE_LOCK_TTL_SECONDS, 'NX')) === 'OK';
       if (!held) {
-        throw new ConflictException('Another billing change for this team is in progress. Try again in a moment.');
+        throw new ConflictException(coded('BILLING_CHANGE_IN_PROGRESS', 'Another billing change for this team is in progress. Try again in a moment.'));
       }
     } catch (err: any) {
       if (err instanceof ConflictException) throw err;
@@ -1750,16 +1812,18 @@ export class BillingService implements OnModuleInit {
         error: 'Bad Request',
         code: 'card_required',
         message: 'Add a card to pay your outstanding balance before moving to the Free plan.',
+        details: { reason: 'outstanding_balance' },
       });
     }
     // The renewal and upgrade debt, and every invoice this move would charge.
     await this.refuseCardWhilePayfyioPays([this.payfyioDebtOrderId(sub), ...outstanding.invoices.map((i) => i.id)]);
-    const failed = (reason: string) =>
+    const failed = (err: Error) =>
       new BadRequestException({
         statusCode: 400,
         error: 'Bad Request',
         code: 'payment_failed',
-        message: `We could not charge your card for the outstanding balance (${reason}). Your plan has not changed. Update your card and try again.`,
+        message: `We could not charge your card for the outstanding balance (${err.message}). Your plan has not changed. Update your card and try again.`,
+        details: { reason: err.message, status: chargeOutcome(err) },
       });
 
     for (const inv of outstanding.invoices) {
@@ -1767,7 +1831,7 @@ export class BillingService implements OnModuleInit {
       try {
         if (inv.stripeInvoiceId?.startsWith('in_')) {
           const paid = await this.stripe.payInvoice(inv.stripeInvoiceId, pm.id);
-          if (paid.status !== 'paid') throw new Error(paid.status || 'not paid');
+          if (paid.status !== 'paid') throw new ChargeNotCompleted(paid.status || 'not paid');
         } else {
           const pi = await this.chargeCardOnce(`settle:${teamId}:${inv.id}`, {
             amount: inv.amount,
@@ -1776,12 +1840,12 @@ export class BillingService implements OnModuleInit {
             paymentMethodId: pm.id,
             metadata: { teamId, invoiceId: inv.id, type: 'downgrade_settlement' },
           });
-          if (pi.status !== 'succeeded') throw new Error(pi.status);
+          if (pi.status !== 'succeeded') throw new ChargeNotCompleted(pi.status);
           reference = inv.stripeInvoiceId || pi.id;
         }
       } catch (err: any) {
         this.logger.error(`Downgrade settlement failed for team ${teamId}, invoice ${inv.id}: ${err.message}`);
-        throw failed(err.message);
+        throw failed(err);
       }
       const row = await this.prisma.invoice.findUnique({ where: { id: inv.id } });
       await this.prisma.invoice.update({
@@ -1805,10 +1869,10 @@ export class BillingService implements OnModuleInit {
           paymentMethodId: pm.id,
           metadata: { teamId, subscriptionId: sub.id, type: 'downgrade_renewal' },
         });
-        if (pi.status !== 'succeeded') throw new Error(pi.status);
+        if (pi.status !== 'succeeded') throw new ChargeNotCompleted(pi.status);
       } catch (err: any) {
         this.logger.error(`Downgrade renewal charge failed for team ${teamId}: ${err.message}`);
-        throw failed(err.message);
+        throw failed(err);
       }
       const inv = await this.prisma.invoice.create({
         data: {
@@ -1887,6 +1951,8 @@ export class BillingService implements OnModuleInit {
         code: 'over_plan_limits',
         message: `Reduce your usage to the ${newPlan.displayName} limits first. ${blockers.map((b) => this.describeLimit(b)).join('; ')}.`,
         blockers,
+        // `blockers` does not pass the exception filter: the dashboard names the limits from here.
+        details: { plan: newPlan.displayName, limits: blockers },
       });
     }
     // One scheduled change at a time: choosing a paid plan replaces a scheduled move to Free.
@@ -1975,6 +2041,7 @@ export class BillingService implements OnModuleInit {
         code: 'over_free_limits',
         message: `Reduce your usage to the Free plan limits first. ${blockers.map((b) => this.describeLimit(b)).join('; ')}.`,
         blockers,
+        details: { limits: blockers },
       });
     }
 
@@ -2022,6 +2089,28 @@ export class BillingService implements OnModuleInit {
     return this.downgradeToFree(teamId, userId);
   }
 
+  /**
+   * Called right before an organization is deleted. Its rows cascade away with it, and a subscription
+   * still running at the payment processor would go on charging the card with nobody able to stop it.
+   * When the processor does not confirm, the delete is refused and nothing has changed.
+   */
+  async endProcessorSubscription(teamId: string): Promise<void> {
+    const sub = await this.prisma.subscription.findUnique({
+      where: { teamId },
+      select: { stripeSubscriptionId: true },
+    });
+    if (!sub?.stripeSubscriptionId) return; // prepaid or Free: nothing renews without the row
+    try {
+      await this.stripe.endSubscriptionNow(sub.stripeSubscriptionId);
+    } catch (err: any) {
+      this.logger.error(`Subscription of team ${teamId} not ended, team delete refused: ${err?.message ?? err}`);
+      throw new ServiceUnavailableException(
+        coded('ORGANIZATION_SUBSCRIPTION_CANCEL_FAILED', 'The subscription of this organization could not be cancelled right now, so the organization was not deleted. Try again in a few minutes.'),
+      );
+    }
+    this.logger.log(`Subscription of team ${teamId} ended because the team is being deleted`);
+  }
+
   /** Resume a subscription that was set to move to Free */
   async resumeSubscription(teamId: string, userId: string) {
     await this.assertTeamOwner(teamId, userId);
@@ -2034,7 +2123,7 @@ export class BillingService implements OnModuleInit {
         this.logger.log(`Scheduled plan change undone for team ${teamId}`);
         return { message: 'Subscription resumed' };
       }
-      if (!sub?.cancelAtPeriodEnd) throw new BadRequestException('No scheduled change to undo');
+      if (!sub?.cancelAtPeriodEnd) throw new BadRequestException(coded('NO_SCHEDULED_PLAN_CHANGE', 'No scheduled change to undo'));
       await this.prisma.subscription.update({ where: { id: sub.id }, data: { cancelAtPeriodEnd: false } });
       await this.clearScheduledDowngrade(teamId);
       this.logger.log(`Scheduled move to Free undone for team ${teamId}`);
@@ -2076,19 +2165,19 @@ export class BillingService implements OnModuleInit {
     if (newPlan.name === 'free') return this.downgradeToFreeLocked(teamId, userId);
     if (!newPlan.stripePriceId) {
       if (!this.stripe.isEnabled() || newPlan.priceMonthly <= 0) {
-        throw new BadRequestException(`Plan "${newPlanName}" has no Stripe price`);
+        throw new BadRequestException(coded('PLAN_WITHOUT_PRICE', `Plan "${newPlanName}" has no Stripe price`, { plan: newPlanName }));
       }
       newPlan = await this.ensureStripePlanArtifacts(newPlan);
     }
 
     const sub = await this.prisma.subscription.findUnique({ where: { teamId } });
     if (!sub) {
-      throw new BadRequestException('No active subscription found');
+      throw new BadRequestException(coded('NO_ACTIVE_SUBSCRIPTION', 'No active subscription found'));
     }
 
     const currentPlan = await this.prisma.plan.findUnique({ where: { id: sub.planId } });
     if (!currentPlan) {
-      throw new NotFoundException('Current plan not found');
+      throw new NotFoundException(coded('CURRENT_PLAN_NOT_FOUND', 'Current plan not found'));
     }
 
     if (currentPlan.id === newPlan.id) {
@@ -2172,7 +2261,7 @@ export class BillingService implements OnModuleInit {
 
         if (paymentIntent.status !== 'succeeded') {
           throw new BadRequestException(
-            `Payment failed: ${paymentIntent.status}. Please check your payment method.`,
+            coded('PAYMENT_NOT_COMPLETED', `Payment failed: ${paymentIntent.status}. Please check your payment method.`, { status: outcomeOfStatus(paymentIntent.status) }),
           );
         }
       } catch (err: any) {
@@ -2184,7 +2273,7 @@ export class BillingService implements OnModuleInit {
         // a declined upgrade is not a missed renewal, so no freeze clock, no
         // PAST_DUE and no automatic retry of the upgrade. They can try again.
         if (currentPlan.priceMonthly > 0) {
-          throw new BadRequestException(`Payment failed: ${err.message}. You are still on ${currentPlan.displayName}.`);
+          throw new BadRequestException(coded('PAYMENT_FAILED_PLAN_UNCHANGED', `Payment failed: ${err.message}. You are still on ${currentPlan.displayName}.`, { reason: err.message, status: chargeOutcome(err), plan: currentPlan.displayName }));
         }
         const firstFailureAt = sub.firstFailureAt ?? new Date();
         await this.prisma.subscription.update({
@@ -2198,7 +2287,7 @@ export class BillingService implements OnModuleInit {
             status: 'PAST_DUE',
           },
         });
-        throw new BadRequestException(`Payment failed: ${err.message}`);
+        throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message, status: chargeOutcome(err) }));
       }
     }
 
@@ -2290,13 +2379,49 @@ export class BillingService implements OnModuleInit {
     return Math.max(0, credit);
   }
 
-  /** Freeze accounts whose first payment failure is more than 3 days old */
+  /**
+   * An organization on the Free plan whose first upgrade could not be charged owes nothing: only an unpaid renewal
+   * freezes an account (pricing page). After the three days of retries the upgrade is dropped and the organization
+   * stays on Free. This also lifts the freeze from organizations that were frozen for such an upgrade earlier.
+   */
+  private async dropUnpaidUpgradesFromFree(cutoff: Date): Promise<void> {
+    const unpaid = await this.prisma.subscription.findMany({
+      where: {
+        firstFailureAt: { not: null, lt: cutoff },
+        pendingPlanId: { not: null },
+        stripeSubscriptionId: null,
+        plan: { priceMonthly: { lte: 0 } },
+      },
+      include: { plan: true },
+    });
+    for (const sub of unpaid) {
+      try {
+        // A payment for it is open or on its way: decide tomorrow.
+        if (await this.payfyioHold([this.payfyioDebtOrderId(sub)])) continue;
+        // The conditions are repeated in the write: the upgrade may have been paid meanwhile.
+        const { count } = await this.prisma.subscription.updateMany({
+          where: { id: sub.id, planId: sub.planId, pendingPlanId: sub.pendingPlanId, firstFailureAt: sub.firstFailureAt },
+          data: { status: 'ACTIVE', pendingPlanId: null, pendingAmountDue: null, retryCount: 0, lastRetryDate: null, firstFailureAt: null },
+        });
+        if (count === 0) continue;
+        await this.prisma.team.updateMany({ where: { id: sub.teamId, accountStatus: 'FROZEN' }, data: { accountStatus: 'ACTIVE' } });
+        this.logger.log(`Team ${sub.teamId}: unpaid upgrade dropped after three days; the organization stays on Free`);
+      } catch (err: any) {
+        this.logger.error(`Could not drop the unpaid upgrade of team ${sub.teamId}: ${err?.message ?? err}`);
+      }
+    }
+  }
+
+  /** Freeze accounts whose first renewal failure is more than 3 days old */
   private async freezeOverdueAccounts(): Promise<void> {
     const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    await this.dropUnpaidUpgradesFromFree(cutoff);
     const overdue = await this.prisma.subscription.findMany({
       where: {
         firstFailureAt: { not: null, lt: cutoff },
         team: { accountStatus: 'ACTIVE' },
+        // Nothing was bought yet: see dropUnpaidUpgradesFromFree.
+        NOT: { pendingPlanId: { not: null }, plan: { priceMonthly: { lte: 0 } } },
       },
       select: { id: true, teamId: true, firstFailureAt: true },
     });
@@ -2496,7 +2621,7 @@ export class BillingService implements OnModuleInit {
     }
 
     if (!sub.stripeCustomerId) {
-      throw new BadRequestException('No payment method on file');
+      throw new BadRequestException(coded('PAYMENT_METHOD_MISSING', 'No payment method on file'));
     }
 
     const hasPendingUpgrade =
@@ -2523,7 +2648,7 @@ export class BillingService implements OnModuleInit {
 
     const pm = await this.stripe.getDefaultPaymentMethod(sub.stripeCustomerId);
     if (!pm) {
-      throw new BadRequestException('No payment method on file');
+      throw new BadRequestException(coded('PAYMENT_METHOD_MISSING', 'No payment method on file'));
     }
 
     let paymentIntent: any;
@@ -2705,9 +2830,10 @@ export class BillingService implements OnModuleInit {
 
     const existing = await this.prisma.subscription.findUnique({
       where: { id: subscriptionId },
-      select: { firstFailureAt: true },
+      select: { firstFailureAt: true, pendingPlanId: true, plan: { select: { priceMonthly: true } } },
     });
     const firstFailureAt = existing?.firstFailureAt ?? new Date();
+    const firstUpgrade = !!existing?.pendingPlanId && (existing.plan?.priceMonthly ?? 1) <= 0;
 
     await this.prisma.subscription.update({
       where: { id: subscriptionId },
@@ -2735,7 +2861,7 @@ export class BillingService implements OnModuleInit {
     }
 
     this.logger.warn(
-      `Payment failed for team ${teamId}. Retry count=${newRetryCount}/3 (account freezes after 3 days if still unpaid)`,
+      `Payment failed for team ${teamId}. Retry count=${newRetryCount}/3 (${firstUpgrade ? 'the upgrade is dropped' : 'account freezes'} after 3 days if still unpaid)`,
     );
 
     await this.notifyPaymentFailed({
@@ -2745,6 +2871,7 @@ export class BillingService implements OnModuleInit {
       currency: 'usd',
       actionRequired: notice.actionRequired,
       freezeAt: new Date(firstFailureAt.getTime() + 3 * 24 * 60 * 60 * 1000),
+      firstUpgrade,
     });
 
     return {
@@ -2789,6 +2916,8 @@ export class BillingService implements OnModuleInit {
   }
 
   private async notifyPaymentFailed(input: {
+    /** The first upgrade of an organization on Free: it is dropped when unpaid, nothing freezes. */
+    firstUpgrade?: boolean;
     teamId: string;
     eventKey: string;
     amountCents: number;
@@ -2806,6 +2935,7 @@ export class BillingService implements OnModuleInit {
             planName: ctx.planName,
             amount: `${(input.amountCents / 100).toFixed(2)} ${input.currency.toUpperCase()}`,
             actionRequired: input.actionRequired,
+            firstUpgrade: input.firstUpgrade,
             freezeOn: input.freezeAt && input.freezeAt.getTime() > Date.now() ? input.freezeAt.toISOString().slice(0, 10) : undefined,
           })
           .catch((err: any) => this.logger.warn(`Payment failed mail to ${to} failed: ${err?.message ?? err}`));
@@ -2863,11 +2993,11 @@ export class BillingService implements OnModuleInit {
     });
 
     if (!sub) {
-      throw new NotFoundException('No subscription found');
+      throw new NotFoundException(coded('SUBSCRIPTION_NOT_FOUND', 'No subscription found'));
     }
 
     if (!sub.stripeCustomerId) {
-      throw new BadRequestException('No Stripe customer');
+      throw new BadRequestException(coded('BILLING_CUSTOMER_MISSING', 'No Stripe customer'));
     }
 
     // What is owed decides what is charged, before anything else changes.
@@ -2875,7 +3005,7 @@ export class BillingService implements OnModuleInit {
     if (invoiceId) {
       invoice = await this.prisma.invoice.findUnique({ where: { id: invoiceId } });
       const err = this.payableInvoiceError(invoice, teamId, { card: true });
-      if (err) throw new BadRequestException({ statusCode: 400, error: 'Bad Request', code: 'invoice_not_payable', message: err });
+      if (err) throw new BadRequestException({ statusCode: 400, error: 'Bad Request', code: 'invoice_not_payable', message: err.message, details: { reason: err.reason } });
     } else {
       const owed = await this.outstandingBalance(teamId, sub);
       if (owed.invoices.length > 0) {
@@ -2900,7 +3030,7 @@ export class BillingService implements OnModuleInit {
       const newPm = await this.stripe.retrievePaymentMethod(newPaymentMethodId);
       if (newPm.card?.funding !== 'credit') {
         throw new BadRequestException(
-          'Only credit cards are accepted. Please use a credit card to continue.',
+          coded('CREDIT_CARD_REQUIRED', 'Only credit cards are accepted. Please use a credit card to continue.'),
         );
       }
       await this.stripe.attachPaymentMethod(sub.stripeCustomerId, newPaymentMethodId);
@@ -2910,7 +3040,7 @@ export class BillingService implements OnModuleInit {
 
     const pm = await this.stripe.getDefaultPaymentMethod(sub.stripeCustomerId);
     if (!pm) {
-      throw new BadRequestException('No payment method on file. Please add a card first.');
+      throw new BadRequestException(coded('PAYMENT_METHOD_REQUIRED', 'No payment method on file. Please add a card first.'));
     }
     if (invoice) return this.payInvoiceWithCard(teamId, sub, invoice, pm);
     await this.refuseCardWhilePayfyioPays([this.payfyioDebtOrderId(sub)]);
@@ -3028,11 +3158,11 @@ export class BillingService implements OnModuleInit {
 
         return { message: 'Payment successful. Your account is now active.', success: true };
       } else {
-        throw new BadRequestException(`Payment failed: ${paymentIntent.status}`);
+        throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${paymentIntent.status}`, { reason: paymentIntent.status, status: outcomeOfStatus(paymentIntent.status) }));
       }
     } catch (err: any) {
       this.logger.error(`Retry payment failed for team ${teamId}: ${err.message}`);
-      throw new BadRequestException(`Payment failed: ${err.message}`);
+      throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message, status: chargeOutcome(err) }));
     }
   }
 
@@ -3042,12 +3172,14 @@ export class BillingService implements OnModuleInit {
    * The invoice must be the team's, still unpaid, and collectable here. A Stripe-hosted
    * invoice is collectable only by card (`card`), which pays it on the processor itself.
    */
-  private payableInvoiceError(inv: any, teamId: string, opts: { card?: boolean } = {}): string | null {
-    if (!inv || inv.teamId !== teamId) return 'Invoice not found for this team';
-    if (!BillingService.UNPAID.includes((inv.status || '').toLowerCase())) return 'Invoice is not payable';
-    if (inv.amountDue - inv.amountPaid <= 0) return 'Invoice has nothing outstanding';
+  private payableInvoiceError(inv: any, teamId: string, opts: { card?: boolean } = {}): { reason: string; message: string } | null {
+    if (!inv || inv.teamId !== teamId) return { reason: 'not_found', message: 'Invoice not found for this team' };
+    if (!BillingService.UNPAID.includes((inv.status || '').toLowerCase())) return { reason: 'status', message: 'Invoice is not payable' };
+    if (inv.amountDue - inv.amountPaid <= 0) return { reason: 'nothing_outstanding', message: 'Invoice has nothing outstanding' };
     // shortcut: a Stripe invoice (in_...) is re-synced from Stripe and would undo a PayPal payment; allow when Stripe invoices stop being synced.
-    if (!opts.card && inv.stripeInvoiceId?.startsWith('in_')) return 'This invoice is collected through Stripe and cannot be paid with another method';
+    if (!opts.card && inv.stripeInvoiceId?.startsWith('in_')) {
+      return { reason: 'stripe', message: 'This invoice is collected through Stripe and cannot be paid with another method' };
+    }
     return null;
   }
 
@@ -3073,7 +3205,7 @@ export class BillingService implements OnModuleInit {
     try {
       if (inv.stripeInvoiceId?.startsWith('in_')) {
         const paid = await this.stripe.payInvoice(inv.stripeInvoiceId, pm.id);
-        if (paid.status !== 'paid') throw new Error(paid.status || 'not paid');
+        if (paid.status !== 'paid') throw new ChargeNotCompleted(paid.status || 'not paid');
       } else {
         const pi = await this.chargeCardOnce(`invoice:${teamId}:${inv.id}`, {
           amount,
@@ -3082,12 +3214,12 @@ export class BillingService implements OnModuleInit {
           paymentMethodId: pm.id,
           metadata: { teamId, invoiceId: inv.id, type: 'invoice_payment' },
         });
-        if (pi.status !== 'succeeded') throw new Error(pi.status);
+        if (pi.status !== 'succeeded') throw new ChargeNotCompleted(pi.status);
         reference = reference || pi.id;
       }
     } catch (err: any) {
       this.logger.error(`Invoice payment failed for team ${teamId}, invoice ${inv.id}: ${err.message}`);
-      throw new BadRequestException(`Payment failed: ${err.message}`);
+      throw new BadRequestException(coded('PAYMENT_FAILED_REASON', `Payment failed: ${err.message}`, { reason: err.message, status: chargeOutcome(err) }));
     }
 
     const settled = await this.settleInvoicePaidExternally(inv, inv.stripeInvoiceId ? {} : { stripeInvoiceId: reference! });
@@ -3137,10 +3269,10 @@ export class BillingService implements OnModuleInit {
 
   async createPayPalOrder(teamId: string, userId: string, invoiceId: string) {
     await this.assertTeamOwner(teamId, userId);
-    if (!this.paypal.isEnabled()) throw new BadRequestException('PayPal is not available');
+    if (!this.paypal.isEnabled()) throw new BadRequestException(coded('PAYPAL_NOT_AVAILABLE', 'PayPal is not available'));
     const inv = await this.prisma.invoice.findUnique({ where: { id: invoiceId } });
     const err = this.payableInvoiceError(inv, teamId);
-    if (err) throw new BadRequestException(err);
+    if (err) throw new BadRequestException(coded('INVOICE_NOT_PAYABLE', err.message, { reason: err.reason }));
     const base = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
     try {
       return await this.paypal.createOrder({
@@ -3152,33 +3284,33 @@ export class BillingService implements OnModuleInit {
       });
     } catch (e: any) {
       this.logger.error(`PayPal order failed for invoice ${invoiceId}: ${e.message}`);
-      throw new BadRequestException('Could not start the PayPal payment. Please try again.');
+      throw new BadRequestException(coded('PAYPAL_START_FAILED', 'Could not start the PayPal payment. Please try again.'));
     }
   }
 
   /** Verify the approved order against the invoice, capture it, then settle the invoice (idempotent). */
   async capturePayPalOrder(teamId: string, userId: string, orderId: string): Promise<{ message: string; success: boolean }> {
     await this.assertTeamOwner(teamId, userId);
-    if (!this.paypal.isEnabled()) throw new BadRequestException('PayPal is not available');
+    if (!this.paypal.isEnabled()) throw new BadRequestException(coded('PAYPAL_NOT_AVAILABLE', 'PayPal is not available'));
     let order;
     try {
       order = await this.paypal.getOrder(orderId);
     } catch {
-      throw new BadRequestException('PayPal order not found');
+      throw new BadRequestException(coded('PAYPAL_ORDER_NOT_FOUND', 'PayPal order not found'));
     }
     const unit = order.purchase_units?.[0];
     const inv = unit?.custom_id ? await this.prisma.invoice.findUnique({ where: { id: unit.custom_id } }) : null;
-    if (!inv || inv.teamId !== teamId) throw new BadRequestException('This PayPal order does not belong to this team');
+    if (!inv || inv.teamId !== teamId) throw new BadRequestException(coded('PAYPAL_ORDER_OTHER_TEAM', 'This PayPal order does not belong to this team'));
     if (inv.status === 'paid') return { message: 'Invoice already paid', success: true };
 
     const err = this.payableInvoiceError(inv, teamId);
-    if (err) throw new BadRequestException(err);
+    if (err) throw new BadRequestException(coded('INVOICE_NOT_PAYABLE', err.message, { reason: err.reason }));
     const outstanding = inv.amountDue - inv.amountPaid;
     if (
       unit?.amount?.value !== PayPalService.formatAmount(outstanding) ||
       (unit?.amount?.currency_code || '').toUpperCase() !== inv.currency.toUpperCase()
     ) {
-      throw new BadRequestException('The invoice amount changed since the PayPal order was created. Please pay again.');
+      throw new BadRequestException(coded('PAYPAL_AMOUNT_CHANGED', 'The invoice amount changed since the PayPal order was created. Please pay again.'));
     }
 
     let status = order.status;
@@ -3187,11 +3319,11 @@ export class BillingService implements OnModuleInit {
         status = (await this.paypal.captureOrder(orderId)).status;
       } catch (e: any) {
         this.logger.error(`PayPal capture failed for order ${orderId}: ${e.message}`);
-        throw new BadRequestException('PayPal could not complete the payment');
+        throw new BadRequestException(coded('PAYPAL_FAILED', 'PayPal could not complete the payment'));
       }
     }
     // COMPLETED before our capture = an earlier attempt captured it and then failed to settle; settle now.
-    if (status !== 'COMPLETED') throw new BadRequestException(`PayPal payment not completed (${status})`);
+    if (status !== 'COMPLETED') throw new BadRequestException(coded('PAYPAL_NOT_COMPLETED', `PayPal payment not completed (${status})`, { status }));
 
     if (!(await this.settleInvoicePaidExternally(inv))) return { message: 'Invoice already paid', success: true };
     this.logger.log(`Invoice ${inv.id} paid with PayPal for team ${teamId}`);
@@ -3216,7 +3348,7 @@ export class BillingService implements OnModuleInit {
   }
 
   private requirePayfyio(): PayfyioService {
-    if (!this.payfyio?.isEnabled()) throw new BadRequestException('Payfyio is not available');
+    if (!this.payfyio?.isEnabled()) throw new BadRequestException(coded('PAYFYIO_NOT_AVAILABLE', 'Payfyio is not available'));
     return this.payfyio;
   }
 
@@ -3279,11 +3411,11 @@ export class BillingService implements OnModuleInit {
       payments = await payfyio.listPayments(orderId);
     } catch (e: any) {
       this.logger.error(`Payfyio payment lookup failed for order ${orderId}: ${e.message}`);
-      throw new BadRequestException('Could not start the Payfyio payment. Please try again.');
+      throw new BadRequestException(coded('PAYFYIO_START_FAILED', 'Could not start the Payfyio payment. Please try again.'));
     }
     if (payments.some((p) => PAYFYIO_BLOCKING_STATUSES.includes((p.status || '').toLowerCase()))) {
       throw new BadRequestException(
-        'A Payfyio payment for this balance is already complete or in progress. Wait a few minutes and refresh the page.',
+        coded('PAYFYIO_PAYMENT_IN_PROGRESS', 'A Payfyio payment for this balance is already complete or in progress. Wait a few minutes and refresh the page.'),
       );
     }
     let sessionToken: string;
@@ -3291,7 +3423,7 @@ export class BillingService implements OnModuleInit {
       ({ sessionToken } = await payfyio.createSessionToken({ amountCents, currency, orderId, returnUrl: this.payfyioReturnUrl }));
     } catch (e: any) {
       this.logger.error(`Payfyio session failed for order ${orderId}: ${e.message}`);
-      throw new BadRequestException('Could not start the Payfyio payment. Please try again.');
+      throw new BadRequestException(coded('PAYFYIO_START_FAILED', 'Could not start the Payfyio payment. Please try again.'));
     }
     try {
       await this.redis
@@ -3314,7 +3446,7 @@ export class BillingService implements OnModuleInit {
     this.requirePayfyio();
     const inv = await this.prisma.invoice.findUnique({ where: { id: invoiceId } });
     const err = this.payableInvoiceError(inv, teamId);
-    if (err) throw new BadRequestException(err);
+    if (err) throw new BadRequestException(coded('INVOICE_NOT_PAYABLE', err.message, { reason: err.reason }));
     return this.startPayfyioSession(inv!.id, inv!.amountDue - inv!.amountPaid, inv!.currency);
   }
 
@@ -3358,7 +3490,7 @@ export class BillingService implements OnModuleInit {
     this.requirePayfyio();
     const sub = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
     const debt = this.payfyioDebtOf(sub);
-    if (!debt) throw new BadRequestException('There is no failed renewal or upgrade payment to pay with Payfyio');
+    if (!debt) throw new BadRequestException(coded('PAYFYIO_NOTHING_TO_PAY', 'There is no failed renewal or upgrade payment to pay with Payfyio'));
     return this.startPayfyioSession(debt.orderId, debt.amountCents, debt.currency);
   }
 
@@ -3463,7 +3595,7 @@ export class BillingService implements OnModuleInit {
     if (inv.stripeInvoiceId === marker) return 'duplicate';
     const err = this.payableInvoiceError(inv, inv.teamId);
     if (err) {
-      await this.alertPayfyio(paymentId, `Payfyio payment for invoice ${inv.id} not applied: ${err}`, data);
+      await this.alertPayfyio(paymentId, `Payfyio payment for invoice ${inv.id} not applied: ${err.message}`, data);
       return 'alerted';
     }
     if (cents !== inv.amountDue - inv.amountPaid || currency !== inv.currency.toUpperCase()) {
@@ -3570,18 +3702,18 @@ export class BillingService implements OnModuleInit {
     this.assertSelfServePlan(newPlan);
     if (!newPlan.stripePriceId) {
       if (!this.stripe.isEnabled() || newPlan.priceMonthly <= 0) {
-        throw new BadRequestException(`Plan "${newPlanName}" has no Stripe price`);
+        throw new BadRequestException(coded('PLAN_WITHOUT_PRICE', `Plan "${newPlanName}" has no Stripe price`, { plan: newPlanName }));
       }
       newPlan = await this.ensureStripePlanArtifacts(newPlan);
     }
 
     const sub = await this.prisma.subscription.findUnique({ where: { teamId } });
     if (!sub) {
-      throw new BadRequestException('No active subscription found');
+      throw new BadRequestException(coded('NO_ACTIVE_SUBSCRIPTION', 'No active subscription found'));
     }
     const currentPlan = await this.prisma.plan.findUnique({ where: { id: sub.planId } });
     if (!currentPlan) {
-      throw new NotFoundException('Current plan not found');
+      throw new NotFoundException(coded('CURRENT_PLAN_NOT_FOUND', 'Current plan not found'));
     }
     // As changePlan: a processor subscription's paid plan is not changed here.
     if (sub.stripeSubscriptionId && newPlan.id !== currentPlan.id && newPlan.priceMonthly >= currentPlan.priceMonthly) {
@@ -3601,7 +3733,7 @@ export class BillingService implements OnModuleInit {
         };
       }
     } else if (newPlan.priceMonthly < currentPlan.priceMonthly) {
-      throw new BadRequestException('Downgrade preview is not supported');
+      throw new BadRequestException(coded('DOWNGRADE_PREVIEW_NOT_SUPPORTED', 'Downgrade preview is not supported'));
     }
     // A paid plan is never chosen without a saved default card (owner, 2026-11-20).
     if (planRequiresCard(newPlan)) {

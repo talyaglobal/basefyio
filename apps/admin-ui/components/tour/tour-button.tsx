@@ -1,14 +1,16 @@
 'use client';
 
 import { Compass } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useTour } from '@/components/tour/tour-provider';
 
 /** Header button that replays the tour of the current page. Renders nothing where no tour applies. */
 export function TourButton() {
+  const t = useTranslations('shell.tour');
   const { target, start } = useTour();
   if (!target) return null;
-  const label = target === 'page' ? 'Tour of this page' : 'Tour of the navigation';
+  const label = target === 'page' ? t('page') : t('navigation');
   return (
     <Button
       type="button"
@@ -27,9 +29,10 @@ export function TourButton() {
 
 /** Mobile-menu twin of the Tour button. `onSelect` closes the menu first. */
 export function TourMenuItem({ onSelect, className }: { onSelect: () => void; className?: string }) {
+  const t = useTranslations('shell.tour');
   const { target, start } = useTour();
   if (!target) return null;
-  const label = target === 'page' ? 'Tour of this page' : 'Tour of the navigation';
+  const label = target === 'page' ? t('page') : t('navigation');
   return (
     <button
       type="button"

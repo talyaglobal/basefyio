@@ -1,0 +1,150 @@
+{
+  "close": "Fermer l’aide",
+  "quickStart": "Démarrage rapide",
+  "tips": "Conseils",
+  "fullDocs": "Lire la documentation complète",
+  "pages": {
+    "overview": {
+      "title": "Vue d’ensemble du projet",
+      "description": "Un résumé de votre projet : statistiques de la base de données, activité récente et actions rapides.",
+      "steps": {
+        "1": "Vérifiez d’un coup d’œil le nombre de tables et le nombre total de lignes.",
+        "2": "Consultez les cartes « Conseils » pour des conseils de sécurité et de performances.",
+        "3": "Utilisez les boutons d’action rapide pour accéder aux tâches courantes."
+      },
+      "tips": {
+        "1": "Surveillez les avertissements de la page Conseils : ils signalent les règles RLS manquantes et les index inutilisés."
+      }
+    },
+    "tables": {
+      "title": "Éditeur de tables",
+      "description": "Créez, parcourez et modifiez visuellement les tables et les lignes de votre base de données, sans SQL.",
+      "steps": {
+        "1": "Sélectionnez une table dans le panneau de gauche (ou créez-en une).",
+        "2": "Cliquez sur « Modifier les colonnes » pour voir et modifier les colonnes dans le panneau de droite.",
+        "3": "Ajoutez, modifiez ou supprimez des lignes directement dans la grille de données.",
+        "4": "Utilisez la barre de recherche pour filtrer les lignes instantanément."
+      },
+      "tips": {
+        "1": "Faites un clic droit sur un en-tête de colonne pour trier ou masquer des colonnes.",
+        "2": "Le panneau des colonnes permet d’ajouter des clés étrangères pour lier des tables."
+      }
+    },
+    "sql": {
+      "title": "Éditeur SQL",
+      "description": "Écrivez et exécutez des requêtes SQL directement sur votre base de données. Les résultats s’affichent instantanément.",
+      "steps": {
+        "1": "Écrivez votre SQL dans l’éditeur (l’autocomplétion aide pour les noms de tables et de colonnes).",
+        "2": "Appuyez sur Ctrl+Enter (ou sur le bouton « Exécuter ») pour exécuter.",
+        "3": "Consultez les résultats dans le tableau ci-dessous ; cliquez sur un en-tête de colonne pour trier.",
+        "4": "Exportez les résultats en CSV ou en JSON avec le bouton de téléchargement."
+      },
+      "tips": {
+        "1": "Utilisez les requêtes enregistrées pour conserver celles que vous employez souvent.",
+        "2": "Vous pouvez exécuter plusieurs instructions séparées par des points-virgules."
+      }
+    },
+    "storage": {
+      "title": "Stockage",
+      "description": "Envoyez, organisez et servez des fichiers avec un stockage objet compatible S3 (propulsé par MinIO).",
+      "steps": {
+        "1": "Créez un bucket pour organiser vos fichiers (par ex. « avatars », « documents »).",
+        "2": "Importez des fichiers en les faisant glisser dans la vue du bucket.",
+        "3": "Passez un bucket en « Public » pour autoriser l’accès direct par URL.",
+        "4": "Utilisez des URL présignées pour un accès limité dans le temps aux fichiers privés."
+      },
+      "tips": {
+        "1": "La taille maximale d’un fichier est de 50 MB. Au-delà, utilisez l’envoi direct S3 avec des URL présignées.",
+        "2": "Les buckets publics servent les fichiers directement : idéal pour les images et les ressources statiques."
+      }
+    },
+    "auth": {
+      "title": "Authentification",
+      "description": "Gérez les utilisateurs, les fournisseurs OAuth et les réglages de session de votre projet (propulsé par Keycloak).",
+      "steps": {
+        "1": "Consultez et recherchez les utilisateurs inscrits dans le tableau des utilisateurs.",
+        "2": "Activez des fournisseurs OAuth (Google, GitHub, etc.) dans l’onglet « Fournisseurs ».",
+        "3": "Configurez les URL de redirection de chaque fournisseur.",
+        "4": "Utilisez le SDK ou l’API REST pour gérer la connexion et l’inscription dans votre application."
+      },
+      "tips": {
+        "1": "L’association clé anon + JWT vous donne une sécurité au niveau des lignes selon l’utilisateur connecté.",
+        "2": "Testez les parcours d’authentification avec l’aide intégrée pour l’URL de callback."
+      }
+    },
+    "apiExplorer": {
+      "title": "API REST",
+      "description": "Référence interactive des endpoints REST générés automatiquement pour votre projet. Copiez et collez dans votre application.",
+      "steps": {
+        "1": "Sélectionnez une table dans la liste déroulante pour voir ses endpoints CRUD.",
+        "2": "Chaque carte montre l’URL complète, les en-têtes et un exemple de corps.",
+        "3": "Cliquez sur « Copier en curl » pour obtenir une commande prête à exécuter.",
+        "4": "Consultez la section « Référence des filtres » en bas de page pour la syntaxe des requêtes."
+      },
+      "tips": {
+        "1": "Utilisez la clé anon pour les lectures côté client et la clé service pour les écritures côté serveur.",
+        "2": "Ajoutez ?select=col1,col2 pour ne renvoyer que les colonnes nécessaires."
+      }
+    },
+    "connect": {
+      "title": "Connexion au projet",
+      "description": "Chaînes de connexion, clés d’API et configuration du SDK de votre projet.",
+      "steps": {
+        "1": "Copiez la chaîne de connexion correspondant à votre framework (Next.js, Vite, etc.).",
+        "2": "Utilisez l’URL REST et la clé d’API pour accéder aux données par HTTP.",
+        "3": "Utilisez l’URI PostgreSQL directe pour les outils ORM (Prisma, Drizzle, etc.)."
+      },
+      "tips": {
+        "1": "L’URI du pooler utilise PgBouncer pour mieux gérer les connexions dans les environnements serverless.",
+        "2": "N’exposez jamais la clé service dans du code côté client."
+      }
+    },
+    "backup": {
+      "title": "Sauvegarde et export",
+      "description": "Créez des sauvegardes de la base de données, restaurez des instantanés et exportez des données.",
+      "steps": {
+        "1": "Cliquez sur « Démarrer l’export » pour générer un instantané pg_dump.",
+        "2": "Téléchargez les sauvegardes en fichiers SQL pour les conserver.",
+        "3": "Restaurez une sauvegarde antérieure pour annuler des changements."
+      },
+      "tips": {
+        "1": "Planifiez des sauvegardes régulières avant les changements de schéma importants ou les migrations de données."
+      }
+    },
+    "integrations": {
+      "title": "Intégrations",
+      "description": "Connectez votre projet à GitHub pour les migrations, et à Vercel ou Buildfyio pour les déploiements.",
+      "steps": {
+        "1": "Liez un dépôt GitHub pour versionner les migrations de votre schéma.",
+        "2": "Connectez Vercel pour déployer automatiquement à chaque push sur votre branche.",
+        "3": "Connectez Buildfyio (via la connexion d’équipe ou un token d’API) pour voir ses déploiements et synchroniser les variables d’environnement.",
+        "4": "Vérifiez l’état de chaque intégration dans les cartes ci-dessous."
+      }
+    },
+    "embeddings": {
+      "title": "IA / Embeddings",
+      "description": "Générez des embeddings vectoriels à partir de vos données pour la recherche sémantique et les fonctions d’IA.",
+      "steps": {
+        "1": "Sélectionnez la table et la colonne de texte à traiter.",
+        "2": "Choisissez un modèle d’embedding et la colonne vectorielle cible.",
+        "3": "Lancez la tâche d’embedding ; la progression s’affiche en temps réel.",
+        "4": "Interrogez les vecteurs en SQL avec l’extension pgvector."
+      },
+      "tips": {
+        "1": "Utilisez des colonnes JSONB comme source si votre texte s’étend sur plusieurs champs."
+      }
+    },
+    "settings": {
+      "title": "Paramètres",
+      "description": "Configuration du projet : renommer, mettre en pause, changer de région ou supprimer le projet.",
+      "steps": {
+        "1": "Modifiez le nom ou le slug du projet.",
+        "2": "Mettez le projet en pause pour arrêter la facturation lorsqu’il ne sert pas.",
+        "3": "Consultez l’utilisation des ressources et les limites de l’offre."
+      },
+      "tips": {
+        "1": "Les projets désactivés conservent toutes leurs données, mais ne traitent plus de requêtes d’API tant qu’ils ne sont pas réactivés."
+      }
+    }
+  }
+}

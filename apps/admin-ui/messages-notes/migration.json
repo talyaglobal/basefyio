@@ -1,0 +1,21 @@
+{
+  "connection.database": "Label of a field; <optional> is the grey word in brackets.",
+  "appwrite.endpointHint": "{url} is a sample address.",
+  "couchbase.readOnlyRoles": "{dataReader} and {querySelect} are role names as Couchbase writes them, never translated.",
+  "batchSize": "A phrase, not a sentence: how many databases or buckets, their total size and copy time. {size} is like “4.2 GB”, {time} like “18 min”.",
+  "batchPlan.summary": "{size} is the whole phrase from “batchSize”.",
+  "batchProgress.status": "State of one database of a run, shown after its name.",
+  "batchProgress.done": "Overall count above the list; followed by “failed” and “notRun” after a dot.",
+  "batchProgress.notRun": "Number of databases that were not started.",
+  "consoleLog.title": "Heading of the live log.",
+  "consoleLog.clear": "Button, verb.",
+  "databaseList.selected": "{size} is the whole phrase from “batchSize”.",
+  "databaseList.picked": "<name> is the picked database in bold, <rest> grey text after it.",
+  "proposal.becomes": "Read aloud between a collection name and its new name; keep the spaces.",
+  "proposal.estimated": "{estimate} is a list of short figures joined with dots.",
+  "proposal.parent": "Follows a name; keep the space at the start.",
+  "proposal.presence": "Follows a list of field types; keep the comma at the start.",
+  "steps": "Four short step names in a row.",
+  "tablePicker.unique": "Number of unique constraints of a table.",
+  "duration": "A copy time in short units, used inside other phrases as {time}."
+}

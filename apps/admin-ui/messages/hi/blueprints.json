@@ -1,0 +1,136 @@
+{
+  "title": "Sheet to App",
+  "loading": "लोड हो रहा है…",
+  "retry": "फिर कोशिश करें",
+  "cancel": "रद्द करें",
+  "genericDomain": "सामान्य",
+  "list": {
+    "description": "Excel/CSV फ़ाइल अपलोड करें और उसे प्रोजेक्ट की असली डेटाबेस टेबल में बदलें।",
+    "template": "शुरुआती टेम्पलेट",
+    "new": "Excel से नया",
+    "name": "ब्लूप्रिंट का नाम",
+    "analyze": "विश्लेषण करें",
+    "loadFailed": "ब्लूप्रिंट लोड नहीं हो सके।",
+    "empty": "अभी कोई ब्लूप्रिंट नहीं। शुरू करने के लिए Excel फ़ाइल अपलोड करें।",
+    "untitled": "बिना नाम"
+  },
+  "file": {
+    "wrongType": "सिर्फ़ .xlsx, .xls और .csv फ़ाइलें इम्पोर्ट हो सकती हैं।",
+    "noSheetsHint": "इस्तेमाल लायक कोई शीट नहीं मिली (हेडर रो और डेटा ज़रूरी)",
+    "noSheets": "इस्तेमाल लायक कोई शीट नहीं मिली",
+    "overLimit": "किसी शीट की सिर्फ़ पहली {limit, number} रो इम्पोर्ट हो सकती हैं, इसलिए {left, plural, one {{left, number} रो} other {{left, number} रो}} छूट जाएँगी। लिमिट से बड़ी शीट: {sheets}।",
+    "overLimitSheet": "{name} ({count, plural, one {{count, number} रो} other {{count, number} रो}})"
+  },
+  "toast": {
+    "listFailed": "ब्लूप्रिंट लोड नहीं हो सके",
+    "loadFailed": "ब्लूप्रिंट लोड नहीं हो सका",
+    "analyzed": "विश्लेषण हुआ: {sheets, plural, one {{sheets} शीट} other {{sheets} शीट}}, {rows, plural, one {{rows, number} डेटा रो} other {{rows, number} डेटा रो}} मिलीं",
+    "analyzeFailed": "फ़ाइल का विश्लेषण नहीं हो सका",
+    "synced": "डेटा मॉडल अपडेट हुआ — अब आप माइग्रेशन की योजना बना सकते हैं",
+    "syncFailed": "सिंक नहीं हो सका",
+    "readFailed": "फ़ाइल पढ़ी नहीं जा सकी",
+    "noChanges": "स्कीमा में कोई बदलाव नहीं मिला",
+    "planFailed": "माइग्रेशन की योजना नहीं बन सकी",
+    "applied": "माइग्रेशन लागू हुआ ({count, plural, one {{count} बदलाव} other {{count} बदलाव}})",
+    "applyFailed": "माइग्रेशन लागू नहीं हो सका",
+    "saved": "डेटा मॉडल सेव हुआ",
+    "saveFailed": "सेव नहीं हो सका",
+    "approved": "मंज़ूर किया गया",
+    "approveFailed": "मंज़ूरी नहीं हो सकी",
+    "chooseProject": "पहले टारगेट प्रोजेक्ट चुनें",
+    "generated": "बना दिया गया: {created} बनीं, {skipped} छोड़ी गईं",
+    "generatedWithRows": "बना दिया गया: {created} बनीं, {skipped} छोड़ी गईं, {rows, plural, one {{rows} रो इम्पोर्ट हुई} other {{rows} रो इम्पोर्ट हुईं}}",
+    "noRows": "कोई रो इम्पोर्ट नहीं हुई। हर टेबल का कारण नीचे के नोट में है।",
+    "pendingChanges": "मॉडल मौजूदा टेबल से अलग है। इसे लागू करने के लिए स्कीमा माइग्रेशन में \"बदलावों की योजना बनाएँ\" इस्तेमाल करें।",
+    "generateFailed": "बनाया नहीं जा सका",
+    "deleted": "ब्लूप्रिंट डिलीट हुआ",
+    "deleteFailed": "डिलीट नहीं हो सका"
+  },
+  "applyDialog": {
+    "title": "विनाशकारी माइग्रेशन लागू करें",
+    "text": "इस योजना में ऐसे बदलाव हैं (टेबल/कॉलम हटाना या प्रकार बदलना) जिनसे डेटा खो सकता है। फिर भी लागू करें?",
+    "confirm": "लागू करें (फ़ोर्स)"
+  },
+  "generateDialog": {
+    "title": "टेबल बनाएँ",
+    "text": "\"{project}\" के डेटाबेस में {count, plural, one {{count} टेबल} other {{count} टेबल}} बनाएँ? इसी नाम की मौजूदा टेबल वैसी ही रहती हैं; उन्हें बदलने के लिए \"बदलावों की योजना बनाएँ\" इस्तेमाल करें।",
+    "textWithRows": "\"{project}\" के डेटाबेस में {count, plural, one {{count} टेबल} other {{count} टेबल}} बनाएँ और चुनी फ़ाइल की रो इम्पोर्ट करें? इसी नाम की मौजूदा टेबल वैसी ही रहती हैं; उन्हें बदलने के लिए \"बदलावों की योजना बनाएँ\" इस्तेमाल करें।",
+    "selectedProject": "चुना हुआ प्रोजेक्ट",
+    "confirm": "बनाएँ"
+  },
+  "deleteDialog": {
+    "title": "ब्लूप्रिंट डिलीट करें",
+    "text": "यह ब्लूप्रिंट डिलीट करें? बनी हुई टेबल नहीं हटतीं।",
+    "confirm": "डिलीट करें"
+  },
+  "detail": {
+    "loadFailed": "यह ब्लूप्रिंट लोड नहीं हो सका।",
+    "back": "सूची पर वापस",
+    "editsFirst": "पहले अपने बदलाव सेव या रद्द करें",
+    "sync": "Excel से सिंक करें",
+    "delete": "ब्लूप्रिंट डिलीट करें",
+    "dataModel": "डेटा मॉडल ({count, plural, one {{count} टेबल} other {{count} टेबल}})",
+    "save": "बदलाव सेव करें",
+    "edit": "एडिट करें",
+    "links": "लिंक: {links}"
+  },
+  "editor": {
+    "tableName": "टेबल का नाम",
+    "primaryKey": "प्राइमरी key",
+    "primaryKeyOf": "{table} की प्राइमरी key",
+    "generatedKey": "id (अपने-आप बना)",
+    "columnName": "कॉलम का नाम",
+    "columnType": "कॉलम का प्रकार",
+    "nullable": "खाली हो सकता है",
+    "linkOf": "{column} का लिंक",
+    "noLink": "कोई लिंक नहीं",
+    "linkGenerated": "{column} (अपने-आप बना)",
+    "linkOtherType": "{column} (प्रकार {type} है)",
+    "removeColumnNamed": "कॉलम {column} हटाएँ",
+    "removeColumn": "कॉलम हटाएँ",
+    "lastColumn": "टेबल में कम से कम एक कॉलम होना चाहिए",
+    "example": "जैसे {values}",
+    "addColumn": "कॉलम जोड़ें"
+  },
+  "column": {
+    "generatedId": "id: uuid (प्राइमरी key, अपने-आप बना)",
+    "primaryKey": "{name}: {type} (प्राइमरी key)",
+    "required": "{name}: {type} (ज़रूरी)"
+  },
+  "generate": {
+    "approve": "मंज़ूर करें",
+    "selectProject": "टारगेट प्रोजेक्ट चुनें",
+    "searchProjects": "प्रोजेक्ट खोजें…",
+    "again": "दोबारा बनाएँ",
+    "first": "टेबल बनाएँ",
+    "withRows": "रो भी इम्पोर्ट करें",
+    "chooseAgain": "विश्लेषण ने रो का सिर्फ़ एक नमूना रखा था, इसलिए सभी रो इम्पोर्ट करने के लिए वही फ़ाइल दोबारा चुनें।",
+    "sheetsReady": "{count, plural, one {{count} शीट तैयार} other {{count} शीट तैयार}}",
+    "chooseFile": "फ़ाइल चुनें"
+  },
+  "migrations": {
+    "title": "स्कीमा माइग्रेशन",
+    "plan": "बदलावों की योजना बनाएँ",
+    "intro": "मॉडल एडिट करें या “Excel से सिंक करें” इस्तेमाल करें, फिर बनी हुई टेबल पर अंतर लागू करने के लिए माइग्रेशन की योजना बनाएँ। कॉलम का नाम बदलना एक हटाने और एक नया जोड़ने जैसा गिना जाता है, इसलिए उसकी वैल्यू नहीं रहतीं।",
+    "none": "कोई बदलाव नहीं — बनी हुई टेबल मौजूदा मॉडल से मेल खाती हैं।",
+    "apply": "माइग्रेशन लागू करें"
+  },
+  "status": {
+    "DRAFT": "ड्राफ़्ट",
+    "APPROVED": "मंज़ूर",
+    "GENERATING": "बन रहा है",
+    "GENERATED": "बन गया",
+    "FAILED": "विफल"
+  },
+  "safety": {
+    "safe": "सुरक्षित",
+    "review": "जाँचें",
+    "destructive": "विनाशकारी"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "इन्वेंट्री",
+    "orders": "ऑर्डर",
+    "hr": "HR"
+  }
+}

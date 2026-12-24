@@ -522,7 +522,7 @@ test('SEC-61: a password change ends the other sessions (offline ones too); a re
     assert.notEqual(sidOf(s2.access_token), sid1);
 
     const kept = await kc.endPlatformUserSessions(id, { keepSessionId: sid1 });
-    assert.deepEqual(kept, { keptCurrent: true });
+    assert.equal(kept.keptCurrent, true);
     const s1After = await refreshStatus(SIGN_IN_CLIENT, s1.refresh_token);
     assert.equal(s1After.status, 200, `the asking session still refreshes: ${JSON.stringify(s1After.body?.error ?? '')}`);
     assert.equal((await refreshStatus(SIGN_IN_CLIENT, s2.refresh_token)).status, 400, 'the other dashboard session is refused');
@@ -538,12 +538,12 @@ test('SEC-61: a password change ends the other sessions (offline ones too); a re
     const shared = await kc.endPlatformUserSessions(id, { keepSessionId: sidB });
     assert.equal((await refreshStatus(PLATFORM_CLIENT, silent.refresh_token)).status, 400, 'the silent CLI offline session is refused');
     if (sharesId) {
-      assert.deepEqual(shared, { keptCurrent: false }, 'nothing is kept when the offline session shares the id');
+      assert.equal(shared.keptCurrent, false, 'nothing is kept when the offline session shares the id');
       assert.equal((await refreshStatus(PLATFORM_CLIENT, browser.tokens.refresh_token)).status, 400, 'the asking session ended too');
       assert.equal((await refreshStatus(SIGN_IN_CLIENT, s1After.body.refresh_token)).status, 400, 'and every other session');
     } else {
       // Not the shape this server produces: then the asking session can be kept, the offline one still ends.
-      assert.deepEqual(shared, { keptCurrent: true });
+      assert.equal(shared.keptCurrent, true);
       assert.equal((await refreshStatus(PLATFORM_CLIENT, browser.tokens.refresh_token)).status, 200, 'the asking session is kept');
     }
 
@@ -551,7 +551,7 @@ test('SEC-61: a password change ends the other sessions (offline ones too); a re
     const s3 = await platformPasswordGrant('Sessions-pass-1!');
     const cli3 = await platformPasswordGrant('Sessions-pass-1!', true);
     await kc.resetPlatformUserPassword(id, 'Sessions-pass-2!', SESSIONS_EMAIL);
-    assert.deepEqual(await kc.endPlatformUserSessions(id), { keptCurrent: false });
+    assert.equal((await kc.endPlatformUserSessions(id)).keptCurrent, false);
     const fresh = await platformPasswordGrant('Sessions-pass-2!');
     const notBefore = (await adminGet(`/master/users/${id}`)).notBefore ?? 0;
     const freshIat = claims(fresh.refresh_token).iat;
@@ -627,5 +627,71 @@ test('SEC-61: the recorded ids are the sid claims of real tokens, so their acces
   } finally {
     kc.redis = undefined;
     if (id) await kc.deletePlatformUser(id);
+  }
+});
+
+// ── The mobile apps' sessions (modules/auth/mobile-login.service.ts) ──
+//
+// A phone gets an offline session no browser shares: a new grant whose online twin is ended at once. These are the
+// Keycloak facts that rests on.
+
+test('mobile: a device session stands alone, outlives the browser, and ends without touching it', async () => {
+  const password = 'Mobile-pass-1!';
+  const id = await kc.createPlatformUser({ email: SESSIONS_EMAIL, password, firstName: 'Mobile', lastName: 'Compat' });
+  const sessions = () => adminGet(`/master/users/${id}/sessions`);
+  const online = async () => (await sessions()).map((s) => s.id);
+  try {
+    const signInAt = Date.now();
+    const { tokens: browser, cookie } = await platformBrowserSignIn(password);
+    const signedInAt = Date.now();
+    const phone = await platformPasswordGrant(password, true);
+    const other = await platformPasswordGrant(password, true);
+    const [browserSid, phoneSid, otherSid] = [browser, phone, other].map((t) => sidOf(t.access_token));
+    assert.equal(new Set([browserSid, phoneSid, otherSid]).size, 3, 'every grant has a session id of its own');
+
+    assert.equal(await kc.separatePlatformOfflineSession(id, phoneSid), true);
+    assert.equal(await kc.separatePlatformOfflineSession(id, otherSid), true);
+    assert.deepEqual(await online(), [browserSid], 'only the browser has an online session left');
+    for (let i = 0; i < 2; i++) assert.equal((await refreshStatus(SIGN_IN_CLIENT, phone.refresh_token)).status, 200, 'the offline session refreshes without its twin');
+
+    assert.equal(await kc.endPlatformOfflineSession(id, phoneSid), true, 'the session was there');
+    assert.equal((await refreshStatus(SIGN_IN_CLIENT, phone.refresh_token)).status, 400, 'the phone is signed out');
+    assert.equal(await kc.endPlatformOfflineSession(id, phoneSid), false, 'the second time it is not');
+    assert.equal((await refreshStatus(SIGN_IN_CLIENT, other.refresh_token)).status, 200, 'the other phone is not');
+    assert.equal((await refreshStatus(PLATFORM_CLIENT, browser.refresh_token)).status, 200, 'the browser is not');
+
+    // The start Keycloak reports is what a provider round trip is judged by (MobileLoginService.earliestStart): the
+    // session of a sign-in that just finished passes, the same session seen 30 seconds later does not. Keycloak counts
+    // in seconds.
+    const { start } = (await sessions()).find((s) => s.id === browserSid);
+    assert.ok(start > signInAt - 1_000 && start <= signedInAt, `the start is the time of the sign-in: ${start}, not in ${signInAt}..${signedInAt}`);
+    assert.equal(await kc.separatePlatformOfflineSession(id, browserSid, start + 1), false, 'started before the bound: a browser');
+    assert.ok((await online()).includes(browserSid), 'and is left alone');
+
+    const fresh = await platformPasswordGrant(password, true);
+    const freshSid = sidOf(fresh.access_token);
+    const twin = (await sessions()).find((s) => s.id === freshSid);
+    console.log(`an offline grant ${twin ? `has an online twin, started ${Date.now() - twin.start} ms ago` : 'has no online twin'}`);
+    assert.equal(await kc.separatePlatformOfflineSession(id, freshSid, Date.now() - 30_000), true, 'started within the last 30 seconds, or stands alone already');
+    assert.ok(!(await online()).includes(freshSid));
+    assert.equal((await refreshStatus(SIGN_IN_CLIENT, fresh.refresh_token)).status, 200, 'and goes on');
+    assert.equal(await kc.endPlatformOfflineSession(id, freshSid), true);
+
+    // The silent round trip is not used for phones: it answers from the browser's own session, and is recognised.
+    const silent = await silentOfflineFromBrowser(cookie);
+    if (sidOf(silent.access_token) === browserSid) {
+      assert.equal(await kc.separatePlatformOfflineSession(id, browserSid, Date.now() + 60_000), false, 'an older session is a browser');
+      assert.deepEqual(await online(), [browserSid], 'and is left alone');
+    }
+
+    // Dashboard sign-out: the refresh-token logout.
+    await formPost(`${URL_BASE}/realms/master/protocol/openid-connect/logout`, { client_id: PLATFORM_CLIENT, refresh_token: browser.refresh_token });
+    assert.deepEqual(await online(), [], 'the browser is signed out');
+    assert.equal((await refreshStatus(SIGN_IN_CLIENT, other.refresh_token)).status, 200, 'the phone goes on');
+    const { ended } = await kc.endPlatformUserSessions(id);
+    assert.ok(ended.includes(otherSid), 'and names it, so that its device leaves the list');
+    assert.equal((await refreshStatus(SIGN_IN_CLIENT, other.refresh_token)).status, 400, 'sign out everywhere ends it');
+  } finally {
+    await kc.deletePlatformUser(id);
   }
 });

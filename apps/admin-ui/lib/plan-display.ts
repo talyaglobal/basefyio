@@ -1,3 +1,5 @@
+import { formatFixed } from '@/lib/billing-format';
+import { formatNumber } from '@/lib/format';
 import type { PublicLaunchPricing } from '@/lib/types';
 
 /** A plan row as /api/billing/plans returns it (prices in cents, sizes in bytes, possibly as strings). */
@@ -13,34 +15,33 @@ export interface DisplayPlan {
   maxMau?: number | null;
 }
 
+/** The plan names the interface writes itself. They are never translated: messages take them as an argument. */
+export const PLAN_NAME = { free: 'Free', enterprise: 'Enterprise' } as const;
+
 const GB = 1024 * 1024 * 1024;
 
-/** Whole dollars from cents: 2000 -> "$20", 2050 -> "$20.50". */
-export function formatPlanUsd(cents: number): string {
-  const dollars = (cents || 0) / 100;
-  return Number.isInteger(dollars) ? `$${dollars.toLocaleString('en-US')}` : `$${dollars.toFixed(2)}`;
-}
-
-export function formatLimitBytes(v: number | string | null | undefined): string {
-  if (v === null || v === undefined) return 'No limit';
+/** A size cap in GB, or MB below one GB; null for no cap. */
+export function formatLimitBytes(v: number | string | null | undefined): string | null {
+  if (v === null || v === undefined) return null;
   const gb = Number(v) / GB;
-  if (gb >= 1) return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`;
+  if (gb >= 1) return `${formatFixed(gb, Number.isInteger(gb) ? 0 : 1)} GB`;
   return `${Math.max(1, Math.round(Number(v) / (1024 * 1024)))} MB`;
 }
 
-export function formatLimitCount(v: number | null | undefined): string {
-  return v === null || v === undefined ? 'No limit' : v.toLocaleString('en-US');
-}
+const count = (v: number | null | undefined) => (v === null || v === undefined ? null : formatNumber(v));
 
-/** The same six limits, in the same order, as the website's pricing cards. */
-export function planLimitRows(p: DisplayPlan): Array<[string, string]> {
+/** The limits of a plan card, keys of `common.planOption.limit`. */
+export type PlanLimitKey = 'projects' | 'database' | 'storage' | 'requests' | 'bandwidth' | 'mau';
+
+/** The same six limits, in the same order, as the website's pricing cards; null for a limit the plan does not have. */
+export function planLimitRows(p: DisplayPlan): Array<[PlanLimitKey, string | null]> {
   return [
-    ['Projects', formatLimitCount(p.maxProjects)],
-    ['Database size', formatLimitBytes(p.maxDbSizeBytes)],
-    ['File storage', formatLimitBytes(p.maxStorageBytes)],
-    ['API requests per month', formatLimitCount(p.maxApiRequests)],
-    ['Bandwidth per month', formatLimitBytes(p.maxBandwidthBytes)],
-    ['Monthly active users', formatLimitCount(p.maxMau)],
+    ['projects', count(p.maxProjects)],
+    ['database', formatLimitBytes(p.maxDbSizeBytes)],
+    ['storage', formatLimitBytes(p.maxStorageBytes)],
+    ['requests', count(p.maxApiRequests)],
+    ['bandwidth', formatLimitBytes(p.maxBandwidthBytes)],
+    ['mau', count(p.maxMau)],
   ];
 }
 

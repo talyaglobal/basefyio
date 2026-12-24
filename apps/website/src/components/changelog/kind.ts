@@ -1,13 +1,11 @@
+import type { Translator } from "@/i18n/translator";
 import type { BadgeTone } from "@/ui/badge";
 
 export type ChangeKind = "feature" | "bugfix" | "improvement" | "breaking";
 
-export const KIND_LABEL: Record<ChangeKind, string> = {
-  feature: "New feature",
-  bugfix: "Bug fix",
-  improvement: "Improvement",
-  breaking: "Breaking change",
-};
+export function kindLabels(t: Translator<"content.changelog.kind">): Record<ChangeKind, string> {
+  return { feature: t("feature"), bugfix: t("bugfix"), improvement: t("improvement"), breaking: t("breaking") };
+}
 
 export const KIND_TONE: Record<ChangeKind, BadgeTone> = {
   feature: "success",

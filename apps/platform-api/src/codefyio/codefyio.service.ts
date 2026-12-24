@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { interval, Observable, Subscriber } from 'rxjs';
+import { activeTeamOf } from '../modules/teams/active-team';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../modules/projects/projects.service';
 import { CollectionService } from '../modules/projects/collection.service';
@@ -54,12 +55,12 @@ export class CodefyioService {
     }
     const user = await this.prisma.user.findUnique({
       where: { email: claims.email },
-      select: { id: true, activeTeamId: true },
+      select: { id: true },
     });
     if (!user) {
       throw new ForbiddenException(`No basefyio account for ${claims.email}`);
     }
-    const teamId = user.activeTeamId ?? (await this.firstTeamId(user.id));
+    const teamId = await activeTeamOf(this.prisma, user.id);
     if (!teamId) {
       throw new ForbiddenException('Account has no team');
     }
@@ -69,15 +70,6 @@ export class CodefyioService {
       email: claims.email,
     });
     return { accessToken, expiresIn, account: claims.email };
-  }
-
-  private async firstTeamId(userId: string): Promise<string | null> {
-    const m = await this.prisma.teamMember.findFirst({
-      where: { userId },
-      select: { teamId: true },
-      orderBy: { createdAt: 'asc' },
-    });
-    return m?.teamId ?? null;
   }
 
   /** Product health for the IDE status pill. */

@@ -1,0 +1,102 @@
+# Korean (ko)
+
+- Register: formal polite, 합니다 for statements and 하세요 for requests ("프로젝트가 생성되었습니다"). No 해요 style; never mix the two.
+- No 당신; leave the subject out.
+- Buttons: noun form: "저장", "삭제", "프로젝트 만들기". Requests in text: "이름을 입력하세요".
+- Particles after a placeholder of unknown value: first reword so that no particle attaches ("다음 주소로: {email}", "{competitor} 선택이 나은 경우", "{term}의 뜻"; invariant ones such as 의, 에, 도, 부터, 처럼 are fine). Only if that is impossible, write both forms, "{name}을(를)".
+- Particles after a Latin name with a settled reading take the normal single form: basefyio는, basefyio를, basefyio와, basefyio로, GitHub에서.
+- Western punctuation, no space before it. Quotation marks: ‘…’ for names, “…” for quotes.
+- Counters after numbers: "프로젝트 3개". Only the ICU `other` branch exists.
+- Numbers `1,234.5`. Dates `2027년 1월 5일`.
+
+## Terms
+
+Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints, Sheet to App, App Builder) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: 인증, 스토리지, 실시간, 권장 사항, 플로우, 함수.
+
+- project → 프로젝트
+- table, row, column → 테이블, 행, 열 (컬럼 is also heard; 열 is what Korean database docs and SQL tools write, and it is shorter)
+- database → 데이터베이스 (never "DB" in running text)
+- schema → 스키마
+- query → 쿼리 (질의 is textbook Korean)
+- backup, restore → 백업, 복원
+- branch → 브랜치; preview branch → 프리뷰 브랜치
+- deploy → 배포
+- release, changelog → 릴리스, 변경 이력
+- dashboard → 대시보드
+- team, organization → 팀, 조직 (never swap them; limits are per organization); company or organization (form) → 회사 또는 단체
+- team member → 팀 멤버
+- plan, limit → 플랜, 한도 ("제한" reads as a restriction, not a quota); "Free plan" → Free 플랜; free tier → 무료 티어
+- usage → 사용량
+- billing, invoice, quote → 결제, 청구서, 견적 ("we quote" → 견적을 드립니다)
+- pricing, price → 요금, 가격; "Pricing" as page and menu name → 요금
+- launch price, regular price → 출시 기념 특가, 정상가
+- sign in, sign up → 로그인, 가입
+- authentication → 인증; sign-in realm → 로그인 영역(realm)
+- session → 세션
+- OAuth provider, social provider → OAuth 제공업체, 소셜 로그인 제공업체
+- magic link, passkey, TOTP → 매직 링크, 패스키, TOTP
+- API key, anon key, token → API 키, anon 키, 토큰
+- function, edge function → 함수, 엣지 함수
+- vector search, embeddings → 벡터 검색, 임베딩
+- realtime (generic) → 실시간
+- broadcast, presence → 브로드캐스트, 프레즌스
+- storage (generic), file storage → 스토리지, 파일 스토리지 (developers say 스토리지, not 저장소, which means repository)
+- storage bucket → 버킷
+- signed URL → 서명된 URL
+- row level security → 행 수준 보안 (RLS stays)
+- document store, JSON document → 문서 저장소(document store), JSON 문서
+- docs, documentation → 문서
+- self-host, self-hosting → 셀프 호스팅; self-hosted → 셀프 호스팅
+- hosted → 호스팅 (hosted service → 호스팅 서비스)
+- open source → 오픈 소스
+- repository → 저장소
+- backend, REST API, SDK, CLI, webhook, endpoint → 백엔드, REST API, SDK, CLI, 웹훅, 엔드포인트
+- migration (schema), moving data → 마이그레이션, 가져오기 / 이전
+- uptime, availability → 업타임, 가용성
+- incident → 장애
+- outage, disruption, down → 중단
+- degraded → 저하 (no "performance": the state means a check failed, not that the service is slow)
+- impact minor / major / critical → 경미한 / 중대한 / 심각한 영향
+- maintenance → 점검
+- status, status page → 상태, 상태 페이지
+- probe, check, vantage point → 자동 검사, 검사, 측정 지점 (점검 is reserved for maintenance on the status page)
+- enforce (a limit) → 한도 적용 (warn → 경고); never 제재
+- package registry → 패키지 레지스트리
+- bandwidth, egress → 대역폭, 송신 트래픽(egress)
+- careers, role, apply, application → 채용, 포지션, 지원하다, 지원 / 지원서
+- application (software), app → 애플리케이션, 앱
+- use case → 활용 사례
+- integration, guide, glossary → 연동, 가이드, 용어집
+- AI, coding agent → AI, 코딩 에이전트
+- e-mail, link → 이메일, 링크
+- h, min, s (time) → 시간, 분, 초 (no space after the number: 3시간 5분)
+- module names in dashboard menus and pictures are translated like ordinary entries
+- figures: next to code-printed figures (same sentence, list, table or form) type grouped digits (1,000,000); 만/억 only in free-standing prose
+- "breaking change" → 비호환 변경; price "starting at" → 월 … 부터
+- sign out, sign out of all devices → 로그아웃, 모든 기기에서 로그아웃
+- password reset, reset link → 비밀번호 재설정, 재설정 링크
+- verification code, verify (an e-mail) → 인증 코드, 이메일 인증
+- two-factor authentication, authenticator app → 2단계 인증, 인증 앱
+- invitation, invite, accept, decline → 초대, 초대하다, 수락, 거절
+- human check, captcha → 사람 확인, 캡차
+- unsubscribe, subscribe, product news → 수신 거부, 구독, 제품 소식
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → 이용약관, 개인정보 처리방침, KVKK 고지
+- e-mail greeting → “{name}님, 안녕하세요.” (no name: “안녕하세요.”); a person's name takes 님, team and project names never do
+- support, contact support → 지원팀, 지원팀에 문의하세요
+- deactivate, activate (a project) → 비활성화, 활성화
+- trash, delete permanently → 휴지통, 영구 삭제
+- frozen (organization), grace period → 동결, 유예 기간
+- payment, payment method, pay → 결제, 결제 수단, 결제하다
+- monthly active users, database size, function calls → 월간 활성 사용자, 데이터베이스 크기, 함수 호출
+- incident state → 조사 중, 원인 확인, 모니터링 중, 해결됨, 점검
+- feedback status → 열림, 진행 중, 답변 대기, 완료, 종료
+- application reference (code) → 접수 번호
+- alert (dashboard) → 경고 (알림 is a notification); audit log → 감사 로그; role, permission → 역할, 권한
+- owner, admin, member → 소유자, 관리자, 멤버
+- folder, tag → 폴더, 태그
+- project status → 활성 (active), 비활성 / 비활성화됨 (deactivated), 일시 중지 (paused), 생성 중 (provisioning), 설정 실패
+- feedback kinds → 문제 (issue), 아이디어 (idea)
+- guided tour, page guide → 둘러보기, 페이지 가이드; blueprint → 블루프린트; advisor (card) → 어드바이저
+- transfer ownership, leave (a team) → 소유권 이전, 나가기; compute, region → 컴퓨트, 리전
+- token secret, roll, scope → 시크릿, 교체, 범위; agent → 에이전트
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/ko/`

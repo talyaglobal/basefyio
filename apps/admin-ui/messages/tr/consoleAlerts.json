@@ -1,0 +1,90 @@
+{
+  "markRead": "Okundu işaretle",
+  "markDone": "Tamamlandı işaretle",
+  "reopen": "Yeniden aç",
+  "failed": {
+    "read": "Uyarı okundu olarak işaretlenemedi",
+    "done": "Uyarı tamamlandı olarak işaretlenemedi",
+    "reopen": "Uyarı yeniden açılamadı"
+  },
+  "indicator": {
+    "open": "{count, plural, one {Root uyarıları: # açık} other {Root uyarıları: # açık}}",
+    "noneOpen": "Root uyarıları: açık uyarı yok",
+    "title": "Root uyarıları",
+    "counts": "{open, plural, one {# açık} other {# açık}} · {unread, plural, one {# okunmamış} other {# okunmamış}}",
+    "none": "Açık uyarı yok.",
+    "unread": "Okunmamış:",
+    "showing": "{total, number} uyarıdan {shown, number} tanesi gösteriliyor",
+    "all": "Tüm uyarılar"
+  },
+  "panel": {
+    "title": "Root Uyarıları",
+    "titleUnread": "Root Uyarıları (Okunmamış)",
+    "markAllReadDone": "Okunanları tamamla",
+    "markAllReadDoneHint": "Okunmuş ve hâlâ açık olan tüm uyarıları tamamlandı olarak işaretle",
+    "refresh": "Yenile",
+    "statusLabel": "Uyarı durumu",
+    "status": {
+      "open": "Açık",
+      "resolved": "Tamamlandı",
+      "all": "Tümü"
+    },
+    "none": {
+      "open": "Açık uyarı yok.",
+      "resolved": "Henüz tamamlandı olarak işaretlenen uyarı yok.",
+      "all": "Uyarı yok."
+    },
+    "loading": "Uyarılar yükleniyor…",
+    "loadFailed": "Root uyarıları yüklenemedi",
+    "actor": "İşlemi yapan:",
+    "target": "Hedef:",
+    "resolved": "Tamamlandı",
+    "resolvedBy": "Tamamlayan: {name}",
+    "details": "Ayrıntılar",
+    "done": "Tamamla",
+    "bulkDone": "{count, plural, one {# uyarı tamamlandı olarak işaretlendi} other {# uyarı tamamlandı olarak işaretlendi}}",
+    "bulkFailed": "Okunan uyarılar tamamlandı olarak işaretlenemedi"
+  },
+  "details": {
+    "title": "Root Uyarısı Ayrıntıları",
+    "description": "İlgili denetim izi dahil uyarı/hata bağlamının tamamı.",
+    "loadFailed": "Uyarı ayrıntıları yüklenemedi",
+    "kind": "Tür:",
+    "created": "Oluşturulma:",
+    "read": "Okundu:",
+    "done": "Tamamlandı:",
+    "yes": "Evet",
+    "no": "Hayır",
+    "doneAt": "Evet, {date}",
+    "doneBy": "Evet, tamamlayan: {name}",
+    "doneByAt": "Evet, tamamlayan: {name}, {date}",
+    "doneByYouAt": "Evet, siz tamamladınız, {date}",
+    "note": "Not:",
+    "id": "ID:",
+    "auditId": "İlgili denetim kimliği:",
+    "noAuditId": "(yok)",
+    "whoActed": "İşlemi yapan:",
+    "whoAffected": "Etkilenen kişi / nesne:",
+    "noteLabel": "Tamamlandı işaretlerken not (isteğe bağlı)",
+    "notePlaceholder": "Bununla ilgili ne yapıldı",
+    "noAudit": "Bu uyarının ilgili denetim kaydı yok.",
+    "auditMissing": "İlgili denetim kaydı, son kayıtlar aralığında bulunamadı."
+  },
+  "audit": {
+    "title": "İlgili denetim kaydı",
+    "traceId": "İz kimliği:",
+    "action": "Eylem:",
+    "actor": "İşlemi yapan:",
+    "role": "Rol:",
+    "resource": "Kaynak:",
+    "result": "Sonuç:",
+    "success": "BAŞARILI",
+    "fail": "BAŞARISIZ",
+    "severity": "Önem derecesi:",
+    "time": "Zaman:",
+    "before": "Önce",
+    "after": "Sonra",
+    "metadata": "Üst veri",
+    "notStored": "(yok — eski satır veya alan kaydedilmemiş)"
+  }
+}

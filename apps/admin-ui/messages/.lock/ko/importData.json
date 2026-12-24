@@ -1,0 +1,562 @@
+{
+  "conflict.fail": [
+    "beb7b975e5e9",
+    "ecca0d85f76e"
+  ],
+  "conflict.includeColumn": [
+    "34a9dce18568",
+    "3197f98717b9"
+  ],
+  "conflict.label": [
+    "b2cc55f75abe",
+    "485a541e9c6f"
+  ],
+  "conflict.loading": [
+    "b1373ffc322d",
+    "647b80519d3b"
+  ],
+  "conflict.matchExisting": [
+    "945459e87145",
+    "c58d077c5535"
+  ],
+  "conflict.matchNew": [
+    "5ab54b5e9994",
+    "734425567af3"
+  ],
+  "conflict.matchOn": [
+    "a65963fe95a3",
+    "aa997072347a"
+  ],
+  "conflict.pickTable": [
+    "3e73a5ad1605",
+    "d93d87089fe9"
+  ],
+  "conflict.primaryKey": [
+    "30173d8b1224",
+    "1220ca4e7076"
+  ],
+  "conflict.skip": [
+    "209fd9adaa87",
+    "28d5acbb5b87"
+  ],
+  "conflict.title": [
+    "09778961cc37",
+    "a54ec57d608d"
+  ],
+  "conflict.update": [
+    "4c44b9a0163d",
+    "9c7fdd7d351d"
+  ],
+  "description": [
+    "b3f2c743ac27",
+    "b7d5114055a1"
+  ],
+  "done.complete": [
+    "a9c747fe220f",
+    "f303154f65ba"
+  ],
+  "done.created": [
+    "3501f5af745c",
+    "4774a1762997"
+  ],
+  "done.download": [
+    "bbd0b59c6c81",
+    "c918cc4dc26c"
+  ],
+  "done.duplicates": [
+    "09778961cc37",
+    "a54ec57d608d"
+  ],
+  "done.duration": [
+    "4fc52a3c4c55",
+    "b44b46908205"
+  ],
+  "done.empty": [
+    "c4497f32c8e5",
+    "b7ff9c992a97"
+  ],
+  "done.existing": [
+    "66910d50a4be",
+    "6b7ee1147849"
+  ],
+  "done.failed": [
+    "0a26f41abd00",
+    "5cb349680aae"
+  ],
+  "done.file": [
+    "50009ce1da4d",
+    "0c8354d0e51a"
+  ],
+  "done.modeFail": [
+    "d4bf911ea1da",
+    "1f3a75b77718"
+  ],
+  "done.modeSkip": [
+    "17347ab4f0b4",
+    "173a7263f590"
+  ],
+  "done.modeUpdate": [
+    "4d3f2b36532a",
+    "7bb2d6983fec"
+  ],
+  "done.notCreated": [
+    "ab82a7f1b663",
+    "ca384d609e66"
+  ],
+  "done.partial": [
+    "3e3f260fc457",
+    "c00f444f7888"
+  ],
+  "done.reason": [
+    "f81ab834de5f",
+    "6445cb23ec98"
+  ],
+  "done.rejected": [
+    "edf37011d311",
+    "0bc71e0352e2"
+  ],
+  "done.rejectedFirst": [
+    "69cb9647a0c1",
+    "87aacc93cdf1"
+  ],
+  "done.row": [
+    "95110d74c4c0",
+    "fc48bc81ccea"
+  ],
+  "done.rowNumbers": [
+    "ff913911b008",
+    "a21f54504daa"
+  ],
+  "done.rowsPerSecond": [
+    "941eecf02d9d",
+    "0f45271a2866"
+  ],
+  "done.sourceFiles": [
+    "fa125556f136",
+    "4467b7eb48d0"
+  ],
+  "done.targetTable": [
+    "2968356b3edd",
+    "f11821cdb508"
+  ],
+  "done.throughput": [
+    "960bcc4e48b9",
+    "9f9ba9b3965b"
+  ],
+  "done.writtenVsRead": [
+    "59c716a474bd",
+    "521ec6b367ad"
+  ],
+  "encodings.auto": [
+    "836e5a7f8e81",
+    "e16aed144406"
+  ],
+  "encodings.detected": [
+    "c7b93bdffff5",
+    "fc5da72ce944"
+  ],
+  "encodings.iso88599": [
+    "f04a2f8e1e86",
+    "1bc8b38da7ee"
+  ],
+  "encodings.utf16le": [
+    "625718d1e04d",
+    "6b35a9ad90b6"
+  ],
+  "encodings.windows1252": [
+    "5f1b6956b6ca",
+    "ec3df5cdb330"
+  ],
+  "encodings.windows1254": [
+    "43524f85f5f4",
+    "59d16626964d"
+  ],
+  "footer.back": [
+    "76900f1bfd16",
+    "2df06869205b"
+  ],
+  "footer.backToConfigure": [
+    "415429eb5165",
+    "2bcff1a78f76"
+  ],
+  "footer.batch": [
+    "063567795ce1",
+    "228de3d758c6"
+  ],
+  "footer.close": [
+    "7d9eb7acb13e",
+    "1e8c10206f5b"
+  ],
+  "footer.single": [
+    "207532794d80",
+    "04ec08e91518"
+  ],
+  "footer.singleApprox": [
+    "792586637bb7",
+    "95bd49fc1051"
+  ],
+  "footer.start": [
+    "9b2a970676fb",
+    "aa537094b633"
+  ],
+  "footer.startSome": [
+    "156cd62ee847",
+    "b07fd9f389fe"
+  ],
+  "mapping.allowsNull": [
+    "fb9166924361",
+    "87326687eb37"
+  ],
+  "mapping.ascii": [
+    "f07b294d1b66",
+    "ceeab3392303"
+  ],
+  "mapping.autoMap": [
+    "6f8aca6f51a1",
+    "eb8b42e3178d"
+  ],
+  "mapping.fix": [
+    "5ec9391b203c",
+    "510ad85c4230"
+  ],
+  "mapping.importColumn": [
+    "b7ff05bb860f",
+    "c3cd80c1b598"
+  ],
+  "mapping.nullable": [
+    "deba1c35f2e7",
+    "fcc6f59f7afa"
+  ],
+  "mapping.sample": [
+    "95a2f1edb08a",
+    "bccba97727f9"
+  ],
+  "mapping.skip": [
+    "28d03596d24e",
+    "b6962f6d1b03"
+  ],
+  "mapping.source": [
+    "0e570ca6fabe",
+    "25e0a4b556a5"
+  ],
+  "mapping.targetColumn": [
+    "cf9ca5acf22a",
+    "7e833232f041"
+  ],
+  "mapping.targetFor": [
+    "e1da28d06f3c",
+    "b8c4dacf0d2b"
+  ],
+  "mapping.title": [
+    "18e4764518c4",
+    "d8faba7e700c"
+  ],
+  "mapping.type": [
+    "baaddf70fb5d",
+    "2083b6c7cd87"
+  ],
+  "mapping.typeName": [
+    "377f7d5636df",
+    "41c024fe2bb5"
+  ],
+  "mapping.typeOf": [
+    "8a21cb6775b8",
+    "432bf22c5eb9"
+  ],
+  "mapping.unmatched": [
+    "873669a356f5",
+    "3aedc4b56aa8"
+  ],
+  "mapping.use": [
+    "c36d819e7bc6",
+    "93c558d72f27"
+  ],
+  "plan.badColumnName": [
+    "9818e1ae22dd",
+    "e11fdc270cbc"
+  ],
+  "plan.badTableName": [
+    "6807e310c5cc",
+    "93fdb7802fc1"
+  ],
+  "plan.chooseName": [
+    "fdc4fb4d50d7",
+    "ce9a0fccad9f"
+  ],
+  "plan.chooseTarget": [
+    "0b9b6f67e29e",
+    "dac9edddeafd"
+  ],
+  "plan.conflictNotImported": [
+    "f605bd8d4cd8",
+    "ab829a949fb6"
+  ],
+  "plan.duplicateTarget": [
+    "2438bee51c5a",
+    "e17eb915081f"
+  ],
+  "plan.includeColumn": [
+    "6152f1748fa1",
+    "299fa129361d"
+  ],
+  "plan.noConflictColumns": [
+    "d3b29a7ae33c",
+    "0ca157fdf65e"
+  ],
+  "plan.pickTable": [
+    "b11338881dbd",
+    "977c89406150"
+  ],
+  "plan.unknownColumn": [
+    "70e1346c61c5",
+    "c37e89f25b27"
+  ],
+  "read.dates": [
+    "78963905f399",
+    "09f76a1b7a67"
+  ],
+  "read.datesLabel": [
+    "b8f054b563c1",
+    "47673f57d004"
+  ],
+  "read.dayFirst": [
+    "c2401992a727",
+    "b3bb97f88b14"
+  ],
+  "read.decimalComma": [
+    "ef061ec8cddf",
+    "de83ca422e81"
+  ],
+  "read.decimalPoint": [
+    "06fe8c0d49aa",
+    "ad6775fa0105"
+  ],
+  "read.detected": [
+    "a25be114df1f",
+    "956ea4e35c92"
+  ],
+  "read.emptyCells": [
+    "5cb51e4b258e",
+    "98cb2a482a81"
+  ],
+  "read.emptyLabel": [
+    "204a7f0002a0",
+    "775dcf47b17e"
+  ],
+  "read.encoding": [
+    "4d25a47625ce",
+    "f2a2156722b3"
+  ],
+  "read.encodingLabel": [
+    "689e33407448",
+    "3e9958d39dc4"
+  ],
+  "read.guardHint": [
+    "d94d20a4b03d",
+    "9f9f655d2e31"
+  ],
+  "read.headerHint": [
+    "a5c421975975",
+    "b6487b56e29b"
+  ],
+  "read.headerRow": [
+    "9b93473df24d",
+    "6a41321313e4"
+  ],
+  "read.monthFirst": [
+    "edb713e4b752",
+    "688db6e26d08"
+  ],
+  "read.numbers": [
+    "b0640f0fc460",
+    "dd5886210ef2"
+  ],
+  "read.numbersLabel": [
+    "457421f8b5d4",
+    "df9b9ffbdebc"
+  ],
+  "read.rereading": [
+    "6d30cf1ddaf8",
+    "519e33cc4170"
+  ],
+  "read.storeEmpty": [
+    "fde77cc5b413",
+    "082ea1dc96be"
+  ],
+  "read.storeNull": [
+    "a661266bb753",
+    "353e8544abcd"
+  ],
+  "read.stripGuard": [
+    "ce5b7cd17f71",
+    "c4cbdb6c410f"
+  ],
+  "read.trim": [
+    "a34bb338f95d",
+    "fba74bc0fe5d"
+  ],
+  "refused.hint": [
+    "89b163c8cd80",
+    "3d5ab1f981fb"
+  ],
+  "refused.title": [
+    "2cc1b6bcb4c9",
+    "db29eea142b4"
+  ],
+  "running.safeToClose": [
+    "130a51a11f7a",
+    "8853f2017bb9"
+  ],
+  "running.starting": [
+    "bbe5fc3b9ef3",
+    "b3e37d48d233"
+  ],
+  "stats.failed": [
+    "031a8f0f659d",
+    "2743911f83e1"
+  ],
+  "stats.inserted": [
+    "5bf6cf33998d",
+    "8eca5eef5012"
+  ],
+  "stats.read": [
+    "9b9a8d05a7ec",
+    "3fe5701c0d5b"
+  ],
+  "stats.skipped": [
+    "21a58eb8048a",
+    "21c549d480ec"
+  ],
+  "stats.updated": [
+    "3a5ecca188c0",
+    "9ea9bd59e20c"
+  ],
+  "target.createNew": [
+    "9f3df753a41a",
+    "61cbfb012ecb"
+  ],
+  "target.existing": [
+    "2c73420d0aae",
+    "4a52e8931cdc"
+  ],
+  "target.nameHintAutoId": [
+    "ac7b951c18a0",
+    "7a27be64436d"
+  ],
+  "target.nameHintFileId": [
+    "447f370df0e7",
+    "ca323ed3a524"
+  ],
+  "target.pick": [
+    "458ee306a1fe",
+    "edbbdc4f64ed"
+  ],
+  "target.title": [
+    "2968356b3edd",
+    "f11821cdb508"
+  ],
+  "title": [
+    "077c4d48d6c9",
+    "b2b476a784da"
+  ],
+  "toast.columnsFailed": [
+    "e5470b443c45",
+    "97b4c74ce60f"
+  ],
+  "toast.columnsLoadFailed": [
+    "2ea8aa8c7630",
+    "9f0f430068bc"
+  ],
+  "toast.failed": [
+    "9660b716434b",
+    "f9bca7269d32"
+  ],
+  "toast.fileNotUploaded": [
+    "bab189e1a814",
+    "972c972a0c74"
+  ],
+  "toast.finished": [
+    "644c48ae3a49",
+    "7f163f78a605"
+  ],
+  "toast.finishedWithFailures": [
+    "9333e0eb81e8",
+    "7624224d43ca"
+  ],
+  "toast.noColumns": [
+    "25fae5f9bc8b",
+    "616942956d12"
+  ],
+  "toast.noRows": [
+    "56dc9b7ff3f1",
+    "ae12d7b93536"
+  ],
+  "toast.reportFailed": [
+    "ec428c72741a",
+    "a92bd86bddda"
+  ],
+  "toast.rereadFailed": [
+    "2d5ad09bb37a",
+    "300a058bd7aa"
+  ],
+  "toast.startFailed": [
+    "9cd854d29b70",
+    "af93ee950b1d"
+  ],
+  "toast.stillUploading": [
+    "6ef8bcc896ca",
+    "69dccc0e50e3"
+  ],
+  "toast.unsupported": [
+    "afb73abfc1c9",
+    "1748c5c0d2d4"
+  ],
+  "toast.uploadFailed": [
+    "6efc5d27f30b",
+    "f302c6e835b3"
+  ],
+  "toast.uploadStatus": [
+    "26ca9d20cd53",
+    "8a57292db30d"
+  ],
+  "upload.choose": [
+    "661fa69f3319",
+    "8a01fbd81e58"
+  ],
+  "upload.drop": [
+    "3e25a3745403",
+    "89ffd2e1d164"
+  ],
+  "upload.error": [
+    "ca00fccfb408",
+    "b49f20d86148"
+  ],
+  "upload.hint": [
+    "ee8134534d35",
+    "e561beef7399"
+  ],
+  "upload.queued": [
+    "d36be6494248",
+    "6a0a0fec486c"
+  ],
+  "upload.size": [
+    "14888b1c8bc7",
+    "14888b1c8bc7"
+  ],
+  "upload.staged": [
+    "bc0172a633ff",
+    "8766bd0dde92"
+  ],
+  "upload.template": [
+    "332b74013ffe",
+    "d8aa5443fa51"
+  ],
+  "upload.templateTitle": [
+    "381f0ad39881",
+    "1e5fdc438c14"
+  ],
+  "upload.uploading": [
+    "91bba0c5fe47",
+    "65fa42ef24a2"
+  ]
+}

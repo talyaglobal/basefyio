@@ -1,0 +1,165 @@
+{
+  "title": "Flows",
+  "description": "Automate work with triggers and actions. A flow runs its actions in order when triggered.",
+  "newFlow": "New flow",
+  "loadFailed": "Failed to load flows",
+  "loadError": "The flows could not be loaded: {error}",
+  "tryAgain": "Try again",
+  "loading": "Loading…",
+  "cancel": "Cancel",
+  "empty": "No flows yet. Create your first automation.",
+  "trigger": {
+    "manual": "Manual (Run button or API)",
+    "webhook": "Webhook (signed HTTP call)",
+    "schedule": "Schedule (cron)"
+  },
+  "badge": {
+    "manual": "Manual",
+    "webhook": "Webhook",
+    "schedule": "Schedule"
+  },
+  "action": {
+    "log": "Write a log line",
+    "http": "Send an HTTP request",
+    "sql": "Run SQL (read-only)"
+  },
+  "cron": {
+    "quarterHour": "every 15 minutes",
+    "hour": "every hour",
+    "weekdays": "weekdays at 09:00",
+    "midnight": "every day at midnight"
+  },
+  "secret": {
+    "title": "Webhook secret",
+    "description": "Shown once. Store it now: it signs every call to this flow and cannot be read again (rotate it to get a new one).",
+    "stored": "I stored it"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "Secret",
+    "copyUrl": "Copy webhook URL",
+    "copySecret": "Copy webhook secret",
+    "send": "Send a POST with the header <signature>{header}</signature>. Requests older than 5 minutes and repeats of the same signed request are refused. The JSON body becomes the run's input. The older <old>{legacyHeader}</old> header still works but is deprecated."
+  },
+  "card": {
+    "hideDetails": "Hide details of {name}",
+    "showDetails": "Show details of {name}",
+    "actions": "{count, plural, one {# action} other {# actions}}",
+    "nextRun": "Next run {date} (cron in UTC)",
+    "notScheduled": "Not scheduled while disabled",
+    "flowEnabled": "Flow enabled",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "run": "Run",
+    "runNameWithInput": "Run {name} with input",
+    "runWithInput": "Run with input",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "webhook": "Webhook",
+    "rotate": "Rotate secret",
+    "recentRuns": "Recent runs",
+    "noRuns": "No runs yet.",
+    "loadOlder": "Load older runs",
+    "runsFailed": "Failed to load runs",
+    "olderFailed": "Failed to load older runs",
+    "updateFailed": "Failed to update flow",
+    "runFailedRequest": "Failed to run flow",
+    "deleteFailed": "Failed to delete flow",
+    "rotateFailed": "Failed to rotate the secret",
+    "queued": "Run queued and still running. Its result appears under Recent runs.",
+    "succeeded": "Run succeeded",
+    "runFailed": "Run failed",
+    "runFailedWith": "Run failed: {error}"
+  },
+  "delete": {
+    "title": "Delete flow",
+    "description": "Delete \"{name}\"? This cannot be undone.",
+    "confirm": "Delete"
+  },
+  "rotate": {
+    "title": "Rotate webhook secret",
+    "description": "Callers using the current secret are refused from now on. The new secret is shown once.",
+    "confirm": "Rotate"
+  },
+  "input": {
+    "title": "Run {name} with input",
+    "description": "Actions read the input as <code>{example}</code>. It is stored with the run, so do not put secrets in it.",
+    "label": "Input (JSON, optional)",
+    "run": "Run",
+    "notJson": "The input is not valid JSON: {reason}"
+  },
+  "run": {
+    "ms": "{value} ms",
+    "seconds": "{value} s",
+    "hide": "Hide run details",
+    "show": "Show run details",
+    "details": "Details",
+    "noSteps": "No step details recorded.",
+    "ok": "OK",
+    "failed": "Failed",
+    "step": "Step {step}",
+    "response": "Response of step {step}",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "success": "Succeeded",
+      "failed": "Failed"
+    }
+  },
+  "problem": {
+    "name": "Give the flow a name.",
+    "cron": "Enter a 5-field cron expression, e.g. {example}.",
+    "message": "Enter the message to log.",
+    "url": "Enter an http(s) URL.",
+    "query": "Enter one SELECT statement.",
+    "timeout": "The timeout is 1 to 30 seconds.",
+    "emptyHeader": "Enter a value for the {header} header or remove it.",
+    "body": "The body is not valid JSON."
+  },
+  "header": {
+    "invalid": "A header name has no spaces or colons.",
+    "taken": "This header is already listed.",
+    "value": "{header} header of action {number}",
+    "hidden": "Stored value (hidden); type to replace it",
+    "valuePlaceholder": "Value",
+    "remove": "Remove {header} header of action {number}",
+    "needsAgain": "No stored value for this URL: a stored value is never sent to a new URL. Enter the value or remove the header.",
+    "namePlaceholder": "Header name, e.g. Authorization",
+    "newName": "New header name of action {number}",
+    "add": "Add header"
+  },
+  "dialog": {
+    "discardTitle": "Discard your changes?",
+    "discardDescription": "This flow has changes that are not saved.",
+    "discardConfirm": "Discard changes",
+    "saved": "Flow saved",
+    "created": "Flow created",
+    "saveFailed": "Failed to save flow",
+    "blocked": "{error} Internal and private addresses are blocked for security; use a public https:// URL.",
+    "editTitle": "Edit {name}",
+    "newTitle": "New flow",
+    "description": "Define a trigger and the actions to run, in order.",
+    "name": "Name",
+    "namePlaceholder": "Notify on new order",
+    "trigger": "Trigger",
+    "triggerType": "Trigger type",
+    "cronLabel": "Cron expression (UTC)",
+    "webhookNote": "After saving you get the flow's URL and a secret. Calls must be signed with the secret (HMAC-SHA256).",
+    "actions": "Actions",
+    "add": "Add",
+    "note": "Actions run in order. In a log message, an HTTP URL (path and query), its headers and body you can use <mono>{inputExample}</mono> (the run's input), <mono>{stepExample}</mono> (an earlier step's <code>{okField}</code>, <code>{statusField}</code> or <code>{detailField}</code>, counting from 0), <mono>{runExample}</mono> and <mono>{flowExample}</mono>; a missing value is empty. SQL queries take no template values. An HTTP call gives up after 10 seconds without a response, or after the timeout you set (1 to 30 seconds, for the whole call). Redirects are not followed and a 3xx answer fails the step; a failed run is retried once, from the first action, after about 3 seconds. A run keeps the first 2000 characters of each HTTP response, and every member of the team can read it: tokens, passwords and secret header values in it are masked, but avoid calling a service whose answer must stay private.",
+    "noActions": "Add at least one action.",
+    "actionType": "Action {number} type",
+    "removeAction": "Remove action {number}",
+    "logPlaceholder": "Message to log, e.g. New order {example}",
+    "sqlLabel": "SQL query of action {number}",
+    "sqlNote": "One SELECT, WITH, VALUES, TABLE or EXPLAIN statement on this project's database, read only and rolled back, with the SQL editor's checks. The step result shows the row count and the first rows.",
+    "method": "HTTP method",
+    "bodyPlaceholder": "Request body (optional), e.g. {example}",
+    "bodyLabel": "Request body of action {number}",
+    "timeout": "Timeout (seconds)",
+    "timeoutLabel": "Timeout of action {number} in seconds",
+    "save": "Save",
+    "create": "Create"
+  }
+}

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { headers } from 'next/headers';
+import { getTranslations } from 'next-intl/server';
 import { Toaster } from 'sonner';
 import { RippleRoot } from '@/components/ui/state-layer';
+import { ServerErrorTexts } from '@/components/server-error-texts';
 import { ImportProgressProvider } from '@/lib/import-progress-context';
 import { ImportProgressToast } from '@/components/import-progress-toast';
 import { ExportProgressProvider } from '@/lib/export-progress-context';
@@ -12,7 +14,12 @@ import { NotificationsProvider } from '@/lib/notifications-context';
 import { GlobalErrorCatcher } from '@/components/global-error-catcher';
 import { VersionSkewGuard } from '@/components/version-skew-guard';
 import { ConfirmDialogHost } from '@/components/ui/confirm-dialog';
+import { I18nProvider } from '@/components/i18n-provider';
+import { getLocale } from '@basefyio/i18n';
+import { zoneHintScript } from '@basefyio/i18n/zone-hint';
 import { NONCE_HEADER } from '@/lib/csp';
+import { ROOT_NAMESPACES, pickMessages } from '@/lib/i18n/messages';
+import { getRequestLocale, zoneHintLocales } from '@/lib/i18n/request-locale';
 import './globals.css';
 
 // The three families of the design system, from packages/ui: no network at build time and no
@@ -50,37 +57,37 @@ const SourceCodePro = localFont({
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.basefyio.com';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com';
 
-export const metadata: Metadata = {
-  title: {
-    default: 'basefyio — Backend Platform',
-    template: process.env.NEXT_PUBLIC_RELEASE_STAGE?.toLowerCase() === 'beta' ? '%s | basefyio beta' : '%s | basefyio',
-  },
-  description:
-    'Backend platform with a dedicated database per project, authentication, storage, real-time APIs, and team collaboration — run it in the cloud or on your own server.',
-  metadataBase: new URL(APP_URL),
-  icons: {
-    icon: '/icon.svg',
-    apple: '/apple-icon.svg',
-  },
-  openGraph: {
-    type: 'website',
-    siteName: 'basefyio',
-    title: 'basefyio — Backend Platform',
-    description:
-      'Backend platform with database management, authentication, storage, real-time APIs, and team collaboration.',
-    url: SITE_URL,
-  },
-  twitter: {
-    card: 'summary',
-    title: 'basefyio — Backend Platform',
-    description:
-      'Backend platform with database management, authentication, storage, real-time APIs, and team collaboration.',
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('common.meta');
+  return {
+    title: {
+      default: t('title'),
+      template: process.env.NEXT_PUBLIC_RELEASE_STAGE?.toLowerCase() === 'beta' ? '%s | basefyio beta' : '%s | basefyio',
+    },
+    description: t('description'),
+    metadataBase: new URL(APP_URL),
+    icons: {
+      icon: '/icon.svg',
+      apple: '/apple-icon.svg',
+    },
+    openGraph: {
+      type: 'website',
+      siteName: 'basefyio',
+      title: t('title'),
+      description: t('socialDescription'),
+      url: SITE_URL,
+    },
+    twitter: {
+      card: 'summary',
+      title: t('title'),
+      description: t('socialDescription'),
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -91,27 +98,52 @@ export default async function RootLayout({
   // Content-Security-Policy nonce on its scripts (lib/csp.ts). Do not remove it, and do not add a
   // `force-static` page: its scripts would be blocked.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
+  const { locale, source, surface, surfaces } = await getRequestLocale();
+  const t = await getTranslations('common');
+  const languages = {
+    auth: { locale: surfaces.auth.locale, enabled: surfaces.auth.enabled },
+    app: { locale: surfaces.app.locale, enabled: surfaces.app.enabled },
+    console: { locale: surfaces.console.locale, enabled: surfaces.console.enabled },
+  };
+  // Only when nothing told us the language: the script looks at the browser's time zone, stores the
+  // answer in a session cookie and reloads once (packages/i18n/README.md). '' while only English is on.
+  const zoneScript = source === 'default' ? zoneHintScript({ enabled: zoneHintLocales(process.env) }) : '';
   return (
     // .bf-scope on <html>: the base styles of packages/ui (fonts, mono, selection, focus, reduced
     // motion) apply to every page; next-themes adds .dark to the same element.
-    <html lang="en" suppressHydrationWarning className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}>
+    <html
+      lang={locale}
+      dir={getLocale(locale)?.dir ?? 'ltr'}
+      data-locale-source={source}
+      suppressHydrationWarning
+      className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}
+    >
+      {zoneScript && (
+        <head>
+          {/* The browser hides a nonce from scripts, so React would report a mismatch on it. */}
+          <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: zoneScript }} />
+        </head>
+      )}
       <body>
-        <GlobalErrorCatcher />
-        <VersionSkewGuard />
-        <ThemeProvider nonce={nonce}>
-          <ImportProgressProvider>
-            <ExportProgressProvider>
-              <NotificationsProvider>
-                {children}
-                <ImportProgressToast />
-                <ExportProgressToast />
-                <ConfirmDialogHost />
-              </NotificationsProvider>
-            </ExportProgressProvider>
-          </ImportProgressProvider>
-          <Toaster position="bottom-right" richColors />
-          <RippleRoot />
-        </ThemeProvider>
+        <I18nProvider locale={locale} surface={surface} languages={languages} messages={await pickMessages(locale, ROOT_NAMESPACES)}>
+          <GlobalErrorCatcher />
+          <ServerErrorTexts planLimit={t('planLimit.message')} upgrade={t('planLimit.upgrade')} />
+          <VersionSkewGuard text={{ message: t('newVersion.message'), reload: t('newVersion.reload'), dismiss: t('newVersion.dismiss') }} />
+          <ThemeProvider nonce={nonce}>
+            <ImportProgressProvider>
+              <ExportProgressProvider>
+                <NotificationsProvider>
+                  {children}
+                  <ImportProgressToast />
+                  <ExportProgressToast />
+                  <ConfirmDialogHost />
+                </NotificationsProvider>
+              </ExportProgressProvider>
+            </ImportProgressProvider>
+            <Toaster position="bottom-right" richColors containerAriaLabel={t('notifications')} />
+            <RippleRoot />
+          </ThemeProvider>
+        </I18nProvider>
       </body>
     </html>
   );

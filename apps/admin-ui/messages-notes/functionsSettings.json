@@ -1,0 +1,4 @@
+{
+  "description": "{address} is a URL path, {plan} the plan name, {seconds} a number of seconds (s).",
+  "enabled": "Label of a switch, on or off: name the setting, do not say that it is on."
+}

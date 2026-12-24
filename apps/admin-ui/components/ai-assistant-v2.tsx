@@ -2,13 +2,16 @@
 
 /**
  * #161: the rebuilt AI assistant panel, shown only while the `ai_panel_v2`
- * feature flag is on for the signed-in person (see dashboard/layout.tsx).
+ * feature flag is on for the signed-in person (see dashboard-shell.tsx).
  * `ai-assistant.tsx` stays the shipped panel until this one is proven.
  */
 
+import { copyText } from '@/lib/copy-text';
+import { answerWasLost, isTransientReadError } from '@/lib/transient-read';
 import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth, setAiPanelOpenSignal } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api, type AiSqlValidation } from '@/lib/api';
 import {
@@ -19,10 +22,12 @@ import {
   type BasefyioAiSendDetail,
 } from '@/lib/basefyio-ai-events';
 import { dispatchbasefyioNotification } from '@/lib/notifications-context';
-import { useActiveTeam } from '@/app/dashboard/layout';
+import { useActiveTeam } from '@/lib/dashboard-context';
+import { answerProject, mentionedProject, otherProjectNotice, savedProject, type AnswerProject } from '@/lib/ai-project';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, AiUpgradeCard, useAiAvailability } from '@/components/ai-availability-notice';
+import { RailLabel } from '@/components/rail-label';
 import { SidePanelBackdrop } from '@/components/side-panel-backdrop';
 import { GuideRailButton, GuideHeaderButton } from '@/components/page-guide-panel';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -35,6 +40,7 @@ import {
   grantsPublicWrite,
   isReadStatement,
   outcomeSentence,
+  outcomeText,
   runPanelSql,
   stepCounts,
   type AgentStepStatus,
@@ -61,6 +67,8 @@ import {
   Zap,
   XCircle,
 } from 'lucide-react';
+import { readPreference, savePreference } from '@/lib/preferences';
+import { errorText } from '@/lib/i18n/error-text';
 
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -93,6 +101,8 @@ interface Message {
   /** Agent mode: the request and the model's plan, kept so an approval can finish the answer. */
   agentRequest?: string;
   agentPlan?: string;
+  /** The project the answer was written for; its SQL runs on no other. */
+  project?: AnswerProject;
   /** The reply is still streaming in; it is not saved to the server until it settles. */
   streaming?: boolean;
 }
@@ -126,20 +136,9 @@ class StoppedError extends Error {
   }
 }
 
-/** Copy text and say whether it worked; the clipboard can be missing (http) or denied. */
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success('Copied');
-  } catch {
-    toast.error('Copy failed. Select the text and copy it by hand.');
-  }
-}
-
 /** A proxy or network failure that usually clears in a moment (a rolling deploy, a dropped connection). */
 function isTransient(err: any): boolean {
-  const status = Number(err?.status);
-  return status === 502 || status === 503 || status === 504 || !!err?.isNetworkError || /timed out/i.test(String(err?.message));
+  return answerWasLost(err) || isTransientReadError(err) || /timed out/i.test(String(err?.message));
 }
 
 /** Run a call, and once more after a short pause when it failed transiently. Never used for logouts: 5xx keeps the session. */
@@ -157,8 +156,9 @@ const MODES_SET = new Set<AiMode>(['ask', 'plan', 'agent']);
 
 /** The structured extras of a turn, as saved with it (#161). Kept small: previews are cut. */
 function messageMetadata(m: Message): Record<string, unknown> | null {
-  if (!m.agentSteps?.length && !m.agentRequest) return null;
+  if (!m.agentSteps?.length && !m.agentRequest && !m.project) return null;
   return {
+    ...(m.project ? { project: m.project } : {}),
     ...(m.agentSteps?.length
       ? {
           agentSteps: m.agentSteps.slice(0, 10).map((st) => ({
@@ -191,6 +191,8 @@ function fromServerMessage(m: { id: string; role: string; content: string; mode?
         st.status === 'pending' ? { ...st, status: 'cancelled' as const, restored: true } : st,
       );
   }
+  const project = savedProject(meta?.project);
+  if (project) out.project = project;
   if (meta && typeof meta.agentRequest === 'string') out.agentRequest = meta.agentRequest;
   if (meta && typeof meta.agentPlan === 'string') out.agentPlan = meta.agentPlan;
   return out;
@@ -200,9 +202,10 @@ function genId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-function getSessionTitle(session: ChatSession): string {
+/** The start of the first question; null for a chat that has none yet. */
+function getSessionTitle(session: ChatSession): string | null {
   const first = session.messages.find((m) => m.role === 'user');
-  if (!first) return 'New chat';
+  if (!first) return null;
   return first.content.length > 22 ? first.content.slice(0, 22) + '…' : first.content;
 }
 
@@ -215,7 +218,7 @@ function getSessionTitle(session: ChatSession): string {
  */
 function readLegacySessions(key: string): ChatSession[] {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = readPreference(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as ChatSession[];
     return Array.isArray(parsed) ? parsed.filter((s) => s?.messages?.length) : [];
@@ -236,58 +239,42 @@ function extractSQLBlocks(text: string): string[] {
 }
 
 // ── Mode config ────────────────────────────────────────────────────────────────
-const MODES: {
-  id: AiMode;
-  label: string;
-  icon: React.ElementType;
-  description: string;
-  placeholder: string;
-}[] = [
-  {
-    id: 'ask',
-    label: 'Ask',
-    icon: MessageCircle,
-    description: 'Quick Q&A',
-    placeholder: 'Ask anything…',
-  },
-  {
-    id: 'plan',
-    label: 'Plan',
-    icon: ClipboardList,
-    description: 'Step-by-step planning',
-    placeholder: 'What do you want to plan?',
-  },
-  {
-    id: 'agent',
-    label: 'Agent',
-    icon: Zap,
-    description: 'Runs SQL automatically',
-    placeholder: 'What should I analyze?',
-  },
+const MODES: { id: AiMode; icon: React.ElementType }[] = [
+  { id: 'ask', icon: MessageCircle },
+  { id: 'plan', icon: ClipboardList },
+  { id: 'agent', icon: Zap },
 ];
 
-function getSuggestions(mode: AiMode, page?: string, hasTables?: boolean): string[] {
+/** Keys of assistant.suggestion. */
+function getSuggestions(mode: AiMode, page?: string, hasTables?: boolean) {
   void page;
   if (mode === 'ask') {
     if (hasTables) {
-      return ['What tables exist?', 'How do I set up RLS?', 'When do I need indexes?'];
+      return ['tables', 'rls', 'indexes'] as const;
     }
-    return ['What can basefyio do?', 'How do I connect to PostgreSQL?'];
+    return ['whatCanDo', 'connect'] as const;
   }
   if (mode === 'plan') {
     if (hasTables) {
-      return ['Draft a migration plan for my schema', 'Plan a soft-delete strategy'];
+      return ['migrationPlan', 'softDelete'] as const;
     }
-    return ['Plan a new project schema', 'How should I design auth?'];
+    return ['newSchema', 'auth'] as const;
   }
   if (hasTables) {
-    return ['Analyze all tables and summarize', 'Find missing indexes'];
+    return ['analyze', 'missingIndexes'] as const;
   }
-  return ['Review my project and list recommendations', 'Run a database health check'];
+  return ['review', 'healthCheck'] as const;
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
 export function AiAssistantV2() {
+  const ta = useTranslations('assistant');
+  const tProject = useTranslations('assistant.project');
+  const tError = useTranslations('assistant.error');
+  const tConfirmRun = useTranslations('assistant.confirmRun');
+  const tHandoff = useTranslations('assistant.handoff');
+  const tErrors = useTranslations('errors');
+  const tPanel = useTranslations('shell.sidePanel');
   const pathname = usePathname();
   const { activeTeamId, profile } = useActiveTeam();
 
@@ -295,7 +282,7 @@ export function AiAssistantV2() {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     // With no saved choice the panel starts open only where it leaves the page room (it docks beside the page from md up).
-    return (localStorage.getItem('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth) && !guidePanelOpenNow())) === 'true';
+    return (readPreference('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth) && !guidePanelOpenNow())) === 'true';
   });
   const openRef = useRef(open);
   openRef.current = open;
@@ -304,10 +291,10 @@ export function AiAssistantV2() {
   useEffect(() => {
     const onGuideOpened = () => {
       setOpen(false);
-      localStorage.setItem('basefyio_ai_open', 'false');
+      savePreference('basefyio_ai_open', 'false');
     };
     const onWidth = () => {
-      const w = parseInt(localStorage.getItem('basefyio_ai_width') || '', 10);
+      const w = parseInt(readPreference('basefyio_ai_width') || '', 10);
       if (Number.isFinite(w)) setSidebarWidth(Math.min(Math.max(w, 280), 760));
     };
     window.addEventListener(GUIDE_OPENED_EVENT, onGuideOpened);
@@ -321,7 +308,7 @@ export function AiAssistantV2() {
   // ── Resizable width ──────────────────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     if (typeof window === 'undefined') return 380;
-    return parseInt(localStorage.getItem('basefyio_ai_width') || '380', 10);
+    return parseInt(readPreference('basefyio_ai_width') || '380', 10);
   });
   const isDragging = useRef(false);
   const dragStartX = useRef(0);
@@ -355,7 +342,7 @@ export function AiAssistantV2() {
     const onUp = () => {
       if (isDragging.current) {
         isDragging.current = false;
-        localStorage.setItem('basefyio_ai_width', dragStartWidth.current.toString());
+        savePreference('basefyio_ai_width', dragStartWidth.current.toString());
       }
     };
     document.addEventListener('mousemove', onMove);
@@ -466,7 +453,7 @@ export function AiAssistantV2() {
         for (const s of loaded) syncedCountRef.current[s.id] = s.messages.length;
         let remembered: string | null = null;
         try {
-          remembered = activeKey ? localStorage.getItem(activeKey) : null;
+          remembered = activeKey ? readPreference(activeKey) : null;
         } catch {}
         setSessions(loaded);
         setActiveSessionId(
@@ -493,7 +480,7 @@ export function AiAssistantV2() {
     const serverId = sessions.find((s) => s.id === activeSessionId)?.serverId;
     if (!serverId) return;
     try {
-      localStorage.setItem(activeKey, serverId);
+      savePreference(activeKey, serverId);
     } catch {}
   }, [activeKey, activeSessionId, sessions]);
 
@@ -583,9 +570,9 @@ export function AiAssistantV2() {
       // that has anything in it.
       const target = sessions.find((s) => s.id === id);
       if (target?.messages.length && !(await confirmDialog({
-        title: 'Delete this chat',
-        description: 'This deletes the conversation and its history. To keep it, close the AI panel instead.',
-        confirmText: 'Delete chat',
+        title: ta('confirm.deleteTitle'),
+        description: ta('confirm.deleteDescription'),
+        confirmText: ta('confirm.deleteConfirm'),
         destructive: true,
       }))) return;
       if (target?.serverId) api.aiChat.deleteSession(target.serverId).catch(() => {});
@@ -601,13 +588,13 @@ export function AiAssistantV2() {
         return next;
       });
     },
-    [activeSessionId, sessions],
+    [activeSessionId, sessions, ta],
   );
 
   // ── Mode ─────────────────────────────────────────────────────────────────
   const [mode, setMode] = useState<AiMode>(() => {
     if (typeof window === 'undefined') return 'ask';
-    return (localStorage.getItem('basefyio_ai_mode') as AiMode) ?? 'ask';
+    return (readPreference('basefyio_ai_mode') as AiMode) ?? 'ask';
   });
   const [modeOpen, setModeOpen] = useState(false);
   const modeRef = useRef<HTMLDivElement>(null);
@@ -622,7 +609,7 @@ export function AiAssistantV2() {
 
   const changeMode = (m: AiMode) => {
     setMode(m);
-    localStorage.setItem('basefyio_ai_mode', m);
+    savePreference('basefyio_ai_mode', m);
     setModeOpen(false);
   };
 
@@ -749,10 +736,10 @@ export function AiAssistantV2() {
 
   // Smart project context from mention
   const loadProjectContext = useCallback(async (text: string): Promise<AiContext> => {
-    if (context.projectId) return context;
-    const projects = context.allProjects ?? [];
-    const found = projects.find((p) => text.toLowerCase().includes(p.name.toLowerCase()));
-    if (!found) return context;
+    // On a project's page that project is meant. On the list, the one named last stays until another is named.
+    if (context.projectId && context.page !== 'projects') return context;
+    const found = mentionedProject(text, context.allProjects ?? []);
+    if (!found || found.id === context.projectId) return context;
     setContextLoading(true);
     try {
       const [project, tables] = await Promise.all([
@@ -813,7 +800,7 @@ export function AiAssistantV2() {
     awaitingText?: string,
   ): Promise<{ content: string; agentSteps?: AgentStep[]; awaiting: boolean; planReply: string }> => {
     const signal = abortRef.current?.signal;
-    if (!ctx.projectId) return { content: 'Open a project to run this plan.', awaiting: false, planReply };
+    if (!ctx.projectId) return { content: ta('reply.openProject'), awaiting: false, planReply };
     const agentSteps: AgentStep[] = [];
     let blocked = false;
     for (let i = 0; i < sqlBlocks.length; i++) {
@@ -825,7 +812,7 @@ export function AiAssistantV2() {
         agentSteps.push({ sql, rows: 0, status: 'pending', write, publicWrite: grantsPublicWrite(sql) });
         continue;
       }
-      setAgentStatus(`Running read-only query… (${i + 1}/${sqlBlocks.length})`);
+      setAgentStatus(ta('status.readOnly', { step: String(i + 1), total: String(sqlBlocks.length) }));
       try {
         // The server runs it in a READ ONLY transaction and rolls it back.
         const result = await api.sql.execute(ctx.projectId, sql, { readOnly: true });
@@ -847,39 +834,43 @@ export function AiAssistantV2() {
       // Nothing that changes the database has run. Show the plan and wait.
       return { content: awaitingText ?? planReply, agentSteps, awaiting: true, planReply };
     }
-    setAgentStatus('Analyzing results…');
+    setAgentStatus(ta('status.analyzing'));
     const final = await summarizeAgentRun(userMessage, planReply, agentSteps, ctx, history);
     return { content: final, agentSteps, awaiting: false, planReply };
-  }, [summarizeAgentRun]);
+  }, [summarizeAgentRun, ta]);
 
   const runAgentLoop = useCallback(async (
     userMessage: string,
     ctx: AiContext,
     history: { role: 'user' | 'assistant'; content: string }[],
   ): Promise<{ content: string; agentSteps?: AgentStep[]; awaiting: boolean; planReply: string }> => {
-    setAgentStatus('Generating queries…');
+    setAgentStatus(ta('status.generating'));
     const signal = abortRef.current?.signal;
     const { reply: planReply, aborted } = await api.ai.chatStream(userMessage, history, { ...ctx, mode: 'agent' }, { signal });
     if (aborted) throw new StoppedError();
     const sqlBlocks = extractSQLBlocks(planReply).slice(0, 5);
     if (sqlBlocks.length === 0 || !ctx.projectId) return { content: planReply, awaiting: false, planReply };
     return runAgentSteps(userMessage, planReply, sqlBlocks, ctx, history);
-  }, [runAgentSteps]);
+  }, [runAgentSteps, ta]);
 
   /** Runs the approved statements in order; the first failure stops the rest. */
   const approveAgentSteps = useCallback(async (messageId: string) => {
     const msg = messagesRef.current.find((m) => m.id === messageId);
     const ctx = context;
     if (!msg?.agentSteps || !ctx.projectId || loading) return;
+    const elsewhere = otherProjectNotice(msg.project, ctx.projectId, tProject);
+    if (elsewhere) {
+      toast.error(elsewhere);
+      return;
+    }
     const steps = msg.agentSteps.map((st) => ({ ...st }));
     const pending = steps.filter((st) => st.status === 'pending');
     if (pending.length === 0) return;
     if (pending.some((st) => st.publicWrite)) {
       const ok = await confirmDialog({
-        title: 'This lets anyone write',
-        description:
-          'One of these policies uses USING (true) or WITH CHECK (true) for writes, so any visitor with your public key could change these rows. Run it anyway?',
-        confirmText: 'Run anyway',
+        title: ta('confirm.publicWriteTitle'),
+        description: ta('confirm.publicWriteDescription'),
+        confirmText: ta('confirm.publicWriteConfirm'),
         destructive: true,
       });
       if (!ok) return;
@@ -895,7 +886,7 @@ export function AiAssistantV2() {
         // Stop between statements: the ones not started yet do not run.
         if (controller.signal.aborted) { st.status = 'cancelled'; continue; }
         if (failed) { st.status = 'skipped'; continue; }
-        setAgentStatus(`Running approved SQL… (${i + 1}/${steps.length})`);
+        setAgentStatus(ta('status.approved', { step: String(i + 1), total: String(steps.length) }));
         try {
           const result = await api.sql.execute(ctx.projectId, st.sql);
           st.rows = result.rowCount ?? result.rows?.length ?? 0;
@@ -909,18 +900,18 @@ export function AiAssistantV2() {
       }
       // The approval card keeps the outcome; the answer below is written from it.
       setMessages((p) => p.map((m) => (m.id === messageId ? { ...m, agentSteps: steps } : m)));
-      setAgentStatus('Analyzing results…');
+      setAgentStatus(ta('status.analyzing'));
       const history = messagesRef.current.slice(-12).map((m) => ({ role: m.role, content: m.content }));
       const final = await summarizeAgentRun(msg.agentRequest ?? '', msg.agentPlan ?? msg.content, steps, ctx, history);
-      setMessages((p) => [...p, { id: genId(), role: 'assistant', content: final, mode: 'agent' }]);
+      setMessages((p) => [...p, { id: genId(), role: 'assistant', content: final, mode: 'agent', ...answerProject(ctx) }]);
     } catch (err: any) {
-      if (!(err instanceof StoppedError)) toast.error('AI error: ' + (err?.message ?? err));
+      if (!(err instanceof StoppedError)) toast.error(ta('run.aiError', { message: errorText(err, tErrors, { fallback: String(err) }) }));
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setLoading(false);
       setAgentStatus(null);
     }
-  }, [context, loading, setMessages, summarizeAgentRun]);
+  }, [context, loading, setMessages, summarizeAgentRun, ta, tProject, tErrors]);
 
   const cancelAgentSteps = useCallback((messageId: string) => {
     setMessages((p) => p.map((m) => (m.id === messageId && m.agentSteps
@@ -956,7 +947,7 @@ export function AiAssistantV2() {
     // Sending is a request to see the answer: follow it again even if the reader had scrolled up.
     pinnedRef.current = true;
     setShowJump(false);
-    setAnnouncement('Generating a reply');
+    setAnnouncement(ta('announce.generating'));
     // The conversation's server row exists before any of its turns is filed.
     const serverSession = ensureServerSession(sessionId);
     const controller = new AbortController();
@@ -967,8 +958,8 @@ export function AiAssistantV2() {
       if (!openRef.current) {
         dispatchbasefyioNotification({
           type: 'ai',
-          title: 'AI replied',
-          message: 'New AI response is ready in assistant.',
+          title: ta('notify.title'),
+          message: ta('notify.message'),
         });
       }
     };
@@ -978,17 +969,17 @@ export function AiAssistantV2() {
       if (mode === 'agent') {
         const { content, agentSteps, awaiting, planReply } = handoff?.sql.length
           ? await runAgentSteps(handoff.request, handoff.plan, handoff.sql, ctx, history,
-            'These are the SQL blocks of the plan above. Reads ran on their own; the changes below wait for your approval.')
+            ta('reply.handoffAwaiting'))
           : await runAgentLoop(trimmed, ctx, history);
         setMessages((p) => [...p, {
-          id: genId(), role: 'assistant', content, mode, agentSteps,
+          id: genId(), role: 'assistant', content, mode, agentSteps, ...answerProject(ctx),
           ...(awaiting ? { agentRequest: handoff?.sql.length ? handoff.request : trimmed, agentPlan: planReply } : {}),
         }]);
-        setAnnouncement(awaiting ? 'Agent is waiting for your approval' : 'Reply ready');
+        setAnnouncement(awaiting ? ta('announce.waiting') : ta('announce.ready'));
         notify();
       } else {
         // One bubble that fills in as the reply streams; it is saved once it settles.
-        setMessages((p) => [...p, { id: replyId, role: 'assistant', content: '', mode, streaming: true }]);
+        setMessages((p) => [...p, { id: replyId, role: 'assistant', content: '', mode, streaming: true, ...answerProject(ctx) }]);
         // At most one render per frame while text streams in: each render re-parses the whole reply.
         let pending: string | null = null;
         const flushDelta = () => {
@@ -1008,14 +999,14 @@ export function AiAssistantV2() {
         cancelAnimationFrame(deltaFrame);
         deltaFrame = 0;
         let content = result.reply;
-        if (result.aborted) content = content ? `${content}\n\n_Stopped._` : '';
-        else if (result.incomplete) content = `${content}\n\n_The reply was cut off. Send the message again to retry._`.trim();
+        if (result.aborted) content = content ? `${content}\n\n${ta('reply.stopped')}` : '';
+        else if (result.incomplete) content = `${content}\n\n${ta('reply.cutOff')}`.trim();
         setMessages((p) =>
           content
             ? p.map((m) => (m.id === replyId ? { ...m, content, streaming: false } : m))
             : p.filter((m) => m.id !== replyId),
         );
-        setAnnouncement(result.aborted ? 'Stopped' : result.incomplete ? 'The reply was cut off' : 'Reply ready');
+        setAnnouncement(result.aborted ? ta('announce.stopped') : result.incomplete ? ta('announce.cutOff') : ta('announce.ready'));
         if (!result.aborted) notify();
       }
     } catch (err: any) {
@@ -1026,18 +1017,18 @@ export function AiAssistantV2() {
           .map((m) => (m.id === replyId ? { ...m, streaming: false } : m))
           .filter((m) => m.id !== replyId || m.content),
       );
-      setAnnouncement(err instanceof StoppedError ? 'Stopped' : 'The assistant could not answer');
+      setAnnouncement(err instanceof StoppedError ? ta('announce.stopped') : ta('announce.failed'));
       if (!(err instanceof StoppedError)) {
         // The refusal is part of the conversation: the message never sits there unanswered (#352).
-        setMessages((p) => [...p, { id: genId(), role: 'assistant', content: aiErrorText(err), mode }]);
-        setAiAvailability((a) => availabilityAfterError(a, err));
+        setMessages((p) => [...p, { id: genId(), role: 'assistant', content: aiErrorText(err, tError, tErrors), mode }]);
+        setAiAvailability((a) => availabilityAfterError(a, err, tError, tErrors));
       }
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setLoading(false);
       setAgentStatus(null);
     }
-  }, [activeSessionId, aiLocked, ensureServerSession, loading, loadProjectContext, selectedMode, runAgentLoop, runAgentSteps, setAiAvailability, updateSession]);
+  }, [activeSessionId, aiLocked, ensureServerSession, loading, loadProjectContext, selectedMode, runAgentLoop, runAgentSteps, setAiAvailability, updateSession, ta, tError, tErrors]);
 
   const sendMessageRef = useRef(sendMessage);
   sendMessageRef.current = sendMessage;
@@ -1050,18 +1041,23 @@ export function AiAssistantV2() {
   const handOffPlan = useCallback((messageId: string) => {
     if (loading || aiLocked) return;
     const turns = messagesRef.current;
-    const prepared = prepareHandoff(turns, turns.findIndex((m) => m.id === messageId));
+    const prepared = prepareHandoff(turns, turns.findIndex((m) => m.id === messageId), tHandoff);
     if (!prepared.ok) {
       toast.error(prepared.reason);
       return;
     }
     const plan = turns.find((m) => m.id === messageId)!;
+    const elsewhere = otherProjectNotice(plan.project, contextProjectId, tProject);
+    if (elsewhere) {
+      toast.error(elsewhere);
+      return;
+    }
     changeMode('agent');
     void sendMessageRef.current(prepared.text, {
       mode: 'agent',
       handoff: prepared.sql.length ? { plan: plan.content, sql: prepared.sql, request: prepared.request } : undefined,
     });
-  }, [aiLocked, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aiLocked, contextProjectId, loading, tHandoff, tProject]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKbAiSend = (e: Event) => {
@@ -1069,12 +1065,12 @@ export function AiAssistantV2() {
       const msg = detail?.message?.trim();
       if (!msg) return;
       setOpen(true);
-      localStorage.setItem('basefyio_ai_open', 'true');
+      savePreference('basefyio_ai_open', 'true');
       closeGuidePanel();
       const m = detail.mode;
       if (m === 'ask' || m === 'plan' || m === 'agent') {
         setMode(m);
-        localStorage.setItem('basefyio_ai_mode', m);
+        savePreference('basefyio_ai_mode', m);
       }
       const run = () => {
         if (detail.send === false) {
@@ -1097,7 +1093,7 @@ export function AiAssistantV2() {
 
   const runSQL = useCallback(async (sql: string) => {
     if (!context.projectId) {
-      toast.error('Open a project to run SQL');
+      toast.error(ta('run.openProject'));
       return;
     }
     const projectId = context.projectId;
@@ -1108,28 +1104,32 @@ export function AiAssistantV2() {
       // "read" the server refuses as a change (`SELECT wipe_data()`). Same in Ask and Plan.
       const result = await runPanelSql(sql, {
         execute: (q, readOnly) => api.sql.execute(projectId, q, readOnly ? { readOnly: true } : undefined),
-        confirm: (c) => confirmDialog(c),
+        confirm: (c) => confirmDialog({
+          ...c,
+          description: context.projectName ? ta('confirm.runsOn', { description: c.description, project: context.projectName }) : c.description,
+        }),
+        t: tConfirmRun,
       });
       if (!result) return;
       const rows = result.rowCount ?? 0;
-      toast.success(`Query finished — ${rows} row${rows === 1 ? '' : 's'}`);
+      toast.success(ta('run.finished', { count: rows }));
       // A result set reads as a table, in the panel and in the history the model sees.
       const preview = result.rows?.length
         ? resultTableMarkdown(result.rows, result.fields)
-        : 'Query ran successfully.';
+        : ta('run.ok');
       setMessages((p) => [
         ...p,
-        { id: genId(), role: 'assistant', content: `**Result** (${rows} row${rows === 1 ? '' : 's'}):\n\n${preview}`, mode },
+        { id: genId(), role: 'assistant', content: `${ta('run.result', { count: rows })}\n\n${preview}`, mode, ...answerProject(context) },
       ]);
     } catch (err: any) {
       const errMsg = (err?.message ?? String(err)).trim();
       const summary = errMsg.toLowerCase().startsWith('sql error')
         ? errMsg
-        : `SQL error: ${errMsg}`;
+        : ta('run.sqlError', { message: errMsg });
       toast.error(summary, {
         duration: 20_000,
         action: {
-          label: 'Send to chat',
+          label: ta('run.sendToChat'),
           onClick: () => {
             dispatchbasefyioAiMessage({
               message: buildSqlRunErrorPrompt(sql, errMsg),
@@ -1140,7 +1140,7 @@ export function AiAssistantV2() {
       });
     }
     finally { setRunningSQL(null); }
-  }, [context.projectId, mode, setMessages]);
+  }, [context, mode, setMessages, ta, tConfirmRun]);
 
   const currentMode = MODES.find((m) => m.id === mode)!;
   const suggestions = getSuggestions(mode, context.page, (context.tables?.length ?? 0) > 0);
@@ -1149,7 +1149,7 @@ export function AiAssistantV2() {
   const toggle = () => {
     const n = !open;
     setOpen(n);
-    localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false');
+    savePreference('basefyio_ai_open', n ? 'true' : 'false');
     if (n) closeGuidePanel();
   };
 
@@ -1158,11 +1158,10 @@ export function AiAssistantV2() {
     return (
       <div data-tour="shell-ai-v2" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-2 max-md:right-2 max-md:z-30 max-md:h-9 max-md:w-9 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0 max-md:shadow-float">
         <GuideRailButton />
-        <button onClick={toggle} title="Open AI assistant"
+        <button onClick={toggle} title={ta('panel.open')}
           className="flex flex-col items-center gap-2 rounded-lg p-2 hover:bg-accent transition-colors group">
           <Sparkles className="h-4 w-4 text-primary transition-transform" />
-          <span className="text-xs font-semibold text-muted-foreground"
-            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>AI</span>
+          <RailLabel>{tPanel('ai')}</RailLabel>
         </button>
       </div>
     );
@@ -1189,7 +1188,7 @@ export function AiAssistantV2() {
       <div
         onMouseDown={onDragStart}
         className="w-1 shrink-0 cursor-col-resize hover:bg-primary/40 transition-colors group relative"
-        title="Drag to resize width"
+        title={ta('panel.resize')}
       >
         <div className="absolute inset-y-0 left-0 w-4 -translate-x-1.5" />
       </div>
@@ -1212,11 +1211,11 @@ export function AiAssistantV2() {
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
             <GuideHeaderButton />
-            <button type="button" onClick={newChat} title="New chat" aria-label="New chat"
+            <button type="button" onClick={newChat} title={ta('panel.newChat')} aria-label={ta('panel.newChat')}
               className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
               <Plus className="h-3.5 w-3.5" />
             </button>
-            <button type="button" onClick={toggle} title="Close AI panel (your chats are kept)" aria-label="Close AI panel"
+            <button type="button" onClick={toggle} title={ta('panel.closeTitle')} aria-label={ta('panel.close')}
               className="ml-1 rounded border p-1 hover:bg-accent transition-colors text-muted-foreground">
               <PanelRightClose className="h-3.5 w-3.5" />
             </button>
@@ -1231,7 +1230,7 @@ export function AiAssistantV2() {
         >
           {sessions.map((session) => {
             const active = session.id === activeSessionId;
-            const title = getSessionTitle(session);
+            const title = getSessionTitle(session) ?? ta('panel.newChat');
             return (
               <button
                 key={session.id}
@@ -1246,8 +1245,8 @@ export function AiAssistantV2() {
                 <span
                   role="button"
                   tabIndex={0}
-                  aria-label={`Delete chat ${title}`}
-                  title="Delete this chat and its history"
+                  aria-label={ta('panel.deleteChatLabel', { title })}
+                  title={ta('panel.deleteChatTitle')}
                   onClick={(e) => closeSession(session.id, e)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') closeSession(session.id, e as unknown as React.MouseEvent); }}
                   className={`ml-0.5 rounded p-0.5 transition-colors hover:bg-danger-subtle hover:text-danger-text ${
@@ -1261,7 +1260,7 @@ export function AiAssistantV2() {
               </button>
             );
           })}
-          <button type="button" onClick={newChat} title="New chat" aria-label="New chat"
+          <button type="button" onClick={newChat} title={ta('panel.newChat')} aria-label={ta('panel.newChat')}
             className="ml-0.5 shrink-0 rounded p-1 hover:bg-background/60 transition-colors text-muted-foreground">
             <Plus className="h-3 w-3" />
           </button>
@@ -1272,7 +1271,7 @@ export function AiAssistantV2() {
         <div
           ref={scrollRef}
           onScroll={onMessagesScroll}
-          aria-label="Conversation"
+          aria-label={ta('panel.conversation')}
           aria-busy={loading}
           className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0"
         >
@@ -1284,22 +1283,21 @@ export function AiAssistantV2() {
                 <currentMode.icon className="h-5 w-5 text-foreground" />
               </div>
               <div className="text-center">
-                <p className="text-sm font-semibold">{currentMode.label} mode</p>
+                <p className="text-sm font-semibold">{ta('panel.modeHeading', { mode: currentMode.id })}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {hasProject && context.projectName
-                    ? `"${context.projectName}" · ${currentMode.description}`
-                    : currentMode.description}
+                    ? ta('panel.projectDescription', { project: context.projectName, description: ta(`mode.${currentMode.id}.description`) })
+                    : ta(`mode.${currentMode.id}.description`)}
                 </p>
               </div>
               {/* Project hint */}
               {context.page === 'projects' && !context.projectId && (context.allProjects?.length ?? 0) > 0 && (
                 <div className="w-full rounded-lg border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text">
-                  Mention a project by name to load its context — e.g.{' '}
-                  <em>&quot;{context.allProjects![0].name}&quot;</em>
+                  {ta.rich('panel.mentionHint', { name: context.allProjects![0].name, example: (chunks) => <em>{chunks}</em> })}
                 </div>
               )}
               <div className="w-full space-y-1.5">
-                {suggestions.map((s) => (
+                {suggestions.map((key) => ta(`suggestion.${key}`)).map((s) => (
                   <button key={s} onClick={() => sendMessage(s)}
                     className="w-full rounded-lg border bg-background px-3 py-2 text-left text-xs hover:bg-accent transition-colors text-foreground/80 hover:text-foreground">
                     {s}
@@ -1312,15 +1310,16 @@ export function AiAssistantV2() {
               <MessageBubble
                 key={msg.id}
                 message={msg}
-                canRunSQL={hasProject && msg.mode !== 'agent'}
+                canRunSQL={hasProject && msg.mode !== 'agent' && !otherProjectNotice(msg.project, context.projectId, tProject)}
                 runningSQL={runningSQL}
                 onRunSQL={runSQL}
                 onResend={sendMessage}
                 agentBusy={loading}
                 onApproveAgent={() => void approveAgentSteps(msg.id)}
                 onCancelAgent={() => cancelAgentSteps(msg.id)}
-                onHandOff={hasProject && !aiLocked && canHandOffPlan(msg) ? () => handOffPlan(msg.id) : undefined}
-                projectId={context.projectId}
+                onHandOff={hasProject && !aiLocked && !otherProjectNotice(msg.project, context.projectId, tProject) && canHandOffPlan(msg) ? () => handOffPlan(msg.id) : undefined}
+                projectId={otherProjectNotice(msg.project, context.projectId, tProject) ? undefined : context.projectId}
+                openProjectId={context.projectId}
                 autoCheckSql={idx === messages.length - 1 && msg.role === 'assistant'}
                 onAskFix={(sql, error) => void sendMessage(buildSqlValidationFixPrompt(sql, error))}
               />
@@ -1336,7 +1335,7 @@ export function AiAssistantV2() {
               <div className="rounded-md rounded-tl-sm bg-muted px-3 py-2 flex items-center gap-2">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground shrink-0" />
                 <span className="text-xs text-muted-foreground">
-                  {agentStatus ?? (contextLoading ? 'Loading project data…' : 'Preparing reply…')}
+                  {agentStatus ?? (contextLoading ? ta('panel.loadingData') : ta('panel.preparing'))}
                 </span>
               </div>
             </div>
@@ -1352,7 +1351,7 @@ export function AiAssistantV2() {
             className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1 bg-background shadow-float"
           >
             <ArrowDown aria-hidden />
-            Jump to latest
+            {ta('panel.jumpToLatest')}
           </Button>
         )}
         </div>
@@ -1373,7 +1372,7 @@ export function AiAssistantV2() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(input); }
               }}
-              placeholder={currentMode.placeholder}
+              placeholder={ta(`mode.${currentMode.id}.placeholder`)}
               rows={2}
               className="w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-sm outline-none placeholder:text-muted-foreground max-h-36"
               style={{ fieldSizing: 'content' } as React.CSSProperties}
@@ -1392,7 +1391,7 @@ export function AiAssistantV2() {
                   }`}
                 >
                   <currentMode.icon className="h-3 w-3" />
-                  <span>{currentMode.label}</span>
+                  <span>{ta(`mode.${currentMode.id}.label`)}</span>
                   <ChevronDown className="h-2.5 w-2.5 opacity-60" />
                 </button>
 
@@ -1408,8 +1407,8 @@ export function AiAssistantV2() {
                             m.id === 'ask' ? 'text-info-text' : m.id === 'plan' ? 'text-info-text' : 'text-warning-text'
                           }`} />
                           <div>
-                            <p className="text-xs font-semibold">{m.label}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{m.description}</p>
+                            <p className="text-xs font-semibold">{ta(`mode.${m.id}.label`)}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{ta(`mode.${m.id}.description`)}</p>
                           </div>
                           {active && <div className="ml-auto mt-0.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0" />}
                         </button>
@@ -1422,7 +1421,7 @@ export function AiAssistantV2() {
               {/* Right: clear + send */}
               <div className="flex items-center gap-1">
                 {messages.length > 0 && (
-                  <button onClick={clearActiveChat} title="Clear chat"
+                  <button onClick={clearActiveChat} title={ta('panel.clearChat')}
                     className="rounded-md p-1.5 hover:bg-accent transition-colors text-muted-foreground">
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
@@ -1430,9 +1429,9 @@ export function AiAssistantV2() {
                 {loading ? (
                   <button
                     onClick={stop}
-                    aria-label="Stop generating"
+                    aria-label={ta('panel.stopLabel')}
                     aria-keyshortcuts="Escape"
-                    title="Stop (Esc)"
+                    title={ta('panel.stopTitle')}
                     className="flex h-7 w-7 items-center justify-center rounded-lg border bg-background text-foreground hover:bg-accent transition-colors"
                   >
                     <Square className="h-3 w-3 fill-current" />
@@ -1441,7 +1440,7 @@ export function AiAssistantV2() {
                   <button
                     onClick={() => sendMessage(input)}
                     disabled={aiLocked || !input.trim() || contextLoading}
-                    aria-label="Send message"
+                    aria-label={ta('panel.send')}
                     className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:opacity-40 hover:opacity-90 transition-opacity"
                   >
                     <Send className="h-3.5 w-3.5" />
@@ -1454,7 +1453,7 @@ export function AiAssistantV2() {
           {/* Agent hint */}
           {mode === 'agent' && hasProject && (
             <p className="text-xs text-center text-warning-text">
-              Agent mode runs read-only queries on its own; changes to data or schema wait for your approval
+              {ta('panel.agentHint')}
             </p>
           )}
         </div>
@@ -1465,25 +1464,24 @@ export function AiAssistantV2() {
 }
 
 // ── Agent trace ────────────────────────────────────────────────────────────────
-const STEP_LABEL: Record<AgentStepStatus, string> = {
-  ran: 'Succeeded',
-  failed: 'Failed, nothing changed',
-  pending: 'Waiting for your approval',
-  skipped: 'Not run (an earlier statement failed)',
-  cancelled: 'Cancelled',
-};
-
 function AgentTrace({
   steps,
   busy = false,
   onApprove,
   onCancel,
+  project,
+  elsewhere,
 }: {
   steps: AgentStep[];
   busy?: boolean;
   onApprove?: () => void;
   onCancel?: () => void;
+  project?: AnswerProject;
+  /** Set when another project is open: why the statements cannot run here. */
+  elsewhere?: string | null;
 }) {
+  const t = useTranslations('assistant.trace');
+  const tOutcome = useTranslations('assistant.outcome');
   const counts = stepCounts(steps);
   const awaiting = counts.pending > 0;
   // Pending changes are shown open: the user must see the SQL before approving it.
@@ -1495,8 +1493,7 @@ function AgentTrace({
         className="flex w-full items-center gap-2 px-3 py-2 hover:bg-accent transition-colors">
         <Zap className="h-3 w-3 text-warning-text shrink-0" />
         <span className="font-medium flex-1 text-left text-xs">
-          {awaiting ? 'Agent wants to change your database — ' : 'Agent — '}
-          {outcomeSentence(steps)}
+          {awaiting ? t('awaitingHeading', { outcome: outcomeText(steps, tOutcome) }) : t('heading', { outcome: outcomeText(steps, tOutcome) })}
         </span>
         {expanded
           ? <ChevronUp className="h-3 w-3 text-muted-foreground" />
@@ -1504,8 +1501,7 @@ function AgentTrace({
       </button>
       {counts.failed > 0 && (
         <p className="border-t px-3 py-1.5 text-xs font-medium text-danger-text">
-          {counts.failed} {counts.failed === 1 ? 'statement' : 'statements'} failed. A failed statement changes nothing,
-          whatever the summary below says.
+          {t('failedNote', { count: counts.failed })}
         </p>
       )}
       {expanded && (
@@ -1524,16 +1520,16 @@ function AgentTrace({
                   <span className={`text-xs font-medium ${tone}`}>
                     {st === 'ran'
                       ? step.write
-                        ? `Succeeded · ${step.rows} row${step.rows === 1 ? '' : 's'} affected`
-                        : `${step.rows} row${step.rows === 1 ? '' : 's'} returned`
+                        ? t('affected', { count: step.rows })
+                        : t('returned', { count: step.rows })
                       : step.restored
-                        ? 'Was waiting for approval; whether it ran later was not saved. Check the data before running it again.'
-                        : STEP_LABEL[st]}
+                        ? t('restored')
+                        : t(`step.${st}`)}
                   </span>
                 </div>
                 {step.publicWrite && st === 'pending' && (
                   <p className="text-xs font-medium text-danger-text">
-                    Warning: this policy lets anyone with your public key write these rows.
+                    {t('publicWarning')}
                   </p>
                 )}
                 <pre className="text-xs text-muted-foreground font-mono whitespace-pre-wrap break-words bg-muted rounded p-1.5 leading-relaxed">
@@ -1551,11 +1547,11 @@ function AgentTrace({
         <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !!elsewhere}
             onClick={onApprove}
             className="inline-flex items-center gap-1 rounded bg-warning px-2.5 py-1 text-xs font-medium text-warning-foreground hover:bg-warning/90 disabled:opacity-50"
           >
-            Run {counts.pending} {counts.pending === 1 ? 'statement' : 'statements'}
+            {t('run', { count: counts.pending })}
           </button>
           <button
             type="button"
@@ -1563,9 +1559,11 @@ function AgentTrace({
             onClick={onCancel}
             className="rounded border px-2.5 py-1 text-xs hover:bg-accent disabled:opacity-50"
           >
-            Cancel
+            {t('cancel')}
           </button>
-          <span className="text-xs text-muted-foreground">Nothing has changed yet. They run in order and stop at the first error.</span>
+          <span className="text-xs text-muted-foreground">
+            {elsewhere ?? t('nothingChanged', { named: project?.name ? 'yes' : 'no', project: project?.name ?? '' })}
+          </span>
         </div>
       )}
     </div>
@@ -1573,6 +1571,8 @@ function AgentTrace({
 }
 
 // ── Message bubble ─────────────────────────────────────────────────────────────
+const MODES_KNOWN: AiMode[] = ['ask', 'plan', 'agent'];
+
 const MODE_BADGE: Record<AiMode, string> = {
   ask: 'bg-info-subtle text-info-text',
   plan: 'bg-info-subtle text-info-text',
@@ -1590,6 +1590,7 @@ function MessageBubble({
   onCancelAgent,
   onHandOff,
   projectId,
+  openProjectId,
   autoCheckSql = false,
   onAskFix,
 }: {
@@ -1603,12 +1604,19 @@ function MessageBubble({
   onCancelAgent?: () => void;
   /** A finished plan: hand it to Agent mode. */
   onHandOff?: () => void;
-  /** Open project: its SQL blocks can be checked against its database. */
+  /** Open project, when the message was written for it: its SQL blocks can be checked against its database. */
   projectId?: string;
+  /** The project that is open, whichever the message was written for. */
+  openProjectId?: string;
   /** Check this message's SQL blocks as soon as they show (the latest answer only). */
   autoCheckSql?: boolean;
   onAskFix?: (sql: string, error: string) => void;
 }) {
+  const t = useTranslations('assistant.message');
+  const tBadge = useTranslations('assistant.badge');
+  const tCode = useTranslations('assistant.code');
+  const tProject = useTranslations('assistant.project');
+  const elsewhere = otherProjectNotice(message.project, openProjectId, tProject);
   const isUser = message.role === 'user';
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -1638,7 +1646,7 @@ function MessageBubble({
                   onClick={() => setExpanded((v) => !v)}
                   className="text-xs font-medium text-link hover:underline"
                 >
-                  {expanded ? 'Show less' : 'Show full'}
+                  {expanded ? t('showLess') : t('showFull')}
                 </button>
                 <button
                   type="button"
@@ -1650,7 +1658,7 @@ function MessageBubble({
                   className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   <Pencil className="h-3 w-3" />
-                  Edit & resend
+                  {t('editResend')}
                 </button>
               </div>
             )}
@@ -1672,7 +1680,7 @@ function MessageBubble({
                 }}
                 className="text-xs text-muted-foreground hover:text-foreground"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="button"
@@ -1685,7 +1693,7 @@ function MessageBubble({
                 className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
               >
                 <Send className="h-3 w-3" />
-                Send again
+                {t('sendAgain')}
               </button>
             </div>
           </div>
@@ -1704,7 +1712,7 @@ function MessageBubble({
       <div className="flex-1 min-w-0 space-y-1.5 flex flex-col items-start">
         {message.mode && (
           <span className={`text-xs font-semibold px-1.5 py-0.5 rounded ${MODE_BADGE[message.mode]}`}>
-            {message.mode}
+            {MODES_KNOWN.includes(message.mode) ? tBadge(message.mode) : message.mode}
           </span>
         )}
         {message.agentSteps && message.agentSteps.length > 0 && (
@@ -1713,7 +1721,12 @@ function MessageBubble({
             busy={agentBusy}
             onApprove={onApproveAgent}
             onCancel={onCancelAgent}
+            project={message.project}
+            elsewhere={elsewhere}
           />
+        )}
+        {!message.agentSteps?.length && /```sql/i.test(message.content) && elsewhere && (
+          <p className="text-xs text-muted-foreground">{elsewhere}</p>
         )}
         {/* An empty streaming reply shows the "Preparing reply…" row instead. */}
         {!!message.content && (
@@ -1735,19 +1748,18 @@ function MessageBubble({
 
 /** Under a finished plan: run it in Agent mode (its own SQL, reads at once, changes after approval). */
 function HandOffButton({ content, busy, onClick }: { content: string; busy: boolean; onClick: () => void }) {
+  const t = useTranslations('assistant.handoff');
   const count = React.useMemo(() => planSqlStatements(content).length, [content]);
   return (
     <button
       type="button"
       disabled={busy}
       onClick={onClick}
-      title={count
-        ? 'Switch to Agent mode and run this plan’s SQL in order. Reads run at once; changes wait for your approval.'
-        : 'Switch to Agent mode and let it carry out this plan. Changes wait for your approval.'}
+      title={count ? t('titleSql') : t('title')}
       className="inline-flex items-center gap-1 rounded-md border border-warning-border bg-warning-subtle px-2 py-1 text-xs font-medium text-warning-text hover:bg-warning-subtle disabled:opacity-50"
     >
       <Zap className="h-3 w-3" />
-      {count ? `Run in Agent mode (${count} SQL)` : 'Hand off to Agent'}
+      {count ? t('button', { count: String(count) }) : t('buttonNoSql')}
     </button>
   );
 }
@@ -1774,6 +1786,7 @@ function AssistantBody({
   autoCheckSql: boolean;
   onAskFix?: (sql: string, error: string) => void;
 }) {
+  const t = useTranslations('assistant.code');
   const blocks = React.useMemo(() => parseMarkdown(message.content), [message.content]);
   const sqlList = React.useMemo(
     () => blocks.filter((b): b is Extract<Block, { t: 'code' }> => b.t === 'code' && b.lang === 'sql' && !!b.v.trim()).map((b) => b.v.trim()),
@@ -1807,23 +1820,23 @@ function AssistantBody({
             <div className="w-full rounded-md border bg-subtle overflow-hidden text-xs">
               <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/10">
                 <span className="text-muted-foreground font-mono text-xs">
-                  {isSql ? 'SQL' : block.lang || 'code'}
+                  {isSql ? 'SQL' : block.lang || t('code')}
                 </span>
                 {settled && (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => void copyText(code)}
-                      aria-label={`Copy ${isSql ? 'SQL' : 'code'}`}
+                      onClick={() => void copyText(code, t('copied'))}
+                      aria-label={isSql ? t('copySql') : t('copyCode')}
                       className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
                       <Copy className="h-3 w-3" />
-                      <span className="text-xs">Copy</span>
+                      <span className="text-xs">{t('copy')}</span>
                     </button>
                     {isSql && canRunSQL && block.closed && (
                       <button onClick={() => onRunSQL(code)} disabled={isRunning}
                         className="flex items-center gap-1 rounded px-2 py-0.5 bg-primary/80 hover:bg-primary text-primary-foreground transition-colors disabled:opacity-60">
                         {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-                        <span className="text-xs">{isRunning ? 'Running…' : 'Run'}</span>
+                        <span className="text-xs">{isRunning ? t('running') : t('run')}</span>
                       </button>
                     )}
                   </div>
@@ -1898,6 +1911,8 @@ function SqlBlock({
   onRun: () => void;
   onAskFix?: (sql: string, error: string) => void;
 }) {
+  const t = useTranslations('assistant.sqlCheck');
+  const tCode = useTranslations('assistant.code');
   const key = `${projectId}\u0000${precedingSql ?? ''}\u0000${sql}`;
   const cached = sqlCheckCache.get(key);
   const [check, setCheck] = useState<SqlCheckState>(cached ? { state: 'done', result: cached } : { state: 'idle' });
@@ -1932,45 +1947,45 @@ function SqlBlock({
           <span className="text-muted-foreground font-mono text-xs">SQL</span>
           {check.state === 'checking' && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" /> Checking…
+              <Loader2 className="h-3 w-3 animate-spin" /> {t('checking')}
             </span>
           )}
           {result?.status === 'valid' && (
             <span className="flex items-center gap-1 text-xs text-success-text" title={result.message}>
-              <CheckCircle2 className="h-3 w-3" /> Valid
+              <CheckCircle2 className="h-3 w-3" /> {t('valid')}
             </span>
           )}
           {invalid && (
             <span className="flex items-center gap-1 text-xs text-danger-text" title={result.message}>
-              <XCircle className="h-3 w-3" /> Error
+              <XCircle className="h-3 w-3" /> {t('error')}
             </span>
           )}
           {result?.status === 'unchecked' && (
-            <span className="text-xs text-muted-foreground" title={result.message}>Not checked</span>
+            <span className="text-xs text-muted-foreground" title={result.message}>{t('notChecked')}</span>
           )}
           {(check.state === 'idle' || check.state === 'failed') && (
             <button
               type="button"
               onClick={() => void runCheck()}
               className="rounded px-1.5 py-0.5 text-xs text-muted-foreground hover:text-white hover:bg-white/10 transition-colors"
-              title="Check this SQL against the project database without running it"
+              title={t('checkTitle')}
             >
-              {check.state === 'failed' ? 'Check failed, retry' : 'Check'}
+              {check.state === 'failed' ? t('retry') : t('check')}
             </button>
           )}
         </div>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => void copyText(sql)}
-            aria-label="Copy SQL"
+            onClick={() => void copyText(sql, tCode('copied'))}
+            aria-label={tCode('copySql')}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
             <Copy className="h-3 w-3" />
-            <span className="text-xs">Copy</span>
+            <span className="text-xs">{tCode('copy')}</span>
           </button>
           {canRun && (
             <button onClick={onRun} disabled={isRunning}
-              title={invalid ? 'The check found an error; running it will most likely fail' : undefined}
+              title={invalid ? t('invalidTitle') : undefined}
               className={cn(
                 'flex items-center gap-1 rounded px-2 py-0.5 transition-colors disabled:opacity-60',
                 invalid
@@ -1978,7 +1993,7 @@ function SqlBlock({
                   : 'bg-primary/80 hover:bg-primary text-primary-foreground',
               )}>
               {isRunning ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
-              <span className="text-xs">{isRunning ? 'Running…' : 'Run'}</span>
+              <span className="text-xs">{isRunning ? tCode('running') : tCode('run')}</span>
             </button>
           )}
         </div>
@@ -2000,7 +2015,7 @@ function SqlBlock({
               onClick={() => onAskFix(sql, result.message)}
               className="shrink-0 rounded bg-danger/20 px-2 py-0.5 font-medium text-danger-text hover:bg-danger/30"
             >
-              Ask AI to fix
+              {t('askFix')}
             </button>
           )}
         </div>

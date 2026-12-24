@@ -1,0 +1,89 @@
+{
+  "cancel": "Batal",
+  "creating": "Membuat...",
+  "title": "Buat Baru",
+  "dataType": "Tipe data",
+  "kind": {
+    "sql": {
+      "name": "Tabel SQL",
+      "short": "Kolom & tipe terstruktur",
+      "description": "Tabel SQL dengan kolom bertipe, constraint, dan default."
+    },
+    "nosql": {
+      "name": "Koleksi NoSQL",
+      "short": "Dokumen JSON tanpa skema kaku",
+      "description": "Koleksi NoSQL berisi dokumen JSON dengan skema fleksibel."
+    },
+    "entity": {
+      "name": "Entitas",
+      "short": "Dokumen Data Engine",
+      "description": "Entitas Data Engine dengan dokumen yang divalidasi skema."
+    }
+  },
+  "table": {
+    "name": "Nama Tabel",
+    "nameRequired": "Nama tabel wajib diisi",
+    "issue": {
+      "characters": "Gunakan huruf, angka, dan garis bawah saja, dan jangan diawali angka.",
+      "tooLong": "Nama Postgres dibatasi {max} karakter.",
+      "taken": "Tabel bernama \"{name}\" sudah ada.",
+      "reserved": "\"{name}\" adalah kata SQL yang dicadangkan; Anda harus mengutipnya di SQL mentah."
+    },
+    "unnamedColumn": "Ada kolom yang punya pengaturan tetapi tanpa nama. Beri nama atau hapus.",
+    "noColumns": "Minimal satu kolom diperlukan",
+    "columnTwice": "Kolom \"{name}\" muncul dua kali",
+    "rlsFailed": "Tabel dibuat, tetapi row-level security tidak bisa diaktifkan: {reason}",
+    "rls": "Aktifkan row level security (RLS)",
+    "rlsLocked": "Proyek ini mengaktifkan RLS untuk setiap tabel baru (Pengaturan → Akses data).",
+    "rlsHint": "Dengan RLS aktif tanpa kebijakan, permintaan dengan key publik atau token pengguna tidak melihat baris apa pun. Tambahkan kebijakan sesudahnya di Kebijakan keamanan.",
+    "columns": "Kolom",
+    "addColumn": "Tambah Kolom",
+    "heading": {
+      "name": "Nama",
+      "type": "Tipe",
+      "primaryKey": "PK",
+      "nullable": "Null",
+      "unique": "Unik",
+      "default": "Default"
+    },
+    "primaryKeyTitle": "Primary Key",
+    "primaryKey": "Primary key",
+    "nullableTitle": "? berarti kolom boleh kosong, ! berarti nilai wajib diisi",
+    "nullable": "Boleh kosong",
+    "alreadyUnique": "Primary key sudah unik",
+    "unique": "Unik",
+    "uniqueLetter": "U",
+    "defaultPlaceholder": "default",
+    "removeColumn": "Hapus kolom",
+    "submit": "Buat Tabel",
+    "created": "Tabel “{name}” dibuat"
+  },
+  "collection": {
+    "name": "Nama Koleksi",
+    "nameRequired": "Nama koleksi wajib diisi",
+    "nameInvalid": "Gunakan huruf, angka, dan _ saja, diawali huruf atau _ (tanpa spasi atau tanda hubung).",
+    "nameTooLong": "Nama koleksi dibatasi {max} karakter.",
+    "created": "Koleksi \"{name}\" dibuat",
+    "placeholder": "mis. posts, products, events",
+    "nameRule": "Hanya huruf, angka, dan _, diawali huruf atau _; maksimal {max} karakter.",
+    "hint": "Tidak ada kolom yang perlu ditentukan — dokumen boleh berstruktur JSON apa pun. Anda bisa menyisipkan dokumen segera setelah koleksi dibuat.",
+    "submit": "Buat Koleksi"
+  },
+  "entityIntro": "Entitas dikelola Data Engine: dokumen divalidasi terhadap skema berversi dan disajikan lewat records API. Lanjutkan untuk mendefinisikan entitas.",
+  "continue": "Lanjutkan",
+  "entity": {
+    "title": "Buat Entitas",
+    "description": "Definisikan tipe entitas baru untuk data aplikasi Anda.",
+    "nameRequired": "Nama entitas wajib diisi",
+    "displayNameRequired": "Nama tampilan wajib diisi",
+    "created": "Entitas \"{name}\" dibuat",
+    "name": "Nama logis",
+    "namePlaceholder": "mis. patients, orders, tasks",
+    "displayName": "Nama tampilan",
+    "displayNamePlaceholder": "mis. Patients, Orders, Tasks",
+    "displayNameHint": "Wajib: nama yang tampil di dashboard.",
+    "about": "Deskripsi (opsional)",
+    "aboutPlaceholder": "Apa yang disimpan entitas ini",
+    "submit": "Buat"
+  }
+}

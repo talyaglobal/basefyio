@@ -14,6 +14,7 @@ interface FakeDoc {
 
 const calls: Record<string, unknown[]> = {};
 let store: FakeDoc[] = [];
+let failConnects = 0;
 let aggregateResult: Record<string, unknown>[] = [];
 
 function record(name: string, args: unknown) {
@@ -66,7 +67,12 @@ function makeCursor(rows: Record<string, unknown>[]) {
       record('cursor.project', spec);
       return cursor;
     },
+    maxTimeMS: () => cursor,
+    close: async () => undefined,
     toArray: async () => result,
+    async *[Symbol.asyncIterator]() {
+      yield* result;
+    },
   };
   return cursor;
 }
@@ -143,7 +149,13 @@ jest.mock(
   'mongodb',
   () => ({
     MongoClient: class {
-      connect = async () => this;
+      connect = async () => {
+        if (failConnects > 0) {
+          failConnects--;
+          throw new Error('connection refused');
+        }
+        return this;
+      };
       db = () => ({
         collection: () => fakeCollection,
         command: async () => ({ ok: 1 }),
@@ -224,6 +236,26 @@ describe('MongoDataEngine contract', () => {
     expect(updated._version).toBe(2);
     expect(updated.status).toBe('paid');
     expect(updated.total).toBe(1);
+  });
+
+  it('connects again after a failed first attempt', async () => {
+    failConnects = 1;
+    expect(await engine.ping()).toBe(false);
+    expect(await engine.ping()).toBe(true);
+  });
+
+  it('of two writers holding the same version only one wins', async () => {
+    const col = engine.collection('p1', 'orders');
+    const created = await col.insert({ total: 1 });
+    const results = await Promise.allSettled([
+      col.update(created._id, { total: 2 }, { ifMatch: 1 }),
+      col.replace(created._id, { total: 3 }, { ifMatch: 1 }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const lost = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(lost.reason.name).toBe('ConcurrencyError');
+    expect((await col.get(created._id))?._version).toBe(2);
+    await expect(col.update('gone', { total: 2 }, { ifMatch: 1 })).rejects.toThrow(/not found/);
   });
 
   it('delete soft-deletes; the document disappears from get/query', async () => {

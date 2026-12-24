@@ -16,7 +16,7 @@ import {
  * from the source catalogue; without one, from the API's schema description.
  */
 export class RepairImportKeysDto {
-  @IsUrl({ require_tld: false }, { message: 'Invalid Supabase URL' })
+  @IsUrl({ require_tld: false }, { message: 'Invalid Supabase URL', context: { code: 'SOURCE_URL_INVALID' } })
   @IsNotEmpty()
   supabaseUrl: string;
 

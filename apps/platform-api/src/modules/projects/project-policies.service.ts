@@ -34,6 +34,7 @@ import {
   PolicyRole,
   renderScript,
 } from './project-policies.sql';
+import { coded } from '../../common/errors/coded';
 
 export interface PolicyRow {
   name: string;
@@ -391,7 +392,7 @@ export class ProjectPoliciesService {
 
   private async assertPolicyExists(client: PoolClient, table: string, name: string) {
     const r = await client.query(POLICY_EXISTS_SQL, [POLICY_SCHEMA, table, name]);
-    if (!r.rowCount) throw new NotFoundException('Policy not found');
+    if (!r.rowCount) throw new NotFoundException(coded('POLICY_NOT_FOUND', 'Policy not found'));
   }
 
   private async mutate(
@@ -454,17 +455,17 @@ export class ProjectPoliciesService {
     switch (e?.code) {
       case '42501': // insufficient_privilege — here: not the table owner
         return new ForbiddenException(
-          'The project database user must own this table to change its policies',
+          coded('POLICY_TABLE_NOT_OWNED', 'The project database user must own this table to change its policies'),
         );
       case '42710': // duplicate_object
-        return new ConflictException('A policy with this name already exists on this table');
+        return new ConflictException(coded('POLICY_EXISTS', 'A policy with this name already exists on this table'));
       case '42704': // undefined_object
-        return new NotFoundException('Policy not found');
+        return new NotFoundException(coded('POLICY_NOT_FOUND', 'Policy not found'));
       case '42P01': // undefined_table
-        return new NotFoundException('Table not found');
+        return new NotFoundException(coded('POLICY_TABLE_NOT_FOUND', 'Table not found'));
       case '55P03': // lock_not_available
         return new ConflictException(
-          'The table is busy (locked by another session). Try again in a moment.',
+          coded('POLICY_TABLE_BUSY', 'The table is busy (locked by another session). Try again in a moment.'),
         );
       case '42601': // syntax_error
       case '42703': // undefined_column
@@ -473,7 +474,7 @@ export class ProjectPoliciesService {
       case '42P17': // invalid_object_definition
       case '22P02': // invalid_text_representation
       case '0A000': // feature_not_supported (e.g. a policy on a view)
-        return new BadRequestException(`Postgres rejected the statement: ${e.message}`);
+        return new BadRequestException(coded('POLICY_REJECTED', `Postgres rejected the statement: ${e.message}`, { reason: e.message }));
       default:
         return mapPgError(e);
     }

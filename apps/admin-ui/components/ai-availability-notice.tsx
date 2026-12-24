@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
+import type { Translator } from '@/lib/i18n/translator';
 import { AI_PLAN_REQUIRED, type AiAvailability } from '@/lib/ai-availability';
 
 /**
@@ -31,20 +33,30 @@ export function useAiAvailability(projectId: string | undefined, open: boolean) 
   return [availability, setAvailability] as const;
 }
 
+/** Why, in the reader's language; a reason only a newer API knows is shown as it writes it. */
+function unavailableText({ code, message }: AiAvailability, t: Translator<'assistant.unavailable'>): string {
+  const known = (['AI_PLAN_REQUIRED', 'AI_NOT_CONFIGURED', 'AI_KEY_UNREADABLE'] as const).find((c) => c === code);
+  return known ? t(`reason.${known}`) : message || t('message');
+}
+
 /** Shown above the composer when the assistant does not answer here. */
 export function AiUnavailableNotice({ availability }: { availability: AiAvailability }) {
+  const t = useTranslations('assistant.unavailable');
   const plan = availability.code === AI_PLAN_REQUIRED;
   return (
     <div role="status" className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
       <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <div className="space-y-1">
-        <p>{availability.message || 'The AI assistant is not available here.'}</p>
+        <p>{unavailableText(availability, t)}</p>
         {plan && (
           <p>
-            <Link href="/dashboard/billing" className="font-medium underline">
-              Upgrade the plan
-            </Link>{' '}
-            or add your own AI provider key in the project&apos;s AI settings.
+            {t.rich('upgradeOrOwnKey', {
+              link: (words) => (
+                <Link href="/dashboard/billing" className="font-medium underline">
+                  {words}
+                </Link>
+              ),
+            })}
           </p>
         )}
       </div>
@@ -57,6 +69,7 @@ export function AiUnavailableNotice({ availability }: { availability: AiAvailabi
  * top of the panel, not a blank full-height view.
  */
 export function AiUpgradeCard({ availability }: { availability: AiAvailability }) {
+  const t = useTranslations('assistant.unavailable');
   const plan = availability.code === AI_PLAN_REQUIRED;
   return (
     <div role="status" className="rounded-lg border bg-muted/40 p-3 text-xs">
@@ -64,10 +77,10 @@ export function AiUpgradeCard({ availability }: { availability: AiAvailability }
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border bg-background">
           <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
         </span>
-        <p className="text-sm font-semibold">{plan ? 'AI assistant is a Pro feature' : 'AI assistant unavailable'}</p>
+        <p className="text-sm font-semibold">{t(plan ? 'proFeature' : 'title')}</p>
       </div>
       <p className="mt-2 text-muted-foreground">
-        {availability.message || 'The AI assistant is not available here.'}
+        {unavailableText(availability, t)}
       </p>
       {plan && (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -75,9 +88,9 @@ export function AiUpgradeCard({ availability }: { availability: AiAvailability }
             href="/dashboard/billing"
             className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:opacity-90"
           >
-            Upgrade plan
+            {t('upgrade')}
           </Link>
-          <span className="text-muted-foreground">or add your own AI provider key in the project&apos;s AI settings.</span>
+          <span className="text-muted-foreground">{t('orOwnKey')}</span>
         </div>
       )}
     </div>

@@ -1,0 +1,17 @@
+{
+  "screen": {
+    "title": "Une erreur s’est produite",
+    "body": "La page n’a pas pu être affichée. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "updating": "Mise à jour vers la dernière version…"
+  },
+  "notFound": {
+    "metaTitle": "Page introuvable",
+    "eyebrow": "Erreur 404",
+    "title": "Cette page n’existe pas",
+    "body": "L’adresse a peut-être changé ou n’a jamais existé. Essayez plutôt l’une de celles-ci.",
+    "home": "Accueil",
+    "docs": "Docs",
+    "pricing": "Tarifs"
+  }
+}

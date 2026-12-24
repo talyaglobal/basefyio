@@ -2,32 +2,23 @@ import {
   Injectable,
   CanActivate,
   ExecutionContext,
-  HttpException,
-  HttpStatus,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { SetMetadata } from '@nestjs/common';
-import { RedisService } from '../../modules/redis/redis.service';
+import { rateLimited, windowLeft } from '../errors/auth-errors';
+import { COUNT_HIT, RedisService } from '../../modules/redis/redis.service';
 
 export const RATE_LIMIT_KEY = 'rateLimit';
 
 /**
  * Decorator: @RateLimit(maxRequests, windowSeconds)
- * Apply to a controller method to enforce per-IP rate limiting via Redis.
+ * Apply to a controller method to enforce per-IP rate limiting via Redis. With `by: 'user'` the signed-in user
+ * counts instead of the IP; list JwtAuthGuard before RateLimitGuard then.
  */
-export const RateLimit = (maxRequests: number, windowSeconds: number) =>
-  SetMetadata(RATE_LIMIT_KEY, { maxRequests, windowSeconds });
+export const RateLimit = (maxRequests: number, windowSeconds: number, by?: 'user') =>
+  SetMetadata(RATE_LIMIT_KEY, { maxRequests, windowSeconds, ...(by ? { by } : {}) });
 
-/**
- * Count the hit and start the window on the first hit, in one step. Done as
- * two commands, a crash between INCR and EXPIRE left a counter with no expiry
- * — a client locked out of sign-in until someone noticed.
- */
-export const COUNT_HIT = `
-local n = redis.call('INCR', KEYS[1])
-if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
-return n
-`;
+export { COUNT_HIT };
 
 @Injectable()
 export class RateLimitGuard implements CanActivate {
@@ -37,7 +28,7 @@ export class RateLimitGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const config = this.reflector.get<{ maxRequests: number; windowSeconds: number }>(
+    const config = this.reflector.get<{ maxRequests: number; windowSeconds: number; by?: 'user' }>(
       RATE_LIMIT_KEY,
       context.getHandler(),
     );
@@ -49,21 +40,15 @@ export class RateLimitGuard implements CanActivate {
     const ip = request.ip || request.socket?.remoteAddress || 'unknown';
 
     const route = request.route?.path || request.url;
-    const key = `rl:${route}:${ip}`;
+    const who = config.by === 'user' && request.user?.sub ? `user:${request.user.sub}` : ip;
+    const key = `rl:${route}:${who}`;
 
     const count = Number(
       await this.redis.getClient().eval(COUNT_HIT, 1, key, String(config.windowSeconds)),
     );
 
     if (count > config.maxRequests) {
-      throw new HttpException(
-        {
-          statusCode: HttpStatus.TOO_MANY_REQUESTS,
-          message: 'Too many requests. Please try again later.',
-          error: 'Too Many Requests',
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+      throw rateLimited('Too many requests. Please try again later.', await windowLeft(this.redis.getClient(), key));
     }
     return true;
   }

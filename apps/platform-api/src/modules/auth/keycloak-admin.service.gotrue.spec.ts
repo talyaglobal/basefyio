@@ -278,3 +278,45 @@ describe('mintSessionForUser', () => {
     await expect(svc.mintSessionForUser('r1', 'u1', 'r1-anon', 'http://api/cb')).rejects.toThrow(/Login required/);
   });
 });
+
+describe('createUser with a given id', () => {
+  const ID = '3f2c9e1a-7b4d-4c58-9a21-0e6d5f8b7c11';
+  const data = { email: 'ada@example.com', password: 'secret-pw', id: ID };
+  const build = (answer: () => Promise<any>, reset = jest.fn(async () => undefined)) => {
+    const create = jest.fn();
+    const del = jest.fn(async () => undefined);
+    const partialImport = jest.fn(answer);
+    const svc = service({ users: { create, del, resetPassword: reset }, realms: { partialImport } });
+    return { svc, create, del, partialImport, reset };
+  };
+  const added = async () => ({ results: [{ resourceType: 'USER', action: 'ADDED', resourceName: data.email, id: ID }] });
+
+  it('goes through the import, the only call that keeps the id, then sets the password', async () => {
+    const t = build(added);
+    await expect(t.svc.createUser('r1', data)).resolves.toMatchObject({ id: ID });
+    expect(t.create).not.toHaveBeenCalled();
+    expect((t.partialImport.mock.calls as any)[0][0].rep.users[0]).toMatchObject({ id: ID, email: data.email, enabled: true });
+    expect(t.reset).toHaveBeenCalledWith(expect.objectContaining({ id: ID }));
+  });
+
+  it('says the id is taken when another project has it', async () => {
+    const t = build(async () => { throw Object.assign(new Error('x'), { response: { status: 409 } }); });
+    await expect(t.svc.createUser('r1', data)).rejects.toThrow(/id is already used/);
+  });
+
+  it('leaves no account behind when the password is refused, and passes the reason on', async () => {
+    const refused = new Error('weak');
+    const t = build(added, jest.fn(async () => { throw refused; }));
+    await expect(t.svc.createUser('r1', data)).rejects.toBe(refused);
+    expect(t.del).toHaveBeenCalledWith({ realm: 'r1', id: ID });
+  });
+});
+
+describe('listUsers', () => {
+  it('carries the metadata only when asked, for backups', async () => {
+    const find = jest.fn(async () => [{ id: 'u1', email: 'a@x.io', attributes: { user_metadata: ['{"a":1}'] } }]);
+    const svc = service({ users: { find } });
+    expect((await svc.listAllUsers('r1', { withMetadata: true }))[0]).toMatchObject({ app_metadata: DEFAULT_APP_METADATA, user_metadata: { a: 1 } });
+    expect((await svc.listAllUsers('r1'))[0]).not.toHaveProperty('user_metadata');
+  });
+});

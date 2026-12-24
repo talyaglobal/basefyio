@@ -11,7 +11,8 @@ import { FunctionRuntime } from './function-runtime';
 import { FUNCTION_LIMITS_VERSION, FunctionLimitsService, PLAN_FUNCTION_LIMITS, SERVER_FUNCTION_CAPS, isFreeTier, limitsForPlan } from './function-limits';
 import { FunctionUsageService } from './function-usage.service';
 import { FunctionsPlansService } from './functions-plans.service';
-import { FUNCTION_QUOTA_CONSEQUENCE, FunctionQuotaAlertsService, functionQuotaAlertKey, functionQuotaThreshold } from './function-quota-alerts.service';
+import { planUsageTemplate } from '../email/templates/plan-usage.template';
+import { FunctionQuotaAlertsService, functionQuotaAlertKey, functionQuotaThreshold } from './function-quota-alerts.service';
 import { FunctionsRootService, egressDay } from './functions-root.service';
 import { FunctionsGatewayService } from './functions-gateway.service';
 import { HELLO, fakePrisma, gateDeps } from './edge-functions.fakespec';
@@ -189,6 +190,16 @@ describe('Stage 19: the project switch (settings) and the free-account cap', () 
     return { prisma, svc, gates, flags };
   }
 
+  it("names the plan the way people see it, beside its internal name", async () => {
+    const { prisma, svc } = setup({ plans: { 'team-a': 'internal-pilot' } });
+    const plan = { name: 'internal-pilot', displayName: 'Legacy (internal pilot)', features: { edge_functions: true } };
+    prisma.subscription.findUnique = jest.fn(async () => ({ plan }));
+    expect(await svc.settings('proj-a', 'owner-a')).toMatchObject({ planName: 'internal-pilot', planDisplayName: 'Legacy (internal pilot)' });
+    expect(prisma.subscription.findUnique).toHaveBeenCalledWith(expect.objectContaining({ select: { plan: { select: expect.objectContaining({ displayName: true }) } } }));
+    prisma.subscription.findUnique = jest.fn(async () => null);
+    expect(await svc.settings('proj-a', 'owner-a')).toMatchObject({ planName: 'free', planDisplayName: 'Free' });
+  });
+
   it('turns on and off, audits both, and reports the plan facts', async () => {
     const { prisma, svc } = setup({ plans: { 'team-a': 'pro' } });
     const on = await svc.setSwitch('proj-a', true, 'owner-a');
@@ -309,7 +320,7 @@ describe('Stage 19: quota mails at 80% and 100%', () => {
     const { svc, email, store, month } = setup(85_000);
     expect(await svc.run(new Date('2026-12-15T10:00:00Z'))).toBe(1);
     expect(email.sendPlanUsageNotice).toHaveBeenCalledTimes(1);
-    expect(email.sendPlanUsageNotice).toHaveBeenCalledWith('owner@example.test', expect.objectContaining({ label: 'Function calls', threshold: 80, limit: '100,000', current: '85,000', consequence: FUNCTION_QUOTA_CONSEQUENCE.at80, teamName: 'Acme / App' }));
+    expect(email.sendPlanUsageNotice).toHaveBeenCalledWith('owner@example.test', expect.objectContaining({ metric: 'function_calls', threshold: 80, limit: 100_000, current: 85_000, teamName: 'Acme / App' }));
     expect(store.get(functionQuotaAlertKey('proj-a', month, 80))).toBe('1');
     expect(await svc.run(new Date('2026-12-15T11:00:00Z'))).toBe(0);
     expect(email.sendPlanUsageNotice).toHaveBeenCalledTimes(1);
@@ -319,9 +330,10 @@ describe('Stage 19: quota mails at 80% and 100%', () => {
     const { svc, email, store, month } = setup(100_250);
     expect(await svc.run(new Date('2026-12-15T10:00:00Z'))).toBe(1);
     const data = (email.sendPlanUsageNotice.mock.calls[0] as any[])[1];
-    expect(data).toMatchObject({ threshold: 100, current: '100,000' });
-    expect(data.consequence).toContain('refused');
-    expect(data.consequence).toContain('no overage');
+    expect(data).toMatchObject({ threshold: 100, metric: 'function_calls', current: 100_000 });
+    const html = planUsageTemplate({ ...data, billingUrl: 'https://app.example.test/dashboard/billing' });
+    expect(html).toContain('refused');
+    expect(html).toContain('no overage');
     expect(store.get(functionQuotaAlertKey('proj-a', month, 80))).toBe('1');
   });
 

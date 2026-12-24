@@ -1,0 +1,406 @@
+{
+  "advance.markTitle.IDENTIFIED": [
+    "ed702a5b1c84",
+    "7f960bb3f60c"
+  ],
+  "advance.markTitle.INVESTIGATING": [
+    "3af4ed9e0f99",
+    "eebdd6380352"
+  ],
+  "advance.markTitle.MONITORING": [
+    "aac334fd6968",
+    "2999525c2ff4"
+  ],
+  "advance.note": [
+    "710ed140e217",
+    "decac8374373"
+  ],
+  "advance.resolve": [
+    "c8f193b315c8",
+    "774be83e4484"
+  ],
+  "advance.resolveTitle": [
+    "09fa8ad9be3c",
+    "5858cf486a89"
+  ],
+  "advance.resolved": [
+    "4eeba0018274",
+    "8659b4f94e89"
+  ],
+  "advance.update": [
+    "c1c1009d3f37",
+    "9ea9bd59e20c"
+  ],
+  "advance.updated": [
+    "7ca255e0c28a",
+    "ae0cfa339830"
+  ],
+  "announceMaintenance": [
+    "4104d747d6bc",
+    "4c379097fd75"
+  ],
+  "canary.confirm": [
+    "d18409273de2",
+    "2f266b628333"
+  ],
+  "canary.confirmDescription": [
+    "60736584f8ee",
+    "acbbda50342b"
+  ],
+  "canary.confirmTitle": [
+    "379c2d9ccbd1",
+    "bd48eea09510"
+  ],
+  "canary.createNow": [
+    "3037a61356fd",
+    "80aa79a97e90"
+  ],
+  "canary.created": [
+    "49f739e41c8d",
+    "8edb5a9315dd"
+  ],
+  "canary.creating": [
+    "c79ed9492e3c",
+    "615889219898"
+  ],
+  "canary.failed": [
+    "52c4c43ef5e9",
+    "9fd5b6fa2564"
+  ],
+  "canary.missing": [
+    "0ee0d9c718f2",
+    "f45086618467"
+  ],
+  "description": [
+    "4e21304c7955",
+    "92036a0a11c2"
+  ],
+  "impact.CRITICAL": [
+    "bfba7033571d",
+    "c7cde983cc1e"
+  ],
+  "impact.MAJOR": [
+    "6558a6a3379d",
+    "f53e3b28af6a"
+  ],
+  "impact.MINOR": [
+    "cabd786ac52d",
+    "5aa12cdd1a55"
+  ],
+  "impact.NONE": [
+    "140bedbf9c3f",
+    "72ea3d64ace5"
+  ],
+  "incidents.auto": [
+    "929260ad9b9e",
+    "ca7eb2ef0a71"
+  ],
+  "incidents.empty": [
+    "d08f9527de07",
+    "f576f8a29420"
+  ],
+  "incidents.maintenance": [
+    "8589c63b0943",
+    "4fd02e48abf8"
+  ],
+  "incidents.ongoing": [
+    "2e0d9b7086c3",
+    "7f964b5663bf"
+  ],
+  "incidents.summary": [
+    "ba6180df5d0c",
+    "c3237c5a8864"
+  ],
+  "incidents.title": [
+    "bfe868931580",
+    "1728e5b1460a"
+  ],
+  "incidents.toggleMaintenance": [
+    "1d24c356ffee",
+    "3b51575b3044"
+  ],
+  "incomplete.noMonitorToken": [
+    "1bf72d4fe697",
+    "5ef9421724e7"
+  ],
+  "incomplete.proberOff": [
+    "1a434cc2d930",
+    "b816ce8e3573"
+  ],
+  "incomplete.title": [
+    "d420978433a0",
+    "c4a3e47d9b02"
+  ],
+  "indicators.budget": [
+    "1f98e60f085f",
+    "65eff551592c"
+  ],
+  "indicators.budgetLeft": [
+    "12415130d461",
+    "c35de9524669"
+  ],
+  "indicators.burn": [
+    "b70b128d1d18",
+    "e8b41d7190fd"
+  ],
+  "indicators.days90": [
+    "38825b0f646b",
+    "d85851858d06"
+  ],
+  "indicators.description": [
+    "1526610fabcc",
+    "caf641cfc0c4"
+  ],
+  "indicators.downObserved": [
+    "cc30f211069f",
+    "7dd0ca824f4c"
+  ],
+  "indicators.indicator": [
+    "86dde35c59a6",
+    "e5bb8a61ad6f"
+  ],
+  "indicators.last90Days": [
+    "9902d7ae89e2",
+    "ff7460cce2ec"
+  ],
+  "indicators.month": [
+    "310ca503ef36",
+    "ed8a406d02b1"
+  ],
+  "indicators.noData": [
+    "492b95abbcff",
+    "a978eff66bcc"
+  ],
+  "indicators.now": [
+    "fe18013d93d2",
+    "72d2bae2a744"
+  ],
+  "indicators.target": [
+    "dc807d66c7c4",
+    "d8861451b50a"
+  ],
+  "indicators.title": [
+    "3cdfa37b13de",
+    "e5bb8a61ad6f"
+  ],
+  "loadFailed": [
+    "a37ac7539454",
+    "09503dda4c68"
+  ],
+  "maintenance.countConfirm": [
+    "074e06d80d2a",
+    "f69c786e8034"
+  ],
+  "maintenance.countDescription": [
+    "1be8d240dee8",
+    "560a5d57ea06"
+  ],
+  "maintenance.countTitle": [
+    "b2a3b827904e",
+    "fb36d2bb50e4"
+  ],
+  "maintenance.markConfirm": [
+    "61bd54e83647",
+    "7b6b1ef3318d"
+  ],
+  "maintenance.markDescription": [
+    "350b1604dbd8",
+    "d1b555035414"
+  ],
+  "maintenance.markTitle": [
+    "3491955d4d04",
+    "b0e36df22325"
+  ],
+  "newIncident.announce": [
+    "2ab52f923e08",
+    "b6412a92e8c6"
+  ],
+  "newIncident.announced": [
+    "853855f86738",
+    "b351098f43bf"
+  ],
+  "newIncident.incidentDescription": [
+    "4fe6db848527",
+    "485a2330013e"
+  ],
+  "newIncident.incidentTitle": [
+    "05ae612149a4",
+    "714cea2b72b1"
+  ],
+  "newIncident.maintenanceDescription": [
+    "22ebbe953c4d",
+    "3383cfe42e3e"
+  ],
+  "newIncident.maintenanceTitle": [
+    "4104d747d6bc",
+    "4c379097fd75"
+  ],
+  "newIncident.open": [
+    "ed077f3d8125",
+    "2668bc818e5b"
+  ],
+  "newIncident.opened": [
+    "377a1df588c4",
+    "3c0ec075446b"
+  ],
+  "newIncident.saveFailed": [
+    "16efcd21d74f",
+    "f7be51483748"
+  ],
+  "openIncident": [
+    "1fc6226b6383",
+    "714cea2b72b1"
+  ],
+  "probes.description": [
+    "45d308d3fcb9",
+    "98a9fc0dae57"
+  ],
+  "probes.detail": [
+    "fb5f27d5457c",
+    "26d0ffcf9d36"
+  ],
+  "probes.empty": [
+    "68c6539cf2d4",
+    "fc022f9da9cf"
+  ],
+  "probes.fail": [
+    "51280dabfbc8",
+    "2743911f83e1"
+  ],
+  "probes.failCode": [
+    "a728664747f5",
+    "ab88e0fb04e5"
+  ],
+  "probes.latency": [
+    "e0e7d293043c",
+    "e35ca5702150"
+  ],
+  "probes.noVantage": [
+    "98ca0d518997",
+    "ea254b18045f"
+  ],
+  "probes.ok": [
+    "2689367b205c",
+    "35688a85f0be"
+  ],
+  "probes.result": [
+    "6e7d50e84f47",
+    "109383e344db"
+  ],
+  "probes.title": [
+    "a9d16fbb990c",
+    "ec9d4cf00e62"
+  ],
+  "probes.vantage": [
+    "d6ae0b5b737e",
+    "ab97b4bc63e4"
+  ],
+  "probes.when": [
+    "cf9c7aa24a26",
+    "faea4ccff058"
+  ],
+  "state.degraded": [
+    "3c8cab8b47d6",
+    "0ffecf43f083"
+  ],
+  "state.down": [
+    "908aec4512d8",
+    "f14d9681be15"
+  ],
+  "state.operational": [
+    "d5e4f7f12f0e",
+    "a7f726fb3720"
+  ],
+  "state.unknown": [
+    "b23a6a8439c0",
+    "dde574ea7294"
+  ],
+  "stats.errorRate": [
+    "33a224722fc7",
+    "e24d62724b66"
+  ],
+  "stats.errorRateHint": [
+    "d69e6b62e528",
+    "5d2e9c49943a"
+  ],
+  "stats.latency": [
+    "0b82c3b27f19",
+    "9e95ddfb5a8d"
+  ],
+  "stats.latencyHint": [
+    "c60a5c6ff8a7",
+    "af2ba0feffc8"
+  ],
+  "stats.noProbe": [
+    "3c457a2e9ac7",
+    "d5ef86e18714"
+  ],
+  "stats.overall": [
+    "715b1458abbe",
+    "a4b69faf0c11"
+  ],
+  "stats.stale": [
+    "a03f2386ae06",
+    "588e17fbd633"
+  ],
+  "stats.updated": [
+    "76d5b3f68a38",
+    "94ca79d38c1c"
+  ],
+  "stats.worst": [
+    "e248b82381e0",
+    "3bb8502afc8c"
+  ],
+  "stats.worstHint": [
+    "8605ad425fae",
+    "0ef3007fcc13"
+  ],
+  "status.IDENTIFIED": [
+    "a486fbc90cd5",
+    "eaaba71cc4c3"
+  ],
+  "status.INVESTIGATING": [
+    "cc1b1210f1ce",
+    "e08a0a5228e2"
+  ],
+  "status.MONITORING": [
+    "14a2326b6bb5",
+    "e642425f8bc4"
+  ],
+  "status.RESOLVED": [
+    "dc676b428599",
+    "b5cffc261b74"
+  ],
+  "subscribers": [
+    "0b2e90db15f1",
+    "15a992884201"
+  ],
+  "timeline.deploy": [
+    "936b8237ed64",
+    "ad2c7404e2d0"
+  ],
+  "timeline.deployNote": [
+    "be15ffaf231e",
+    "3cfebb14d5f3"
+  ],
+  "timeline.description": [
+    "8d2abd9faba2",
+    "80273add16fe"
+  ],
+  "timeline.empty": [
+    "5540bc2817fb",
+    "e9009a8473ca"
+  ],
+  "timeline.title": [
+    "9dcff98e275f",
+    "085e4066089c"
+  ],
+  "title": [
+    "71d0acd46556",
+    "ad8aa3aedcfd"
+  ],
+  "updateFailed": [
+    "43ec39943667",
+    "79e1ce109697"
+  ]
+}

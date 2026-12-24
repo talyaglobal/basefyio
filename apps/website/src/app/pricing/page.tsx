@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { EducationLine, PlanBasics } from "@/components/pricing/plan-basics";
 import { PlanCards } from "@/components/pricing/plan-cards";
 import { Button } from "@/ui/button";
@@ -6,20 +7,24 @@ import { PlanTable } from "@/components/pricing/plan-table";
 import { TableFrame } from "@/components/pricing/table-frame";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SiteShell } from "@/components/site-shell";
+import { englishTranslator } from "@/i18n/english-translator";
+import type { Translator } from "@/i18n/translator";
 import { docsUrl } from "@/lib/public-hosts";
 import {
   formatPlanBytes,
   formatPlanCount,
   formatPlanPrice,
-  formatUsdRate,
   getPublicPlans,
   getPublicRates,
   type PlansReading,
 } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getLaunchView } from "@/lib/launch-pricing";
-import { ENTERPRISE_LIMITS_PHRASE } from "@/lib/content/plan-facts";
-import { costSentence, usd, type LaunchView } from "@/lib/launch-pricing-core";
+import { ENTERPRISE } from "@/lib/content/plan-facts";
+import { formatFigure, formatPercent, formatUsd, formatUsdRate } from "@/lib/i18n/numbers";
+import { projectLimitQuote } from "@/lib/i18n/service-quote";
+import { englishText } from "@/lib/i18n/text-language";
+import type { LaunchView } from "@/lib/launch-pricing-core";
 import {
   getPublicApiUrl,
   getSiteUrlFromRequest,
@@ -35,108 +40,98 @@ import { Section } from "@/ui/section";
 import { SectionHeading } from "@/ui/section-heading";
 import { TBody, THead, Td, Th, Tr } from "@/ui/table";
 
-const TITLE = "Pricing";
-const DESCRIPTION =
-  "basefyio plans and limits, read live from the plans endpoint: what each limit counts, what happens when you reach one, usage rates and billing.";
-
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("pricing.meta");
   return buildMetadata({
     path: "/pricing",
-    title: TITLE,
-    description: DESCRIPTION,
+    title: t("title"),
+    description: t("description"),
   });
 }
 
+/** What the Enterprise starting price includes, as message values (the user limit is not one: there is none). */
+const { monthlyActiveUsers: _none, ...ENTERPRISE_LIMITS } = ENTERPRISE.limits;
+
 /** What each limit counts, as the platform measures it (fact sheet: plans.limits-scope, limits.*). */
-const WHAT_COUNTS: Array<{ limit: string; counts: string }> = [
-  {
-    limit: "Projects",
-    counts:
-      "Projects of the organization. Projects in the trash, deactivated projects and preview branches do not count.",
-  },
-  {
-    limit: "Database size",
-    counts:
-      "The databases of all projects of the organization added together, measured every hour.",
-  },
-  {
-    limit: "File storage",
-    counts:
-      "The files in all buckets of the organization added together. A finished upload counts at once; the total is measured again every 6 hours.",
-  },
-  {
-    limit: "API requests",
-    counts: "Requests to the projects of the organization, per calendar month.",
-  },
-  {
-    limit: "Bandwidth",
-    counts:
-      "Outbound traffic: the bytes of the responses the API sends, per calendar month, file downloads through the API included. Uploads do not count.",
-  },
-  {
-    limit: "Monthly active users",
-    counts:
-      "Distinct end users of the organization's projects who signed in, refreshed a session or called the API with their token in a calendar month. Counted with an estimate (about 0.8% error) that is recalculated every hour.",
-  },
-  {
-    limit: "Team members",
-    counts: "Members of the organization.",
-  },
-];
+const WHAT_COUNTS = ["projects", "databaseSize", "fileStorage", "apiRequests", "bandwidth", "activeUsers", "members"] as const;
+
+/** How often file storage is measured again, and the error of the active-user estimate. */
+const STORAGE_HOURS = 6;
+const ESTIMATE_ERROR_PERCENT = 0.8;
+
+/** The education discount, the days a failed renewal may stay unpaid, and where limits are enforced. */
+const EDUCATION_DISCOUNT_PERCENT = 90;
+const FREEZE_AFTER_DAYS = 3;
+const ENFORCEMENT_PERCENT = { first: 80, second: 100, third: 110 };
+const ENFORCEMENT_STATUS = { rateStatus: "429", paymentStatus: "402" };
+
+/** The billing terms, in order. */
+const BILLING_TERMS = ["advance", "upgrade", "cancel", "card", "trial", "failed"] as const;
+
+/**
+ * English text inside a translated sentence is marked as English; on the English page it stays plain
+ * text. The message types allow no element as a value, the formatter does.
+ */
+function quoted(text: string, locale: string): string {
+  const mark = englishText(locale);
+  return mark.lang ? (<span key="quoted" {...mark}>{text}</span> as unknown as string) : text;
+}
 
 function pricingFaqs(
+  t: Translator<"pricing.faq">,
+  pricing: Translator<"pricing">,
   reading: PlansReading | null,
   launch: LaunchView,
+  locale: string,
 ): Array<{ question: string; answer: string }> {
+  const usd = (n: number) => formatUsd(n, locale);
   const faqs: Array<{ question: string; answer: string }> = [];
   if (reading) {
     const free = reading.plans.find((p) => p.name === "free");
     const pro = reading.plans.find((p) => p.name === "pro");
-    const freePart = free
-      ? `Free ${formatPlanPrice(free.priceMonthly)} (${formatPlanCount(free.maxProjects)} projects, ${formatPlanBytes(free.maxDbSizeBytes)} database, ${formatPlanBytes(free.maxStorageBytes)} file storage)`
-      : "Free $0";
     faqs.push({
-      question: "How much does basefyio cost?",
-      answer: `basefyio has three plans: ${costSentence(launch, freePart, pro ? pro.priceMonthly / 100 : null)}. Prices are in US dollars, exclude applicable taxes and are charged monthly; limits apply to the whole organization.`,
+      question: t("cost.question"),
+      answer: t("cost.answer", {
+        free: free ? "listed" : "unlisted",
+        freePrice: free ? formatPlanPrice(free.priceMonthly, locale) : usd(0),
+        count: free?.maxProjects ?? 0,
+        projects: free ? formatPlanCount(free.maxProjects, pricing, locale) : "",
+        database: free ? formatPlanBytes(free.maxDbSizeBytes, pricing, locale) : "",
+        storage: free ? formatPlanBytes(free.maxStorageBytes, pricing, locale) : "",
+        pro: pro ? (launch.active ? "launch" : "regular") : "unlisted",
+        proPrice: pro ? usd(pro.priceMonthly / 100) : "",
+        proRegular: usd(launch.proRegularUsd),
+        launch: launch.active ? "active" : "over",
+        enterprisePrice: usd(launch.enterpriseFromUsd),
+        enterpriseRegular: usd(launch.enterpriseRegularFromUsd),
+      }),
     });
   }
   faqs.push({
-    question: "How is the Enterprise price set?",
-    answer: `Enterprise starts at ${usd(launch.enterpriseFromUsd)} per month${launch.active ? ` (launch special price; the regular starting price is ${usd(launch.enterpriseRegularFromUsd)} per month)` : ""}. That includes ${ENTERPRISE_LIMITS_PHRASE}, and you can choose it right away. If your usage goes beyond these limits, the plan can be priced higher: you request an assessment, tell us what you run, and we quote the difference. Nothing is added to the bill automatically.`,
+    question: t("enterprise.question"),
+    answer: t("enterprise.answer", {
+      price: usd(launch.enterpriseFromUsd),
+      launch: launch.active ? "active" : "over",
+      regular: usd(launch.enterpriseRegularFromUsd),
+      ...ENTERPRISE_LIMITS,
+    }),
   });
   faqs.push(
-    {
-      question: "Do the limits apply per project?",
-      answer:
-        "No. Every limit applies to the whole organization: the database size and the file storage are the totals over all of its projects.",
-    },
-    {
-      question: "Is usage above the plan added to the bill?",
-      answer:
-        "No. Every plan is charged at its monthly price, and Enterprise at its starting price unless we agreed a quote for higher limits. Database size, file storage, bandwidth and API requests are never added to the charge.",
-    },
-    {
-      question: "Is there a free trial?",
-      answer:
-        "No. The Free plan is the plan without a cost, and it needs no card. A paid plan is charged from the day you choose it.",
-    },
-    {
-      question: "Is there a discount for education?",
-      answer:
-        "Yes. An organization gets 90% off the Pro plan's monthly price once its owner verifies an academic e-mail address with a code sent to it.",
-    },
+    { question: t("perProject.question"), answer: t("perProject.answer") },
+    { question: t("overage.question"), answer: t("overage.answer") },
+    { question: t("trial.question"), answer: t("trial.answer") },
+    { question: t("education.question"), answer: t("education.answer", { discount: formatPercent(EDUCATION_DISCOUNT_PERCENT, locale) }) },
   );
   return faqs;
 }
 
-function productSchema(base: string, reading: PlansReading, launch: LaunchView) {
+function productSchema(t: Translator<"pricing.meta">, base: string, reading: PlansReading, launch: LaunchView) {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": `${base}/pricing#product`,
     name: "basefyio",
-    description:
-      "Backend platform: its own SQL database per project, auth, storage, realtime and a REST API.",
+    description: t("productDescription"),
     brand: { "@type": "Brand", name: "basefyio" },
     url: `${base}/pricing`,
     offers: [
@@ -162,14 +157,14 @@ function productSchema(base: string, reading: PlansReading, launch: LaunchView) 
       {
         "@type": "Offer",
         name: "Enterprise",
-        description: `Starting price. Includes ${ENTERPRISE_LIMITS_PHRASE}; higher limits are quoted.`,
+        description: t("enterpriseOffer", ENTERPRISE_LIMITS),
         price: launch.enterpriseFromUsd.toFixed(2),
         priceCurrency: "USD",
         url: `${base}/enterprise`,
         availability: "https://schema.org/InStock",
         priceSpecification: {
           "@type": "UnitPriceSpecification",
-          name: "Starting price per month",
+          name: t("enterprisePriceName"),
           minPrice: launch.enterpriseFromUsd.toFixed(2),
           priceCurrency: "USD",
           unitText: "MONTH",
@@ -200,7 +195,16 @@ export default async function PricingPage() {
     getLaunchView(),
   ]);
   const base = siteUrl.replace(/\/$/, "");
-  const faqs = pricingFaqs(plans, launch);
+  const [t, meta, faq, modal, cards, code, locale] = await Promise.all([
+    getTranslations("pricing"),
+    getTranslations("pricing.meta"),
+    getTranslations("pricing.faq"),
+    getTranslations("enterprise.modal"),
+    getTranslations("pricing.cards"),
+    getTranslations("pricing.reach"),
+    getLocale(),
+  ]);
+  const faqs = pricingFaqs(faq, t, plans, launch, locale);
   const free = plans?.plans.find((p) => p.name === "free");
   const freeProjects = free && free.maxProjects ? free.maxProjects : null;
   const ratesSource = {
@@ -210,7 +214,7 @@ export default async function PricingPage() {
 
   return (
     <SiteShell>
-      {plans ? <JsonLd data={productSchema(base, plans, launch)} /> : null}
+      {plans ? <JsonLd data={productSchema(meta, base, plans, launch)} /> : null}
       <JsonLd data={faqPageSchema(faqs)} />
 
       <Section
@@ -226,12 +230,10 @@ export default async function PricingPage() {
               size="site-h1"
               className="max-w-[48rem] text-balance"
             >
-              Pricing
+              {t("meta.title")}
             </Heading>
             <Lead className="max-w-[44rem]">
-              A clear monthly price and clear limits for your whole
-              organization. Start free, move up when you grow. Usage beyond a
-              limit is never added to the bill.
+              {t("hero.lead")}
             </Lead>
           </div>
           {plans ? (
@@ -239,21 +241,21 @@ export default async function PricingPage() {
           ) : (
             <div className="flex flex-col items-start gap-4">
               <p className="text-prose text-foreground">
-                Plans are not available right now. Try again in a minute, or
-                read the limits in the{" "}
-                <Link href={docsUrl("/docs/pricing-and-limits")}>docs</Link>.
+                {t.rich("unavailable.body", {
+                  link: (words) => <Link href={docsUrl("/docs/pricing-and-limits")}>{words}</Link>,
+                })}
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button href={signupUrl("free")} variant="primary" size="lg">
-                  Start a project
+                  {cards("start")}
                 </Button>
                 <Button href="/enterprise" variant="secondary" size="lg">
-                  Request an assessment
+                  {modal("button")}
                 </Button>
               </div>
             </div>
           )}
-          <EducationLine className="text-balance text-center text-prose text-foreground lg:whitespace-nowrap" />
+          <EducationLine className="text-balance text-center text-prose text-foreground" />
           <PlanBasics />
         </Container>
       </Section>
@@ -261,7 +263,7 @@ export default async function PricingPage() {
       {plans ? (
         <Section spacing="default">
           <Container className="flex flex-col gap-8">
-            <SectionHeading title="Plans and their limits" />
+            <SectionHeading title={t("table.title")} />
             <PlanTable reading={plans} />
           </Container>
         </Section>
@@ -269,30 +271,30 @@ export default async function PricingPage() {
 
       <Section id="what-counts" spacing="default">
         <Container className="flex flex-col gap-8">
-          <SectionHeading title="What counts" />
+          <SectionHeading title={t("counts.title")} />
           <div className="max-w-3xl">
             <TableFrame
-              caption="How each limit is measured"
+              caption={t("counts.caption")}
               minWidth="min-w-[32rem]"
               source={{
-                label: "Pricing and limits, in the docs",
+                label: t("counts.source"),
                 href: docsUrl("/docs/pricing-and-limits"),
               }}
             >
               <THead>
                 <Tr>
-                  <Th>Limit</Th>
-                  <Th>What counts</Th>
+                  <Th>{t("counts.limitColumn")}</Th>
+                  <Th>{t("counts.countsColumn")}</Th>
                 </Tr>
               </THead>
               <TBody>
-                {WHAT_COUNTS.map((row) => (
-                  <Tr key={row.limit}>
+                {WHAT_COUNTS.map((key) => (
+                  <Tr key={key}>
                     <Th scope="row" className="whitespace-nowrap align-top">
-                      {row.limit}
+                      {t(`counts.${key}.limit`)}
                     </Th>
                     <Td className="align-top text-muted-foreground">
-                      {row.counts}
+                      {t(`counts.${key}.counts`, { hours: STORAGE_HOURS, error: formatPercent(ESTIMATE_ERROR_PERCENT, locale) })}
                     </Td>
                   </Tr>
                 ))}
@@ -300,122 +302,113 @@ export default async function PricingPage() {
             </TableFrame>
           </div>
           <p className="max-w-3xl text-prose text-foreground">
-            Monthly counters (API requests, bandwidth, monthly active users) start
-            again at 00:00 UTC on the 1st of each month.
+            {t("counts.reset")}
           </p>
         </Container>
       </Section>
 
       <Section id="limits" spacing="default">
         <Container className="flex flex-col gap-8">
-          <SectionHeading title="When you reach a limit" />
+          <SectionHeading title={t("reach.title")} />
           <div className="flex max-w-3xl flex-col gap-4 text-prose text-foreground">
             <p>
-              Projects, team members and file storage are checked when you add
-              one. A new project, an invitation or an upload that would go past
-              the limit is refused with HTTP <InlineCode>402</InlineCode> and a
-              message that names the limit and the plan
               {freeProjects
-                ? `, for example: “You have reached the maximum of ${freeProjects} projects on the Free plan. Please upgrade to create more projects.”`
-                : "."}
+                ? code.rich("addExample", {
+                    status: ENFORCEMENT_STATUS.paymentStatus,
+                    example: quoted(projectLimitQuote(englishTranslator("service"), freeProjects), locale),
+                    code: (words) => <InlineCode>{words}</InlineCode>,
+                  })
+                : code.rich("add", {
+                    status: ENFORCEMENT_STATUS.paymentStatus,
+                    code: (words) => <InlineCode>{words}</InlineCode>,
+                  })}
             </p>
             <p>
-              API requests, bandwidth, monthly active users and database size are
-              measured continuously. For each of the four the platform has an
-              enforcement setting. While it is set to warn, nothing is refused
-              and the usage beyond the limit shows in Billing. Where it is set
-              to enforce, the organization&apos;s owners get an e-mail at 80%
-              and at 100% of the limit, and only past 110% is anything refused:
-              requests with HTTP <InlineCode>429</InlineCode> until the 1st of
-              the next month (API requests, bandwidth), new sign-ups with{" "}
-              <InlineCode>402</InlineCode> while existing users can still sign
-              in (monthly active users), and writes that add data with{" "}
-              <InlineCode>402</InlineCode> while reads and deletes keep working
-              (database size).
+              {code.rich("measured", {
+                first: formatPercent(ENFORCEMENT_PERCENT.first, locale),
+                second: formatPercent(ENFORCEMENT_PERCENT.second, locale),
+                third: formatPercent(ENFORCEMENT_PERCENT.third, locale),
+                ...ENFORCEMENT_STATUS,
+                code: (words) => <InlineCode>{words}</InlineCode>,
+              })}
             </p>
-            <p>
-              Nothing is deleted when you pass a limit. To move to a smaller
-              plan, the organization first has to fit its projects, members,
-              file storage and database size.
-            </p>
+            <p>{t("reach.keep")}</p>
           </div>
         </Container>
       </Section>
 
       <Section id="usage-rates" spacing="default">
         <Container className="flex flex-col gap-8">
-          <SectionHeading title="Usage rates" />
+          <SectionHeading title={t("rates.title")} />
           {rates ? (
             <>
               <p className="max-w-3xl text-prose text-foreground">
-                These rates feed the cost estimate per project in Billing. They
-                are an estimate only and are not charged on top of the plan.
+                {t("rates.intro")}
               </p>
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                 <TableFrame
-                  caption="Storage, egress and requests"
+                  caption={t("rates.usageCaption")}
                   source={ratesSource}
                   sourceDate={rates.readAt}
                 >
                   <THead>
                     <Tr>
-                      <Th>Item</Th>
-                      <Th numeric>Rate</Th>
+                      <Th>{t("rates.itemColumn")}</Th>
+                      <Th numeric>{t("rates.rateColumn")}</Th>
                     </Tr>
                   </THead>
                   <TBody>
                     <Tr>
-                      <Th scope="row">Database and file storage</Th>
+                      <Th scope="row">{t("rates.storage")}</Th>
                       <Td className="whitespace-nowrap text-right tabular-nums">
-                        {formatUsdRate(rates.rates.diskUsdPerGbMonth)} per
-                        GB-month
+                        {t("rates.perGbMonth", { rate: formatUsdRate(rates.rates.diskUsdPerGbMonth, locale) })}
                       </Td>
                     </Tr>
                     <Tr>
-                      <Th scope="row">Egress</Th>
+                      <Th scope="row">{t("rates.egress")}</Th>
                       <Td className="whitespace-nowrap text-right tabular-nums">
-                        {formatUsdRate(rates.rates.egressUsdPerGb)} per GB
+                        {t("rates.perGb", { rate: formatUsdRate(rates.rates.egressUsdPerGb, locale) })}
                       </Td>
                     </Tr>
                     <Tr>
-                      <Th scope="row">API requests</Th>
+                      <Th scope="row">{t("rates.apiRequests")}</Th>
                       <Td className="whitespace-nowrap text-right tabular-nums">
                         {rates.rates.apiRequestsUsdPerMillion === 0
-                          ? "Included"
-                          : `${formatUsdRate(rates.rates.apiRequestsUsdPerMillion)} per million`}
+                          ? t("rates.included")
+                          : t("rates.perMillion", { rate: formatUsdRate(rates.rates.apiRequestsUsdPerMillion, locale) })}
                       </Td>
                     </Tr>
                   </TBody>
                 </TableFrame>
                 <TableFrame
-                  caption="Planned dedicated compute sizes"
+                  caption={t("rates.computeCaption")}
                   source={ratesSource}
                   sourceDate={rates.readAt}
                   minWidth="min-w-[32rem]"
                 >
                   <THead>
                     <Tr>
-                      <Th>Size</Th>
+                      <Th>{t("rates.sizeColumn")}</Th>
                       <Th numeric>vCPU</Th>
-                      <Th numeric>Memory</Th>
-                      <Th numeric>Per hour</Th>
-                      <Th numeric>Per month</Th>
+                      <Th numeric>{t("rates.memoryColumn")}</Th>
+                      <Th numeric>{t("rates.perHourColumn")}</Th>
+                      <Th numeric>{t("rates.perMonthColumn")}</Th>
                     </Tr>
                   </THead>
                   <TBody>
-                    {rates.rates.computeTiers.map((t) => (
-                      <Tr key={t.name}>
-                        <Th scope="row">{t.name}</Th>
-                        <Td className="text-right tabular-nums">{t.vcpu}</Td>
+                    {rates.rates.computeTiers.map((tier) => (
+                      <Tr key={tier.name}>
+                        <Th scope="row">{tier.name}</Th>
+                        <Td className="text-right tabular-nums">{formatFigure(tier.vcpu, locale)}</Td>
                         <Td className="whitespace-nowrap text-right tabular-nums">
-                          {t.memoryGb} GB
+                          {formatFigure(tier.memoryGb, locale)} GB
                         </Td>
                         <Td className="text-right tabular-nums">
-                          {formatUsdRate(t.hourlyUsd)}
+                          {formatUsdRate(tier.hourlyUsd, locale)}
                         </Td>
                         <Td className="text-right tabular-nums">
-                          {t.monthlyUsd !== undefined
-                            ? formatUsdRate(t.monthlyUsd)
+                          {tier.monthlyUsd !== undefined
+                            ? formatUsdRate(tier.monthlyUsd, locale)
                             : "—"}
                         </Td>
                       </Tr>
@@ -424,14 +417,12 @@ export default async function PricingPage() {
                 </TableFrame>
               </div>
               <p className="max-w-3xl text-prose text-foreground">
-                Today every project runs on the shared database server, and no
-                CPU or memory is reserved for a single project. The dedicated
-                sizes above are planned and cannot be selected yet.
+                {t("rates.shared")}
               </p>
             </>
           ) : (
             <p className="text-prose text-foreground">
-              The usage rates are not available right now.
+              {t("rates.unavailable")}
             </p>
           )}
         </Container>
@@ -439,18 +430,11 @@ export default async function PricingPage() {
 
       <Section id="billing" spacing="default">
         <Container className="flex flex-col gap-8">
-          <SectionHeading title="Billing" />
+          <SectionHeading title={t("billing.title")} />
           <ul className="max-w-3xl border-t border-border text-prose text-foreground">
-            {[
-              "Plans are charged at their monthly price, in US dollars, in advance. Prices exclude applicable taxes. Enterprise limits above the starting limits are billed as agreed in a quote.",
-              "Moving to a higher plan is charged at once, with credit for the unused part of the current period (pro rata).",
-              "Cancel any time in Dashboard > Billing. A cancellation, or a move to a cheaper plan or to Free, takes effect at the end of the paid period. Moving to Free also needs any open balance paid first.",
-              "A paid plan keeps a card on file. The Free plan needs no card.",
-              "There is no free trial: the Free plan is the plan without a cost.",
-              "If a renewal payment fails and is still unpaid after 3 days, the organization\u2019s account is frozen until the payment goes through.",
-            ].map((line) => (
-              <li key={line} className="border-b border-border py-3.5">
-                {line}
+            {BILLING_TERMS.map((term) => (
+              <li key={term} className="border-b border-border py-3.5">
+                {t(`billing.${term}`, { days: FREEZE_AFTER_DAYS })}
               </li>
             ))}
           </ul>
@@ -459,7 +443,7 @@ export default async function PricingPage() {
 
       <Section id="questions" spacing="default">
         <Container className="flex flex-col gap-8">
-          <SectionHeading title="Questions" />
+          <SectionHeading title={t("faq.title")} />
           <Accordion
             className="max-w-3xl"
             headingLevel={3}

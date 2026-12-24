@@ -38,10 +38,11 @@ class HttpLayer {
   final http.Client client;
   final Duration timeout;
 
+  /// [query] values are a string, or a list of strings for a key that is sent more than once.
   Future<http.Response> send(
     String method,
     String path, {
-    Map<String, String>? query,
+    Map<String, dynamic>? query,
     Object? json,
     List<int>? bodyBytes,
     String? contentType,
@@ -131,17 +132,17 @@ class HttpLayer {
 
   /// Send a request and decode the JSON body (null when there is none).
   Future<Object?> json(String method, String path,
-      {Map<String, String>? query,
+      {Map<String, dynamic>? query,
       Object? json,
       Map<String, String>? extraHeaders,
       bool auth = true}) async {
     final response = await send(method, path,
         query: query, json: json, extraHeaders: extraHeaders, auth: auth);
-    if (response.statusCode == 204 || response.body.isEmpty) return null;
+    if (response.statusCode == 204 || response.bodyBytes.isEmpty) return null;
     if (!(response.headers['content-type'] ?? '').contains('application/json'))
       return null;
     try {
-      return jsonDecode(response.body);
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } on FormatException {
       throw BasefyioException('cannot decode the response');
     }
@@ -152,7 +153,7 @@ class HttpLayer {
     String? code;
     String? details;
     try {
-      final body = jsonDecode(response.body);
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
       if (body is Map) {
         final raw = body['message'] ?? body['error'];
         if (raw is List) {

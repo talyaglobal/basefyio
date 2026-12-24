@@ -386,6 +386,32 @@ describe('complete / abort', () => {
     });
   });
 
+  it('answers a repeated complete with the file, after a finished one and after one that was cut off', async () => {
+    const { prisma, storage, sessions } = build();
+    const lastModified = new Date(Date.now() + 1000);
+    storage.statObjectIn.mockResolvedValue({ size: 20 * MiB, etag: 'final', lastModified, metaData: {} });
+
+    prisma.storageUploadSession.findUnique.mockResolvedValue({ ...full, status: 'completed' });
+    expect(await sessions.complete('p1', alice, undefined, 'docs', 's1')).toMatchObject({ etag: 'final', size: 20 * MiB });
+    expect(storage.finishMultipart).not.toHaveBeenCalled();
+
+    prisma.storageUploadSession.findUnique.mockResolvedValue(full);
+    storage.finishMultipart.mockRejectedValue(Object.assign(new Error('gone'), { code: 'NoSuchUpload' }));
+    expect(await sessions.complete('p1', alice, undefined, 'docs', 's1')).toMatchObject({ etag: 'final' });
+    expect(prisma.storageUploadSession.update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { status: 'completed' } });
+    expect(storage.recordGrowth).not.toHaveBeenCalled();
+  });
+
+  it('does not take an older file of the same name for the upload', async () => {
+    const { prisma, storage, sessions } = build();
+    storage.statObjectIn.mockResolvedValue({ size: 20 * MiB, etag: 'old', lastModified: new Date(0), metaData: {} });
+    prisma.storageUploadSession.findUnique.mockResolvedValue({ ...full, status: 'completed' });
+    await expect(sessions.complete('p1', alice, undefined, 'docs', 's1')).rejects.toMatchObject({ status: 410 });
+    prisma.storageUploadSession.findUnique.mockResolvedValue(full);
+    storage.finishMultipart.mockRejectedValue(Object.assign(new Error('gone'), { code: 'NoSuchUpload' }));
+    await expect(sessions.complete('p1', alice, undefined, 'docs', 's1')).rejects.toThrow('gone');
+  });
+
   it('checks the plan quota again before assembling, and leaves the session open when it is full', async () => {
     const { prisma, quota, storage, sessions } = build();
     prisma.storageUploadSession.findUnique.mockResolvedValue(full);

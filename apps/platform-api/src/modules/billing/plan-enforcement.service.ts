@@ -16,7 +16,7 @@ import {
 
 const MODES_TTL_MS = 30_000;
 const STATE_TTL_MS = 30_000;
-const PROJECT_TEAM_TTL_MS = 5 * 60_000;
+const PROJECT_TEAM_TTL_MS = 60_000;
 const CACHE_MAX = 5000;
 /** One structured log line per team and metric per this interval. */
 const LOG_EVERY_MS = 10 * 60_000;
@@ -36,6 +36,8 @@ export interface PlanRefusal {
     current: string;
     limit: string | null;
     upgradeUrl: string;
+    /** The figures of `message`, for the dashboard's own wording. */
+    details: { metric: EnforcedMetric; used: string; limit: string; plan: string; url: string };
   };
 }
 
@@ -214,6 +216,7 @@ export class PlanEnforcementService {
       current: m.current,
       limit: m.limit,
       upgradeUrl: url,
+      details: { metric: m.metric, used: current, limit, plan, url },
     };
     switch (m.metric) {
       case 'api_requests':

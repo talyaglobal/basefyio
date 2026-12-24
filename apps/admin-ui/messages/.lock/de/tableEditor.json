@@ -1,0 +1,1002 @@
+{
+  "addColumn.added": [
+    "d140a54773d9",
+    "f5e085a9f8c2"
+  ],
+  "addColumn.description": [
+    "1c6290516176",
+    "d014b1c2be47"
+  ],
+  "addColumn.nameRequired": [
+    "428b5bd31b37",
+    "402868bb28e7"
+  ],
+  "addColumn.optional": [
+    "ec91fdd9256c",
+    "ec91fdd9256c"
+  ],
+  "addColumn.submit": [
+    "c26c65459a78",
+    "efb8e5559567"
+  ],
+  "addColumn.title": [
+    "c26c65459a78",
+    "efb8e5559567"
+  ],
+  "addForeignKey.added": [
+    "d01f578715c9",
+    "4bdc7b6ad268"
+  ],
+  "addForeignKey.column": [
+    "3fdc9a587693",
+    "d5dea2c1a65e"
+  ],
+  "addForeignKey.columnsFailed": [
+    "014c0566a657",
+    "239731ef5d18"
+  ],
+  "addForeignKey.description": [
+    "ba726dbe6d32",
+    "d2f3fa0f49c1"
+  ],
+  "addForeignKey.foreignColumn": [
+    "a79b9d6a0ec2",
+    "1c1d2c28eff8"
+  ],
+  "addForeignKey.required": [
+    "40d67518845c",
+    "e781582f6691"
+  ],
+  "addForeignKey.selectColumn": [
+    "91db086469f6",
+    "d4461275e054"
+  ],
+  "addForeignKey.selectTable": [
+    "3fe3b0aa9963",
+    "cdfb715bb52f"
+  ],
+  "addForeignKey.submit": [
+    "64df5e0b4fce",
+    "7b3647a82215"
+  ],
+  "addForeignKey.table": [
+    "b4c93b0ebe95",
+    "b1f566123c21"
+  ],
+  "addForeignKey.thisTable": [
+    "dddfed1ad168",
+    "3a1bb3ee5fc7"
+  ],
+  "addForeignKey.title": [
+    "64df5e0b4fce",
+    "7b3647a82215"
+  ],
+  "adding": [
+    "913a8849b60d",
+    "ca82bf070e7c"
+  ],
+  "cancel": [
+    "19766ed6ccb2",
+    "f7ff1178af20"
+  ],
+  "cell.generated": [
+    "6d8f701429d0",
+    "9d125a148fe6"
+  ],
+  "cell.noPrimaryKey": [
+    "b4c9d4ce3d4d",
+    "3a356f71d4b8"
+  ],
+  "cell.notNull": [
+    "6ad48159e270",
+    "755eafd56f28"
+  ],
+  "cell.number": [
+    "436ea704e345",
+    "e3b8c1dd441b"
+  ],
+  "cell.updated": [
+    "fb25ae083e45",
+    "ff405d1eca7d"
+  ],
+  "cell.wholeNumber": [
+    "368c4fe82b04",
+    "b4687dafac87"
+  ],
+  "column.defaultValue": [
+    "647cc4253428",
+    "1058bb6b6267"
+  ],
+  "column.name": [
+    "dcd1d5223f73",
+    "dcd1d5223f73"
+  ],
+  "column.nullable": [
+    "deba1c35f2e7",
+    "deba1c35f2e7"
+  ],
+  "column.type": [
+    "baaddf70fb5d",
+    "1b024183cb33"
+  ],
+  "column.unique": [
+    "3a7275307918",
+    "a8bee86891d4"
+  ],
+  "columnNameRule": [
+    "aa9b33f106f3",
+    "b7eb05f7df6f"
+  ],
+  "columns.add": [
+    "98be79c6ebd0",
+    "efb8e5559567"
+  ],
+  "columns.back": [
+    "76900f1bfd16",
+    "548611ce58f7"
+  ],
+  "columns.close": [
+    "7d9eb7acb13e",
+    "b808f6e97075"
+  ],
+  "columns.confirmDelete": [
+    "a7f54311a3e6",
+    "d09dfac8b468"
+  ],
+  "columns.delete": [
+    "f4ede32c5528",
+    "0bd05ebfe8fe"
+  ],
+  "columns.deleted": [
+    "4cce1ba90036",
+    "fa7545cd1a59"
+  ],
+  "columns.editing": [
+    "bd753ef86b83",
+    "d9f0bfdcc5e7"
+  ],
+  "columns.flags.generated": [
+    "e0cb800a5ccd",
+    "fe4ccd934147"
+  ],
+  "columns.flags.nullable": [
+    "e31de1ad1430",
+    "e31de1ad1430"
+  ],
+  "columns.flags.unique": [
+    "c2720445a452",
+    "c9b13c67f102"
+  ],
+  "columns.noDefault": [
+    "140bedbf9c3f",
+    "298e1336de5c"
+  ],
+  "columns.primaryKey": [
+    "92022c2f45b6",
+    "fd0c29977cc2"
+  ],
+  "columns.save": [
+    "35322b5bb5a2",
+    "6c86b99088d0"
+  ],
+  "columns.saving": [
+    "dc85af8f2b1d",
+    "fce2b017e8ab"
+  ],
+  "columns.title": [
+    "53aade77cd69",
+    "b9d473f90e0b"
+  ],
+  "columns.updated": [
+    "a12cde0df6ee",
+    "a7a885117f41"
+  ],
+  "dbError.check": [
+    "e35945840873",
+    "00a868af87dd"
+  ],
+  "dbError.duplicate": [
+    "7159777d8b26",
+    "7fefa36c4834"
+  ],
+  "dbError.empty": [
+    "6b5a60dff65d",
+    "2689956dd8b1"
+  ],
+  "dbError.enum": [
+    "d2e03568b761",
+    "50361f8e7b01"
+  ],
+  "dbError.noReferencedRow": [
+    "aed9a48233a1",
+    "36c2b31774e8"
+  ],
+  "dbError.notADate": [
+    "ac7a2e2ae9e0",
+    "527af5025298"
+  ],
+  "dbError.outOfRange": [
+    "4d5527b1fb0a",
+    "dc22cd3c9b55"
+  ],
+  "dbError.stillReferenced": [
+    "359ef758aa60",
+    "ab7c227b7c99"
+  ],
+  "dbError.syntax": [
+    "b8705db6972d",
+    "7767a5c4b860"
+  ],
+  "dbError.syntaxNoValue": [
+    "c3153bbd3376",
+    "852b455735fd"
+  ],
+  "dbError.tooLong": [
+    "8e9906a74a03",
+    "a5f0aea73d14"
+  ],
+  "dbError.tooManyDigits": [
+    "55f517a1ec5e",
+    "d33eeb204e34"
+  ],
+  "deleteRow.confirm": [
+    "e2d0a54968ea",
+    "6c2d352161df"
+  ],
+  "deleteRow.description": [
+    "60229350f3ee",
+    "ae56a79af69b"
+  ],
+  "deleteRow.descriptionNamed": [
+    "65ec2f6597c7",
+    "8a868ee2e9f3"
+  ],
+  "deleteRow.descriptionWhere": [
+    "11c9d4c64a5d",
+    "087f1fdeb146"
+  ],
+  "deleteRow.done": [
+    "bdff81fdb92d",
+    "8bb86e23766a"
+  ],
+  "deleteRow.title": [
+    "5260f6b2fa9f",
+    "3dc2bb9fc070"
+  ],
+  "deleteRow.unidentified": [
+    "a5b32fb04155",
+    "5ef99de502a7"
+  ],
+  "deleteRows.description": [
+    "dcbdc3011f53",
+    "7cc3be3b3532"
+  ],
+  "deleteRows.done": [
+    "5d3e1719e90b",
+    "8f11b7bc119a"
+  ],
+  "deleteRows.failed": [
+    "45c184cf5f3a",
+    "417ddec6a6fa"
+  ],
+  "deleteRows.failedSome": [
+    "81a9c159d3b6",
+    "34f393c4457e"
+  ],
+  "deleteRows.title": [
+    "94dc56ed7023",
+    "381fb9f245d9"
+  ],
+  "dropCollection.description": [
+    "c52a39fda1f2",
+    "5a7e5193d466"
+  ],
+  "dropCollection.done": [
+    "3fac18f235a2",
+    "2ba938164f95"
+  ],
+  "dropCollection.title": [
+    "e734ac69a610",
+    "d4ebd666aebc"
+  ],
+  "dropTable.description": [
+    "a4ac8b3cec80",
+    "4a4b59094a26"
+  ],
+  "dropTable.descriptionRows": [
+    "06bf215a5ac8",
+    "b65ae3efbb98"
+  ],
+  "dropTable.done": [
+    "443758b9e84c",
+    "01485a95cdbf"
+  ],
+  "dropTable.title": [
+    "c34051351939",
+    "0460d4de1177"
+  ],
+  "export.done": [
+    "2f687cdd7cbd",
+    "00969433aec3"
+  ],
+  "export.running": [
+    "10054de97e57",
+    "ef901f89aa95"
+  ],
+  "export.truncated": [
+    "a6e6a5d65b59",
+    "03a1f285248d"
+  ],
+  "fieldTypes.category.binary": [
+    "ee1c8277caf5",
+    "4462b681c2bc"
+  ],
+  "fieldTypes.category.boolean": [
+    "a066ff921096",
+    "a066ff921096"
+  ],
+  "fieldTypes.category.dateTime": [
+    "a217562db538",
+    "5e69bd74217a"
+  ],
+  "fieldTypes.category.id": [
+    "17121fc5b45c",
+    "ebb6966a2e3c"
+  ],
+  "fieldTypes.category.json": [
+    "db1a21a0bc2e",
+    "db1a21a0bc2e"
+  ],
+  "fieldTypes.category.numbers": [
+    "b0640f0fc460",
+    "574ff692ac4e"
+  ],
+  "fieldTypes.category.text": [
+    "71988c4d8e08",
+    "71988c4d8e08"
+  ],
+  "fieldTypes.list": [
+    "16c1d601fc66",
+    "4238ec18355e"
+  ],
+  "fieldTypes.none": [
+    "6d745454dad8",
+    "c81c45f0eb17"
+  ],
+  "fieldTypes.search": [
+    "32e751ffddf7",
+    "0780f97608bd"
+  ],
+  "fieldTypes.select": [
+    "21f11308d6f5",
+    "072f5ac11cff"
+  ],
+  "fieldTypes.type.bigint.description": [
+    "761d5f5f6a69",
+    "6f14d6bf7141"
+  ],
+  "fieldTypes.type.bigint.label": [
+    "21e31fd52507",
+    "1a95618c268a"
+  ],
+  "fieldTypes.type.bigserial.description": [
+    "79c3d95bb65b",
+    "4a6d7ecab7ae"
+  ],
+  "fieldTypes.type.bigserial.label": [
+    "c680f1f90dfe",
+    "c680f1f90dfe"
+  ],
+  "fieldTypes.type.boolean.description": [
+    "67c38c7093b9",
+    "f1b8bd8a7327"
+  ],
+  "fieldTypes.type.boolean.label": [
+    "a066ff921096",
+    "a066ff921096"
+  ],
+  "fieldTypes.type.bytea.description": [
+    "f0b463656918",
+    "b80424affea3"
+  ],
+  "fieldTypes.type.bytea.label": [
+    "ee1c8277caf5",
+    "4462b681c2bc"
+  ],
+  "fieldTypes.type.date.description": [
+    "8a187fcfe774",
+    "ac6d223cad61"
+  ],
+  "fieldTypes.type.date.label": [
+    "99c40ab40592",
+    "9135882d323c"
+  ],
+  "fieldTypes.type.double.description": [
+    "27a146440c4a",
+    "3f06711c9f35"
+  ],
+  "fieldTypes.type.double.label": [
+    "529441523bec",
+    "529441523bec"
+  ],
+  "fieldTypes.type.integer.description": [
+    "53187d8ce263",
+    "19536ed538f8"
+  ],
+  "fieldTypes.type.integer.label": [
+    "2876814bd73a",
+    "7be263e43122"
+  ],
+  "fieldTypes.type.json.description": [
+    "07e8d6c525d2",
+    "ffc85d125f09"
+  ],
+  "fieldTypes.type.json.label": [
+    "db1a21a0bc2e",
+    "db1a21a0bc2e"
+  ],
+  "fieldTypes.type.jsonb.description": [
+    "78b4c99f85d0",
+    "fa4ab06e1aa7"
+  ],
+  "fieldTypes.type.jsonb.label": [
+    "3c245ac95a16",
+    "3c245ac95a16"
+  ],
+  "fieldTypes.type.numeric.description": [
+    "d53dd0a525e8",
+    "ef7f7f0b181f"
+  ],
+  "fieldTypes.type.numeric.label": [
+    "36752d6cd147",
+    "36752d6cd147"
+  ],
+  "fieldTypes.type.real.description": [
+    "a2453969b40f",
+    "d8348a463323"
+  ],
+  "fieldTypes.type.real.label": [
+    "1a693c00c40c",
+    "1a693c00c40c"
+  ],
+  "fieldTypes.type.serial.description": [
+    "957ce294ea2c",
+    "f7c355bc947c"
+  ],
+  "fieldTypes.type.serial.label": [
+    "8ea0949377f7",
+    "8ea0949377f7"
+  ],
+  "fieldTypes.type.smallint.description": [
+    "965b95ff8da2",
+    "c5c7c367b165"
+  ],
+  "fieldTypes.type.smallint.label": [
+    "ce399c5bbf2e",
+    "cd81599445ea"
+  ],
+  "fieldTypes.type.text.description": [
+    "4e9917296cb9",
+    "08461fd99142"
+  ],
+  "fieldTypes.type.text.label": [
+    "71988c4d8e08",
+    "71988c4d8e08"
+  ],
+  "fieldTypes.type.time.description": [
+    "6f3400eea98d",
+    "f503738affa9"
+  ],
+  "fieldTypes.type.time.label": [
+    "33b93476cf59",
+    "317f0a69e9cc"
+  ],
+  "fieldTypes.type.timestamp.description": [
+    "6a5dcf5db912",
+    "ac31164f34f0"
+  ],
+  "fieldTypes.type.timestamp.label": [
+    "115a2cc92c10",
+    "0721d29d97fb"
+  ],
+  "fieldTypes.type.timestamptz.description": [
+    "3bba4378cf86",
+    "207e4cd05b1a"
+  ],
+  "fieldTypes.type.timestamptz.label": [
+    "197e2eafa9b6",
+    "c04bc01b3a62"
+  ],
+  "fieldTypes.type.uuid.description": [
+    "0faf4624122b",
+    "3ccdacbcfffe"
+  ],
+  "fieldTypes.type.uuid.label": [
+    "2a898bc98aaf",
+    "2a898bc98aaf"
+  ],
+  "fieldTypes.type.varchar.description": [
+    "4398df7c6185",
+    "6acc708111d1"
+  ],
+  "fieldTypes.type.varchar.label": [
+    "49d59691b6c3",
+    "49d59691b6c3"
+  ],
+  "grid.actions": [
+    "ff8059dc6752",
+    "5656f92db78d"
+  ],
+  "grid.addRow": [
+    "1868a8dd78ad",
+    "c33f090afa13"
+  ],
+  "grid.auto": [
+    "929260ad9b9e",
+    "929260ad9b9e"
+  ],
+  "grid.cancelRow": [
+    "d72f9e9bfa98",
+    "4dc1a94c18fd"
+  ],
+  "grid.clear": [
+    "cea4d2e010b8",
+    "f4d1e48c718f"
+  ],
+  "grid.deleteRow": [
+    "5260f6b2fa9f",
+    "3dc2bb9fc070"
+  ],
+  "grid.deleteSelected": [
+    "d2ab5d46fed4",
+    "61f1caee40f2"
+  ],
+  "grid.drop": [
+    "c23854f19a0b",
+    "0f7bfef51c77"
+  ],
+  "grid.editCell": [
+    "2313fe21ea84",
+    "7f7bb6b7ad6b"
+  ],
+  "grid.editColumns": [
+    "010d60b8c50c",
+    "a633a07027b9"
+  ],
+  "grid.editHint": [
+    "ab132a9829e2",
+    "ec9ce4e130ea"
+  ],
+  "grid.empty": [
+    "d897b6c9c14a",
+    "fa8b90ab7cbb"
+  ],
+  "grid.emptyHint": [
+    "dcebe85a9f81",
+    "01821a1d1018"
+  ],
+  "grid.generated": [
+    "83eb38d46b1a",
+    "26910615d0eb"
+  ],
+  "grid.importCsv": [
+    "8305b1fb6612",
+    "e118fa8313a8"
+  ],
+  "grid.label": [
+    "277f4a0f590d",
+    "7be8106a0e0c"
+  ],
+  "grid.newRow": [
+    "a253ff09c5a8",
+    "c8c6181904ce"
+  ],
+  "grid.noMatch": [
+    "8825e0051394",
+    "2906c92f7858"
+  ],
+  "grid.readOnlyGenerated": [
+    "bdaffc532f18",
+    "463575b0b74c"
+  ],
+  "grid.readOnlyKey": [
+    "02dacfa3daab",
+    "16122754763d"
+  ],
+  "grid.saveRow": [
+    "ffe2f321bb01",
+    "20f56163f11d"
+  ],
+  "grid.selectAll": [
+    "9cf6c2bf95fb",
+    "9df12afccb39"
+  ],
+  "grid.selectRow": [
+    "65ff452e72f4",
+    "b6a495eeb538"
+  ],
+  "grid.selected": [
+    "e34851eba5c3",
+    "d70d02d788ed"
+  ],
+  "grid.sortAsc": [
+    "7e35f1f2a4e3",
+    "03c26e19df8f"
+  ],
+  "grid.sortDesc": [
+    "3c1cdfa57c49",
+    "a59a579d3fed"
+  ],
+  "grid.sortNone": [
+    "45dd39a05b2a",
+    "3cabc400007f"
+  ],
+  "grid.template": [
+    "332b74013ffe",
+    "baa8c8d6512e"
+  ],
+  "insert.done": [
+    "d39f9467bf8b",
+    "a9704fade967"
+  ],
+  "insert.empty": [
+    "a4f36b55ae24",
+    "b00c805e33be"
+  ],
+  "insert.missing": [
+    "d0852226b2cc",
+    "34b21350297d"
+  ],
+  "list.all": [
+    "a52ace420f21",
+    "3801a35c5182"
+  ],
+  "list.clearSearch": [
+    "b113fc6d52fa",
+    "22eec710a323"
+  ],
+  "list.collection": [
+    "47d0f1bbfbfa",
+    "d106edec54e7"
+  ],
+  "list.entities": [
+    "7fdb3ccec0e0",
+    "215ed630221b"
+  ],
+  "list.entity": [
+    "560750ca8b1d",
+    "7975d7c86353"
+  ],
+  "list.entityBadge": [
+    "e577f183b8e8",
+    "550c20b4f0f1"
+  ],
+  "list.filter": [
+    "cdba70657057",
+    "06b64f7d1f6a"
+  ],
+  "list.gone": [
+    "9d4ec25683e4",
+    "9be251c66fc7"
+  ],
+  "list.loadFailed": [
+    "8eb00b88127a",
+    "8c05515845ea"
+  ],
+  "list.loadFailedHint": [
+    "e206aec18dd8",
+    "3b352b10a55e"
+  ],
+  "list.noMatch": [
+    "e3af7c225f5f",
+    "2a6bba246653"
+  ],
+  "list.noneOfType": [
+    "79eb6c72d515",
+    "5e87df250991"
+  ],
+  "list.resize": [
+    "31b2f1cdb2e9",
+    "7763cb420893"
+  ],
+  "list.retry": [
+    "d8b8392e2c54",
+    "948643cb59e8"
+  ],
+  "list.search": [
+    "90986211b8c1",
+    "d05732dac5f0"
+  ],
+  "list.searchPlaceholder": [
+    "7336265a0467",
+    "b39a1da0668e"
+  ],
+  "list.select": [
+    "99f0b50e2aba",
+    "d511bdf16fd1"
+  ],
+  "list.sqlTable": [
+    "1c0281ddb045",
+    "6fc5939b3d08"
+  ],
+  "menu.collection": [
+    "1a1a005db8a7",
+    "a78d8eb9d55c"
+  ],
+  "menu.deleteCollection": [
+    "e734ac69a610",
+    "d4ebd666aebc"
+  ],
+  "menu.deleteEntity": [
+    "9543df3f2d15",
+    "577e2cad601a"
+  ],
+  "menu.deleteTable": [
+    "c34051351939",
+    "0460d4de1177"
+  ],
+  "menu.editColumns": [
+    "010d60b8c50c",
+    "a633a07027b9"
+  ],
+  "menu.entity": [
+    "6d104599eba4",
+    "632026ea97c5"
+  ],
+  "menu.optionsFor": [
+    "79baf5743cef",
+    "8d6e824346cd"
+  ],
+  "menu.policies": [
+    "ef3db0fcd8f0",
+    "2bf947149205"
+  ],
+  "menu.renameEntity": [
+    "0e25b574ca83",
+    "817225bb0fbd"
+  ],
+  "menu.renameTable": [
+    "e546dfe69202",
+    "767b59878844"
+  ],
+  "menu.table": [
+    "cf924a0ffe4b",
+    "3417c3587c25"
+  ],
+  "menu.useSqlEditor": [
+    "f75c0c0fdcbf",
+    "890f35f42cc5"
+  ],
+  "menu.vectors": [
+    "20bded12116d",
+    "e131154831fb"
+  ],
+  "pages.matching": [
+    "ef8085441ac3",
+    "640b7291da1f"
+  ],
+  "pages.matchingMany": [
+    "86438415193e",
+    "f645aa69d05f"
+  ],
+  "pages.next": [
+    "c08ac736a5e2",
+    "85cd976e06fc"
+  ],
+  "pages.perPage": [
+    "7666deee1325",
+    "507e546f4cd5"
+  ],
+  "pages.position": [
+    "b34ebf885175",
+    "9ba0900c1092"
+  ],
+  "pages.positionMany": [
+    "2c808a9b6c15",
+    "05910711cf99"
+  ],
+  "pages.previous": [
+    "1208ec01f223",
+    "6e8604c3ddf0"
+  ],
+  "pages.size": [
+    "141b69f95916",
+    "c72afdee76b9"
+  ],
+  "relations.add": [
+    "3c3d91990b94",
+    "7b3647a82215"
+  ],
+  "relations.none": [
+    "e7267507fe94",
+    "e5b70a8f8b9a"
+  ],
+  "relations.remove": [
+    "22a86a94add2",
+    "1454935e0059"
+  ],
+  "relations.removed": [
+    "5850f7583b2f",
+    "2dcc4e394ce2"
+  ],
+  "relations.title": [
+    "ba39aabe5da5",
+    "80a6bf242cf6"
+  ],
+  "rename.newName": [
+    "04eea2a4ae80",
+    "57673cd44378"
+  ],
+  "rename.renaming": [
+    "75595af68031",
+    "b1fe18cf0dc1"
+  ],
+  "rename.submit": [
+    "3064d79a295c",
+    "83e07ed1f359"
+  ],
+  "renameEntity.description": [
+    "779df055b07f",
+    "199d7fa6af1b"
+  ],
+  "renameEntity.done": [
+    "aa3463a60903",
+    "aaa16f74e8ba"
+  ],
+  "renameEntity.required": [
+    "cf487610410c",
+    "0804cc0df2e9"
+  ],
+  "renameEntity.taken": [
+    "771a46491436",
+    "e8d3403ab3bd"
+  ],
+  "renameEntity.title": [
+    "0e25b574ca83",
+    "817225bb0fbd"
+  ],
+  "renameEntity.tooLong": [
+    "37e2ba4ee2bb",
+    "892dff5a810b"
+  ],
+  "renameTable.description": [
+    "ca79d33fcb2a",
+    "b5b0a1cd37fc"
+  ],
+  "renameTable.done": [
+    "f0bccea795a5",
+    "6f2fa53f2dee"
+  ],
+  "renameTable.nameRule": [
+    "b5eae6e8662f",
+    "85dcbe0ed75b"
+  ],
+  "renameTable.taken": [
+    "e52c509190cb",
+    "8895bbc677bf"
+  ],
+  "renameTable.title": [
+    "e546dfe69202",
+    "767b59878844"
+  ],
+  "renameTable.tooLong": [
+    "9142019ff87b",
+    "7a0634228915"
+  ],
+  "rls.confirmTitle": [
+    "57ea363ab6bd",
+    "0ad09ec4443a"
+  ],
+  "rls.enable": [
+    "918e06828581",
+    "66d485d2b3c6"
+  ],
+  "rls.enabling": [
+    "e22c24238eb0",
+    "1c62dd6ea525"
+  ],
+  "start.create": [
+    "e7b9e9c24d91",
+    "cefd031e998a"
+  ],
+  "start.description": [
+    "e247a7194738",
+    "513587270b14"
+  ],
+  "start.title": [
+    "6129b1d5a722",
+    "b2cd73e9559d"
+  ],
+  "tabs.close": [
+    "31a8910a7cf4",
+    "70cdf76d75ac"
+  ],
+  "tabs.dedupe": [
+    "a3480d5930ea",
+    "eb106640bb84"
+  ],
+  "tabs.dedupeHint": [
+    "64696ebd4a71",
+    "067f77e8fd8a"
+  ],
+  "tabs.dedupeNoTable": [
+    "900764121b31",
+    "ba5e01d61b26"
+  ],
+  "tabs.help": [
+    "18e074108f06",
+    "3950d6d56a7e"
+  ],
+  "tabs.import": [
+    "f297587645cd",
+    "90fab5797145"
+  ],
+  "tabs.new": [
+    "18fdd549b2ed",
+    "d9b1e13f3b97"
+  ],
+  "tabs.refresh": [
+    "0e9161011702",
+    "96bf0098166f"
+  ],
+  "toolbar.column": [
+    "3fdc9a587693",
+    "d5dea2c1a65e"
+  ],
+  "toolbar.export": [
+    "3664895579f0",
+    "c940a378a142"
+  ],
+  "toolbar.exportCsv": [
+    "868da4093e74",
+    "b8c8cb19c224"
+  ],
+  "toolbar.exportJson": [
+    "b72e86288cdf",
+    "aa37f08950c0"
+  ],
+  "toolbar.filter": [
+    "1adca7bb6b33",
+    "9345cacba6b5"
+  ],
+  "toolbar.filterPlaceholder": [
+    "896bbb4b98e1",
+    "beacef20dbd7"
+  ],
+  "toolbar.openPolicies": [
+    "cd126bdaf6b3",
+    "69991e769016"
+  ],
+  "toolbar.reload": [
+    "4f16ae19863a",
+    "49103aee9fd0"
+  ],
+  "toolbar.rlsOff": [
+    "b4dc66dde806",
+    "2337c37f0721"
+  ],
+  "toolbar.rlsOn": [
+    "ecc37abd996f",
+    "9cc86fac9501"
+  ],
+  "toolbar.row": [
+    "95110d74c4c0",
+    "e3ee87b136fa"
+  ],
+  "toolbar.rows": [
+    "c1a8854d520b",
+    "93d45d1a1f17"
+  ],
+  "toolbar.rowsMany": [
+    "9ec57903b0be",
+    "e6b533dc0bb1"
+  ],
+  "toolbar.rowsMatch": [
+    "f2fb6b6046de",
+    "a5419fb9ebdf"
+  ],
+  "toolbar.rowsMatchMany": [
+    "7de56a7418e7",
+    "c916b6b4ef01"
+  ]
+}

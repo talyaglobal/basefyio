@@ -1,0 +1,135 @@
+{
+  "page": {
+    "title": "Feedback",
+    "totalRoot": "{count, plural, one {{count} feedback en total} many {{count} de feedbacks en total} other {{count} feedbacks en total}}",
+    "totalOwn": "Sigue todos tus feedbacks y las acciones del desarrollador ({count})",
+    "refresh": "Actualizar",
+    "search": "Buscar en descripción, usuario, correo...",
+    "empty": "No se encontraron feedbacks.",
+    "showMore": "Mostrar más",
+    "showMoreRemaining": "Mostrar más (quedan {count})",
+    "loadFailed": "No se pudieron cargar los feedbacks",
+    "loadMoreFailed": "No se pudieron cargar más feedbacks"
+  },
+  "filter": {
+    "all": "Todos ({count})",
+    "allTypes": "Todos los tipos",
+    "issues": "Problemas ({count})",
+    "ideas": "Ideas ({count})",
+    "showDeleted": "Mostrar eliminados ({count})",
+    "hideDeleted": "Ocultar eliminados ({count})",
+    "unread": "{count} sin leer"
+  },
+  "status": {
+    "OPEN": "Abierto",
+    "IN_PROGRESS": "En curso",
+    "AWAITING_REPLY": "Esperando respuesta",
+    "DONE": "Hecho",
+    "CLOSED": "Cerrado"
+  },
+  "type": {
+    "BUG": "Problema",
+    "FEATURE": "Idea",
+    "GENERAL": "Problema"
+  },
+  "typeCounts": {
+    "every": "Problemas e Ideas cuentan los feedbacks de todos los estados.",
+    "one": "{status, select, OPEN {Problemas e Ideas solo cuentan los feedbacks con el estado Abierto.} IN_PROGRESS {Problemas e Ideas solo cuentan los feedbacks con el estado En curso.} AWAITING_REPLY {Problemas e Ideas solo cuentan los feedbacks con el estado Esperando respuesta.} DONE {Problemas e Ideas solo cuentan los feedbacks con el estado Hecho.} CLOSED {Problemas e Ideas solo cuentan los feedbacks con el estado Cerrado.} other {Problemas e Ideas solo cuentan los feedbacks con el estado {status}.}}"
+  },
+  "card": {
+    "deleted": "Eliminado",
+    "title": "Título",
+    "description": "Descripción",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "showLess": "Mostrar menos",
+    "showMore": "Mostrar más",
+    "page": "Página",
+    "history": "Abrir el historial de actividad: {title}",
+    "developerAction": "Acción del desarrollador:",
+    "statusLabel": "Estado: {title}",
+    "close": "Cerrar ticket",
+    "markDone": "Marcar como hecho",
+    "edit": "Editar",
+    "more": "Más acciones",
+    "moreFor": "Más acciones: {title}",
+    "delete": "Eliminar",
+    "imagePreview": "Abrir la vista previa de la imagen adjunta",
+    "updated": "Feedback actualizado",
+    "updateFailed": "No se pudo actualizar",
+    "statusUpdated": "Estado actualizado",
+    "statusFailed": "No se pudo actualizar el estado",
+    "deleteTitle": "Eliminar feedback",
+    "deleteDescription": "¿Seguro que quieres eliminar este feedback?",
+    "deletedToast": "Feedback eliminado",
+    "deleteFailed": "No se pudo eliminar"
+  },
+  "developerState": {
+    "deleted": "Eliminado",
+    "OPEN": "Pendiente de revisión",
+    "IN_PROGRESS": "El desarrollador está trabajando en ello",
+    "AWAITING_REPLY": "Esperando tu respuesta",
+    "DONE": "Marcado como completado",
+    "CLOSED": "Cerrado por el desarrollador"
+  },
+  "comment": {
+    "heading": "Comentarios",
+    "edited": "editado",
+    "reply": "Responder",
+    "replyLabel": "Responder al comentario de {author}",
+    "edit": "Editar",
+    "editLabel": "Editar el comentario de {author}",
+    "delete": "Eliminar",
+    "deleteLabel": "Eliminar el comentario de {author}",
+    "replyTo": "Responder a <strong>{author}</strong>",
+    "replyingTo": "Respondiendo a <strong>{author}</strong>",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "placeholder": "Escribe un comentario para esta tarea (puedes pegar capturas con Ctrl+V)",
+    "addMedia": "Añadir archivos",
+    "submit": "Comentar",
+    "filesSelected": "{count, plural, one {{count} archivo seleccionado} many {{count} de archivos seleccionados} other {{count} archivos seleccionados}}",
+    "previewFile": "Ver archivo",
+    "previewNamed": "Vista previa del archivo {name}",
+    "removeFile": "Quitar el archivo {name}",
+    "remove": "Quitar",
+    "added": "Comentario añadido",
+    "addFailed": "No se pudo comentar",
+    "updated": "Comentario actualizado",
+    "updateFailed": "No se pudo actualizar el comentario",
+    "deleteTitle": "Eliminar comentario",
+    "deleteDescription": "¿Seguro que quieres eliminar este comentario? Las respuestas se conservarán.",
+    "deleted": "Comentario eliminado",
+    "deleteFailed": "No se pudo eliminar el comentario"
+  },
+  "preview": {
+    "title": "Vista previa del adjunto",
+    "openTab": "Abrir en una pestaña nueva",
+    "download": "Descargar"
+  },
+  "history": {
+    "title": "Historial de actividad del feedback",
+    "empty": "Todavía no hay actividad.",
+    "unknown": "Desconocido",
+    "loadFailed": "No se pudo cargar el historial de actividad"
+  },
+  "activity": {
+    "status": {
+      "OPEN": "Abierto",
+      "IN_PROGRESS": "En curso",
+      "AWAITING_REPLY": "Esperando respuesta",
+      "DONE": "Hecho",
+      "CLOSED": "Cerrado"
+    },
+    "action": {
+      "FEEDBACK_CREATED": "Feedback creado",
+      "STATUS_CHANGED": "Estado cambiado",
+      "FEEDBACK_EDITED": "Feedback editado",
+      "FEEDBACK_DELETED": "Feedback eliminado",
+      "COMMENT_ADDED": "Comentario añadido",
+      "COMMENT_REPLIED": "Comentario respondido",
+      "COMMENT_EDITED": "Comentario editado",
+      "COMMENT_DELETED": "Comentario eliminado"
+    }
+  }
+}

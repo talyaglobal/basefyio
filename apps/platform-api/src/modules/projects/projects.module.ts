@@ -11,6 +11,7 @@ import { ProjectDatabaseService } from './project-database.service';
 import { ProjectProvisioningService } from './project-provisioning.service';
 import { ProjectReadonlyRoleService } from './project-readonly-role.service';
 import { ProjectExtraRoleService } from './project-extra-role.service';
+import { ExtraRoleDriftService } from './extra-role-drift.service';
 import { ProjectPoliciesController } from './project-policies.controller';
 import { ProjectPoliciesService } from './project-policies.service';
 import { ProjectDataService } from './project-data.service';
@@ -27,6 +28,7 @@ import { ProjectMagicLinkController } from './project-magic-link.controller';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { SupabaseAuthCompatController } from './supabase-auth-compat.controller';
 import { SupabaseAuthOpenController } from './supabase-auth-open.controller';
+import { AuthBanExpiryService } from './auth-ban-expiry.service';
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 import { ProjectJwtVerifier } from '../../common/auth/project-jwt-verifier';
 import { ProjectMfaService } from './project-mfa.service';
@@ -136,6 +138,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectProvisioningService,
     ProjectReadonlyRoleService,
     ProjectExtraRoleService,
+    ExtraRoleDriftService,
     ProjectPoliciesService,
     ProjectsService,
     ProjectDataService,
@@ -143,6 +146,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectCaptchaService,
     ProjectPasskeyService,
     ProjectSdkAuthService,
+    AuthBanExpiryService,
     SupabaseAuthCompatService,
     ProjectJwtVerifier,
     ProjectMfaService,

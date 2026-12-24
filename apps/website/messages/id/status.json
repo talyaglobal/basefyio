@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "Status basefyio",
+    "description": "Ketersediaan platform basefyio secara langsung: API, dashboard, autentikasi, endpoint database, penyimpanan, dan waktu nyata, diukur tiap 30 detik, dengan riwayat bulanan dan insiden."
+  },
+  "header": {
+    "eyebrow": "Status basefyio",
+    "lastKnown": "Kondisi terakhir yang diketahui",
+    "updated": "diperbarui {time}",
+    "measured": "diukur tiap 30 detik dari {count, plural, other {# titik pemantauan}}",
+    "report": "Laporkan masalah"
+  },
+  "notice": {
+    "done": "Selesai",
+    "invalid": "Tidak valid",
+    "confirmed": "Langganan dikonfirmasi. Anda akan diberi kabar saat insiden dibuka, berubah, dan teratasi.",
+    "confirmInvalid": "Tautan konfirmasi itu sudah tidak valid. Berlangganan lagi untuk mendapatkan tautan baru.",
+    "unsubscribed": "Berhenti berlangganan. Email insiden tidak akan dikirim lagi ke alamat itu.",
+    "unsubscribeInvalid": "Tautan berhenti berlangganan itu sudah tidak valid."
+  },
+  "state": {
+    "operational": "Beroperasi",
+    "degraded": "Tidak optimal",
+    "down": "Down",
+    "unknown": "Tanpa data"
+  },
+  "overall": {
+    "operational": {
+      "title": "Semua sistem beroperasi",
+      "text": "Setiap indikator lolos pemeriksaan terakhirnya."
+    },
+    "degraded": {
+      "title": "Sebagian sistem tidak optimal",
+      "text": "Ada pemeriksaan yang gagal dalam beberapa menit terakhir, atau ada insiden yang masih terbuka. Detail di bawah."
+    },
+    "down": {
+      "title": "Gangguan layanan",
+      "text": "Setidaknya satu indikator sedang down saat ini. Ikuti insiden terbuka di bawah."
+    },
+    "unknown": {
+      "title": "Belum ada pengukuran",
+      "text": "Tidak ada pemeriksaan otomatis yang melapor dalam lima menit terakhir; angka di bawah adalah yang terakhir tercatat."
+    }
+  },
+  "unavailable": "Data status sedang tidak dapat dimuat. Coba lagi sebentar lagi.",
+  "sections": {
+    "open": "Insiden terbuka",
+    "maintenance": "Pemeliharaan terjadwal",
+    "system": "Status sistem",
+    "history": "Riwayat insiden"
+  },
+  "system": {
+    "last90": "90 hari terakhir",
+    "tracked": "Dipantau lewat insiden: tidak ada pemeriksaan otomatis untuk bagian ini, jadi kondisinya adalah yang dilaporkan tim."
+  },
+  "component": {
+    "checks": "{count, plural, other {# pemeriksaan}}",
+    "areas": "{count, plural, other {# area}}",
+    "target": "target {target}%",
+    "met": "Tercapai {target}%",
+    "missed": "Tidak tercapai {target}%",
+    "last90": "90 hari {availability}"
+  },
+  "days": {
+    "chart": "{component}: satu kotak per hari",
+    "future": "{day}: belum tiba",
+    "none": "{day}: tidak ada pengukuran",
+    "measured": "{day}: {availability}% · down {down} mnt dari {total} mnt yang diamati"
+  },
+  "legend": {
+    "good": "99,9% atau lebih baik",
+    "bad": "di bawah 99%",
+    "none": "tidak ada pengukuran"
+  },
+  "month": {
+    "previous": "Sebelumnya",
+    "previousLabel": "Bulan sebelumnya",
+    "next": "Berikutnya",
+    "nextLabel": "Bulan berikutnya",
+    "current": "Bulan ini"
+  },
+  "numbers": {
+    "title": "{month} dalam angka",
+    "final": "final",
+    "inProgress": "bulan masih berjalan",
+    "caption": "Ketersediaan per komponen, {month}",
+    "component": "Komponen",
+    "availability": "Ketersediaan",
+    "target": "Target",
+    "down": "Down",
+    "incidents": "Insiden",
+    "p95": "p95 harian terburuk",
+    "downMinutes": "{minutes} mnt",
+    "observedHours": "/ {hours} jam diamati"
+  },
+  "history": {
+    "noneIn": "Tidak ada insiden yang dilaporkan pada {month}.",
+    "noneThisMonth": "Tidak ada insiden yang dilaporkan bulan ini."
+  },
+  "incident": {
+    "maintenance": "Pemeliharaan",
+    "status": {
+      "INVESTIGATING": "Diselidiki",
+      "IDENTIFIED": "Teridentifikasi",
+      "MONITORING": "Dipantau",
+      "RESOLVED": "Teratasi"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "diselidiki",
+      "IDENTIFIED": "teridentifikasi",
+      "MONITORING": "dipantau",
+      "RESOLVED": "teratasi"
+    },
+    "impact": {
+      "MINOR": "dampak rendah",
+      "MAJOR": "dampak tinggi",
+      "CRITICAL": "dampak kritis"
+    },
+    "impactOther": "dampak {impact}",
+    "ongoing": "berlangsung selama {duration}",
+    "auto": "dibuka oleh pemeriksaan otomatis",
+    "postmortem": "Post-mortem"
+  },
+  "duration": {
+    "minutes": "{minutes} mnt",
+    "hours": "{hours} jam",
+    "hoursMinutes": "{hours} jam {minutes} mnt"
+  },
+  "footer": {
+    "method": "Diukur tiap 30 detik dari dalam jaringan platform, bukan dari internet publik; satu menit dihitung down jika mayoritas titik pemantauan gagal. Target per bulan kalender: 99,97% untuk API, autentikasi, dan endpoint database; 99,9% untuk dashboard, penyimpanan, dan waktu nyata. Pemeliharaan yang diumumkan dikecualikan; deploy tidak dikecualikan. Setiap bulan dicatat saat berakhir dan tetap ditampilkan di sini.",
+    "wrong": "Ada masalah yang tidak ditampilkan di halaman ini? <link>Laporkan masalah</link>."
+  },
+  "subscribe": {
+    "button": "Berlangganan pembaruan",
+    "formLabel": "Berlangganan pembaruan status",
+    "title": "Email insiden",
+    "intro": "Satu email saat insiden dibuka, berubah, atau teratasi. Anda bisa berhenti berlangganan dari email mana pun.",
+    "email": "Alamat email",
+    "sending": "Mengirim…",
+    "send": "Kirim konfirmasi",
+    "close": "Tutup",
+    "failed": "Belum bisa berlangganan saat ini. Coba lagi sebentar lagi.",
+    "already": "Alamat ini sudah menerima pembaruan.",
+    "check": "Periksa kotak masuk Anda: konfirmasikan alamatnya dan selesai.",
+    "unreachable": "Tidak dapat menjangkau API. Coba lagi sebentar lagi."
+  }
+}

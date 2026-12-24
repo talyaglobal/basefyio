@@ -397,7 +397,8 @@ describe('SupabaseImportService.runSyncImport', () => {
 
   function syncing(opts: { tables: string[]; perTable: Record<string, { copied: number; sourceRows: number; destinationRows: number }> }) {
     const svc = service();
-    const destination = { query: jest.fn(), end: jest.fn(async () => undefined), connect: jest.fn() };
+    const repairClient = { query: jest.fn(), release: jest.fn() };
+    const destination = { query: jest.fn(), end: jest.fn(async () => undefined), connect: jest.fn(async () => repairClient) };
     (Pool as unknown as jest.Mock).mockImplementation(() => destination);
     const sourcePool = { query: jest.fn(), end: jest.fn(async () => undefined) };
 
@@ -411,7 +412,7 @@ describe('SupabaseImportService.runSyncImport', () => {
       dryRun: false, examined: 1, added: 1, wouldAdd: 0, skipped: 0, failed: 0, pending: 0,
       results: [{ table: 'bare', columns: ['id'], status: 'added' }],
     }));
-    return { svc, destination, sourcePool };
+    return { svc, destination, sourcePool, repairClient };
   }
 
   it('records what each table held on both sides and never repairs keys unasked', async () => {
@@ -444,7 +445,7 @@ describe('SupabaseImportService.runSyncImport', () => {
   });
 
   it('repairs keys first when asked, and marks the repaired table', async () => {
-    const { svc, destination } = syncing({
+    const { svc, repairClient } = syncing({
       tables: ['bare'],
       perTable: { bare: { copied: 2, sourceRows: 4, destinationRows: 2 } },
     });
@@ -467,7 +468,8 @@ describe('SupabaseImportService.runSyncImport', () => {
     });
 
     expect(order).toEqual(['repair', 'sync']);
-    expect(svc.keys.repairPrimaryKeys).toHaveBeenCalledWith(destination, expect.any(Map), { budgetMs: 600_000 });
+    expect(svc.keys.repairPrimaryKeys).toHaveBeenCalledWith(repairClient, expect.any(Map), { budgetMs: 600_000 });
+    expect(repairClient.release).toHaveBeenCalledTimes(1);
     expect(progress.tables?.[0]).toMatchObject({ table: 'bare', primaryKey: 'added', importedRows: 2 });
   });
 
@@ -936,8 +938,8 @@ describe('SupabaseImportService.importDatabase — a project that is already ser
       query: jest.fn(async (sql: string) => {
         queries.push(sql);
         if (/count\(\*\)::int as n from information_schema\.tables/.test(sql)) return { rows: [{ n: opts.publicTables }] };
-        if (/from information_schema\.tables where table_schema = 'public' and table_name = \$1/.test(sql)) {
-          return { rows: opts.tableExists ? [{ '?column?': 1 }] : [] };
+        if (/from information_schema\.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name = any/.test(sql)) {
+          return { rows: opts.tableExists ? [{ table_name: 'players' }] : [] };
         }
         return { rows: [] };
       }),
@@ -1010,7 +1012,7 @@ describe('SupabaseImportService.copyTableDataFromDirectPostgres', () => {
     const svc = service();
     // One small row, so the page query runs after the row widths are read.
     const { sourceClient, sourcePool, destPool } = pools(async (sql: string) =>
-      sql.startsWith('SELECT ctid') ? { rows: [{ t: '(0,1)', w: '10' }] } : { rows: [] },
+      sql.startsWith('SELECT tableoid') ? { rows: [{ t: '(0,1)', w: '10' }] } : { rows: [] },
     );
     await svc.copyTableDataFromDirectPostgres(sourcePool, destPool, 'drag_runs', COLUMNS);
     const sql = sourceClient.query.mock.calls.map((c: any[]) => c[0] as string).find((q: string) => q.startsWith('SELECT "id"'))!;
@@ -1172,6 +1174,23 @@ describe('SupabaseImportService.importAuth', () => {
     expect(progress.warnings.join('\n')).toMatch(/1 user\(s\) have a password in a format that cannot be verified/);
     expect(progress.warnings.join('\n')).toMatch(/banned at the source were imported disabled/);
     expect(progress.warnings.join('\n')).not.toMatch(/passwords were not carried over/);
+  });
+
+  it('a ban keeps its end date, a ban without an end stays, an ended one is no ban', async () => {
+    const svc = authService([
+      sourceUser('11111111-1111-1111-1111-111111111111', 'timed@example.com', { banned_until: '2999-01-01T00:00:00Z' }),
+      sourceUser('22222222-2222-2222-2222-222222222222', 'forever@example.com', { banned_until: 'infinity' }),
+      sourceUser('33333333-3333-3333-3333-333333333333', 'over@example.com', { banned_until: '2020-01-01T00:00:00Z' }),
+    ]);
+    svc.bans = { schedule: jest.fn(async () => undefined) };
+    await run(svc, progressOf());
+    const [, batch] = svc.keycloak.importRealmUsers.mock.calls[0];
+    expect(batch.map((u: any) => [u.enabled, u.attributes.banned_until])).toEqual([
+      [false, ['2999-01-01T00:00:00.000Z']],
+      [false, undefined],
+      [true, undefined],
+    ]);
+    expect(svc.bans.schedule.mock.calls).toEqual([['realm-p1', '11111111-1111-1111-1111-111111111111', Date.parse('2999-01-01T00:00:00Z')]]);
   });
 
   it('without the database password, users still arrive with their ids and the warning says why passwords did not', async () => {

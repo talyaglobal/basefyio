@@ -86,6 +86,10 @@ import { assertSafePath } from '../../query/filter-object';
 /** Upper bound for find()/count() totals — keeps huge scans bounded. */
 const COUNT_LIMIT = 100_000;
 const DEFAULT_COLLECTION = 'records';
+/** Longest a list, count or pipeline may run on the server. */
+const QUERY_TIMEOUT_MS = 30_000;
+/** Largest pipeline answer, as JSON: it is held in this process's memory, which all projects share. */
+export const MAX_AGGREGATE_BYTES = 32 * 1024 * 1024;
 
 /** Read paths never carry the stored vector. */
 const NO_VECTORS = { vectors: 0 } as const;
@@ -106,6 +110,16 @@ const MAX_VECTOR_LIMIT = 100;
 const MAX_VECTOR_BATCH = 100;
 /** Server error code for an operation that exceeded maxTimeMS. */
 const MAX_TIME_MS_EXPIRED = 50;
+
+/** The driver's "ran too long" as an answer the caller can act on; every other error as it is. */
+function queryError(err: any): unknown {
+  if (err?.code === MAX_TIME_MS_EXPIRED || err?.codeName === 'MaxTimeMSExpired') {
+    return new QueryValidationError(
+      `The query did not finish within ${QUERY_TIMEOUT_MS / 1000} seconds. Narrow it with a filter.`,
+    );
+  }
+  return err;
+}
 
 /** Stored field holding a vector of this width. */
 export function vectorField(dims: number): string {
@@ -168,7 +182,7 @@ interface MongoCollectionLike {
     update: Record<string, unknown>,
   ): Promise<UpdateResultLike>;
   deleteOne(filter: Record<string, unknown>): Promise<{ deletedCount?: number }>;
-  aggregate(pipeline: Record<string, unknown>[]): MongoCursorLike;
+  aggregate(pipeline: Record<string, unknown>[], options?: Record<string, unknown>): MongoCursorLike;
   createIndex(
     spec: Record<string, 1 | -1>,
     options?: Record<string, unknown>,
@@ -291,10 +305,18 @@ export class MongoDataEngine implements DataEngine {
       const { MongoClient } = this.loadDriver();
       const uri = this.config.connectionString || 'mongodb://localhost:27017';
       const client = new MongoClient(uri);
-      this.connecting = client.connect().then(() => {
-        this.client = client;
-        return client;
-      });
+      this.connecting = client.connect().then(
+        () => {
+          this.client = client;
+          return client;
+        },
+        async (err) => {
+          // Forget the failed attempt: the next call connects afresh instead of failing until a restart.
+          this.connecting = null;
+          await client.close().catch(() => undefined);
+          throw err;
+        },
+      );
     }
     return this.connecting;
   }
@@ -407,10 +429,25 @@ export class MongoDataEngine implements DataEngine {
       entity: aggregation.entity,
     });
 
-    const rows = await col.aggregate(pipeline).toArray();
-    const data = reshaped
-      ? (rows as JsonObject[])
-      : rows.map((row) => flattenStored(row as unknown as StoredDoc));
+    const data: JsonObject[] = [];
+    let bytes = 0;
+    const cursor = col.aggregate(pipeline, { maxTimeMS: QUERY_TIMEOUT_MS });
+    try {
+      for await (const row of cursor) {
+        const out = reshaped ? (row as JsonObject) : flattenStored(row as unknown as StoredDoc);
+        bytes += Buffer.byteLength(JSON.stringify(out), 'utf8');
+        if (bytes > MAX_AGGREGATE_BYTES) {
+          throw new QueryValidationError(
+            `The pipeline returns more than ${MAX_AGGREGATE_BYTES / 1024 / 1024} MB. Add a $limit, or keep fewer fields with $project.`,
+          );
+        }
+        data.push(out);
+      }
+    } catch (err) {
+      throw queryError(err);
+    } finally {
+      await cursor.close().catch(() => undefined);
+    }
 
     return { data, total: data.length, hasMore: false };
   }
@@ -566,10 +603,6 @@ class MongoEntityCollection implements EntityCollection {
     this.checkDocSize(patch);
     const col = await this.engine._records();
 
-    if (opts?.ifMatch !== undefined) {
-      await this.assertVersion(id, opts.ifMatch);
-    }
-
     const set: Record<string, unknown> = {
       'envelope.updatedAt': new Date().toISOString(),
     };
@@ -578,14 +611,14 @@ class MongoEntityCollection implements EntityCollection {
     }
 
     const updated = await col.findOneAndUpdate(
-      this.scope({ _id: id }),
+      this.recordScope(id, opts?.ifMatch),
       {
         $set: set,
         $inc: { 'envelope.version': 1, 'envelope.eventSequence': 1 },
       },
       { returnDocument: 'after', projection: NO_VECTORS },
     );
-    if (!updated) throw new DocumentNotFoundError(this.entity, id);
+    if (!updated) throw await this.missOf(id, opts?.ifMatch);
     return flattenStored(updated as unknown as StoredDoc);
   }
 
@@ -593,19 +626,15 @@ class MongoEntityCollection implements EntityCollection {
     this.checkDocSize(doc);
     const col = await this.engine._records();
 
-    if (opts?.ifMatch !== undefined) {
-      await this.assertVersion(id, opts.ifMatch);
-    }
-
     const updated = await col.findOneAndUpdate(
-      this.scope({ _id: id }),
+      this.recordScope(id, opts?.ifMatch),
       {
         $set: { data: doc, 'envelope.updatedAt': new Date().toISOString() },
         $inc: { 'envelope.version': 1, 'envelope.eventSequence': 1 },
       },
       { returnDocument: 'after', projection: NO_VECTORS },
     );
-    if (!updated) throw new DocumentNotFoundError(this.entity, id);
+    if (!updated) throw await this.missOf(id, opts?.ifMatch);
     return flattenStored(updated as unknown as StoredDoc);
   }
 
@@ -673,24 +702,31 @@ class MongoEntityCollection implements EntityCollection {
     const limit = Math.min(Math.max(q.limit ?? 50, 1), 1000);
     const offset = Math.max(q.offset ?? 0, 0);
 
-    let cursor = col.find(filter);
-    cursor = q.sort?.length
-      ? cursor.sort(sortToMongo(q.sort))
-      : cursor.sort({ 'envelope.createdAt': -1 });
+    let cursor = col.find(filter).maxTimeMS(QUERY_TIMEOUT_MS);
+    // The id is the last sort key: records with the same sort value would otherwise come back in a different order
+    // on each page, so one is repeated and another never seen. The plain listing reads the createdAt index, whose
+    // order is the same every time.
+    const sort: Record<string, 1 | -1> = q.sort?.length ? sortToMongo(q.sort) : { 'envelope.createdAt': -1 };
+    if ((q.sort?.length || q.filter) && !('_id' in sort)) sort._id = 1;
+    cursor = cursor.sort(sort);
     // A selection is an inclusion projection (no vectors); otherwise exclude them.
     cursor = cursor.project(q.select?.length ? selectToMongo(q.select) : NO_VECTORS);
     cursor = cursor.skip(offset).limit(limit);
 
     const [rows, total] = await Promise.all([
       cursor.toArray(),
-      col.countDocuments(filter, { limit: COUNT_LIMIT }),
-    ]);
+      col.countDocuments(filter, { limit: COUNT_LIMIT, maxTimeMS: QUERY_TIMEOUT_MS }),
+    ]).catch((err) => {
+      throw queryError(err);
+    });
+    // The total stops at COUNT_LIMIT; from there on a full page means that there may be more.
+    const hasMore = offset + rows.length < total || (total >= COUNT_LIMIT && rows.length === limit);
 
     return {
       data: rows.map((r) => flattenStored(r as unknown as StoredDoc)),
       total,
-      hasMore: offset + rows.length < total,
-      nextCursor: offset + rows.length < total ? String(offset + limit) : undefined,
+      hasMore,
+      nextCursor: hasMore ? String(offset + limit) : undefined,
     };
   }
 
@@ -699,7 +735,9 @@ class MongoEntityCollection implements EntityCollection {
     const query = filter
       ? { $and: [this.scope(), filterToMongo(filter)] }
       : this.scope();
-    return col.countDocuments(query, { limit: COUNT_LIMIT });
+    return col.countDocuments(query, { limit: COUNT_LIMIT, maxTimeMS: QUERY_TIMEOUT_MS }).catch((err) => {
+      throw queryError(err);
+    });
   }
 
   async ensureIndexes(defs: IndexDef[]): Promise<void> {
@@ -780,20 +818,7 @@ class MongoEntityCollection implements EntityCollection {
     const col = await this.engine._records();
     const stored = this.storedVector(vec, opts);
     const res = await col.updateOne(this.recordScope(id, opts?.ifVersion), this.vectorUpdate(stored));
-    if (!res.matchedCount) {
-      if (opts?.ifVersion !== undefined) {
-        const current = await col.findOne(this.scope({ _id: id }), { projection: { envelope: 1 } });
-        if (current) {
-          throw new ConcurrencyError(
-            this.entity,
-            id,
-            opts.ifVersion,
-            (current as unknown as StoredDoc).envelope.version,
-          );
-        }
-      }
-      throw new DocumentNotFoundError(this.entity, id);
-    }
+    if (!res.matchedCount) throw await this.missOf(id, opts?.ifVersion);
     return this.toInfo(id, stored) as VectorInfo;
   }
 
@@ -1024,13 +1049,16 @@ class MongoEntityCollection implements EntityCollection {
     }
   }
 
-  private async assertVersion(id: string, expected: number): Promise<void> {
-    const col = await this.engine._records();
-    const current = await col.findOne(this.scope({ _id: id }), { projection: { envelope: 1 } });
-    if (!current) throw new DocumentNotFoundError(this.entity, id);
-    const actual = (current as unknown as StoredDoc).envelope.version;
-    if (actual !== expected) {
-      throw new ConcurrencyError(this.entity, id, expected, actual);
+  /** Why a write pinned to a version matched nothing: the record moved on, or it is not there. */
+  private async missOf(id: string, expected?: number): Promise<Error> {
+    if (expected !== undefined) {
+      const col = await this.engine._records();
+      const current = await col.findOne(this.scope({ _id: id }), { projection: { envelope: 1 } });
+      if (current) {
+        const actual = (current as unknown as StoredDoc).envelope.version;
+        return new ConcurrencyError(this.entity, id, expected, actual);
+      }
     }
+    return new DocumentNotFoundError(this.entity, id);
   }
 }

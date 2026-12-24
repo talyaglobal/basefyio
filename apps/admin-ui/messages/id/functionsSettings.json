@@ -1,0 +1,15 @@
+{
+  "offTitle": "Matikan Fungsi?",
+  "offDescription": "Semua fungsi proyek ini langsung berhenti menjawab, dan jadwalnya berhenti berjalan. Kode, versi, dan secret tetap disimpan; menyalakannya lagi akan memulihkannya.",
+  "offConfirm": "Matikan",
+  "turnedOn": "Fungsi diaktifkan",
+  "turnedOff": "Fungsi dimatikan",
+  "changeFailed": "Tidak dapat mengubah Fungsi",
+  "title": "Fungsi",
+  "description": "Jalankan TypeScript Anda sendiri di <code>{address}</code>. Paket Anda ({plan}) mengizinkan {functions, plural, other {# fungsi}}, {calls, plural, other {# panggilan sebulan}}, {seconds} dtk per panggilan, dan {concurrency, plural, other {# panggilan sekaligus}}. Saat batas tercapai, panggilan ditolak sampai penghitung direset pada tanggal 1 atau Anda upgrade; tidak ada tagihan untuk Fungsi.",
+  "suspended": "Fungsi ditangguhkan untuk proyek ini. Hubungi {email}.",
+  "suspendedReason": "Fungsi ditangguhkan untuk proyek ini: {reason}. Hubungi {email}.",
+  "notInPlan": "Paket tim ini tidak menyertakan Fungsi.",
+  "freeTier": "Di paket Free, {cap, plural, other {Fungsi bisa diaktifkan di # proyek per akun}} (saat ini {used} di proyek lain).",
+  "enabled": "Aktifkan Fungsi untuk proyek ini"
+}

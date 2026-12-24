@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "basefyio 소개",
+    "description": "basefyio는 Talya Smart의 오픈 소스 백엔드 플랫폼입니다. 모든 프로젝트에 전용 SQL 데이터베이스, 인증, 스토리지, REST API를 제공합니다. 대상 사용자와 연락 방법을 안내합니다."
+  },
+  "page": {
+    "breadcrumbHome": "홈",
+    "breadcrumbAbout": "소개",
+    "lead": "basefyio는 개발자를 위한 BaaS(backend-as-a-service) 플랫폼입니다. 모든 프로젝트에 전용 SQL 데이터베이스, 분리된 인증 영역(realm), S3 호환 객체 스토리지, 자동 생성 REST API가 제공되며, 플랫폼 전체를 자체 인프라에서 실행할 수 있습니다.",
+    "domain": "제품 웹사이트는 basefyio.com입니다. {other}처럼 이름이 비슷한 사이트와는 관련이 없습니다."
+  },
+  "facts": {
+    "title": "한눈에 보는 정보",
+    "caption": "한눈에 보는 basefyio",
+    "source": "요금",
+    "labels": {
+      "name": "이름",
+      "madeBy": "만든 곳",
+      "licenses": "라이선스",
+      "hosting": "호스팅",
+      "freePlan": "Free 플랜",
+      "paidPlans": "유료 플랜",
+      "status": "상태"
+    },
+    "values": {
+      "name": "basefyio(웹사이트: basefyio.com)",
+      "licenses": "서버와 대시보드는 AGPL-3.0-or-later, SDK와 CLI는 MIT",
+      "hosting": "basefyio 호스팅 또는 자체 서버",
+      "freePlan": "{price}, 프로젝트 {projects, plural, other {#개}}, 데이터베이스 {databaseGb, number} GB, 파일 스토리지 {storageGb, number} GB(한도는 조직별로 적용)",
+      "paidPlans": "Pro 월 {proPrice}(출시 기념 특가이며, 출시 특가가 끝나면 정상가 월 {proRegular} 적용), Enterprise 월 {enterprisePrice}부터(출시 기념 특가, 정상 시작가는 월 {enterpriseRegular})",
+      "status": "정식 출시"
+    }
+  },
+  "what": {
+    "title": "basefyio란",
+    "body": "basefyio는 멀티 테넌트 플랫폼입니다. 하나의 설치본이 여러 프로젝트를 관리하며, 각 프로젝트는 서로 분리되어 있습니다. 데이터베이스, 인증, 스토리지, REST API 외에도 실시간 변경 이벤트, 자동화 플로, AI 검색(임베딩 및 RAG 쿼리), 스프레드시트를 테이블로 바꾸는 App Builder, SQL 편집기가 있는 대시보드, JavaScript/TypeScript SDK, 명령줄 도구가 포함됩니다. 이 제품은 정식 출시되었습니다."
+  },
+  "audience": {
+    "title": "이런 분들을 위해",
+    "body": "인증, 스토리지, API를 직접 만들지 않고도 백엔드를 갖추고 싶고, 데이터가 실행되는 곳을 직접 소유하는 것을 중요하게 여기는 개발자와 소규모 팀을 위한 제품입니다. <useCases>활용 사례</useCases>와 <guide>스타트업을 위한 백엔드 선택 가이드</guide>를 읽어 보거나, basefyio를 <compare>다른 플랫폼</compare>과 비교해 보세요."
+  },
+  "builder": {
+    "title": "만드는 사람들",
+    "body": "basefyio는 Talya Smart가 개발하고 운영합니다. 서버와 대시보드는 AGPL-3.0-or-later 오픈 소스이며, 클라이언트 SDK와 CLI는 MIT 라이선스입니다. 소스는 <github>GitHub</github>에 있습니다."
+  },
+  "contact": {
+    "title": "문의",
+    "body": "문의 메일: <mail>{email}</mail>. 문서는 <docs>문서 사이트</docs>에서, 서비스 상태는 <status>상태 페이지</status>에서 확인할 수 있습니다. 법적 고지: <privacy>개인정보처리방침</privacy> 및 <terms>이용 약관</terms>."
+  }
+}

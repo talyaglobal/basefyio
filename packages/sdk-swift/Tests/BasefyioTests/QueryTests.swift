@@ -15,6 +15,40 @@ final class QueryTests: XCTestCase {
         XCTAssertEqual(res.count, 42)
     }
 
+    func testSelectAfterAWriteNamesTheColumnsItReturns() async throws {
+        let c = try makeClient { _, _ in jsonReply([]) }
+        try await c.from("t").insert(["a": 1], returning: false).select("id").execute()
+        try await c.from("t").update(["a": 1]).eq("id", 7).select("id").execute()
+        try await c.from("t").delete().eq("id", 7).select().execute()
+        let calls = MockProtocol.requests.map { "\($0.request.httpMethod!) \($0.request.url!.query ?? "")" }
+        XCTAssertEqual(calls, ["POST select=id", "PATCH select=id&id=eq.7", "DELETE id=eq.7"])
+        for r in MockProtocol.requests { XCTAssertEqual(r.request.value(forHTTPHeaderField: "Prefer"), "return=representation") }
+    }
+
+    func testALimitOnAnUpdateOrDeleteIsRefused() async throws {
+        let c = try makeClient { _, _ in jsonReply([]) }
+        for q in [c.from("t").delete().eq("a", 1).limit(1), c.from("t").update(["a": 1]).eq("a", 1).range(0, 1)] {
+            do {
+                _ = try await q.execute()
+                XCTFail("expected an error")
+            } catch is BasefyioError {}
+        }
+        XCTAssertTrue(MockProtocol.requests.isEmpty)
+        try await c.from("t").update(["a": 1]).eq("id", 1).single().execute()
+        XCTAssertEqual(MockProtocol.requests.count, 1)
+    }
+
+    func testNumbersOfAReturnedRowStayNumbersAndDatesKeepMilliseconds() throws {
+        let row = try JSONSerialization.jsonObject(with: Data(#"{"one":1,"zero":0,"yes":true,"half":0.5}"#.utf8)) as! JSON
+        XCTAssertEqual(formatValue(row["one"]), "1")
+        XCTAssertEqual(formatValue(row["zero"]), "0")
+        XCTAssertEqual(formatValue(row["yes"]), "true")
+        XCTAssertEqual(formatValue(row["half"]), "0.5")
+        XCTAssertEqual(formatValue(true), "true")
+        XCTAssertEqual(formatValue(1), "1")
+        XCTAssertEqual(formatValue(Date(timeIntervalSince1970: 0.5)), "1970-01-01T00:00:00.500Z")
+    }
+
     func testFiltersRenderTheWayTheDataAPIReadsThem() throws {
         let c = try makeClient { _, _ in jsonReply([]) }
         let q = c.from("t").inList("status", ["open", "in progress", "a,b"]).isValue("deleted_at", nil).not("role", "eq", "admin").or("a.eq.1,b.eq.2")

@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { getHeadTranslations } from "@/i18n/head-translations";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
-import { Block, FaqList, Measure, NextStep, PageHeader, formatLongDate } from "@/components/page/parts";
+import { Block, FaqList, Measure, NextStep, PageHeader } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
+import { formatDate } from "@/lib/i18n/dates";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
 import { GUIDE_STARTUP_BACKEND_UPDATED } from "@/lib/seo/dates";
 import { getSiteUrlFromRequest, getAppSignupUrl } from "@/lib/site-url";
@@ -122,6 +127,12 @@ export default async function StartupBackendGuide() {
   const url = `${base}${PATH}`;
   const signupUrl = getAppSignupUrl();
 
+  const [body, crumbs, headCrumbs] = await Promise.all([
+    bodyLanguage(PATH),
+    getTranslations("content.breadcrumbs"),
+    getHeadTranslations("content.breadcrumbs"),
+  ]);
+
   return (
     <SiteShell>
       <JsonLd data={faqSchema(FAQS)} />
@@ -135,20 +146,21 @@ export default async function StartupBackendGuide() {
           siteUrl: base,
         })}
       />
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: TITLE, url },
+            { name: crumbs("home"), schemaName: headCrumbs("home"), url: `${base}/` },
+            { name: TITLE, url, language: body },
           ]}
         />
+        <EnglishOnlyNotice className="mb-6" />
 
         <PageHeader
           title="Best database and backend for startups"
           lead="For most startups the best choice is a managed SQL database wrapped in a backend platform that already provides authentication, file storage and an API. Supabase is the most established option; Firebase suits mobile-first apps with document data; basefyio, Appwrite and PocketBase suit teams that want to self-host."
           meta={
             <>
-              Last updated: <time dateTime={UPDATED}>{formatLongDate(UPDATED)}</time>. Written by the basefyio team, so
+              Last updated: <time dateTime={UPDATED}>{formatDate(UPDATED, "en")}</time>. Written by the basefyio team, so
               read our own entry with that in mind.
             </>
           }
@@ -158,7 +170,7 @@ export default async function StartupBackendGuide() {
           <Table
             caption="Six backend options for a startup"
             density="prose"
-            source={{ label: "Each project's public documentation, linked in the first column" }}
+            source={{ label: "Each project's public documentation, linked in the first column", language: body }}
             sourceDate={UPDATED}
             sourceDateLabel="Last reviewed"
           >

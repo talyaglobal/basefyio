@@ -1,0 +1,70 @@
+{
+  "label": "Proyecto",
+  "sections": "Secciones del proyecto",
+  "nav": {
+    "overview": "Resumen",
+    "data": "Datos",
+    "sqlEditor": "Editor SQL",
+    "query": "Consulta",
+    "database": "Base de datos",
+    "advisors": "Asesores",
+    "storage": "Almacenamiento",
+    "auth": "Autenticación",
+    "restApi": "API REST",
+    "realtime": "Tiempo real",
+    "connection": "Conexión",
+    "backup": "Copias y exportación",
+    "branches": "Ramas",
+    "integrations": "Integraciones",
+    "flows": "Flujos",
+    "functions": "Funciones",
+    "embeddings": "IA / Embeddings",
+    "settings": "Ajustes",
+    "logs": "Logs del proyecto",
+    "documentation": "Documentación"
+  },
+  "heading": "{page} · {project}",
+  "headingFallback": "Proyecto",
+  "apiKeys": {
+    "title": "Claves de API",
+    "copy": "Copiar clave anon",
+    "copied": "Clave anon copiada",
+    "copyFailed": "No se pudo copiar al portapapeles"
+  },
+  "menu": {
+    "open": "Abrir el menú del proyecto",
+    "button": "Menú",
+    "resize": "Cambiar el tamaño de la barra lateral"
+  },
+  "refreshFailed": "No se pudo actualizar el proyecto",
+  "movedToTrash": "Este proyecto se movió a la papelera",
+  "missing": {
+    "title": "Proyecto no encontrado",
+    "description": "Este proyecto no existe o no tienes acceso a él."
+  },
+  "loadFailed": {
+    "title": "No se pudo cargar el proyecto",
+    "description": "Algo salió mal al cargar este proyecto. Inténtalo de nuevo en un momento."
+  },
+  "allProjects": "Todos los proyectos",
+  "wake": {
+    "title": "Este proyecto está desactivado",
+    "byMember": "Un miembro del equipo desactivó «{name}». Su API, inicio de sesión, almacenamiento y tiempo real no responden hasta que se active. No se ha eliminado nada. ¿Quieres activarlo ahora?",
+    "idle": "«{name}» no recibió solicitudes durante un tiempo, así que se desactivó. No se ha eliminado nada. ¿Quieres activarlo ahora?",
+    "confirm": "Sí, activarlo",
+    "cancel": "No, ahora no",
+    "done": "El proyecto vuelve a estar activo",
+    "failed": "No se pudo activar el proyecto"
+  },
+  "paused": {
+    "notice": "<strong>Este proyecto está desactivado.</strong> Su API, inicio de sesión, almacenamiento y tiempo real no responden. Los miembros del equipo pueden abrirlo aquí y ejecutar SQL desde el panel.",
+    "activate": "Activar",
+    "activating": "Activando…"
+  },
+  "crashed": "Algo salió mal al cargar este proyecto.",
+  "dbTlsNotice": {
+    "title": "Activa TLS en tu conexión a la base de datos.",
+    "text": "Las conexiones a db.basefyio.com ahora requieren TLS. Las apps que se conectan sin cifrado se rechazan. Añade <code>sslmode=require</code> a tu cadena de conexión; el host, el puerto, el usuario y la contraseña no cambian.",
+    "guide": "Guía de conexión"
+  }
+}

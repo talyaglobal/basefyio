@@ -1,12 +1,9 @@
 /** Pure display helpers for the Feedbacks page. */
+import type { AppMessages } from '@/lib/i18n/messages';
+import type { Translator } from '@/lib/i18n/translator';
 
-const STATUS_LABELS: Record<string, string> = {
-  OPEN: 'Open',
-  IN_PROGRESS: 'In progress',
-  AWAITING_REPLY: 'Awaiting reply',
-  DONE: 'Done',
-  CLOSED: 'Closed',
-};
+type ActivityStatus = keyof AppMessages['feedbacks']['activity']['status'];
+type ActivityAction = keyof AppMessages['feedbacks']['activity']['action'];
 
 /** Old product domain -> current one, so stored "Page" links keep working. */
 export function currentPageUrl(url: string): string {
@@ -39,15 +36,17 @@ export function feedbackAuthor(fb: {
   return name || fb.user?.email?.trim() || '';
 }
 
-/** STATUS_CHANGED -> "Status changed". */
-export function activityActionLabel(action: string): string {
+/** STATUS_CHANGED -> "Status changed"; an action without a message of its own is written from its code. */
+export function activityActionLabel(action: string, t: Translator<'feedbacks.activity'>): string {
+  const key = `action.${action as ActivityAction}` as const;
+  if (t.has(key)) return t(key);
   const text = action.replaceAll('_', ' ').toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** "OPEN → IN_PROGRESS" -> "Open → In progress"; other detail text is left alone. */
-export function activityDetailLabel(detail: string): string {
-  return detail.replace(/\b(OPEN|IN_PROGRESS|AWAITING_REPLY|DONE|CLOSED)\b/g, (s) => STATUS_LABELS[s] ?? s);
+export function activityDetailLabel(detail: string, t: Translator<'feedbacks.activity'>): string {
+  return detail.replace(/\b(OPEN|IN_PROGRESS|AWAITING_REPLY|DONE|CLOSED)\b/g, (s) => t(`status.${s as ActivityStatus}`));
 }
 
 /**
@@ -194,18 +193,16 @@ export function rootBadgeTitle(n: number): string {
   return `${n} feedback${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} the team's attention and ${n === 1 ? 'is' : 'are'} unread (new, or the reporter replied last).`;
 }
 
-const feedbacksOf = (n: number, one: string, many: string) => `${n} of your feedbacks ${n === 1 ? one : many}`;
-
-/** Tooltip of the sidebar badge: explains both counts. It is not the number of Open feedbacks. */
-export function feedbackBadgeTitle(changed: number, awaiting = 0): string {
-  const parts: string[] = [];
-  if (awaiting > 0) parts.push(`${feedbacksOf(awaiting, 'is', 'are')} awaiting your reply`);
-  if (changed > 0) parts.push(`${feedbacksOf(changed, 'has', 'have')} a new status or reply since you last looked`);
-  return `${parts.join('; ')}. This is not the number of Open feedbacks.`;
+/**
+ * Which message explains the sidebar badge (`shell.nav.feedbackBadge`): it names both counts, or the one
+ * there is. The badge is not the number of Open feedbacks.
+ */
+export function feedbackBadgeKind(changed: number, awaiting = 0): 'awaiting' | 'changed' | 'both' {
+  if (awaiting > 0) return changed > 0 ? 'both' : 'awaiting';
+  return 'changed';
 }
 
 /** Says which items the Issues and Ideas counts include: they follow the selected status (and search). */
-export function typeCountsNote(status: string | null): string {
-  if (!status) return 'Issues and Ideas count feedbacks of every status.';
-  return `Issues and Ideas count only feedbacks with the status ${STATUS_LABELS[status] ?? status}.`;
+export function typeCountsNote(status: string | null, t: Translator<'feedbacks.typeCounts'>): string {
+  return status ? t('one', { status }) : t('every');
 }

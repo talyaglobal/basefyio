@@ -110,6 +110,7 @@ export async function collectAccountExport(
       notifyBrowserPush: true,
       toursAutoEnabled: true,
       toursSeen: true,
+      locale: true,
       marketingConsentAt: true,
       marketingConsentSource: true,
       marketingOptOutAt: true,
@@ -309,6 +310,7 @@ export async function collectAccountExport(
       createdAt: user.createdAt,
       lastSignInAt: user.lastLoginAt,
       twoFactorEnabledAt: user.mfaEnrolledAt,
+      locale: user.locale,
       notifications: {
         signIn: user.notifySignIn,
         signInFromNewDeviceOnly: user.notifySignInNewDevice,
@@ -393,7 +395,8 @@ export function accountExportReadme(email: string, createdAt: Date, auditTruncat
     'Files',
     '-----',
     'profile.json       Your profile: id, e-mail, name, role, sign-up and last sign-in time,',
-    '                   two-factor status, notification and product news preferences, guided tours.',
+    '                   two-factor status, interface language, notification and product news',
+    '                   preferences, guided tours.',
     'consent.json       When you accepted the terms of service and privacy notice (and which versions),',
     '                   your marketing consent (time and where it was given) and any withdrawal,',
     '                   whether the account was disabled, and migration consents you gave.',
@@ -418,7 +421,7 @@ export function accountExportReadme(email: string, createdAt: Date, auditTruncat
     '  project export: open the project, then Backup & Export in the dashboard.',
     '',
     'This download link expires 7 days after the archive was made; the file is then deleted.',
-    'Questions, or a request to correct or delete data: support@talyasmart.com',
+    'Questions, or a request to correct or delete data: support@basefyio.com',
     '',
   ].join('\n');
 }

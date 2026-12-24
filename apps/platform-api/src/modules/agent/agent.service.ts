@@ -14,6 +14,7 @@ import type { CreateThreadDto } from './dto/create-thread.dto';
 import type { AddMessageDto } from './dto/add-message.dto';
 import type { ListThreadsQuery } from './dto/list-threads.query';
 import type { ListMessagesQuery } from './dto/list-messages.query';
+import { coded } from '../../common/errors/coded';
 
 @Injectable()
 export class AgentService {
@@ -71,7 +72,7 @@ export class AgentService {
   ) {
     await this.assertProjectAccess(projectId, userId);
     const thread = await this.repo.getThread(projectId, threadId);
-    if (!thread) throw new NotFoundException('Thread not found');
+    if (!thread) throw new NotFoundException(coded('AGENT_THREAD_NOT_FOUND', 'Thread not found'));
     return thread;
   }
 
@@ -86,7 +87,7 @@ export class AgentService {
     await this.assertProjectAccess(projectId, userId);
     // Thread existence + project-scope check in one query.
     const thread = await this.repo.getThread(projectId, threadId);
-    if (!thread) throw new NotFoundException('Thread not found');
+    if (!thread) throw new NotFoundException(coded('AGENT_THREAD_NOT_FOUND', 'Thread not found'));
 
     const message = await this.repo.addMessage({
       threadId,
@@ -116,7 +117,7 @@ export class AgentService {
   ) {
     await this.assertProjectAccess(projectId, userId);
     const thread = await this.repo.getThread(projectId, threadId);
-    if (!thread) throw new NotFoundException('Thread not found');
+    if (!thread) throw new NotFoundException(coded('AGENT_THREAD_NOT_FOUND', 'Thread not found'));
 
     return this.repo.listMessages(projectId, threadId, {
       limit: query.limit ?? 50,
@@ -144,13 +145,13 @@ export class AgentService {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: 'ACTIVE' },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     if (userId) {
       const membership = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!membership) throw new ForbiddenException('Not a member of this team');
+      if (!membership) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     }
     return project;
   }

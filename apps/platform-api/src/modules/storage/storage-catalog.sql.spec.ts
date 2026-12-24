@@ -1,3 +1,4 @@
+import { validateHeaderValue } from 'http';
 import {
   UPSERT_OBJECT_SQL,
   catalogFieldsFromMeta,
@@ -5,6 +6,7 @@ import {
   isUuid,
   objectMetadata,
   upsertBucketParams,
+  userMetadataHeader,
   upsertObjectParams,
 } from './storage-catalog.sql';
 
@@ -78,6 +80,23 @@ describe('upsertBucketParams', () => {
       upsertBucketParams({ name: 'avatars', public: true, fileSizeLimit: 10, allowedMimeTypes: ['image/*'], owner: 'u' }),
     ).toEqual(['avatars', true, 10, ['image/*'], null, 'u']);
     expect(upsertBucketParams({ name: 'x', public: false })).toEqual(['x', false, null, null, null, null]);
+  });
+});
+
+describe('userMetadataHeader', () => {
+  it('writes every letter in a form an HTTP header takes, and reads it back unchanged', () => {
+    const metadata = { firma: 'Şirket ığüşöç', emoji: '🙂', quote: '"\\', line: 'a\nb' };
+    const header = userMetadataHeader(metadata)!;
+    expect(() => validateHeaderValue('x-amz-meta-user-metadata', header)).not.toThrow();
+    expect(header).toMatch(/^[\x20-\x7e]*$/);
+    expect(catalogFieldsFromMeta({ 'x-amz-meta-user-metadata': header }).userMetadata).toEqual(metadata);
+  });
+
+  it('is left out, never cut, when it does not fit with the other metadata', () => {
+    expect(userMetadataHeader({ a: 'x'.repeat(1800) })).toContain('x'.repeat(1800));
+    expect(userMetadataHeader({ a: 'x'.repeat(1800) }, { 'x-amz-meta-owner': 'o'.repeat(100) })).toBeNull();
+    expect(userMetadataHeader({ a: 'x'.repeat(1800) }, { 'Cache-Control': 'o'.repeat(100) })).not.toBeNull();
+    expect(userMetadataHeader({ a: 'x'.repeat(3000) })).toBeNull();
   });
 });
 

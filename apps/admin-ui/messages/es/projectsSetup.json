@@ -1,0 +1,38 @@
+{
+  "title": "Configurando tu proyecto",
+  "progress": "Suele tardar menos de un minuto. Puedes salir de esta página; el proyecto se seguirá configurando. {done, number} de {total, number} pasos completados.",
+  "failedTitle": "La configuración del proyecto falló",
+  "failedDescription": "No ha quedado nada: se eliminó todo lo creado para este proyecto.",
+  "failedReason": "La configuración del proyecto falló.",
+  "ready": "El proyecto «{name}» está listo",
+  "steps": {
+    "database": {
+      "label": "Base de datos",
+      "description": "Base de datos PostgreSQL, roles y seguridad a nivel de fila"
+    },
+    "authentication": {
+      "label": "Autenticación",
+      "description": "Realm de inicio de sesión y claves de API"
+    },
+    "api": {
+      "label": "API",
+      "description": "API REST y pooler de conexiones"
+    }
+  },
+  "state": {
+    "pending": "En espera",
+    "running": "En curso",
+    "done": "Hecho",
+    "failed": "Falló"
+  },
+  "retry": "Reintentar",
+  "retryFailed": "No se pudo reintentar la configuración",
+  "delete": {
+    "button": "Eliminar proyecto",
+    "title": "¿Eliminar este proyecto?",
+    "description": "No se pudo configurar «{name}». Al eliminarlo se quita al instante; nada va a la papelera.",
+    "confirm": "Eliminar",
+    "done": "Proyecto eliminado",
+    "failed": "No se pudo eliminar el proyecto"
+  }
+}

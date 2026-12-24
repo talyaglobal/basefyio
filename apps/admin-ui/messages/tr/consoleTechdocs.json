@@ -1,0 +1,11 @@
+{
+  "title": "Teknik dokümanlar",
+  "description": "basefyio’nun nasıl kurulduğu ve çalıştırıldığı: sunucular ve URL’ler, backend, frontend, veri depoları, deploy akışı, ortam, gözlemlenebilirlik, runbook’lar. Yayınlanan her değişiklikle güncellenir.",
+  "loadFailed": "Teknik dokümanlar yüklenemedi",
+  "pageFailed": "Sayfa yüklenemedi",
+  "empty": "Henüz sayfa yok. Yayınlamak için techdocs eşitlemesini çalıştırın.",
+  "search": "Sayfalarda ara",
+  "noMatch": "Eşleşen bir şey yok.",
+  "updated": "Güncellenme {date} ({ago})",
+  "fromCommit": "{commit} commit’inden"
+}

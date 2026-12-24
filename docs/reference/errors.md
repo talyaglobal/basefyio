@@ -15,6 +15,11 @@ Every error the API returns is JSON with the same three fields, produced by one 
 Some handlers attach a stable, machine-readable `code` next to the message
 (for example `"code": "invalid_code"` on a wrong second-factor code, or an MFA challenge
 that expired); when present, branch on `code` rather than on the English text.
+Routes of the dashboard (`/api/projects/…`, `/api/teams/…`, `/api/billing/…` and so on) add an upper-case `code` to
+most refusals, and `details` with the variable parts of the sentence:
+`{"statusCode":404,"message":"Table \"orders\" not found","code":"TABLE_NOT_FOUND","details":{"table":"orders"}}`.
+The message stays English and does not change with the code. The project's REST API (`/api/rest/v1` with an API key) and
+the Supabase-compatible APIs do not send these codes.
 Unexpected failures (anything that is not a deliberate HTTP exception) are logged on the
 server and reported as `500` with the message `Internal server error` and nothing else — the
 API never leaks a stack trace or a database error it did not choose to surface.
@@ -23,7 +28,7 @@ API never leaks a stack trace or a database error it did not choose to surface.
 
 | Status | Meaning | Typical messages |
 |---|---|---|
-| 400 | the request is malformed or refused by a rule | validation (below); `Invalid table name`; `Invalid function name`; `Invalid ${what}: "…"` from the PostgREST parser; `Empty body`; `No columns provided` (an upsert, or an array mixing `{}` with filled rows); `Expiry must be between 60 and 604800 seconds`; `Bucket name must be 3-63 chars, alphanumeric and hyphens, cannot start/end with hyphen`; a refused SQL pattern; `Password must be at least N characters`; `Invalid or expired verification code` |
+| 400 | the request is malformed or refused by a rule | validation (below); `Invalid table name`; `Invalid function name`; `Invalid ${what}: "…"` from the PostgREST parser; `Empty body`; `No columns provided` (an upsert, or an array mixing `{}` with filled rows); `Expiry must be between 60 and 604800 seconds`; `Bucket name must be 1-63 characters: …`; `Bucket name "<name>" is too long for this project: …`; a refused SQL pattern; `Password must be at least N characters`; `Invalid or expired verification code` |
 | 401 | no usable credential | `Missing apikey`; `Invalid API key`; `The service key must be sent in the apikey header, not the query string`; `Invalid or expired access token`; `Invalid email or password`; `Invalid or expired refresh token`; `Invalid or expired API token`; `Unauthorized` (dashboard session missing or expired) |
 | 403 | the credential is valid but not allowed here | `This route requires the service key and must be called from your server, never from a browser. The anon key is public and cannot be used here.`; `This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.`; `This API key does not belong to the requested project`; `API token is missing required scope(s): …`; `API tokens are not accepted on this route; it needs a dashboard session.`; `This API token is limited to another team.`; `Function "<fn>" is SECURITY DEFINER …`; `Not a member of this team`; `Self-signup is disabled for this project`; `Invite requires service_role key`; `Missing Authorization header` (a route that needs the end user's token) |
 | 404 | the named thing does not exist for this caller | `Project not found`; `Bucket "<name>" not found`; `Object "<key>" not found`; `Document "<id>" not found`; `Flow not found`; `User not found` |
@@ -31,6 +36,7 @@ API never leaks a stack trace or a database error it did not choose to surface.
 | 413 | body too large | JSON bodies above 10 MB (`code` `payload_too_large`); uploads above the storage limit are reported as 400 by the file validator |
 | 429 | rate limit | 300 requests per minute per IP on non-data routes (`ThrottlerException: Too Many Requests`) |
 | 500 | unexpected | `Internal server error` |
+| 503 | `database_unavailable`: the database cannot be reached, or the connection was lost during the request | `The database cannot be reached right now. Please try again shortly.` A read carries `Retry-After`. A write does not: it may have been saved, so check before you send it again |
 | 503 | a dependency is down or a module is off | `Data Engine is temporarily unavailable …`; `Codefyio adapter is not configured` |
 
 ## Malformed JSON
@@ -59,6 +65,9 @@ in `main.ts`). Two consequences:
   `"message": ["property foo should not exist"]`.
 - Type and range rules produce one message per failing rule:
   `"message": ["projectId must be a UUID", "limit must not be greater than 1000"]`.
+- `details.fields` holds the same rules as data, in the same order, so a form can mark the field:
+  `"details": {"fields": [{"field": "projectId", "code": "FIELD_NOT_UUID"}, {"field": "limit", "code": "FIELD_TOO_BIG", "params": {"max": 1000}}]}`.
+  A rule with a text of its own may have no `code`.
 
 Routes whose body is typed inline (for example `{ email, password }` on sign-in) are not
 validated this way; they fail inside the handler with a 400 or 401 of their own.
@@ -152,7 +161,7 @@ answers `201` `{ "reference": "EQ-XXXXXX", "receivedAt": "<ISO time>" }` and the
 | 400 | `validation_failed` | One or more answers are missing, too long, not text, or not one of the listed options. `details` maps each field to a sentence for the form. | Fix the named fields and send again. |
 | 400 | `captcha_required`, `captcha_failed`, `captcha_expired` | The human check (Cloudflare Turnstile, only while its keys are set) is missing or was refused. | Complete the check again and resend. |
 | 429 | `rate_limited` | More than 5 requests from one client address in an hour, or more than 3 for one e-mail address in a day. `details.retryAfterSeconds` says how long to wait. | Wait and try again. |
-| 502 | `inquiry_not_delivered` | The request could not be mailed to the sales inbox (`ENTERPRISE_NOTIFY_EMAILS`); nothing was kept. | Try again in a few minutes, or write to support@talyasmart.com. |
+| 502 | `inquiry_not_delivered` | The request could not be mailed to the sales inbox (`ENTERPRISE_NOTIFY_EMAILS`); nothing was kept. | Try again in a few minutes, or write to support@basefyio.com. |
 | 503 | `captcha_unavailable` | The human check is misconfigured on our side. | Try again later. |
 
 ## Function relay errors

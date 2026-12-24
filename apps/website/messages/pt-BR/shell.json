@@ -1,0 +1,218 @@
+{
+  "homeLink": "Página inicial do basefyio",
+  "beta": "beta",
+  "nav": {
+    "main": "Principal",
+    "groups": {
+      "product": "Produto",
+      "developers": "Desenvolvedores",
+      "resources": "Recursos",
+      "company": "Empresa",
+      "legal": "Jurídico"
+    },
+    "items": {
+      "database": {
+        "label": "Banco de dados",
+        "description": "Um banco SQL próprio por projeto"
+      },
+      "auth": {
+        "label": "Autenticação",
+        "description": "Login para os usuários do seu app"
+      },
+      "storage": {
+        "label": "Armazenamento",
+        "description": "Buckets, pastas e URLs assinadas"
+      },
+      "realtime": {
+        "label": "Tempo real",
+        "description": "Mudanças em linhas, broadcast, presença"
+      },
+      "functions": {
+        "label": "Funções",
+        "description": "Seu próprio TypeScript no servidor"
+      },
+      "documents": {
+        "label": "Documentos",
+        "description": "Coleções de documentos JSON"
+      },
+      "vectors": {
+        "label": "IA e vetores",
+        "description": "Embeddings e busca vetorial"
+      },
+      "flows": {
+        "label": "Fluxos",
+        "description": "Execuções agendadas e por webhook"
+      },
+      "backups": {
+        "label": "Backups",
+        "description": "Backups noturnos, mantidos por 14 dias"
+      },
+      "limits": {
+        "label": "Todos os recursos e seus limites"
+      },
+      "compare": {
+        "label": "Comparar",
+        "description": "basefyio ao lado de outras plataformas de backend"
+      },
+      "useCases": {
+        "label": "Casos de uso",
+        "description": "O que as equipes criam, por tipo de aplicação"
+      },
+      "integrations": {
+        "label": "Integrações",
+        "description": "Guias de configuração por framework"
+      },
+      "guides": {
+        "label": "Guias",
+        "description": "Passo a passo detalhado e decisões"
+      },
+      "glossary": {
+        "label": "Glossário",
+        "description": "Termos de backend e banco de dados"
+      },
+      "docs": {
+        "label": "Docs",
+        "description": "Guias e referência de cada parte"
+      },
+      "restApi": {
+        "label": "API REST",
+        "description": "Consulte suas tabelas via HTTP"
+      },
+      "sdk": {
+        "label": "SDK JavaScript",
+        "description": "basefyio-js e os outros clientes"
+      },
+      "cli": {
+        "label": "CLI",
+        "description": "Projetos, migrations e tipos"
+      },
+      "mcp": {
+        "label": "Servidor MCP",
+        "description": "Conecte um agente de IA com um token"
+      },
+      "selfHosting": {
+        "label": "Self-hosting",
+        "description": "Rode nos seus próprios servidores"
+      },
+      "status": {
+        "label": "Status",
+        "description": "Verificações ao vivo e disponibilidade"
+      },
+      "changelog": {
+        "label": "Changelog",
+        "description": "Todas as versões, com suas notas"
+      },
+      "github": {
+        "label": "GitHub",
+        "description": "O código, as issues e as versões"
+      },
+      "about": {
+        "label": "Sobre",
+        "description": "Quem cria o basefyio, e como"
+      },
+      "blog": {
+        "label": "Blog",
+        "description": "Versões, decisões e notas"
+      },
+      "careers": {
+        "label": "Carreiras",
+        "description": "Vagas abertas e como contratamos"
+      },
+      "contact": {
+        "label": "Contato"
+      },
+      "pricing": {
+        "label": "Preços",
+        "description": "Planos, limites e taxas de uso"
+      },
+      "signIn": {
+        "label": "Entrar"
+      },
+      "start": {
+        "label": "Criar um projeto"
+      },
+      "dashboard": {
+        "label": "Painel"
+      },
+      "privacy": {
+        "label": "Privacidade"
+      },
+      "terms": {
+        "label": "Termos"
+      },
+      "kvkk": {
+        "label": "Aviso KVKK"
+      },
+      "subprocessors": {
+        "label": "Suboperadores"
+      }
+    }
+  },
+  "header": {
+    "github": "basefyio no GitHub"
+  },
+  "desktopNav": {
+    "platform": "Plataforma",
+    "buildMore": "Crie mais",
+    "explore": "Explorar",
+    "build": "Criar",
+    "run": "Operar",
+    "learn": "Aprender",
+    "latestRelease": "Última versão",
+    "readChangelog": "Ler o changelog",
+    "selfHostTitle": "Self-hosting com um comando",
+    "selfHostWhere": "Em um clone do repositório.",
+    "selfHostGuide": "Guia de self-hosting"
+  },
+  "mobileMenu": {
+    "open": "Abrir menu",
+    "title": "Menu",
+    "close": "Fechar menu"
+  },
+  "hiring": "Vagas",
+  "status": {
+    "operational": "Todos os sistemas operacionais",
+    "degraded": "Alguns sistemas estão degradados",
+    "outage": "Interrupção do serviço"
+  },
+  "closing": {
+    "title": "Comece com um projeto",
+    "freePlan": "Plano Free: {price}, {projects, plural, one {# projeto} many {# de projetos} other {# projetos}}, banco de dados de {database}. Sem cartão.",
+    "freePlanUnknown": "O plano Free não exige cartão.",
+    "docs": "Ler a documentação"
+  },
+  "footer": {
+    "tagline": "Cada projeto tem seu próprio banco de dados SQL, com autenticação, armazenamento, tempo real e busca vetorial.",
+    "source": "Código no GitHub",
+    "status": "Status",
+    "licences": "Servidor AGPL-3.0, bibliotecas cliente MIT",
+    "sendFeedback": "Enviar feedback",
+    "cookieSettings": "Configurar cookies",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "Privacidade nos EUA",
+      "other": "Privacidade regional"
+    }
+  },
+  "theme": {
+    "label": "Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Escuro"
+  },
+  "cookies": {
+    "label": "Configurações de cookies",
+    "body": "Usamos cookies de análise (Google Analytics e DataFast) para medir as visitas.",
+    "gpc": "Seu navegador envia um sinal Global Privacy Control, por isso o rastreamento de análise continua desativado.",
+    "policy": "Política de privacidade",
+    "kvkkNotice": "Aviso de privacidade (KVKK)",
+    "accept": "Aceitar",
+    "reject": "Recusar",
+    "close": "Fechar"
+  },
+  "newVersion": {
+    "message": "Uma nova versão está disponível.",
+    "reload": "Recarregar",
+    "dismiss": "Dispensar"
+  }
+}

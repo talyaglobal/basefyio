@@ -1,14 +1,16 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { InfraCostsTab } from '@/components/infra-costs-tab';
 import { PageHeader } from '@/components/console/ui';
 
 export default function ConsoleCostsPage() {
+  const t = useTranslations('consoleCostsPage');
   return (
     <>
       <PageHeader
-        title="Infrastructure costs"
-        description="The server bill, the pricing model behind every project's cost, and margin per team"
+        title={t('title')}
+        description={t('description')}
       />
       <InfraCostsTab hideHeading />
     </>

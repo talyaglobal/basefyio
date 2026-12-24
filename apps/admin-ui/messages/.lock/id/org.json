@@ -1,0 +1,350 @@
+{
+  "layout.addressTitle": [
+    "9c71c7107275",
+    "03fb54c429aa"
+  ],
+  "layout.back": [
+    "d9088c8aee01",
+    "88e8c9998634"
+  ],
+  "layout.fallbackName": [
+    "d764d42592fc",
+    "56bae7e05b28"
+  ],
+  "layout.loadFailed": [
+    "985266709404",
+    "5553b99fa057"
+  ],
+  "layout.loading": [
+    "ba3bbbe10d8b",
+    "75a88af6d9fb"
+  ],
+  "layout.notFound": [
+    "00c50f7a0404",
+    "d770238fec51"
+  ],
+  "layout.notFoundHint": [
+    "f13871d7be42",
+    "bdb0119b13d3"
+  ],
+  "layout.personal": [
+    "845f9286400f",
+    "0ca7c480f6dd"
+  ],
+  "layout.retry": [
+    "942087cc2d41",
+    "e87c4533e7a0"
+  ],
+  "layout.sections": [
+    "4e349a09558f",
+    "935fdcd471fb"
+  ],
+  "layout.tabs.billing": [
+    "3ac8bbca9a74",
+    "c4e6c5b7b726"
+  ],
+  "layout.tabs.members": [
+    "1044a4c056d0",
+    "e30b87066cfd"
+  ],
+  "layout.tabs.overview": [
+    "d4b1ea5708dd",
+    "e0da1b2254ed"
+  ],
+  "layout.tabs.projects": [
+    "04e2a9728af7",
+    "3fcad0af0ccc"
+  ],
+  "layout.tabs.settings": [
+    "74a883a037bc",
+    "25382c9c3281"
+  ],
+  "new.back": [
+    "76900f1bfd16",
+    "6dd7d1695eae"
+  ],
+  "new.create": [
+    "f14e1b22393c",
+    "d160fb5a8769"
+  ],
+  "new.createFailed": [
+    "aac0940a4577",
+    "4089daea389c"
+  ],
+  "new.createPaid": [
+    "5d0205f9bf6f",
+    "7ebc13439d54"
+  ],
+  "new.created": [
+    "9d1e787c20bf",
+    "0034e2ebda0e"
+  ],
+  "new.creating": [
+    "c79ed9492e3c",
+    "1bcf81a300cc"
+  ],
+  "new.description": [
+    "5898512c9ba2",
+    "623a10d52935"
+  ],
+  "new.freeTaken": [
+    "0c629f33a865",
+    "dbc63c599507"
+  ],
+  "new.kindGroup": [
+    "0fc9e1491028",
+    "a8ab746b4c8f"
+  ],
+  "new.kindHint": [
+    "856e43147658",
+    "83cc71455e38"
+  ],
+  "new.kindTitle": [
+    "ca79c14c0dfc",
+    "57191c46efa6"
+  ],
+  "new.name": [
+    "dcd1d5223f73",
+    "f69695e0983b"
+  ],
+  "new.nameHint": [
+    "51114fa0c697",
+    "3f2ecd6ea925"
+  ],
+  "new.next": [
+    "1ff57a29d7c9",
+    "0f961bcec5d2"
+  ],
+  "new.noPlans": [
+    "279f8cff3a51",
+    "d7fd31ef89f4"
+  ],
+  "new.planGroup": [
+    "fa8ed0bdabdd",
+    "b58bd16905d2"
+  ],
+  "new.planHint": [
+    "79a9f304612f",
+    "437673c39157"
+  ],
+  "new.planHintOwnsFree": [
+    "e2d7c083ba68",
+    "bdc3f3a5a34c"
+  ],
+  "new.planTitle": [
+    "d1ca39762125",
+    "a3dbdee93d3f"
+  ],
+  "new.step.name": [
+    "dcd1d5223f73",
+    "f69695e0983b"
+  ],
+  "new.step.plan": [
+    "fa8ed0bdabdd",
+    "b58bd16905d2"
+  ],
+  "new.step.type": [
+    "baaddf70fb5d",
+    "7efc537a4765"
+  ],
+  "new.steps": [
+    "1de3df70ddf4",
+    "882254c13478"
+  ],
+  "new.title": [
+    "62e34b700059",
+    "a574f7dcd887"
+  ],
+  "overview.allActive": [
+    "99a2f9adb14c",
+    "6c6e22bc9d22"
+  ],
+  "overview.inviteMember": [
+    "f7042c2c2a05",
+    "ac22be5a9b6c"
+  ],
+  "overview.invites": [
+    "18cef9df33e1",
+    "2ce8dfdcd06d"
+  ],
+  "overview.justYou": [
+    "aeed20a96ee3",
+    "802860c00638"
+  ],
+  "overview.members": [
+    "1044a4c056d0",
+    "e30b87066cfd"
+  ],
+  "overview.noProjects": [
+    "f83c80652286",
+    "62eaa44509b8"
+  ],
+  "overview.nobodyWaiting": [
+    "a0d6f7c978a5",
+    "05e73bed96d7"
+  ],
+  "overview.openProjects": [
+    "5ae2742732e0",
+    "34b7b95c557f"
+  ],
+  "overview.plan": [
+    "fa8ed0bdabdd",
+    "b58bd16905d2"
+  ],
+  "overview.planHint": [
+    "5765e9078f11",
+    "22f1d78dcf54"
+  ],
+  "overview.projects": [
+    "04e2a9728af7",
+    "3fcad0af0ccc"
+  ],
+  "overview.projectsMixed": [
+    "660f951346e6",
+    "c9ddf3dd190e"
+  ],
+  "overview.waiting": [
+    "fb89fba1cb07",
+    "91abd298140f"
+  ],
+  "overview.website": [
+    "b5a229ac8bec",
+    "78c286071d31"
+  ],
+  "projects.createFirst": [
+    "6bd8198e875f",
+    "d9754c7d5359"
+  ],
+  "projects.created": [
+    "d70b9e24bca2",
+    "dc3df823092f"
+  ],
+  "projects.database": [
+    "fa7fe67124e9",
+    "fa7fe67124e9"
+  ],
+  "projects.document": [
+    "d6bd8c0aeee8",
+    "5fe7c3ff2ada"
+  ],
+  "projects.empty": [
+    "93f506119f0b",
+    "c7fa3b12afea"
+  ],
+  "projects.project": [
+    "985959785319",
+    "3fcad0af0ccc"
+  ],
+  "projects.relational": [
+    "c41bd250ec72",
+    "458e3cc35a4f"
+  ],
+  "projects.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "settings.address": [
+    "56ef8f20955f",
+    "d074facce176"
+  ],
+  "settings.addressHint": [
+    "6cf0273529cb",
+    "0b0c1d43e609"
+  ],
+  "settings.canEdit": [
+    "a540f02ad972",
+    "32ba26b3c4f9"
+  ],
+  "settings.confirm": [
+    "a70d189a87d6",
+    "afa95b2b568b"
+  ],
+  "settings.confirmDescription": [
+    "d2a49e5259b0",
+    "75f19a401bc8"
+  ],
+  "settings.confirmTitle": [
+    "6a3bba0f7077",
+    "50274f292f40"
+  ],
+  "settings.copyAddress": [
+    "7c4e5224f9d4",
+    "f64dd84bb972"
+  ],
+  "settings.copyFailed": [
+    "d5cb934f8035",
+    "07c9fe7b774c"
+  ],
+  "settings.delete": [
+    "a70d189a87d6",
+    "afa95b2b568b"
+  ],
+  "settings.deleteFailed": [
+    "00035f6765ba",
+    "1f7be2421b32"
+  ],
+  "settings.deleteHint": [
+    "68d38e6c11b4",
+    "37a573976d78"
+  ],
+  "settings.deleted": [
+    "059e0891549f",
+    "38112fa8141b"
+  ],
+  "settings.description": [
+    "526e0087cc3f",
+    "1f05f000ce68"
+  ],
+  "settings.descriptionPlaceholder": [
+    "008c50d04bfe",
+    "7127b5f30a49"
+  ],
+  "settings.logo": [
+    "7ed9aaaedf69",
+    "54e67bd00edb"
+  ],
+  "settings.name": [
+    "dcd1d5223f73",
+    "f69695e0983b"
+  ],
+  "settings.nameLength": [
+    "1c4a43d4722e",
+    "40e97a7c16b5"
+  ],
+  "settings.profile": [
+    "d696a35bdd18",
+    "e267d343821f"
+  ],
+  "settings.readOnly": [
+    "06950a7642f2",
+    "c791b26a2deb"
+  ],
+  "settings.save": [
+    "dd0ae7a5cbcf",
+    "bfee633d7b32"
+  ],
+  "settings.saveFailed": [
+    "16efcd21d74f",
+    "172588fddb7b"
+  ],
+  "settings.saving": [
+    "23e39291d613",
+    "efd09da59d52"
+  ],
+  "settings.stillHasProjects": [
+    "7861afef1610",
+    "e0f911ad9b7a"
+  ],
+  "settings.type": [
+    "baaddf70fb5d",
+    "7efc537a4765"
+  ],
+  "settings.updated": [
+    "de151f98d90a",
+    "49cf26a3a13c"
+  ],
+  "settings.website": [
+    "b5a229ac8bec",
+    "78c286071d31"
+  ]
+}

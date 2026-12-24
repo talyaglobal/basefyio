@@ -19,6 +19,7 @@
  *
  * Project realms have their own records (session-revocation.ts); the keys do not overlap.
  */
+import { randomUUID } from 'crypto';
 import { sessionIdOf } from './session-revocation';
 
 export interface PlatformRevocationWriter {
@@ -57,6 +58,22 @@ export async function recordEndedPlatformSessions(
   const writes = [...new Set(sids.filter(Boolean))].map((sid) => store.set(sidKey(sid), '1', ttlSeconds));
   if (allOfUser?.sub) writes.push(store.set(subKey(allOfUser.sub), String(allOfUser.nowSeconds), ttlSeconds));
   await Promise.all(writes);
+}
+
+/**
+ * Records one session before it is ended. The answer takes that record back, for a session that lives on after all, but
+ * only when this call made it and nobody has recorded the session since: a record of someone else stays.
+ */
+export async function refusePlatformSession(
+  store: { claim(key: string, value: string, ttlSeconds: number): Promise<boolean>; release(key: string, value: string): Promise<void> },
+  sid: string,
+  ttlSeconds: number,
+): Promise<() => Promise<void>> {
+  const mine = randomUUID();
+  const isNew = await store.claim(sidKey(sid), mine, ttlSeconds);
+  return async () => {
+    if (isNew) await store.release(sidKey(sid), mine);
+  };
 }
 
 /** Whether these verified dashboard-token claims belong to an ended session. One GET. */

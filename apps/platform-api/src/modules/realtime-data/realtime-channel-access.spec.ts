@@ -313,8 +313,8 @@ describe('the stream route enforces the rules at join', () => {
 
 describe('broadcast send is checked on every message', () => {
   function build() {
-    const client = { incr: jest.fn().mockResolvedValue(1), expire: jest.fn().mockResolvedValue(1) };
-    const redis = { isReady: () => true, getClient: () => client } as any;
+    const client = { hit: jest.fn().mockResolvedValue(1) };
+    const redis = { isReady: () => true, hit: client.hit } as any;
     const fanout = { publish: jest.fn() } as any;
     const svc = new RealtimeBroadcastService(redis, fanout, { get: () => undefined } as any);
     return { svc, fanout, client };
@@ -333,7 +333,7 @@ describe('broadcast send is checked on every message', () => {
     const err = await svc.broadcastFromClient(anon, msg('room'), '1.1.1.1', on()).catch((e) => e);
     expect(err).toBeInstanceOf(ForbiddenException);
     expect(err.getResponse()).toMatchObject({ code: 'CHANNEL_FORBIDDEN', action: 'send', channel: 'broadcast:room' });
-    expect(client.incr).not.toHaveBeenCalled();
+    expect(client.hit).not.toHaveBeenCalled();
     await svc.broadcastFromClient(user, msg('room'), '1.1.1.1', on());
     await svc.broadcastFromClient(service, msg('room'), '1.1.1.1', on());
     expect(fanout.publish).toHaveBeenCalledTimes(2);

@@ -26,6 +26,7 @@ import { existsSync } from 'fs';
 import { mkdtemp, readFile, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { Readable } from 'stream';
 import { ExportProcessor } from './export.processor';
 import { resetBackupKeyCache } from '../projects/backups/backup-crypto';
 
@@ -272,6 +273,18 @@ describe('ExportProcessor.process — off-site copy of the nightly archive', () 
     expect(processor.offsite.copyFile.mock.calls[0][0].localKey).toBe(result.objectKey);
   });
 
+  it('a backup without its users or files says so in the project log', async () => {
+    const processor = makeProcessor();
+    processor.exportAuth = jest.fn().mockRejectedValue(new Error('sign-in server did not answer'));
+    processor.exportStorage = jest.fn().mockResolvedValue({ buckets: 1, objects: 4, bytes: 9, missing: 2 });
+    const j: any = job(true);
+    j.data = { ...j.data, includeAuth: true, includeStorage: true };
+    const result = await processor.process(j);
+    expect(result.notIncluded).toEqual(['users and sign-in settings', '2 stored file(s)']);
+    const done = processor.activity.append.mock.calls.map((c: any[]) => c[1]).find((e: any) => e.title === 'Daily auto-backup completed');
+    expect(done.detail).toMatch(/\.zip \(not included: users and sign-in settings, 2 stored file\(s\)\)$/);
+  });
+
   it('a failed off-site copy does not fail the backup', async () => {
     const processor = makeProcessor();
     processor.offsite.copyFile.mockResolvedValue('failed');
@@ -354,6 +367,37 @@ describe('ExportProcessor.exportDatabase — row security', () => {
   });
 });
 
+describe('ExportProcessor.process — a nightly backup is tried again', () => {
+  const job = (attemptsMade: number, attempts = 3) => ({
+    id: 'j1',
+    attemptsMade,
+    opts: { attempts },
+    data: { projectId: 'p1', includeDatabase: true, includeAuth: false, includeStorage: false, includeConfig: false, autoBackup: true },
+    updateProgress: jest.fn(async () => undefined),
+  });
+  const titles = (p: any) => p.activity.append.mock.calls.map((c: any[]) => c[1].title);
+  beforeEach(() => {
+    process.env.BACKUP_TABLE_COUNTS = 'false';
+    execFileMock.mockImplementation((_cmd: string, _args: string[], _opts: unknown, cb: any) =>
+      cb(Object.assign(new Error('Command failed'), { stderr: 'pg_dump: error: connection refused' })),
+    );
+  });
+
+  it('records one failed night after the last try, not one per try', async () => {
+    const processor = makeProcessor();
+    for (const made of [0, 1]) await expect(processor.process(job(made))).rejects.toThrow(/connection refused/);
+    expect(titles(processor)).not.toContain('Daily auto-backup failed');
+    await expect(processor.process(job(2))).rejects.toThrow(/connection refused/);
+    expect(titles(processor).filter((t: string) => t === 'Daily auto-backup failed')).toHaveLength(1);
+  });
+
+  it('does not try again for a project that is gone', async () => {
+    const processor = makeProcessor();
+    processor.prisma.project.findFirst.mockResolvedValue(null);
+    await expect(processor.process(job(0))).rejects.toMatchObject({ name: 'UnrecoverableError' });
+  });
+});
+
 describe('ExportProcessor.createZipArchive — the database dump is never left out', () => {
   const storage = { ensurePlatformBucket: jest.fn(async () => undefined) };
   const make = () => {
@@ -378,5 +422,64 @@ describe('ExportProcessor.createZipArchive — the database dump is never left o
     const { mkdir } = await import('fs/promises');
     await mkdir(join(dir, 'root'), { recursive: true });
     await expect(make().createZipArchive(join(dir, 'root'), join(dir, 'out.zip'), true)).rejects.toThrow(/dump is missing/);
+  });
+});
+
+describe('ExportProcessor.exportStorage: one unreadable file does not cost the others', () => {
+  const objects = (names: string[]) => names.map((name) => ({ name, size: 3 }));
+  const run = (names: string[], read: (name: string) => Readable = () => Readable.from(['abc'])) => {
+    const processor = makeProcessor({
+      storage: {
+        listBuckets: async () => [{ name: 'docs' }],
+        listObjects: async () => objects(names),
+        getObject: async (_p: string, _u: undefined, _b: string, name: string) => ({ stream: read(name) }),
+      },
+    });
+    return processor.exportStorage('p1', dir);
+  };
+  const listed = async () => JSON.parse(await readFile(join(dir, 'not-exported.json'), 'utf8')).map((m: any) => m.name);
+
+  it('writes every file and no list when all are readable', async () => {
+    expect(await run(['a.txt', 'deep/er/b.txt'])).toEqual({ buckets: 1, objects: 2, bytes: 6 });
+    expect(await readFile(join(dir, 'docs', 'deep', 'er', 'b.txt'), 'utf8')).toBe('abc');
+    expect(existsSync(join(dir, 'not-exported.json'))).toBe(false);
+  });
+
+  it('records the type, cache time and own metadata of each file', async () => {
+    const metaData = { 'content-type': 'image/png', 'cache-control': 'max-age=60', 'user-metadata': '{"alt":"x"}', other: 'y' };
+    const processor = makeProcessor({
+      storage: {
+        listBuckets: async () => [{ name: 'docs' }],
+        listObjects: async () => objects(['a.bin']),
+        getObject: async () => ({ stream: Readable.from(['abc']), stat: { metaData } }),
+      },
+    });
+    await processor.exportStorage('p1', dir);
+    expect(JSON.parse(await readFile(join(dir, 'files.json'), 'utf8'))).toEqual([
+      { bucket: 'docs', name: 'a.bin', contentType: 'image/png', cacheControl: 'max-age=60', metadata: '{"alt":"x"}' },
+    ]);
+  });
+
+  it('lists a file that is gone, cut short, or whose name is taken by another path, and keeps the rest', async () => {
+    const result = await run(['a', 'gone', 'cut', 'a/b', 'x//y', 'x/y', 'z'], (name) => {
+      if (name === 'gone') throw new Error('Object "gone" not found');
+      if (name === 'cut') return Readable.from((async function* () { yield 'ab'; throw new Error('aborted'); })());
+      return Readable.from([name === 'x/y' ? 'second' : 'abc']);
+    });
+    expect(result).toEqual({ buckets: 1, objects: 3, bytes: 9, missing: 4 });
+    expect(await listed()).toEqual(['gone', 'cut', 'a/b', 'x/y']);
+    expect(existsSync(join(dir, 'docs', 'cut'))).toBe(false);
+    expect(await readFile(join(dir, 'docs', 'x', 'y'), 'utf8')).toBe('abc');
+    expect(await readFile(join(dir, 'not-exported.json'), 'utf8')).not.toContain(dir);
+  });
+
+  it('never writes outside the bucket folder', async () => {
+    expect(await run(['../../escape.txt'])).toMatchObject({ objects: 0, missing: 1 });
+    expect(existsSync(join(dir, '..', 'escape.txt'))).toBe(false);
+  });
+
+  it('gives up when the store itself does not answer', async () => {
+    const names = Array.from({ length: 50 }, (_, i) => `f${i}`);
+    await expect(run(names, () => { throw new Error('connect ECONNREFUSED'); })).rejects.toThrow('ECONNREFUSED');
   });
 });

@@ -103,8 +103,8 @@ public class AuthClient internal constructor(
     }
 
     /**
-     * Exchange the refresh token for new tokens. A refusal from the server (4xx) ends the session; a transport failure
-     * keeps it so the caller can retry.
+     * Exchange the refresh token for new tokens. A refusal of the token (400 or 401) ends the session; any
+     * other failure (no connection, 429, 5xx) keeps it so the caller can retry.
      */
     public suspend fun refresh(): Tokens {
         val s = session
@@ -112,18 +112,21 @@ public class AuthClient internal constructor(
         try {
             val data = http.json("POST", "/rest/v1/auth/refresh", body = buildJsonObject { put("refreshToken", s.refreshToken) }, auth = false)
             val tokens = Tokens.from(data) ?: throw BasefyioException("unexpected response")
-            setSession(tokens)
+            // Signed out, or somebody else signed in, while the request was under way.
+            if (!replaceSession(s.refreshToken, newSession(tokens))) throw BasefyioException("The session has ended")
             return tokens
         } catch (e: BasefyioException) {
-            if (e.status != null && e.status in 400..499) signOut()
+            if (e.status == 400 || e.status == 401) replaceSession(s.refreshToken, null)
             throw e
         }
     }
 
-    /** Use an access token obtained elsewhere. No expiry is known, so it is never refreshed. */
+    /**
+     * Use an access token obtained elsewhere. No expiry is known, so it is never refreshed. It replaces the current
+     * session, whose refresh token belongs to another sign-in.
+     */
     public fun setAccessToken(token: String) {
-        state.value = state.value?.copy(accessToken = token)
-            ?: Session(accessToken = token, refreshToken = "", expiresAt = null, userId = null)
+        state.value = Session(accessToken = token, refreshToken = "", expiresAt = null, userId = null)
     }
 
     /** The token to send with the next request, refreshing it first when it is about to expire. */
@@ -149,6 +152,17 @@ public class AuthClient internal constructor(
     }
 
     private fun setSession(t: Tokens) {
-        state.value = Session(t.accessToken, t.refreshToken, now() + t.expiresIn.seconds, t.userId)
+        state.value = newSession(t)
+    }
+
+    private fun newSession(t: Tokens) = Session(t.accessToken, t.refreshToken, now() + t.expiresIn.seconds, t.userId)
+
+    /** Changes the session only while it is still the one with this refresh token. */
+    private fun replaceSession(refreshToken: String, next: Session?): Boolean {
+        while (true) {
+            val held = state.value
+            if (held?.refreshToken != refreshToken) return false
+            if (state.compareAndSet(held, next)) return true
+        }
     }
 }

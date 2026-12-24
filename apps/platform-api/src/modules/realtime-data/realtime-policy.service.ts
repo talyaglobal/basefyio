@@ -10,6 +10,7 @@ import type {
   SubscriberRole,
 } from './realtime-data.types';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { projectDbPassword } from '../../common/pg/project-password';
 
 export type RlsFilterMode = 'all' | 'jwt' | 'off';
 
@@ -385,9 +386,14 @@ export class RealtimePolicyService implements OnModuleDestroy {
       pending.forEach((p, i) => p.resolve(seen[i] === true));
       return;
     }
+    // Keys that Postgres may print differently than the event does (times above all) are matched by value.
+    const byValue = pending.filter((p) => p.pkValues.some(needsValueMatch));
+    const byText = byValue.length ? pending.filter((p) => !byValue.includes(p)) : pending;
     let visible: Set<string>;
+    let matched: Set<PendingCheck>;
     try {
-      visible = await this.selectVisible(batch);
+      visible = byText.length ? await this.selectVisible({ ...batch, pending: byText }) : new Set();
+      matched = byValue.length ? await this.selectVisibleByValue({ ...batch, pending: byValue }) : new Set();
     } catch (err: any) {
       this.warnOnce(`${batch.projectId}|check|${batch.schema}.${batch.table}|${batch.role}`,
         `policy check failed for ${batch.schema}.${batch.table} of project ${batch.projectId} as ${batch.role}: ${err?.message}` +
@@ -397,7 +403,56 @@ export class RealtimePolicyService implements OnModuleDestroy {
       for (const p of pending) p.resolve(false);
       return;
     }
-    for (const p of pending) p.resolve(visible.has(pkKey(p.pkValues)));
+    for (const p of byText) p.resolve(visible.has(pkKey(p.pkValues)));
+    for (const p of byValue) p.resolve(matched.has(p));
+  }
+
+  /**
+   * The visibility check for keys that hold a time. An event carries a time to the millisecond while the
+   * column keeps microseconds, so the row is looked up in its millisecond. Another row may share it: the rows
+   * are counted as the owner and again under the role, and the event is delivered only when the role sees
+   * every one of them. `row_security = off` makes the owner's count fail rather than leave rows out.
+   */
+  private async selectVisibleByValue(batch: Batch): Promise<Set<PendingCheck>> {
+    const { schema, table, pk, pending, role, claims } = batch;
+    for (const ident of [schema, table, ...pk]) {
+      if (!IDENT_RE.test(ident)) throw new Error(`invalid identifier "${ident}"`);
+    }
+    const params: unknown[] = [];
+    const bind = (v: unknown) => `$${params.push(v)}`;
+    const counts = pending.map((p, i) => {
+      const where = pk.map((c, k) => {
+        const v = p.pkValues[k];
+        const from = bind(v);
+        const until = millisecondAfter(v);
+        // The equality also covers a `date` column, where both ends are the same day.
+        return until === null ? `"${c}" = ${from}` : `("${c}" = ${from} OR ("${c}" >= ${from} AND "${c}" < ${bind(until)}))`;
+      });
+      return `(SELECT count(*) FROM "${schema}"."${table}" WHERE ${where.join(' AND ')})::int AS n${i}`;
+    });
+    const sql = `SELECT ${counts.join(', ')}`;
+
+    const pool = await this.getPool(batch.projectId);
+    const client = await pool.connect();
+    try {
+      // One snapshot for both counts.
+      await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+      await client.query('SET LOCAL row_security = off');
+      const all = (await client.query(sql, params)).rows[0] as Record<string, number>;
+      await client.query('SET LOCAL row_security = on');
+      await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims ?? {})]);
+      await client.query(`SELECT set_config('request.jwt.role', $1, true)`, [role]);
+      await client.query(`SET LOCAL ROLE "${role}"`);
+      const seen = (await client.query(sql, params)).rows[0] as Record<string, number>;
+      return new Set(pending.filter((_, i) => seen[`n${i}`] > 0 && seen[`n${i}`] === all[`n${i}`]));
+    } finally {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        /* noop */
+      }
+      client.release();
+    }
   }
 
   /** One transaction under the group's role: which of the pending rows are selectable. */
@@ -618,7 +673,7 @@ export class RealtimePolicyService implements OnModuleDestroy {
       ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
-      password: project.dbPassword,
+      password: projectDbPassword(this.prisma, projectId, project.dbPassword),
       database: project.dbName,
       // Small on purpose: a policy check is one indexed lookup, and a project
       // pays for these connections only while it has checked subscribers.
@@ -747,6 +802,25 @@ function toJsonRow(row: Record<string, unknown>): Record<string, unknown> {
     out[k] = Buffer.isBuffer(v) ? '\\x' + v.toString('hex') : v;
   }
   return out;
+}
+
+/** A time as JSON writes it (an event that travelled between instances): cut to the millisecond, UTC. */
+const JSON_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/** Whether Postgres may print a key value differently than the event does: times, padded text, bytes, arrays. */
+function needsValueMatch(v: unknown): boolean {
+  if (typeof v === 'string') return /^\d{4,}-\d{2}-\d{2}/.test(v) || v.endsWith(' ');
+  return typeof v === 'object' && v !== null;
+}
+
+/** The end of the millisecond a time was cut to, in the form it came in; null for any other value. */
+function millisecondAfter(v: unknown): Date | string | null {
+  if (v instanceof Date) return new Date(v.getTime() + 1);
+  if (typeof v === 'string' && JSON_TIME_RE.test(v)) {
+    const at = Date.parse(v);
+    return Number.isNaN(at) ? null : new Date(at + 1).toISOString();
+  }
+  return null;
 }
 
 function pkKey(values: unknown[]): string {

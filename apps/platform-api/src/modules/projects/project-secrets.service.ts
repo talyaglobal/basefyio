@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { roleMayRevealCredentials } from '../teams/role-permissions';
 import { ProjectActivityKind } from './project-activity.service';
 import { buildConnectionDetails } from './project-secrets';
+import { coded } from '../../common/errors/coded';
 
 /** Columns the connection details are built from, credentials included. Never returned as is. */
 const CONNECTION_SELECT = {
@@ -59,7 +60,7 @@ export class ProjectSecretsService {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: CONNECTION_SELECT,
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return project;
   }
 
@@ -91,10 +92,10 @@ export class ProjectSecretsService {
   async reveal(projectId: string, userId: string) {
     const project = await this.loadConnectionRow(projectId);
     const role = await this.memberRole(project.teamId, userId);
-    if (!role) throw new ForbiddenException('Not a member of this team');
+    if (!role) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     if (!(await this.roleMayReveal(project.teamId, role))) {
       throw new ForbiddenException(
-        'Your role cannot see this project\'s credentials. Ask a team owner or admin, or for the "reset database password" permission.',
+        coded('CREDENTIALS_ROLE', 'Your role cannot see this project\'s credentials. Ask a team owner or admin, or for the "Reset database password" permission.'),
       );
     }
 

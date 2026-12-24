@@ -10,12 +10,8 @@ export async function GET(
 ) {
   const { projectId, jobId } = await params;
 
-  // The admin UI sends the token in the Authorization header (fetch-based SSE,
-  // #15). The query-token fallback only serves tabs still running the previous
-  // bundle (EventSource with the token in the URL); remove it next release.
-  const token =
-    request.headers.get('Authorization') ||
-    request.nextUrl.searchParams.get('token');
+  // The token travels in the header only, never in the address (#15).
+  const token = request.headers.get('authorization');
 
   const target = `${BACKEND_URL}/api/projects/${projectId}/export/jobs/${jobId}/events`;
   const upstream = await fetch(target, {
@@ -29,7 +25,7 @@ export async function GET(
 
   if (!upstream.ok || !upstream.body) {
     return new Response(
-      JSON.stringify({ message: 'Failed to connect to export job stream' }),
+      JSON.stringify({ message: 'Failed to connect to export job stream', code: 'EXPORT_STREAM_FAILED' }), // i18n-lint-disable-line -- translated by its code (errors catalog)
       { status: upstream.status || 502, headers: { 'Content-Type': 'application/json' } },
     );
   }

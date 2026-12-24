@@ -49,6 +49,7 @@ documented route stops existing.
 | [reference/organizations-api.md](./reference/organizations-api.md) | `/api/organizations/*` — organizations by public id: kinds, plan, members, projects, role permissions |
 | [reference/platform-status-api.md](./reference/platform-status-api.md) | `/api/platform-status/*` — the public status payload, external probe ingestion, incidents, the canary |
 | [reference/capacity-api.md](./reference/capacity-api.md) | `/api/admin/capacity/*` — load samples, the capacity model, the what-if simulation, benchmark results |
+| [reference/mobile-api.md](./reference/mobile-api.md) | `/api/mobile/v1/*`, `/api/auth/mobile/*` — the mobile apps: contract, sign-in, devices (off by default) |
 | [reference/api-tokens.md](./reference/api-tokens.md) | account API tokens (`bf_pat_…`) and their scopes |
 | [reference/account-data-export.md](./reference/account-data-export.md) | `/api/auth/me/export` — download a copy of your own account data (GDPR/KVKK) |
 | [integrations/codefyio-adapter.md](./integrations/codefyio-adapter.md) | the Codefyio IDE adapter at `/_codefyio/*` |

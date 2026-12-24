@@ -1,0 +1,15 @@
+{
+  "offTitle": "Désactiver les fonctions ?",
+  "offDescription": "Toutes les fonctions de ce projet cessent immédiatement de répondre et leurs planifications s’arrêtent. Le code, les versions et les secrets sont conservés ; la réactivation les rétablit.",
+  "offConfirm": "Désactiver",
+  "turnedOn": "Fonctions activées",
+  "turnedOff": "Fonctions désactivées",
+  "changeFailed": "Impossible de modifier les fonctions",
+  "title": "Fonctions",
+  "description": "Exécutez votre propre TypeScript à l’adresse <code>{address}</code>. Votre offre ({plan}) autorise {functions, plural, one {# fonction} many {# de fonctions} other {# fonctions}}, {calls, plural, one {# appel par mois} many {# d’appels par mois} other {# appels par mois}}, {seconds} s par appel et {concurrency, plural, one {# appel simultané} many {# d’appels simultanés} other {# appels simultanés}}. Une fois la limite atteinte, les appels sont refusés jusqu’à la remise à zéro du compteur le 1er ou jusqu’à un changement d’offre ; les fonctions ne sont pas facturées.",
+  "suspended": "Les fonctions sont suspendues pour ce projet. Contactez {email}.",
+  "suspendedReason": "Les fonctions sont suspendues pour ce projet : {reason}. Contactez {email}.",
+  "notInPlan": "L’offre de cette équipe n’inclut pas les fonctions.",
+  "freeTier": "Avec l’offre Free, {cap, plural, one {les fonctions peuvent être activées dans # projet par compte} many {les fonctions peuvent être activées dans # de projets par compte} other {les fonctions peuvent être activées dans # projets par compte}} ({used} dans d’autres projets actuellement).",
+  "enabled": "Activer les Fonctions pour ce projet"
+}

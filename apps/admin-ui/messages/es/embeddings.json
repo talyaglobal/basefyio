@@ -1,0 +1,169 @@
+{
+  "title": "IA / Embeddings",
+  "description": "Activa la búsqueda vectorial en la base de datos de tu proyecto para crear búsqueda semántica, RAG y funciones con IA.",
+  "loadFailedTitle": "No se pudieron cargar los ajustes de embeddings.",
+  "loadFailed": "No se pudo cargar el estado de los embeddings",
+  "tryAgain": "Reintentar",
+  "retry": "Reintentar",
+  "cancel": "Cancelar",
+  "toast": {
+    "enabled": "Extensión vector activada en la base de datos de tu proyecto",
+    "toggleFailed": "No se pudo cambiar la búsqueda vectorial",
+    "disabledDeleted": "Búsqueda vectorial desactivada y embeddings guardados eliminados",
+    "disabled": "Búsqueda vectorial desactivada",
+    "keySaved": "Clave de API guardada",
+    "keyCleared": "Clave de API borrada",
+    "keyFailed": "No se pudo guardar la clave de API",
+    "providerSet": "Proveedor establecido en {model}",
+    "providerSetReembed": "{count, plural, one {Proveedor establecido en {model}; regenerando {shown} vector} many {Proveedor establecido en {model}; regenerando {shown} de vectores} other {Proveedor establecido en {model}; regenerando {shown} vectores}}",
+    "oldKeyRemoved": "La clave de API del proyecto pertenecía al proveedor anterior y se eliminó.",
+    "switchFailed": "No se pudo cambiar de proveedor",
+    "reembedding": "{count, plural, one {Regenerando {shown} vector} many {Regenerando {shown} de vectores} other {Regenerando {shown} vectores}}",
+    "nothing": "No hay nada que regenerar",
+    "reembedFailed": "No se pudo iniciar la regeneración",
+    "anonCopied": "Clave anon copiada",
+    "snippetCopied": "Fragmento de código copiado"
+  },
+  "purge": {
+    "title": "¿Eliminar los embeddings guardados?",
+    "description": "Las tablas kb_embeddings y kb_embeddings_store y todos sus vectores se eliminarán de la base de datos de tu proyecto. Esta acción no se puede deshacer. Al volver a activar la búsqueda vectorial se crean tablas vacías.",
+    "confirm": "Desactivar y eliminar embeddings"
+  },
+  "switch": {
+    "title": "¿Regenerar los vectores existentes?",
+    "confirm": "Cambiar y regenerar"
+  },
+  "toggle": {
+    "title": "Búsqueda vectorial",
+    "help": "Activa el almacén de embeddings gestionado: las tablas <code>kb_embeddings</code> y la API <code>/rest/v1/embeddings</code>. También activa la extensión <code>vector</code> si aún no lo está. Activar <code>vector</code> desde Base de datos → Extensiones (o con una línea <code>CREATE EXTENSION</code>) basta para tus propias columnas vectoriales y no necesita este interruptor.",
+    "aria": "Activar búsqueda vectorial",
+    "enabled": "Activado",
+    "since": "desde {date}",
+    "count": "{count, plural, one {{shown} embedding} many {{shown} de embeddings} other {{shown} embeddings}}",
+    "disabling": "Desactivando...",
+    "creating": "Creando la extensión y las tablas..."
+  },
+  "platformKey": {
+    "blocked": "Calcular embeddings con la clave de la plataforma está disponible en el plan Pro y superiores. Mejora el plan de tu equipo en Facturación o añade abajo tu propia clave de proveedor de embeddings; tu propia clave funciona en todos los planes sin límite.",
+    "usage": "Clave de la plataforma: {used} de {limit} tokens de embedding usados hoy; el límite se reinicia a las 00:00 UTC. Tu propia clave de proveedor no tiene límite."
+  },
+  "reembed": {
+    "failed": "{count, plural, one {La regeneración falló tras {done} de {shown} vector} many {La regeneración falló tras {done} de {shown} de vectores} other {La regeneración falló tras {done} de {shown} vectores}}",
+    "queued": "{count, plural, one {Regeneración en cola ({shown} vector)} many {Regeneración en cola ({shown} de vectores)} other {Regeneración en cola ({shown} vectores)}}",
+    "running": "{count, plural, one {Regenerando {done} / {shown} vector con {model}} many {Regenerando {done} / {shown} de vectores con {model}} other {Regenerando {done} / {shown} vectores con {model}}}",
+    "note": "La relevancia de la búsqueda es menor hasta que todos los vectores se reescriban con el nuevo modelo."
+  },
+  "provider": {
+    "title": "Proveedor de embeddings",
+    "help": "Qué servicio convierte tu texto en vectores. Déjalo en el predeterminado de la plataforma o elige un proveedor y un modelo para este proyecto.",
+    "override": "Ajuste del proyecto",
+    "platformDefault": "Predeterminado de la plataforma",
+    "platformDefaultWith": "Predeterminado de la plataforma ({provider} · {model})",
+    "label": "Proveedor",
+    "select": "Selecciona un proveedor",
+    "model": "Modelo",
+    "platformModel": "modelo de la plataforma",
+    "defaultModel": "{model} (predeterminado)",
+    "endpoint": "Endpoint (opcional)",
+    "selfHostedPlaceholder": "https://ollama.example.com: déjalo vacío para usar el host de la plataforma",
+    "gatewayPlaceholder": "https://… una pasarela compatible con OpenAI; déjalo vacío para usar el proveedor",
+    "hosts": "Solo hosts https públicos.",
+    "hostsPrivate": "Solo hosts https públicos (en este servidor se permiten hosts privados).",
+    "save": "Guardar proveedor",
+    "usesPlatformKey": "Usa la clave {name} de la plataforma salvo que definas abajo una clave de proyecto.",
+    "needsKey": "Necesita una clave de API de {name}: añade una abajo.",
+    "noKey": "No necesita clave de API.",
+    "unavailable": "La lista de proveedores no está disponible.",
+    "changeNote": "{count, plural, one {Cambiar el modelo vuelve a generar {shown} vector que ya tiene este proyecto; se te pedirá confirmación.} many {Cambiar el modelo vuelve a generar {shown} de vectores que ya tiene este proyecto; se te pedirá confirmación.} other {Cambiar el modelo vuelve a generar los {shown} vectores que ya tiene este proyecto; se te pedirá confirmación.}}"
+  },
+  "key": {
+    "title": "Clave de API de {name}",
+    "placeholder": "Clave de API de {name}",
+    "required": "Clave propia del proyecto para generar embeddings. Si no se define, se usa la clave de la plataforma.",
+    "optional": "Opcional para un proveedor autoalojado: solo hace falta si el host está detrás de un proxy con autenticación.",
+    "picked": "Has elegido {name} arriba. Escribe aquí su clave y pulsa Guardar proveedor: la clave se prueba con {name} y se guarda con el cambio. La clave actual pertenece a {current} y se elimina cuando cambia el proveedor.",
+    "project": "Clave del proyecto",
+    "platform": "Clave de la plataforma",
+    "none": "No necesita clave",
+    "label": "Clave de API",
+    "hide": "Ocultar clave de API",
+    "show": "Mostrar clave de API",
+    "save": "Guardar",
+    "clearHint": "Déjalo vacío y haz clic en Guardar para borrar la clave del proyecto y volver a usar la de la plataforma."
+  },
+  "data": {
+    "title": "Adónde van tus datos",
+    "help": "El texto que guardas o buscas se envía al proveedor de abajo para convertirlo en vectores. Los vectores permanecen en la base de datos de tu proyecto.",
+    "selfHosted": "Autoalojado",
+    "provider": "Proveedor",
+    "model": "Modelo",
+    "dimensions": "Dimensiones del vector",
+    "padded": "{dimensions} (se guardan rellenadas hasta {stored})",
+    "holds": "el almacén guarda {stored}",
+    "unknown": "sin determinar",
+    "region": "Región de los datos",
+    "retention": "Retención en el proveedor",
+    "policy": "Política de uso de datos",
+    "storage": "Almacenamiento de vectores",
+    "storageRegion": "· región {region}",
+    "failover": "Conmutación por error",
+    "differs": "— un espacio vectorial distinto; la relevancia baja mientras se usa el de respaldo",
+    "unavailable": "Información no disponible."
+  },
+  "api": {
+    "title": "Referencia de la API",
+    "help": "Usa estos endpoints desde tu aplicación para guardar y buscar embeddings.",
+    "endpoints": "Endpoints",
+    "store": "Guardar un embedding",
+    "storeMany": "Guardar varios embeddings",
+    "search": "Búsqueda semántica",
+    "delete": "Eliminar por ID",
+    "status": "Consultar estado",
+    "disclosure": "Proveedor, modelo y región de los datos",
+    "keys": "Tus claves de API",
+    "anonKey": "clave anon",
+    "serviceKey": "clave de servicio",
+    "copyAnon": "Copiar clave anon",
+    "serviceNote": "Usa una clave secreta de <strong>Conectar → Claves de API</strong>; las claves de servidor no se muestran aquí.",
+    "quickStart": "Inicio rápido",
+    "copyCode": "Copiar código",
+    "how": "Cómo funciona",
+    "convert": "El texto se convierte en un vector con el modelo <code>{model}</code> de {provider}",
+    "convertSized": "El texto se convierte en un vector de {dimensions} dimensiones con el modelo <code>{model}</code> de {provider}",
+    "convertPadded": "El texto se convierte en un vector de {dimensions} dimensiones con el modelo <code>{model}</code> de {provider}, guardado con ceros hasta {stored} dimensiones",
+    "stored": "Los vectores se guardan en la base de datos SQL de tu proyecto con la extensión vector e indexación HNSW",
+    "finds": "La búsqueda encuentra contenido semánticamente similar mediante la distancia coseno, sin necesitar coincidencia exacta de palabras clave"
+  },
+  "disable": {
+    "title": "¿Desactivar la búsqueda vectorial?",
+    "description": "Mientras la búsqueda vectorial esté desactivada, se rechazarán las solicitudes de embeddings y búsqueda de este proyecto. Por defecto tus embeddings guardados se conservan: las tablas kb_embeddings y kb_embeddings_store siguen en tu base de datos y vuelven al reactivar la búsqueda vectorial.",
+    "alsoDelete": "Eliminar también los embeddings guardados",
+    "alsoDeleteHint": "Elimina las tablas kb_embeddings y kb_embeddings_store y todos sus vectores. Se te pedirá confirmar una vez más.",
+    "confirmDelete": "Desactivar y eliminar embeddings",
+    "confirm": "Desactivar búsqueda vectorial"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (autoalojado)"
+    },
+    "region": {
+      "unspecified": "región no especificada",
+      "platform": "Autoalojado en este servidor ({region})",
+      "customer": "Autoalojado en {host} (tu propio endpoint)",
+      "openrouter": "{region} (OpenRouter; el proveedor del modelo puede procesarlo en otro lugar)"
+    },
+    "engine": {
+      "project": "PostgreSQL + pgvector en la base de datos del proyecto",
+      "platform": "PostgreSQL + pgvector en la base de datos de la plataforma"
+    },
+    "retention": {
+      "openai": "El texto enviado a la API de OpenAI no se usa para entrenar modelos de OpenAI. OpenAI puede conservar las entradas de la API hasta 30 días para detectar abusos y después las elimina.",
+      "ollama": "El texto se convierte en vectores en el servidor de Ollama configurado y no se envía a terceros. Ningún proveedor lo conserva.",
+      "cohere": "El texto enviado a la API de Cohere se procesa en la infraestructura de Cohere y no se usa para entrenar modelos de Cohere salvo que lo autorices.",
+      "openrouter": "El texto se envía a OpenRouter, que lo dirige a la empresa que ejecuta el modelo elegido (por ejemplo, OpenAI o Google). Esa empresa procesa el texto según sus propias condiciones. OpenRouter declara que no almacena el contenido de los prompts salvo que el registro esté activado en la cuenta.",
+      "google": "El texto lo procesa la API de Google Gemini. Google declara que el contenido enviado con el uso de pago de la API no se utiliza para mejorar sus productos; en el nivel gratuito, sí puede usarse. Utiliza una clave con facturación activada para que se apliquen las condiciones de pago.",
+      "voyage": "El texto enviado a la API de Voyage AI se procesa en la infraestructura de Voyage. Voyage declara que los datos de la API no se usan para entrenar sus modelos salvo que lo autorices.",
+      "mistral": "El texto enviado a la API de Mistral AI se procesa en la infraestructura de Mistral en la UE. Mistral declara que las entradas de la API no se usan para entrenar sus modelos y que se conservan durante un periodo limitado para detectar abusos."
+    }
+  }
+}

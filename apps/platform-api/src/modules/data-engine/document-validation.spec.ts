@@ -57,6 +57,17 @@ describe('validation rules (#447)', () => {
         '"mail" is required',
       ]),
     );
+    // The same rules as codes, for a page that says them in the reader's language.
+    expect(err.getResponse().details).toEqual({
+      reason: errors.join('; '),
+      fields: expect.arrayContaining([
+        { field: 'title', code: 'FIELD_TOO_LONG', params: { max: 5 } },
+        { field: 'age', code: 'FIELD_TOO_SMALL', params: { min: 18 } },
+        { field: 'code', code: 'FIELD_RULE', params: { message: 'Capitals only' } },
+        { field: 'mail', code: 'FIELD_REQUIRED' },
+      ]),
+    });
+    expect(err.getResponse().details.fields).toHaveLength(errors.length);
   });
 
   it('accepts values within the rules, and a PATCH checks only what it sends', () => {

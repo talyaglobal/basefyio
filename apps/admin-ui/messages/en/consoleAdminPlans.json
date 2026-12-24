@@ -1,0 +1,69 @@
+{
+  "problem": {
+    "displayName": "{plan}: the display name is empty",
+    "price": "{plan}: enter the monthly price, or 0 for a free plan",
+    "projects": "{plan}: the projects limit must be a whole number, or empty for unlimited",
+    "members": "{plan}: the organization members limit must be a whole number, or empty for unlimited",
+    "apiRequests": "{plan}: the API requests limit must be a whole number, or empty for unlimited",
+    "storage": "{plan}: the storage limit must be a number, or empty for unlimited",
+    "database": "{plan}: the database size limit must be a number, or empty for unlimited",
+    "bandwidth": "{plan}: the bandwidth limit must be a number, or empty for unlimited"
+  },
+  "saved": "Plan changes saved",
+  "saveFailed": "Failed to save plan changes",
+  "new": {
+    "incomplete": "Plan name and display name are required",
+    "priceMissing": "Enter the monthly price, or 0 for a free plan",
+    "created": "New plan created",
+    "failed": "Failed to create plan",
+    "name": "plan-name (e.g. enterprise)",
+    "displayName": "Display name",
+    "price": "Monthly USD",
+    "creating": "Creating...",
+    "add": "Add New Plan"
+  },
+  "title": "Pricing Plans",
+  "intro": "Edit the rows, then press Save Changes. A limit left empty means unlimited.",
+  "save": "Save Changes",
+  "noChanges": "No changes",
+  "column": {
+    "name": "Plan Name",
+    "price": "Price Monthly (USD)",
+    "projects": "Projects",
+    "storage": "Storage (MB/GB)",
+    "database": "DB Size (MB/GB)",
+    "members": "Organization Members",
+    "apiRequests": "API Req / Mo",
+    "bandwidth": "Bandwidth (MB/GB)",
+    "public": "Public",
+    "delete": "Delete"
+  },
+  "field": {
+    "displayName": "{plan}: Display name",
+    "price": "{plan}: Monthly price (USD)",
+    "projects": "{plan}: Projects",
+    "storage": "{plan}: Storage",
+    "storageUnit": "{plan}: Storage unit",
+    "database": "{plan}: DB size",
+    "databaseUnit": "{plan}: DB size unit",
+    "members": "{plan}: Organization members",
+    "apiRequests": "{plan}: API requests per month",
+    "bandwidth": "{plan}: Bandwidth",
+    "bandwidthUnit": "{plan}: Bandwidth unit",
+    "public": "{plan}: Public"
+  },
+  "unlimited": "Unlimited",
+  "public": {
+    "yes": "Yes",
+    "no": "No"
+  },
+  "delete": {
+    "inUse": "{count, plural, one {{count} organization is on this plan; move it to another plan first.} other {{count} organizations are on this plan; move them to another plan first.}}",
+    "title": "Delete plan",
+    "confirm": "Delete plan",
+    "description": "Delete \"{plan}\" plan? This cannot be undone.",
+    "done": "{plan} deleted.",
+    "failed": "Failed to delete plan",
+    "button": "Delete"
+  }
+}

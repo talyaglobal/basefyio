@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "basefyio-Status",
+    "description": "Live-Verfügbarkeit von basefyio: API, Dashboard, Anmeldung, Datenbank-Endpunkt, Speicher und Echtzeit, alle 30 s gemessen, mit Monatsverlauf und Störungen."
+  },
+  "header": {
+    "eyebrow": "basefyio-Status",
+    "lastKnown": "Letzter bekannter Stand",
+    "updated": "aktualisiert: {time}",
+    "measured": "alle 30 Sekunden von {count, plural, one {# Messpunkt} other {# Messpunkten}} gemessen",
+    "report": "Problem melden"
+  },
+  "notice": {
+    "done": "Erledigt",
+    "invalid": "Ungültig",
+    "confirmed": "Abonnement bestätigt. Sie erfahren, wenn Störungen gemeldet, aktualisiert und behoben werden.",
+    "confirmInvalid": "Dieser Bestätigungslink ist nicht mehr gültig. Abonnieren Sie erneut, um einen neuen zu erhalten.",
+    "unsubscribed": "Abgemeldet. An diese Adresse werden keine Störungs-E-Mails mehr gesendet.",
+    "unsubscribeInvalid": "Dieser Abmeldelink ist nicht mehr gültig."
+  },
+  "state": {
+    "operational": "In Betrieb",
+    "degraded": "Eingeschränkt",
+    "down": "Ausfall",
+    "unknown": "Keine Daten"
+  },
+  "overall": {
+    "operational": {
+      "title": "Alle Systeme in Betrieb",
+      "text": "Jeder Indikator hat seine letzte Prüfung bestanden."
+    },
+    "degraded": {
+      "title": "Einige Systeme sind eingeschränkt",
+      "text": "In den letzten Minuten ist eine Prüfung fehlgeschlagen, oder eine Störung ist offen. Details unten."
+    },
+    "down": {
+      "title": "Dienstunterbrechung",
+      "text": "Mindestens ein Indikator ist gerade ausgefallen. Verfolgen Sie unten die offene Störung."
+    },
+    "unknown": {
+      "title": "Noch keine Messungen",
+      "text": "In den letzten fünf Minuten hat keine automatische Prüfung ein Ergebnis gemeldet; die Zahlen unten sind die zuletzt erfassten."
+    }
+  },
+  "unavailable": "Die Statusdaten konnten gerade nicht geladen werden. Versuchen Sie es in einer Minute erneut.",
+  "sections": {
+    "open": "Offene Störungen",
+    "maintenance": "Geplante Wartung",
+    "system": "Systemstatus",
+    "history": "Störungsverlauf"
+  },
+  "system": {
+    "last90": "letzte 90 Tage",
+    "tracked": "Über Störungsmeldungen erfasst: Hierfür laufen keine automatischen Prüfungen, der Zustand ist also der, den das Team meldet."
+  },
+  "component": {
+    "checks": "{count, plural, one {# Prüfung} other {# Prüfungen}}",
+    "areas": "{count, plural, one {# Bereich} other {# Bereiche}}",
+    "target": "Ziel {target} %",
+    "met": "{target} % erreicht",
+    "missed": "{target} % verfehlt",
+    "last90": "90 Tage {availability}"
+  },
+  "days": {
+    "chart": "{component}: ein Kästchen pro Tag",
+    "future": "{day}: noch nicht",
+    "none": "{day}: keine Messungen",
+    "measured": "{day}: {availability} % · {down} Min. Ausfall bei {total} gemessenen Minuten"
+  },
+  "legend": {
+    "good": "99,9 % oder besser",
+    "bad": "unter 99 %",
+    "none": "keine Messungen"
+  },
+  "month": {
+    "previous": "Zurück",
+    "previousLabel": "Vorheriger Monat",
+    "next": "Weiter",
+    "nextLabel": "Nächster Monat",
+    "current": "Dieser Monat"
+  },
+  "numbers": {
+    "title": "{month} in Zahlen",
+    "final": "endgültig",
+    "inProgress": "Monat läuft",
+    "caption": "Verfügbarkeit nach Komponente, {month}",
+    "component": "Komponente",
+    "availability": "Verfügbarkeit",
+    "target": "Ziel",
+    "down": "Ausfall",
+    "incidents": "Störungen",
+    "p95": "Höchster Tages-p95",
+    "downMinutes": "{minutes} Min.",
+    "observedHours": "/ {hours} Std. gemessen"
+  },
+  "history": {
+    "noneIn": "Für {month} wurden keine Störungen gemeldet.",
+    "noneThisMonth": "Diesen Monat wurden keine Störungen gemeldet."
+  },
+  "incident": {
+    "maintenance": "Wartung",
+    "status": {
+      "INVESTIGATING": "Wird untersucht",
+      "IDENTIFIED": "Ursache gefunden",
+      "MONITORING": "Wird beobachtet",
+      "RESOLVED": "Behoben"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "wird untersucht",
+      "IDENTIFIED": "Ursache gefunden",
+      "MONITORING": "wird beobachtet",
+      "RESOLVED": "behoben"
+    },
+    "impact": {
+      "MINOR": "geringe Auswirkung",
+      "MAJOR": "große Auswirkung",
+      "CRITICAL": "kritische Auswirkung"
+    },
+    "impactOther": "Auswirkung: {impact}",
+    "ongoing": "dauert seit {duration} an",
+    "auto": "von den automatischen Prüfungen gemeldet",
+    "postmortem": "Post-mortem"
+  },
+  "duration": {
+    "minutes": "{minutes} Min.",
+    "hours": "{hours} Std.",
+    "hoursMinutes": "{hours} Std. {minutes} Min."
+  },
+  "footer": {
+    "method": "Alle 30 Sekunden aus dem Netzwerk der Plattform heraus gemessen, nicht aus dem öffentlichen Internet; eine Minute zählt als Ausfall, wenn die Prüfung an der Mehrheit der Messpunkte fehlschlägt. Ziele pro Kalendermonat: 99,97 % für API, Anmeldung und den Datenbank-Endpunkt; 99,9 % für Dashboard, Speicher und Echtzeit. Angekündigte Wartungen sind ausgenommen, Deployments nicht. Jeder Monat wird zum Monatsende festgehalten und bleibt hier stehen.",
+    "wrong": "Stimmt etwas nicht, das diese Seite nicht zeigt? <link>Problem melden</link>."
+  },
+  "subscribe": {
+    "button": "Updates abonnieren",
+    "formLabel": "Statusupdates abonnieren",
+    "title": "Störungs-E-Mails",
+    "intro": "Eine E-Mail, wenn eine Störung gemeldet, aktualisiert oder behoben wird. Abmelden können Sie sich über jede davon.",
+    "email": "E-Mail-Adresse",
+    "sending": "Wird gesendet…",
+    "send": "Bestätigung senden",
+    "close": "Schließen",
+    "failed": "Abonnieren war gerade nicht möglich. Versuchen Sie es in einer Minute erneut.",
+    "already": "Diese Adresse erhält bereits Updates.",
+    "check": "Sehen Sie in Ihrem Posteingang nach: Adresse bestätigen, und Sie sind dabei.",
+    "unreachable": "Die API war nicht erreichbar. Versuchen Sie es in einer Minute erneut."
+  }
+}

@@ -139,6 +139,32 @@ describe('ComputeJobsService: the queue', () => {
     expect(await jobs.reapStale(2, Date.now() + 11 * 60_000)).toEqual({ requeued: 0, failed: 1 });
     expect(prisma.jobs[0].error).toBe('no compute worker took the job');
   });
+
+  it('a requeued job gets its full time in the queue again, however old it is', async () => {
+    const { jobs, prisma } = setup();
+    await provision(jobs);
+    await jobs.claimNext('dead', 3);
+    const later = Date.now() + 30 * 60_000;
+    expect(await jobs.reapStale(2, later)).toEqual({ requeued: 1, failed: 0 });
+    expect(await jobs.reapStale(2, later + 5 * 60_000)).toEqual({ requeued: 0, failed: 0 });
+    expect(prisma.jobs[0].status).toBe('queued');
+    expect(await jobs.reapStale(2, later + 11 * 60_000)).toEqual({ requeued: 0, failed: 1 });
+  });
+
+  it('an attempt that lost the job writes nothing over the attempt that holds it', async () => {
+    const { jobs, prisma } = setup();
+    await provision(jobs);
+    const first = (await jobs.claimNext('slow', 3))!;
+    await jobs.reapStale(3, Date.now() + 2 * 60_000);
+    const second = (await jobs.claimNext('slow', 3))!;
+    expect(await jobs.owns(first)).toBe(false);
+    expect(await jobs.owns(second)).toBe(true);
+    await jobs.fail(first.id, 'late', first);
+    await jobs.succeed(first.id, { late: true }, 'pw', first);
+    expect(prisma.jobs[0]).toMatchObject({ status: 'running', error: null, result: null, secret: null });
+    await jobs.succeed(second.id, { ok: true }, 'pw', second);
+    expect(prisma.jobs[0]).toMatchObject({ status: 'succeeded', result: { ok: true } });
+  });
 });
 
 describe('ComputeWorkerService against a fake Kubernetes', () => {
@@ -169,6 +195,19 @@ describe('ComputeWorkerService against a fake Kubernetes', () => {
     await pumpUntilIdle(worker);
     expect(prisma.jobs[0]).toMatchObject({ status: 'failed', error: expect.stringMatching(/did not finish/) });
     expect([...kube.objects.keys()]).toEqual([]);
+  });
+
+  it('a failed attempt that lost its job leaves the cluster to the attempt that holds it', async () => {
+    const { jobs, prisma, kube, worker } = setup();
+    await provision(jobs);
+    const first = (await jobs.claimNext('slow', 3))!;
+    await worker.driver!.provision(PROJECT, 'micro');
+    await jobs.reapStale(3, Date.now() + 2 * 60_000);
+    await jobs.claimNext('other', 3);
+    jest.spyOn(worker.driver!, 'provision').mockRejectedValueOnce(new Error('timed out'));
+    await worker.run(first);
+    expect(kube.cluster(NAME)).toBeDefined();
+    expect(prisma.jobs[0]).toMatchObject({ status: 'running', workerId: 'other' });
   });
 
   it('a quota refusal the operator reports fails the provision at once (not after the ready timeout) and removes the cluster', async () => {

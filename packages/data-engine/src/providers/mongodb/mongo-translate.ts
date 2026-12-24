@@ -70,8 +70,9 @@ const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g;
 export function likeToRegexSource(pattern: string): string {
   let out = '^';
   for (const ch of pattern) {
-    if (ch === '%') out += '.*';
-    else if (ch === '_') out += '.';
+    // Not `.`, which stops at a line break: LIKE does not.
+    if (ch === '%') out += '[\\s\\S]*';
+    else if (ch === '_') out += '[\\s\\S]';
     else out += ch.replace(REGEX_SPECIALS, '\\$&');
   }
   return `${out}$`;
@@ -156,8 +157,12 @@ export function sortToMongo(
 /** Inclusion projection for find(): selected user paths + the full envelope. */
 export function selectToMongo(select: PathRef[]): Record<string, 1> {
   const out: Record<string, 1> = { envelope: 1 };
-  for (const ref of select) {
-    out[toStoredPath(ref.path)] = 1;
+  // MongoDB refuses a projection that names a path and its parent, so a path whose
+  // parent is selected too (the envelope always is) is covered by the parent.
+  const paths = [...new Set(select.map((ref) => toStoredPath(ref.path)))];
+  const all = ['envelope', ...paths];
+  for (const path of paths) {
+    if (!all.some((parent) => path.startsWith(`${parent}.`))) out[path] = 1;
   }
   return out;
 }
@@ -180,7 +185,10 @@ function groupIdToMongo(
     const composite: Record<string, string> = {};
     for (const ref of id) {
       // Composite keys surface as _id.<lastSegment> — keep segment names readable.
-      const key = ref.path.replace(/\[\]/g, '').split('.').pop() as string;
+      // Two paths that end alike (customer.name, product.name) must stay two keys.
+      const clean = ref.path.replace(/\[\]/g, '');
+      const last = clean.split('.').pop() as string;
+      const key = Object.prototype.hasOwnProperty.call(composite, last) ? clean.replace(/\./g, '_') : last;
       composite[key] = `$${toStoredPath(ref.path, ctx)}`;
     }
     return composite;
@@ -198,11 +206,18 @@ function stageToMongo(
 
   if ('$project' in stage) {
     const projection: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(stage.$project)) {
+    const entries = Object.entries(stage.$project);
+    if (entries.every(([, value]) => value === 0)) {
+      // Leaving fields out keeps the document as it is, so its layout does not change.
+      for (const [key] of entries) projection[toStoredPath(key, ctx)] = 0;
+      return { $project: projection };
+    }
+    for (const [key, value] of entries) {
       if (value === 1) {
         projection[key] = ctx.reshaped ? 1 : `$${toStoredPath(key, ctx)}`;
       } else if (value === 0) {
-        projection[key] = 0;
+        // Next to included fields everything else is already left out; MongoDB accepts only `_id: 0` there.
+        if (key === '_id') projection[key] = 0;
       } else if (typeof value === 'string') {
         projection[key] = `$${toStoredPath(value, ctx)}`;
       } else {

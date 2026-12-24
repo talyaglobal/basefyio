@@ -7,6 +7,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { coded } from '../../common/errors/coded';
+import { saveFailure, type UnsavedVariable } from './save-failure';
 
 export interface BuildfyioOrg {
   id: string;
@@ -61,7 +63,7 @@ export const BUILDFYIO_ENV_TARGETS = ['production', 'preview', 'development'] as
  */
 export class BuildfyioUnauthorizedException extends BadRequestException {
   constructor() {
-    super('Invalid Buildfyio token');
+    super(coded('BUILDFYIO_TOKEN_INVALID', 'Invalid Buildfyio token'));
   }
 }
 
@@ -129,7 +131,7 @@ export class BuildfyioService {
   /** Checks the token with GET /auth/me and returns the user and the workspaces it reaches. */
   async validateToken(token: string): Promise<{ email: string | null; orgs: BuildfyioOrg[] }> {
     if (!token || typeof token !== 'string') {
-      throw new BadRequestException('A Buildfyio API token is required');
+      throw new BadRequestException(coded('BUILDFYIO_TOKEN_REQUIRED', 'A Buildfyio API token is required'));
     }
     try {
       const { data } = await firstValueFrom(
@@ -151,10 +153,10 @@ export class BuildfyioService {
       const status = err?.response?.status;
       if (status === 401) throw new BuildfyioUnauthorizedException();
       if (status === 403) {
-        throw new BadRequestException('Invalid Buildfyio token');
+        throw new BadRequestException(coded('BUILDFYIO_TOKEN_INVALID', 'Invalid Buildfyio token'));
       }
       this.logger.warn(`Buildfyio token check failed: ${this.errorReason(err)}`);
-      throw new BadGatewayException(`Buildfyio could not be reached: ${this.errorReason(err)}`);
+      throw new BadGatewayException(coded('BUILDFYIO_UNREACHABLE', `Buildfyio could not be reached: ${this.errorReason(err)}`, { reason: this.errorReason(err) }));
     }
   }
 
@@ -185,10 +187,10 @@ export class BuildfyioService {
       if (status === 401) throw new BuildfyioUnauthorizedException();
       if (status === 403) {
         throw new BadRequestException(
-          `This Buildfyio token cannot read the workspace's projects: ${this.errorReason(err)}`,
+          coded('BUILDFYIO_TOKEN_CANNOT_READ', `This Buildfyio token cannot read the workspace's projects: ${this.errorReason(err)}`, { reason: this.errorReason(err) }),
         );
       }
-      throw new BadGatewayException(`Buildfyio rejected the request: ${this.errorReason(err)}`);
+      throw new BadGatewayException(coded('BUILDFYIO_REJECTED', `Buildfyio rejected the request: ${this.errorReason(err)}`, { reason: this.errorReason(err) }));
     }
   }
 
@@ -268,7 +270,7 @@ export class BuildfyioService {
       if (err?.response?.status === 401) throw new BuildfyioUnauthorizedException();
       const reason = this.errorReason(err);
       this.logger.warn(`Buildfyio env list failed for ${projectId}: ${reason}`);
-      throw new BadGatewayException(`Buildfyio rejected the request: ${reason}`);
+      throw new BadGatewayException(coded('BUILDFYIO_REJECTED', `Buildfyio rejected the request: ${reason}`, { reason }));
     }
 
     // (key, target) → id of the target's own row.
@@ -281,11 +283,11 @@ export class BuildfyioService {
 
     let created = 0;
     let updated = 0;
-    const failures: string[] = [];
+    const failures: UnsavedVariable[] = [];
 
     for (const v of vars) {
       if (v.value === undefined || v.value === null || v.value === '') {
-        failures.push(`${v.key} (no value available on this project)`);
+        failures.push({ key: v.key });
         continue;
       }
       let keyCreated = false;
@@ -317,7 +319,7 @@ export class BuildfyioService {
           errors.push(`${target}: ${this.errorReason(err)}`);
         }
       }
-      if (errors.length) failures.push(`${v.key} (${errors.join('; ')})`);
+      if (errors.length) failures.push({ key: v.key, reason: errors.join('; ') });
       if (keyUpdated) updated++;
       else if (keyCreated) created++;
     }
@@ -327,7 +329,8 @@ export class BuildfyioService {
     );
 
     if (failures.length > 0) {
-      throw new BadGatewayException(`Buildfyio could not save: ${failures.join('; ')}`);
+      const unsaved = saveFailure(failures);
+      throw new BadGatewayException(coded('BUILDFYIO_SAVE_FAILED', `Buildfyio could not save: ${unsaved.reason}`, { ...unsaved }));
     }
 
     return { created, updated };

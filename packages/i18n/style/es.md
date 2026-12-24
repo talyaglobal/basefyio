@@ -1,0 +1,96 @@
+# Spanish (es)
+
+- One neutral Spanish for Spain and Latin America. Register: "tú" ("Crea tu proyecto"); avoid "vosotros" and regional words ("ordenador", "computadora": use "equipo").
+- Buttons: infinitive ("Guardar", "Eliminar tabla"). Instructions in text: "tú" imperative ("Introduce un nombre").
+- Sentence case ("Configuración del proyecto").
+- Quotation marks: «…». Opening marks are required: "¿Eliminar el proyecto?".
+- Numbers `12.345,6`; four-digit numbers take no separator (`1000`, `1234,5`), which is also what the code prints. A space before the percent sign (`20 %`). Dates `5 ene 2027`, months and days in lower case.
+
+## Terms
+
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Autenticación, Almacenamiento, Tiempo real, Asesores, Flujos, Funciones.
+
+- project → proyecto
+- table, row, column → tabla, fila, columna
+- database → base de datos
+- schema → esquema (the everyday word; the glossary check only warns)
+- query → consulta
+- backup, restore → copia de seguridad ("copia" once clear), restaurar / restauración
+- branch → rama
+- deploy → desplegar, despliegue
+- release, changelog → versión; "Changelog" as page and menu name (what developers say), "registro de cambios" is not used
+- dashboard → panel
+- team, organization → equipo, organización (never swap them: limits are per organization)
+- team member → miembro del equipo
+- plan, limit, usage → plan, límite, uso
+- billing, invoice → facturación, factura
+- quote → presupuesto ("cotización" is Latin American only; "presupuesto" is read in both); "we quote it" → "te damos un presupuesto"
+- price, pricing → precio; "Precios" as page and menu name
+- launch price, regular price → precio de lanzamiento, precio normal
+- sign in, sign up → iniciar sesión, registrarse ("Inicia sesión", "Regístrate"); sign-in as a feature → inicio de sesión
+- authentication, session → autenticación, sesión
+- magic link, passkey → enlace mágico, passkey
+- API key, anon key, token → clave de API, clave anon, token
+- multi-tenant, multi-tenancy → multitenant, multitenencia
+- breaking change → cambio incompatible
+- opt-in (status label) → activable
+- hiring (badge) → Contratamos
+- post-mortem → post-mortem
+- Learn (menu, breadcrumb) → Aprender
+- function, edge function → función, edge function
+- vector search, embeddings → búsqueda vectorial, embeddings
+- realtime (generic) → tiempo real
+- broadcast, presence → broadcast (difusión), presencia
+- storage (generic), file storage → almacenamiento, almacenamiento de archivos
+- storage bucket → bucket
+- signed URL → URL firmada
+- row level security → seguridad a nivel de fila (RLS stays)
+- document store, JSON document → almacén de documentos, documento JSON
+- docs, documentation → "Docs" as a short label, documentación in running text
+- self-host, self-hosting, self-hosted → alojar en tus propios servidores; "Autoalojamiento" as a short label; autoalojado
+- hosted → alojado; "the hosted service" → el servicio alojado
+- open source → código abierto
+- backend, REST API, SDK, CLI, webhook, endpoint → backend, API REST, SDK, CLI, webhook, endpoint
+- migration (schema) → migración
+- uptime, availability → tiempo de actividad, disponibilidad
+- incident → incidente ("incidencia" is Spain only)
+- outage, disruption → caída, interrupción
+- degraded, down → degradado, caído
+- maintenance → mantenimiento
+- status, status page → estado, página de estado
+- probe, vantage point → comprobación automática, punto de observación
+- bandwidth, egress → ancho de banda, tráfico saliente
+- careers, role, apply, application (job) → empleo, puesto, solicitar, solicitud ("postular" is Latin American, "candidatura" Spain-leaning)
+- application (software), app → aplicación, app
+- use case → caso de uso
+- integration, guide, glossary → integración, guía, glosario
+- AI, coding agent → IA, agente de programación
+- e-mail, link → correo (electrónico), enlace
+- min, h, s (time) → min, h, s
+- Free plan → "plan Free"; free tier → nivel gratuito
+- sign out → cerrar sesión; "Sign out of all devices" (dashboard button) → «Cerrar sesión en todos los dispositivos»
+- sign-up (the act) → registro; "Sign up" button → "Registrarse"
+- password, password reset → contraseña, restablecer la contraseña
+- verification code → código de verificación
+- two-factor authentication, authenticator app, authenticator code → autenticación en dos pasos, app de autenticación, código de autenticación
+- human check → verificación humana
+- invitation, to invite → invitación, invitar
+- account, settings → cuenta, ajustes
+- e-mail field label → "Correo"
+- product news, unsubscribe, subscribe → novedades de producto, cancelar la suscripción, suscribirse
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Términos de uso, Política de privacidad, Aviso de datos (KVKK)
+- deactivate, activate, trash (project) → desactivar, activar, papelera
+- frozen (organization) → congelada
+- e-mail greeting → "Hola, {name}." (without a name "¡Hola!"); "You are getting this because …" → "Recibes este correo porque …"
+- "Welcome" → "Te damos la bienvenida" (not "Bienvenido": no gendered forms for the reader)
+- owner (of an organization) → propietario, phrased "figuras como propietario de"
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/es/`
+- ICU plurals carry one, many ("# de …") and other
+- punctuation character (password rules) → signo de puntuación (never "carácter especial")
+- charge (a card) → hacer el cargo / cobrar (not "cargar", which reads as "load")
+- feedback (an item sent to us) → feedback ("Feedbacks" as menu name); comment → comentario (kept apart so delete texts are unambiguous); Issue, Idea → Problema, Idea
+- feedback statuses → Abierto, En curso, Esperando respuesta, Hecho, Cerrado
+- dashboard page names → Resumen, Proyectos, Ajustes, Uso, Administración, Novedades, Copias y exportación, Editor SQL, Explorador de API; roles → Propietario, Admin, Miembro
+- log, audit log → logs, registro de auditoría; folder, tag, trash → carpeta, etiqueta, papelera
+- page guide, tour → guía de la página, recorrido ("botón Recorrido")
+- branch labels PREVIEW / PRODUCTION → PREVIEW / PRODUCCIÓN; live (database, project) → en producción

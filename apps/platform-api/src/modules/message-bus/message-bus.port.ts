@@ -83,6 +83,11 @@ export function retryQueueFor(delayMs: number): string {
   return `retry.${delayMs}`;
 }
 
+/** The exchange that leads to that queue whatever the routing key, so the key can stay the work queue's name. */
+export function retryExchangeFor(delayMs: number): string {
+  return `${TOPOLOGY.exchanges.retry}.${delayMs}`;
+}
+
 export function dlqFor(queue: JobQueue): string {
   return `dlq.${queue}`;
 }

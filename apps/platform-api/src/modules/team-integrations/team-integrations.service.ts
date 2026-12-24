@@ -12,10 +12,13 @@ import { firstValueFrom } from 'rxjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BuildfyioService } from '../integrations/buildfyio.service';
+import { isRepoName } from '../integrations/github.service';
+import { allGitHubBranches, allVercelProjects, isProviderRateLimit } from '../integrations/provider-lists';
 import { openBuildfyioToken, sealBuildfyioToken } from '../integrations/buildfyio-token';
 import { BuildfyioTeamTokenService } from '../integrations/buildfyio-team-token.service';
 import { decryptField, encryptField, isEncrypted } from '../../common/crypto/field-crypto';
 import { RedisService } from '../redis/redis.service';
+import { coded } from '../../common/errors/coded';
 
 /** The team OAuth connections whose callback is completed from the dashboard. */
 export type TeamOAuthProvider = 'github' | 'vercel' | 'buildfyio';
@@ -200,7 +203,7 @@ export class TeamIntegrationsService {
 
   private async getTeamOrThrow(teamId: string) {
     const team = await this.prisma.team.findUnique({ where: { id: teamId } });
-    if (!team) throw new NotFoundException('Team not found');
+    if (!team) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
     return team;
   }
 
@@ -212,17 +215,22 @@ export class TeamIntegrationsService {
    */
   private providerError(provider: 'GitHub' | 'Vercel', err: any): never {
     const status = err?.response?.status;
+    if (isProviderRateLimit(err)) {
+      throw new BadGatewayException(
+        coded('PROVIDER_RATE_LIMITED', `${provider} is limiting requests for this connection. Please try again in a few minutes.`, { provider }),
+      );
+    }
     if (status === 401 || status === 403) {
       throw new BadRequestException(
-        `${provider} connection for this team is expired or invalid. ` +
-          `Reconnect ${provider} under Team → Integrations.`,
+        coded('PROVIDER_CONNECTION_EXPIRED', `${provider} connection for this team is expired or invalid. ` +
+          `Reconnect ${provider} under Team → Integrations.`, { provider }),
       );
     }
     this.logger.warn(
       `${provider} API request failed: ${status ?? ''} ${err?.message ?? ''}`,
     );
     throw new BadGatewayException(
-      `Could not reach ${provider}. Please try again in a moment.`,
+      coded('PROVIDER_UNREACHABLE', `Could not reach ${provider}. Please try again in a moment.`, { provider }),
     );
   }
 
@@ -351,7 +359,7 @@ export class TeamIntegrationsService {
         );
       } catch (err: any) {
         const s = err?.response?.status;
-        expired = s === 401 || s === 403;
+        expired = (s === 401 || s === 403) && !isProviderRateLimit(err);
       }
     }
     return {
@@ -367,7 +375,7 @@ export class TeamIntegrationsService {
     await this.getTeamOrThrow(teamId);
 
     if (!token || !token.trim()) {
-      throw new BadRequestException('GitHub Personal Access Token is required');
+      throw new BadRequestException(coded('GITHUB_TOKEN_REQUIRED', 'GitHub Personal Access Token is required'));
     }
 
     const pat = token.trim();
@@ -391,10 +399,10 @@ export class TeamIntegrationsService {
     } catch (err: any) {
       const status = err?.response?.status;
       if (status === 401) {
-        throw new BadRequestException('Invalid GitHub token — please check and try again');
+        throw new BadRequestException(coded('GITHUB_TOKEN_REJECTED', 'Invalid GitHub token — please check and try again'));
       }
       throw new BadRequestException(
-        `Could not validate GitHub token: ${err?.message || 'Unknown error'}`,
+        coded('GITHUB_TOKEN_CHECK_FAILED', `Could not validate GitHub token: ${err?.message || 'Unknown error'}`, { reason: err?.message || 'Unknown error' }),
       );
     }
 
@@ -425,7 +433,7 @@ export class TeamIntegrationsService {
   async listGitHubRepos(teamId: string): Promise<any[]> {
     const team = await this.getTeamOrThrow(teamId);
     if (!team.githubOAuthToken) {
-      throw new BadRequestException('GitHub not connected for this team');
+      throw new BadRequestException(coded('GITHUB_NOT_CONNECTED', 'GitHub not connected for this team'));
     }
 
     try {
@@ -468,20 +476,23 @@ export class TeamIntegrationsService {
   async listGitHubBranches(teamId: string, owner: string, repo: string): Promise<any[]> {
     const team = await this.getTeamOrThrow(teamId);
     if (!team.githubOAuthToken) {
-      throw new BadRequestException('GitHub not connected for this team');
+      throw new BadRequestException(coded('GITHUB_NOT_CONNECTED', 'GitHub not connected for this team'));
     }
+    if (!isRepoName(owner, repo)) throw new BadRequestException(coded('GITHUB_REPOSITORY_INVALID', 'Not a GitHub repository name'));
     try {
-      const { data } = await firstValueFrom(
-        this.http.get(`https://api.github.com/repos/${owner}/${repo}/branches`, {
-          headers: {
-            Authorization: `Bearer ${team.githubOAuthToken}`,
-            Accept: 'application/vnd.github+json',
-          },
-          params: { per_page: 100 },
-          timeout: 15000,
-        }),
-      );
-      return (data || []).map((b: any) => ({ name: b.name, protected: b.protected }));
+      return await allGitHubBranches(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get(`https://api.github.com/repos/${owner}/${repo}/branches`, {
+            headers: {
+              Authorization: `Bearer ${team.githubOAuthToken}`,
+              Accept: 'application/vnd.github+json',
+            },
+            params: { per_page: 100, page },
+            timeout: 15000,
+          }),
+        );
+        return data;
+      });
     } catch (err: any) {
       this.providerError('GitHub', err);
     }
@@ -497,7 +508,7 @@ export class TeamIntegrationsService {
   async getVercelConnectUrl(teamId: string, userId = ''): Promise<string> {
     if (!this.config.get<string>('oauth.vercelClientId')) {
       throw new BadRequestException(
-        'Vercel OAuth is not configured. Set VERCEL_CLIENT_ID and VERCEL_CLIENT_SECRET.',
+        coded('VERCEL_SIGN_IN_NOT_CONFIGURED', 'Vercel OAuth is not configured. Set VERCEL_CLIENT_ID and VERCEL_CLIENT_SECRET.'),
       );
     }
     await this.getTeamOrThrow(teamId);
@@ -609,7 +620,7 @@ export class TeamIntegrationsService {
     authorize: (teamId: string, userId: string) => Promise<void>,
   ): Promise<TeamOAuthCompletion> {
     if (provider !== 'github' && provider !== 'vercel' && provider !== 'buildfyio') {
-      throw new BadRequestException('Unknown provider');
+      throw new BadRequestException(coded('PROVIDER_UNKNOWN', 'Unknown provider'));
     }
     const fail = (error: string): TeamOAuthCompletion => ({ provider, connected: false, error });
     if (typeof state !== 'string' || !state || state.length > 4096) return fail('invalid_state');
@@ -676,9 +687,9 @@ export class TeamIntegrationsService {
     } catch (err: any) {
       const status = err?.response?.status;
       if (status === 401 || status === 403) {
-        throw new BadRequestException('Invalid Vercel token. Please check your token and try again.');
+        throw new BadRequestException(coded('VERCEL_TOKEN_REJECTED', 'Invalid Vercel token. Please check your token and try again.'));
       }
-      throw new BadRequestException(`Failed to validate Vercel token: ${err.message}`);
+      throw new BadRequestException(coded('VERCEL_TOKEN_CHECK_FAILED', `Failed to validate Vercel token: ${err.message}`, { reason: err.message }));
     }
 
     // Try to detect team ID from token scope
@@ -735,26 +746,30 @@ export class TeamIntegrationsService {
   async listVercelProjects(teamId: string): Promise<any[]> {
     const team = await this.getTeamOrThrow(teamId);
     if (!team.vercelOAuthToken) {
-      throw new BadRequestException('Vercel not connected for this team');
+      throw new BadRequestException(coded('VERCEL_NOT_CONNECTED', 'Vercel not connected for this team'));
     }
 
     const params: Record<string, string> = { limit: '100' };
     if (team.vercelOAuthTeamId) params.teamId = team.vercelOAuthTeamId;
 
     try {
-      const { data } = await firstValueFrom(
-        this.http.get('https://api.vercel.com/v9/projects', {
-          headers: { Authorization: `Bearer ${team.vercelOAuthToken}` },
-          params,
-          timeout: 15000,
-        }),
-      );
+      const projects = await allVercelProjects(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get('https://api.vercel.com/v9/projects', {
+            headers: { Authorization: `Bearer ${team.vercelOAuthToken}` },
+            params: { ...params, ...page },
+            timeout: 15000,
+          }),
+        );
+        return data;
+      });
 
-      return (data?.projects || []).map((p: any) => ({
+      return projects.map((p: any) => ({
         id: p.id,
         name: p.name,
         framework: p.framework || null,
-        url: p.link?.deployHooks?.[0]?.url || null,
+        // The site's address. Never link.deployHooks: whoever has such a URL can start a deployment.
+        url: p.targets?.production?.url ? `https://${p.targets.production.url}` : null,
         updatedAt: p.updatedAt,
       }));
     } catch (err: any) {
@@ -782,7 +797,7 @@ export class TeamIntegrationsService {
       sealed = encryptField(JSON.stringify({ ...data, kind: 'buildfyio', iat: Date.now() })) as string;
     } catch {
       throw new BadRequestException(
-        'Buildfyio sign-in is not available on this server: credential encryption is not configured (DB_CRED_ENC_KEY).',
+        coded('BUILDFYIO_SIGN_IN_NO_ENCRYPTION', 'Buildfyio sign-in is not available on this server: credential encryption is not configured (DB_CRED_ENC_KEY).'),
       );
     }
     return Buffer.from(sealed, 'utf8').toString('base64url');
@@ -819,7 +834,7 @@ export class TeamIntegrationsService {
   async getBuildfyioConnectUrl(teamId: string, userId: string): Promise<string> {
     if (!this.buildfyioTokens.oauthConfigured) {
       throw new BadRequestException(
-        'Buildfyio sign-in is not configured on this server. Use an API token instead.',
+        coded('BUILDFYIO_SIGN_IN_NOT_CONFIGURED', 'Buildfyio sign-in is not configured on this server. Use an API token instead.'),
       );
     }
     await this.getTeamOrThrow(teamId);
@@ -942,10 +957,10 @@ export class TeamIntegrationsService {
     await this.getTeamOrThrow(teamId);
     const value = typeof token === 'string' ? token.trim() : '';
     if (!value) {
-      throw new BadRequestException('A Buildfyio API token is required');
+      throw new BadRequestException(coded('BUILDFYIO_TOKEN_REQUIRED', 'A Buildfyio API token is required'));
     }
     if (value.length > 512) {
-      throw new BadRequestException('Invalid Buildfyio token');
+      throw new BadRequestException(coded('BUILDFYIO_TOKEN_INVALID', 'Invalid Buildfyio token'));
     }
 
     // Same check as the project flow: GET /auth/me (401/403 -> "Invalid Buildfyio token").
@@ -1024,14 +1039,14 @@ export class TeamIntegrationsService {
     const out = await this.buildfyioTokens.withTeamToken(teamId, async (token) => {
       const me = await this.buildfyio.validateToken(token);
       if (orgId && !me.orgs.some((o) => o.id === orgId)) {
-        throw new BadRequestException('This Buildfyio token has no access to that workspace');
+        throw new BadRequestException(coded('BUILDFYIO_WORKSPACE_NO_ACCESS', 'This Buildfyio token has no access to that workspace'));
       }
       const chosen = orgId || me.orgs[0]?.id || null;
       const projects = chosen ? await this.buildfyio.fetchProjects(token, chosen) : [];
       return { orgs: me.orgs, orgId: chosen, projects };
     });
     if (!out) {
-      throw new BadRequestException('Buildfyio not connected for this team');
+      throw new BadRequestException(coded('BUILDFYIO_NOT_CONNECTED', 'Buildfyio not connected for this team'));
     }
     return out.value;
   }

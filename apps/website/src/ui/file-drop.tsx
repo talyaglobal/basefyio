@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from "react";
+import { formatFigure } from "@/lib/i18n/numbers";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { cx } from "./cx";
@@ -28,8 +30,13 @@ export interface FileDropProps {
   accept?: string;
   /** Largest size in bytes. */
   maxBytes?: number;
-  /** The thing asked for, in the prompt: "your CV" makes "Drop your CV here, or choose a file". Default "a file". */
-  noun?: string;
+  /**
+   * The empty zone's sentence, naming what is asked for, from the caller's own messages; `choose` draws
+   * the part that looks like a link. Default: "Drop a file here, or choose a file" (ui.fileDrop.prompt).
+   */
+  prompt?: (choose: (words: ReactNode) => ReactNode) => ReactNode;
+  /** The same, while a file is over the zone. Default: "Drop to add a file". */
+  release?: ReactNode;
   /** The rules under the prompt: "PDF or DOCX, up to 10 MB". */
   rules?: string;
   /** From Field: the control id, its description, the error state, required. */
@@ -47,20 +54,20 @@ export interface FileDropProps {
 const UNITS = ["bytes", "KB", "MB", "GB"];
 
 /** 1,024-based sizes with one decimal from KB up: "812 bytes", "48.2 KB", "1.4 MB". */
-export function formatBytes(size: number): string {
+export function formatBytes(size: number, locale: string): string {
   let value = size;
   let unit = 0;
   while (value >= 1024 && unit < UNITS.length - 1) {
     value /= 1024;
     unit++;
   }
-  return unit === 0 ? `${value} bytes` : `${value.toFixed(1)} ${UNITS[unit]}`;
+  return unit === 0 ? `${formatFigure(value, locale)} bytes` : `${formatFigure(value.toFixed(1), locale)} ${UNITS[unit]}`;
 }
 
-/** The short type word for the file card: the extension, upper-cased ("PDF", "DOCX"). */
-function typeWord(file: FileSummary): string {
+/** The short type word for the file card: the extension, upper-cased ("PDF", "DOCX"); null when nothing tells. */
+function typeWord(file: FileSummary): string | null {
   const ext = /\.([a-z0-9]{1,6})$/i.exec(file.name)?.[1];
-  return (ext ?? file.type.split("/")[1] ?? "file").toUpperCase();
+  return (ext ?? file.type.split("/")[1])?.toUpperCase() ?? null;
 }
 
 function accepts(file: File, accept: string | undefined): boolean {
@@ -91,7 +98,8 @@ export function FileDrop({
   onReject,
   accept,
   maxBytes,
-  noun = "a file",
+  prompt,
+  release,
   rules,
   id,
   "aria-describedby": describedBy,
@@ -102,10 +110,16 @@ export function FileDrop({
   previewState,
   className,
 }: FileDropProps) {
+  const t = useTranslations("ui.fileDrop");
+  const locale = useLocale();
   const input = useRef<HTMLInputElement>(null);
   const depth = useRef(0);
   const [over, setOver] = useState(false);
   const dragging = over || previewState === "dragging";
+
+  const hidden = (words: ReactNode) => <span className="sr-only">{words}</span>;
+
+  const choose = (words: ReactNode) => <span className="font-medium text-link underline underline-offset-2">{words}</span>;
 
   function take(file: File | undefined) {
     if (!file) return;
@@ -177,13 +191,13 @@ export function FileDrop({
               {value.name}
             </p>
             <p className="flex items-center gap-2 text-body-sm text-muted-foreground">
-              <Badge tone="brand">{typeWord(value)}</Badge>
-              <span className="tabular-nums">{formatBytes(value.size)}</span>
+              <Badge tone="brand">{typeWord(value) ?? t("unknownType")}</Badge>
+              <span className="tabular-nums">{value.size < 1024 ? t("bytes", { count: value.size, size: formatFigure(value.size, locale) }) : formatBytes(value.size, locale)}</span>
             </p>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button size="sm" variant="secondary" disabled={disabled} onClick={() => input.current?.click()}>
-              Replace<span className="sr-only"> {value.name}</span>
+              {t.rich("replace", { name: value.name, hidden })}
             </Button>
             <Button
               size="sm"
@@ -194,7 +208,7 @@ export function FileDrop({
                 input.current?.focus();
               }}
             >
-              Remove<span className="sr-only"> {value.name}</span>
+              {t.rich("remove", { name: value.name, hidden })}
             </Button>
           </div>
         </div>
@@ -219,11 +233,11 @@ export function FileDrop({
         <Glyph name="storage" size={24} className="text-brand-text" />
         <span className="text-body text-foreground">
           {dragging ? (
-            <span className="font-medium">Drop to add {noun}</span>
+            <span className="font-medium">{release ?? t("release")}</span>
+          ) : prompt ? (
+            prompt(choose)
           ) : (
-            <>
-              Drop {noun} here, or <span className="font-medium text-link underline underline-offset-2">choose a file</span>
-            </>
+            t.rich("prompt", { choose })
           )}
         </span>
         {rules ? <span className="text-body-sm text-muted-foreground">{rules}</span> : null}

@@ -1,0 +1,77 @@
+{
+  "title": "Übersicht",
+  "description": "Die Aktivität Ihres Teams auf einen Blick.",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "Aus einer Excel- oder CSV-Datei Datenbanktabellen für ein Projekt erzeugen",
+  "newProject": "Neues Projekt",
+  "teamSwitched": "Zu einem anderen Team gewechselt – auf das vorherige war kein Zugriff möglich.",
+  "scope": {
+    "all": "{org, select, organization {Alle Organisationen} other {Alle Teams}}",
+    "select": "{org, select, organization {Organisation wählen} other {Team wählen}}",
+    "none": "{org, select, organization {Keine Organisationen gefunden.} other {Keine Teams gefunden.}}"
+  },
+  "search": {
+    "placeholder": "Projekte in allen Ihren Teams suchen...",
+    "clear": "Suche leeren",
+    "loading": "Projekte werden geladen …",
+    "noMatch": "Kein Projekt passt zu diesem Namen.",
+    "none": "Noch keine Projekte in Ihren Teams."
+  },
+  "loading": "Projekte werden geladen",
+  "stats": {
+    "total": "Projekte gesamt",
+    "byStatus": {
+      "ACTIVE": "{count, plural, one {# aktiv} other {# aktiv}}",
+      "PAUSED": "{count, plural, one {# deaktiviert} other {# deaktiviert}}",
+      "DEACTIVATED": "{count, plural, one {# deaktiviert} other {# deaktiviert}}",
+      "DELETED": "{count, plural, one {# gelöscht} other {# gelöscht}}",
+      "PROVISIONING": "{count, plural, one {# in Einrichtung} other {# in Einrichtung}}",
+      "FAILED": "{count, plural, one {# fehlgeschlagen} other {# fehlgeschlagen}}"
+    },
+    "active": "Aktive Projekte",
+    "activeShare": "{percent} % aller Projekte",
+    "members": "Teammitglieder",
+    "owners": "{count, plural, one {# Eigentümer} other {# Eigentümer}} · aktives Team",
+    "activeTeam": "aktives Team",
+    "thisMonth": "Diesen Monat",
+    "trend": {
+      "more": "↑ mehr als im Vormonat",
+      "less": "↓ weniger als im Vormonat",
+      "same": "Wie im Vormonat",
+      "none": "Im Vormonat keine Projekte"
+    }
+  },
+  "creation": {
+    "title": "Neue Projekte",
+    "description": "Letzte 6 Monate",
+    "projects": "Projekte",
+    "month": "{month}: {count, plural, one {# Projekt} other {# Projekte}}",
+    "createdIn": "Erstellt im {month}",
+    "clear": "Zurücksetzen",
+    "none": "Im {month} wurden keine Projekte erstellt."
+  },
+  "status": {
+    "title": "Nach Status",
+    "description": "Aktuelle Verteilung",
+    "none": "Noch keine Projekte",
+    "projects": "Projekte",
+    "name": {
+      "ACTIVE": "Aktiv",
+      "DEACTIVATED": "Deaktiviert",
+      "DELETED": "Gelöscht"
+    },
+    "view": {
+      "ACTIVE": "Aktive Projekte ansehen",
+      "DEACTIVATED": "Deaktivierte Projekte ansehen",
+      "DELETED": "Gelöschte Projekte ansehen"
+    }
+  },
+  "recent": {
+    "title": "Neueste Projekte",
+    "description": "Zuletzt geändert",
+    "viewAll": "Alle ansehen",
+    "none": "Noch keine Projekte",
+    "createFirst": "Erstes Projekt erstellen",
+    "updated": "Geändert am {date}"
+  }
+}

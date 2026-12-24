@@ -11,6 +11,7 @@ import { Queue } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import axios from 'axios';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { storable } from '../../common/pg/storable';
 import { RedisService } from '../redis/redis.service';
 import { SIGNATURE_HEADER, verifyTimestampedSignature, webhookToleranceSeconds } from './flow-webhook-signature';
 
@@ -35,7 +36,8 @@ import { assertSafeUrl, pinnedLookup, resolveSafeUrl, SafeAddress } from './flow
 import { FlowTemplateContext, renderBody, renderHeaders, renderTemplate } from './flow-template';
 import { SqlService } from '../sql/sql.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
-import { findForbiddenSqlPattern, findNonReadStatement } from '../sql/sql-guard';
+import { findForbiddenSqlPattern, findNonReadStatement, nonReadKind } from '../sql/sql-guard';
+import { coded } from '../../common/errors/coded';
 
 /** Longest query a sql.read action may hold. */
 const MAX_FLOW_SQL_LENGTH = 10_000;
@@ -47,6 +49,8 @@ const DEFAULT_HTTP_TIMEOUT_MS = 10_000;
 /** Bounds of a step's own timeoutMs: the upper one limits how long a step can hold a worker slot. */
 const MIN_HTTP_TIMEOUT_MS = 1_000;
 const MAX_HTTP_TIMEOUT_MS = 30_000;
+/** A run holds one worker slot until its last action is done. */
+const MAX_FLOW_ACTIONS = 100;
 /** Runs per page of the run history. */
 const DEFAULT_RUNS_PAGE = 50;
 const MAX_RUNS_PAGE = 100;
@@ -157,7 +161,7 @@ export function restoreMaskedHeaders(next: FlowAction[], stored: FlowAction[]): 
       const candidates = [...new Set(stored.map(valueIn).filter((v) => v !== undefined && v !== '***'))];
       const kept = valueIn(stored[index]) ?? (candidates.length === 1 ? candidates[0] : undefined);
       if (kept === undefined || kept === '***') {
-        throw new BadRequestException(`Enter the value of the ${name} header again (action ${index + 1})`);
+        throw new BadRequestException(coded('FLOW_HEADER_VALUE_REQUIRED', `Enter the value of the ${name} header again (action ${index + 1})`, { header: name, action: index + 1 }));
       }
       headers[name] = kept;
     }
@@ -177,6 +181,8 @@ function sanitizeFlow(flow: any) {
     actions: Array.isArray(actions) ? maskFlowActions(actions as FlowAction[]) : actions,
   };
 }
+
+const seenKey = (flowId: string, signature: string) => `flow:webhook:seen:${flowId}:${signature}`;
 
 /** Generate a cryptographically random 32-byte hex webhook secret. */
 function generateWebhookSecret(): string {
@@ -213,12 +219,12 @@ const MAX_CRON_LENGTH = 500;
 /** Parse and validate a 5-field cron expression. Returns the interval object. */
 export function parseCron(expr: string) {
   if (expr.length > MAX_CRON_LENGTH) {
-    throw new BadRequestException(`A cron expression may be at most ${MAX_CRON_LENGTH} characters`);
+    throw new BadRequestException(coded('FLOW_CRON_TOO_LONG', `A cron expression may be at most ${MAX_CRON_LENGTH} characters`, { max: MAX_CRON_LENGTH }));
   }
   try {
     return cronParseExpression(expr, { iterator: false });
   } catch {
-    throw new BadRequestException(`Invalid cron expression: "${expr}"`);
+    throw new BadRequestException(coded('FLOW_CRON_INVALID', `Invalid cron expression: "${expr}"`, { cron: expr }));
   }
 }
 
@@ -227,18 +233,18 @@ export function parseCron(expr: string) {
  * one read statement that the SQL editor's guard accepts (#165).
  */
 export function assertReadOnlyFlowQuery(query: unknown): void {
-  if (typeof query !== 'string' || !query.trim()) throw new BadRequestException('A sql.read action needs a query');
+  if (typeof query !== 'string' || !query.trim()) throw new BadRequestException(coded('FLOW_SQL_REQUIRED', 'A sql.read action needs a query'));
   if (query.length > MAX_FLOW_SQL_LENGTH) {
-    throw new BadRequestException(`A sql.read query may be at most ${MAX_FLOW_SQL_LENGTH} characters`);
+    throw new BadRequestException(coded('FLOW_SQL_TOO_LONG', `A sql.read query may be at most ${MAX_FLOW_SQL_LENGTH} characters`, { max: MAX_FLOW_SQL_LENGTH }));
   }
   const notRead = findNonReadStatement(query);
   if (notRead) {
     throw new BadRequestException(
-      `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead})`,
+      coded('FLOW_SQL_NOT_READ', `A sql.read action runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead})`, { found: notRead, kind: nonReadKind(notRead) }),
     );
   }
   const forbidden = findForbiddenSqlPattern(query, 'owner');
-  if (forbidden) throw new BadRequestException(`Forbidden SQL operation: ${forbidden}`);
+  if (forbidden) throw new BadRequestException(coded('FLOW_SQL_FORBIDDEN', `Forbidden SQL operation: ${forbidden}`, { operation: forbidden }));
 }
 
 /**
@@ -312,36 +318,45 @@ export class FlowsService {
   }
 
   private async validate(dto: FlowDefinitionInput): Promise<void> {
-    if (!dto?.name?.trim()) throw new BadRequestException('name is required');
+    if (typeof dto?.name !== 'string' || !dto.name.trim()) throw new BadRequestException(coded('TOKEN_NAME_REQUIRED', 'name is required'));
+    if (dto.enabled !== undefined && typeof dto.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
     if (!dto.trigger || !TRIGGER_TYPES.includes(dto.trigger.type)) {
       throw new BadRequestException(`trigger.type must be one of ${TRIGGER_TYPES.join(', ')}`);
     }
     if (dto.trigger.type === 'schedule') {
-      if (!dto.trigger.cron?.trim()) {
-        throw new BadRequestException('trigger.cron is required for schedule triggers');
+      if (typeof dto.trigger.cron !== 'string' || !dto.trigger.cron.trim()) {
+        throw new BadRequestException(coded('FLOW_CRON_REQUIRED', 'trigger.cron is required for schedule triggers'));
       }
-      parseCron(dto.trigger.cron.trim()); // throws BadRequestException on bad expression
+      const cron = dto.trigger.cron.trim();
+      // The parser fills missing fields in on its own: "5" would run on Fridays at midnight.
+      if (!cron.startsWith('@') && cron.split(/\s+/).length < 5) {
+        throw new BadRequestException(coded('FLOW_CRON_FIELDS', 'A cron expression has five fields: minute, hour, day of month, month, day of week'));
+      }
+      parseCron(cron); // throws BadRequestException on bad expression
     }
     if (!Array.isArray(dto.actions) || dto.actions.length === 0) {
-      throw new BadRequestException('at least one action is required');
+      throw new BadRequestException(coded('FLOW_ACTION_REQUIRED', 'at least one action is required'));
+    }
+    if (dto.actions.length > MAX_FLOW_ACTIONS) {
+      throw new BadRequestException(coded('FLOW_ACTION_LIMIT', `A flow may have at most ${MAX_FLOW_ACTIONS} actions`, { max: MAX_FLOW_ACTIONS }));
     }
     for (const a of dto.actions) {
       if (!a || !ACTION_TYPES.includes(a.type)) {
         throw new BadRequestException(`action.type must be one of ${ACTION_TYPES.join(', ')}`);
       }
       if (a.type === 'log' && !(typeof a.message === 'string' && a.message.trim())) {
-        throw new BadRequestException('A log action needs a message');
+        throw new BadRequestException(coded('FLOW_LOG_MESSAGE_REQUIRED', 'A log action needs a message'));
       }
       if (a.type === 'sql.read') assertReadOnlyFlowQuery(a.query);
       if (a.type === 'http.request') {
-        if (!a.url) throw new BadRequestException('http.request action requires a url');
+        if (!a.url) throw new BadRequestException(coded('FLOW_URL_REQUIRED', 'http.request action requires a url'));
         assertNoTemplateInOrigin(String(a.url));
         if (a.method !== undefined && !HTTP_METHODS.includes(String(a.method).toUpperCase())) {
           throw new BadRequestException(`http.request method must be one of ${HTTP_METHODS.join(', ')}`);
         }
         if (a.timeoutMs !== undefined && a.timeoutMs !== null && !isHttpTimeout(a.timeoutMs)) {
           throw new BadRequestException(
-            `http.request timeoutMs must be a whole number from ${MIN_HTTP_TIMEOUT_MS} to ${MAX_HTTP_TIMEOUT_MS}`,
+            coded('FLOW_TIMEOUT_INVALID', `http.request timeoutMs must be a whole number from ${MIN_HTTP_TIMEOUT_MS} to ${MAX_HTTP_TIMEOUT_MS}`, { min: MIN_HTTP_TIMEOUT_MS, max: MAX_HTTP_TIMEOUT_MS }),
           );
         }
         await assertSafeUrl(a.url);
@@ -375,14 +390,14 @@ export class FlowsService {
   async get(projectId: string, id: string, userId?: string) {
     await this.assertProject(projectId, userId);
     const flow = await this.prisma.flow.findFirst({ where: { id, projectId } });
-    if (!flow) throw new NotFoundException('Flow not found');
+    if (!flow) throw new NotFoundException(coded('FLOW_NOT_FOUND', 'Flow not found'));
     return sanitizeFlow(flow);
   }
 
   /** Internal get — returns the raw record including webhookSecret. Used by the webhook handler. */
   async getRaw(projectId: string, id: string) {
     const flow = await this.prisma.flow.findFirst({ where: { id, projectId } });
-    if (!flow) throw new NotFoundException('Flow not found');
+    if (!flow) throw new NotFoundException(coded('FLOW_NOT_FOUND', 'Flow not found'));
     return flow;
   }
 
@@ -424,7 +439,8 @@ export class FlowsService {
       ...normalized,
       actions: restoreMaskedHeaders(normalized.actions, (existing.actions as unknown as FlowAction[]) ?? []),
     };
-    const enabled = dto.enabled ?? true;
+    // A change that does not mention it leaves a switched-off flow off.
+    const enabled = dto.enabled ?? existing.enabled;
     const nextRunAt = enabled ? this.computeNextRunAt(dto.trigger) : null;
     // Preserve the existing webhook secret if the trigger stays webhook; generate
     // a new one if it was not webhook before but is now; clear it if no longer webhook.
@@ -457,7 +473,7 @@ export class FlowsService {
     // Confirm user has access to this project
     await this.assertProject(projectId, userId);
     if ((flow.trigger as unknown as FlowDefinitionInput['trigger']).type !== 'webhook') {
-      throw new BadRequestException('Flow is not a webhook-triggered flow');
+      throw new BadRequestException(coded('FLOW_NOT_WEBHOOK', 'Flow is not a webhook-triggered flow'));
     }
     const webhookSecret = generateWebhookSecret();
     await this.prisma.flow.update({ where: { id }, data: { webhookSecret } });
@@ -511,7 +527,7 @@ export class FlowsService {
     const flow = await this.getRaw(projectId, id);
     await this.assertProject(projectId, userId);
     await this.entitlement.assertCan(projectId, EntitlementKey.FLOWS);
-    if (!flow.enabled) throw new BadRequestException('Flow is disabled');
+    if (!flow.enabled) throw new BadRequestException(coded('FLOW_DISABLED', 'Flow is disabled'));
     return this.enqueue(flow.id, projectId, input);
   }
 
@@ -530,16 +546,17 @@ export class FlowsService {
     // Look up the flow by ID alone; we don't require a projectId in the URL so the
     // caller only needs the flow ID and the secret — not the project ID.
     const flow = await this.prisma.flow.findUnique({ where: { id: flowId } });
-    if (!flow) throw new NotFoundException('Flow not found');
-    if (!flow.enabled) throw new BadRequestException('Flow is disabled');
+    if (!flow) throw new NotFoundException(coded('FLOW_NOT_FOUND', 'Flow not found'));
+    if (!flow.enabled) throw new BadRequestException(coded('FLOW_DISABLED', 'Flow is disabled'));
     const trigger = flow.trigger as unknown as FlowDefinitionInput['trigger'];
     if (trigger.type !== 'webhook') {
-      throw new BadRequestException('Flow is not a webhook-triggered flow');
+      throw new BadRequestException(coded('FLOW_NOT_WEBHOOK', 'Flow is not a webhook-triggered flow'));
     }
     if (!flow.webhookSecret) {
       // Should never happen for webhook flows, but guard defensively.
       throw new BadRequestException('Webhook secret not configured');
     }
+    let seen: string | undefined;
     if (sigs.timestamped) {
       // #316: the timestamp is signed, so a captured request expires after the tolerance window.
       const verdict = verifyTimestampedSignature(
@@ -562,13 +579,20 @@ export class FlowsService {
       if (!(await this.firstUse(flow.id, verdict.signature))) {
         throw new UnauthorizedException('Webhook request already received (replay)');
       }
+      seen = verdict.signature;
     } else if (!sigs.legacy || !verifyWebhookSignature(flow.webhookSecret, rawBody, sigs.legacy)) {
       throw new UnauthorizedException('Invalid webhook signature');
     }
     // Asked after the signature, so only the holder of the secret learns that the project is gone.
-    if (await this.projectDeleted(flow.projectId)) throw new NotFoundException('Flow not found');
+    if (await this.projectDeleted(flow.projectId)) throw new NotFoundException(coded('FLOW_NOT_FOUND', 'Flow not found'));
     await this.entitlement.assertCan(flow.projectId, EntitlementKey.FLOWS);
-    return this.enqueue(flow.id, flow.projectId, input);
+    try {
+      return await this.enqueue(flow.id, flow.projectId, input);
+    } catch (err) {
+      // Not taken: the sender may deliver the same signed request again.
+      if (seen) await this.redis?.getDurableClient().del(seenKey(flow.id, seen)).catch(() => undefined);
+      throw err;
+    }
   }
 
   /**
@@ -580,7 +604,7 @@ export class FlowsService {
     if (!this.redis) return true;
     try {
       const ttl = webhookToleranceSeconds() * 2;
-      const res = await this.redis.getDurableClient().set(`flow:webhook:seen:${flowId}:${signature}`, '1', 'EX', ttl, 'NX');
+      const res = await this.redis.getDurableClient().set(seenKey(flowId, signature), '1', 'EX', ttl, 'NX');
       return res === 'OK';
     } catch (err: any) {
       this.logger?.warn?.(`Webhook replay cache unavailable: ${err?.message ?? err}`);
@@ -602,8 +626,17 @@ export class FlowsService {
    */
   async triggerScheduled(flow: { id: string; projectId: string; nextRunAt: Date | null }, cron: string): Promise<string | null> {
     if (!(await this.advanceSchedule(flow, cron))) return null;
-    const { runId } = await this.enqueue(flow.id, flow.projectId, null);
-    return runId;
+    try {
+      const { runId } = await this.enqueue(flow.id, flow.projectId, null);
+      return runId;
+    } catch (err) {
+      // Nothing was started: the slot is due again at the next tick, unless the flow was changed or switched off meanwhile.
+      await this.prisma.flow.updateMany({
+        where: { id: flow.id, enabled: true, nextRunAt: { gt: new Date() } },
+        data: { nextRunAt: flow.nextRunAt },
+      });
+      throw err;
+    }
   }
 
   /** Move a due schedule to its next slot without running it. False when another replica already did. */
@@ -619,10 +652,10 @@ export class FlowsService {
         flowId,
         projectId,
         status: 'queued',
-        input: (input ?? null) as Prisma.InputJsonValue,
+        input: storable(input ?? null) as Prisma.InputJsonValue,
       },
     });
-    await this.queue.add(
+    const job = this.queue.add(
       'execute',
       { flowRunId: run.id },
       {
@@ -632,9 +665,17 @@ export class FlowsService {
         attempts: 2,
         backoff: { type: 'exponential', delay: 3000 },
         removeOnComplete: true,
-        removeOnFail: false,
+        // The run itself keeps its error; the job is only kept for a look at the queue.
+        removeOnFail: { age: 7 * 24 * 60 * 60, count: 1000 },
       },
     );
+    try {
+      await job;
+    } catch (err) {
+      // Without a job the run would say "queued" for ever; the caller is told that nothing started.
+      await this.prisma.flowRun.deleteMany({ where: { id: run.id, status: 'queued' } }).catch(() => undefined);
+      throw err;
+    }
     return { runId: run.id, status: run.status };
   }
 
@@ -652,7 +693,8 @@ export class FlowsService {
       where: { id: flowRunId },
       include: { flow: true },
     });
-    if (!run) return;
+    // Finished, but the worker stopped before the queue heard of it: its steps are not sent a second time.
+    if (!run || run.status === 'success') return;
 
     // Queued before the project went to the trash. Not thrown: a retry would not change it.
     if (await this.projectDeleted(run.projectId)) {
@@ -690,9 +732,10 @@ export class FlowsService {
     try {
       for (const action of actions) {
         const r = await this.runAction(action, run.projectId, ctx);
-        results.push(r);
+        results.push(storable(r));
         if (!r.ok && !action.continueOnError) {
-          throw new Error(r.detail || `action ${action.type} failed`);
+          const what = `action ${results.length} (${action.type})`;
+          throw new Error(storable(r.detail) || (r.status ? `${what} was answered with HTTP ${r.status}` : `${what} failed`));
         }
       }
       await this.prisma.flowRun.update({
@@ -724,6 +767,14 @@ export class FlowsService {
       );
       throw e; // surface to BullMQ so retry policy applies
     }
+  }
+
+  /** A run whose job failed without recording an end (the process was lost, or the database did not answer). */
+  async markLost(flowRunId: string, reason: string): Promise<void> {
+    await this.prisma.flowRun.updateMany({
+      where: { id: flowRunId, status: { in: ['queued', 'running'] } },
+      data: { status: 'failed', error: storable(reason).slice(0, 500), finishedAt: new Date() },
+    });
   }
 
   /** The end of a run in the project log (#165); the log never fails the run. */
@@ -782,9 +833,10 @@ export class FlowsService {
     if (action.type === 'http.request') {
       if (!action.url) return { type: 'http.request', ok: false, detail: 'missing url' };
       // Template values are URL-encoded in the URL, so they cannot change its host or add segments.
-      const url = ctx ? renderTemplate(action.url, ctx, { encode: true }) : action.url;
+      let url: string;
       let pinned: SafeAddress;
       try {
+        url = ctx ? renderTemplate(action.url, ctx, { encode: true }) : action.url;
         pinned = await resolveSafeUrl(url);
       } catch (e: any) {
         return { type: 'http.request', ok: false, detail: String(e?.message ?? e).slice(0, 200) };

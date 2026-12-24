@@ -4,7 +4,7 @@ heading: "Advisors"
 description: "Advisors scan a project database for security and performance problems: tables without row-level security, views that bypass it, missing indexes and slow queries, each with a fix you can copy."
 nav: "Advisors"
 icon: "shield"
-keywords: ["advisor","lint","security check","performance","slow queries","pg_stat_statements","index","rls disabled","security definer","security invoker","view","primary key"]
+keywords: ["advisor","lint","security check","performance","slow queries","pg_stat_statements","index","rls disabled","security definer","security invoker","view","materialized view","duplicate index","primary key"]
 appliesTo: "Hosted and self-hosted"
 ---
 
@@ -22,10 +22,11 @@ Advisors read your project's database catalog and list what is likely to hurt: d
 
 | Rule | What it checks | Severity |
 | --- | --- | --- |
-| Row-level security is off | A table without row-level security. If `anon` or `authenticated` may insert, update or delete in it, the finding names who can change the data through the API. | Error when one of them can write, Warning otherwise |
+| Row-level security is off | A table without row-level security. If `anon` or `authenticated` may insert, update or delete in it, the finding names who can change the data through the API. It also says when the table has policies: they are not applied until row-level security is turned on. | Error when one of them can write, Warning otherwise |
 | Row-level security is on but no policy exists | A table with row-level security and no policy: the data API returns no rows and refuses every write. Fine if intended. | Info |
 | View bypasses row-level security (`security_definer_view`) | A view over a table with row-level security that does not have `security_invoker = true`. The view runs with its owner's rights, so the table's policies are not applied to whoever reads it. The fix is `ALTER VIEW … SET (security_invoker = true)`; on servers older than PostgreSQL 15 the fix takes the view away from the API roles instead. | Error when `anon` can read it, Warning when `authenticated` can, Info when neither can yet |
 | View reads row-level security through a view that bypasses it (`security_definer_view_chain`) | A view that reads a table with row-level security through another view that runs with its owner's rights. The outer view can be created with `security_invoker = true` and still show every row, because the inner view skips the policies. Set `security_invoker = true` on every view in the chain. |
+| Materialized view shows rows that policies hide (`materialized_view_exposed`) | A materialized view that stores rows of a table with row-level security, directly or through other views, and that `anon` or `authenticated` may read. A materialized view has no policies, so every stored row is returned. The fix takes it away from the API roles; your server can still read it with the service key. Leave it as it is when it only holds totals that everyone may see. | Error when `anon` can read it, Warning otherwise |
 | Extension table or view readable by API users (`extension_relation_exposed`) | A table or view that an extension created in one of your schemas (for example `pg_stat_statements` installed in `public`) and that `anon` or `authenticated` may read, so the data API serves it. PostGIS reference tables are left out. The fix revokes the API roles' access; install extensions with `WITH SCHEMA extensions` to keep them out of the API. | Error when `anon` can read it, Warning otherwise |
 | SECURITY DEFINER function without a fixed search_path | A function that runs with its owner's rights but looks names up through the caller's `search_path`. | Warning |
 
@@ -37,6 +38,7 @@ The SQL editor also warns when a script creates a view of that kind. Create new 
 | --- | --- | --- |
 | Foreign key without an index | A foreign key whose columns have no index starting with them: joins and deletes in the referenced table scan the whole table. The fix is a `CREATE INDEX`; on a large, busy table run it as `CREATE INDEX CONCURRENTLY`. | Warning |
 | Unused index | A non-unique index that no query has used. Ignored: tables under 1 MB, indexes that back a constraint or a foreign key, and databases whose statistics are younger than 7 days. | Info |
+| Duplicate index (`duplicate_index`) | An index with the same columns, order, condition and method as another one on the table: no query needs both, and every write updates each. The primary key, constraints and unique indexes are the ones kept. | Warning |
 | Table without a primary key | Rows cannot be addressed one by one; the table editor, realtime updates and logical replication need a key. | Info |
 
 ## Slow queries
@@ -57,5 +59,7 @@ GET /api/projects/{projectId}/advisors?category=security
 # Slowest statements (includePlatform=true keeps the platform's own)
 GET /api/projects/{projectId}/advisors/slow-queries
 ```
+
+The texts of a finding are English. To show findings in another language, build your own text from `ruleId`, `entity` and `params` (the names and numbers in the text), as the dashboard does, and fall back to `title` and `detail` for a rule you do not know.
 
 Both are read-only and need a dashboard session or an API token with the `schema:read` scope (see [API tokens](/docs/api-tokens)).

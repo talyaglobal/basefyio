@@ -1,0 +1,13 @@
+{
+  "update": {
+    "subject": "Update on your feedback: {title}",
+    "title": "Update on your feedback",
+    "comment": "Comment",
+    "open": "Open your feedback",
+    "commented": "{name} commented.",
+    "statusChanged": "Status changed from {from, select, OPEN {open} IN_PROGRESS {in progress} AWAITING_REPLY {awaiting reply} DONE {done} CLOSED {closed} other {another status}} to {to, select, OPEN {open} IN_PROGRESS {in progress} AWAITING_REPLY {awaiting reply} DONE {done} CLOSED {closed} other {another status}}.",
+    "replyNeeded": "We need your reply to go on.",
+    "edited": "{name} edited the title or description.",
+    "autoClosed": "This item was closed automatically 3 days after it was marked done. Reply to reopen it."
+  }
+}

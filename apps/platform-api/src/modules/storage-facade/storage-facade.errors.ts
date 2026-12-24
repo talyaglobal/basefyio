@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { SUPABASE_COMPAT_DISABLED } from '../../common/guards/supabase-compat.guard';
 
 /**
  * The error body storage-js reads: `{ statusCode, error, message }` with
@@ -129,7 +130,8 @@ export function toStorageError(exception: unknown): { status: number; body: Stor
     if (status === 404 && /bucket/i.test(message)) {
       error = 'Bucket not found';
       text = 'Bucket not found';
-    } else if (status === 404) {
+    } else if (status === 404 && message !== SUPABASE_COMPAT_DISABLED) {
+      // The switch being off is not a missing object: that message is kept (#261).
       text = 'Object not found';
     } else if (status === 409) {
       text = 'The resource already exists';

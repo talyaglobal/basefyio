@@ -17,21 +17,27 @@ function world(o: { redisDown?: boolean } = {}) {
     },
   };
   const counters = new Map<string, number>();
-  const client = {
-    incr: jest.fn(async (k: string) => {
+  const redis: any = {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       if (o.redisDown) throw new Error('down');
       counters.set(k, (counters.get(k) ?? 0) + 1);
       return counters.get(k)!;
     }),
-    expire: jest.fn(async () => 1),
   };
-  const email: any = { sendRawHtml: jest.fn(async () => undefined) };
-  const service = new StatusSubscriptionsService(prisma, { getClient: () => client } as any, email);
+  const sendRawHtml = jest.fn(async (..._args: any[]) => undefined);
+  const email: any = {
+    sendRawHtml,
+    sendRendered: jest.fn(async (to: string, _r: unknown, render: (l: string) => { subject: string; html: string }) => {
+      const m = render('en');
+      return sendRawHtml(to, m.subject, m.html);
+    }),
+  };
+  const service = new StatusSubscriptionsService(prisma, redis, email);
   const incident: any = {
     id: 'i1', title: '<img src=x onerror=1>', status: 'INVESTIGATING', impact: 'MAJOR', components: ['api'],
     startedAt: new Date(0).toISOString(), resolvedAt: null, excludedFromSlo: false, updates: [{ text: '<script>x</script>' }],
   };
-  return { service, rows, email, incident, notify: () => service.notifyIncident(incident, 'opened', { api: 'API' }) };
+  return { service, rows, email, counters, incident, notify: () => service.notifyIncident(incident, 'opened', { api: 'API' }) };
 }
 
 const mail = 'person@example.com';
@@ -56,6 +62,18 @@ it('somebody else cannot sign an address up again after it unsubscribed', async 
   await expect(w.notify()).resolves.toBe(0);
   await w.service.confirm(w.rows[0].token);
   await expect(w.notify()).resolves.toBe(1);
+});
+
+it('a second request keeps the link of the first mail; after an unsubscribe the link is new', async () => {
+  const w = world();
+  await w.service.subscribe(mail);
+  const first = w.rows[0].token;
+  await w.service.subscribe(mail);
+  expect(w.rows[0].token).toBe(first);
+  await expect(w.service.confirm(first)).resolves.toBe(true);
+  await w.service.unsubscribe(first);
+  await w.service.subscribe(mail);
+  expect(w.rows[0].token).not.toBe(first);
 });
 
 it('escapes the incident text in the mail', async () => {
@@ -84,3 +102,37 @@ it.each([undefined, '', 'unknown', ['a', 'b'], { x: 1 }])('token %j is not found
 
 it.each([null, '', 'a@b', 'a b@c.io', 'x@y.z', 'a@b@c.io', `${'a'.repeat(320)}@b.io`, { a: 1 }])('refuses the address %j', (v) =>
   expect(normalizeEmail(v)).toBeNull());
+
+it('keeps the language of the page: the confirmation states it, incident mails read it from the row', async () => {
+  const w = world();
+  await w.service.subscribe(mail, { ip: '203.0.113.7', locale: 'tr' });
+  expect(w.rows[0].locale).toBe('tr');
+  // The language never stands in for the client address in the limit.
+  expect([...w.counters.keys()].filter((k) => k.startsWith('pstatus:sub:ip:'))).toEqual(['pstatus:sub:ip:203.0.113.7']);
+  expect(w.email.sendRendered.mock.calls[0][1]).toEqual({ locale: 'tr', storedLocale: undefined });
+  // Asked again from a page that states none: the stored language stays.
+  await w.service.subscribe(mail);
+  expect(w.rows[0].locale).toBe('tr');
+  await w.service.confirm(w.rows[0].token);
+  await w.notify();
+  expect(w.email.sendRendered.mock.calls.at(-1)[1]).toEqual({ storedLocale: 'tr' });
+});
+
+it('refuses an unknown language before anything is stored or sent', async () => {
+  const w = world();
+  await expect(w.service.subscribe(mail, { locale: 'xx' })).rejects.toMatchObject({ status: 400 });
+  await expect(w.service.subscribe(mail, { locale: ['tr'] })).rejects.toMatchObject({ status: 400 });
+  expect(w.rows).toHaveLength(0);
+  expect(w.email.sendRendered).not.toHaveBeenCalled();
+});
+
+it('stops one client that sends other people mail, without closing the form to everybody else', async () => {
+  const w = world();
+  for (let i = 0; i < 10; i++) await w.service.subscribe(`p${i}@example.com`, { ip: '203.0.113.7' });
+  for (let i = 10; i < 300; i++) {
+    await expect(w.service.subscribe(`p${i}@example.com`, { ip: '203.0.113.7' })).rejects.toMatchObject({ status: 429 });
+  }
+  expect(w.email.sendRawHtml).toHaveBeenCalledTimes(10);
+  expect(w.counters.get('pstatus:sub:all')).toBe(10);
+  await expect(w.service.subscribe(mail, { ip: '203.0.113.8' })).resolves.toEqual({ state: 'pending' });
+});

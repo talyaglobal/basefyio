@@ -19,6 +19,7 @@ import { parseQuery } from './postgrest/parser';
 import { describeRpcMismatch } from './postgrest/rpc-mismatch';
 import { SelectBuilder } from './postgrest/builder';
 import { SchemaCache } from './postgrest/schema-cache';
+import { ColumnTypeCache, bindValue, jsonValue } from './postgrest/column-types';
 import { ParsedQuery, PostgrestParseError } from './postgrest/types';
 import { assertIdent } from './postgrest/parser';
 import { FunctionMeta, RpcCall, chooseOverload, callShape } from './postgrest/rpc';
@@ -35,6 +36,8 @@ import {
 import { postgrestTypeParsers } from './postgrest/value-format';
 import { OPENAPI_COLUMNS_SQL, OPENAPI_FUNCTIONS_SQL, OpenApiColumn, OpenApiFunction } from './postgrest/openapi';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { projectDbPassword } from '../../common/pg/project-password';
+import { coded } from '../../common/errors/coded';
 
 /**
  * A bigint (int8) arrives as a number while it is a safe integer, as it already
@@ -202,6 +205,7 @@ export class PublicApiService {
    *  round trip per request. Refreshed when a request names something the cache
    *  does not know, which is how a schema change surfaces. */
   private readonly schemaCache = new SchemaCache();
+  private readonly columnTypes = new ColumnTypeCache();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -533,8 +537,8 @@ export class PublicApiService {
     const named = chosen.inputs
       .filter((k) => Object.prototype.hasOwnProperty.call(args, k))
       .map((k) => {
-        params.push(args[k]);
         const type = types[chosen.inputs.indexOf(k)];
+        params.push(type === 'json' || type === 'jsonb' ? jsonValue(args[k]) : args[k]);
         return `"${k}" := $${params.length}${type ? `::${type}` : ''}`;
       })
       .join(', ');
@@ -612,6 +616,15 @@ export class PublicApiService {
 
       const keys = Object.keys(rows[0] ?? {});
       if (!keys.length) throw new BadRequestException('No columns provided');
+      const types = await this.columnTypes.get(projectId, client, ctx.schema ?? DEFAULT_PROFILE, table, keys);
+      // The columns are the first row's. A later row's value for another column of the table is stored
+      // too (it used to be dropped without a word), and rows without one get the column's default. Not in
+      // an upsert, where that default would overwrite the value of a row that exists.
+      const known = new Set(keys);
+      const extra = resolution
+        ? []
+        : [...new Set(rows.flatMap((row) => Object.keys(row ?? {})))].filter((k) => !known.has(k) && types?.columns.has(k));
+      keys.push(...extra);
 
       const cols = keys.map((k) => this.quoteIdent(k, 'insert column')).join(', ');
       // The same sanitized names go into an upsert's ON CONFLICT tail, never the raw body keys.
@@ -628,7 +641,11 @@ export class PublicApiService {
         for (const row of rows.slice(i, i + rowsPerStatement)) {
           const placeholders: string[] = [];
           for (const key of keys) {
-            values.push(row[key] ?? null);
+            if (!known.has(key) && row[key] === undefined) {
+              placeholders.push('DEFAULT');
+              continue;
+            }
+            values.push(bindValue(types, key, row[key]));
             placeholders.push(`$${values.length}`);
           }
           groups.push(`(${placeholders.join(', ')})`);
@@ -748,6 +765,7 @@ export class PublicApiService {
           throw new PostgrestHttpError(400, postgrestBody('PGRST100', 'No columns provided'));
         }
 
+        const types = await this.columnTypes.get(projectId, client, ctx.schema ?? DEFAULT_PROFILE, table, cols);
         const params: unknown[] = [];
         const groups = rows.map((row) => {
           const src = row ?? {};
@@ -757,7 +775,7 @@ export class PublicApiService {
               params.push(null);
               return `$${params.length}`;
             }
-            params.push(src[c] ?? null);
+            params.push(bindValue(types, c, src[c]));
             return `$${params.length}`;
           });
           return `(${cells.join(', ')})`;
@@ -811,7 +829,8 @@ export class PublicApiService {
 
         let idx = params.length;
         const setClause = setCols.map((k) => `"${k}" = $${++idx}`).join(', ');
-        const values = [...params, ...setCols.map((k) => body[k] ?? null)];
+        const types = await this.columnTypes.get(projectId, client, ctx.schema ?? DEFAULT_PROFILE, table, setCols);
+        const values = [...params, ...setCols.map((k) => bindValue(types, k, body[k]))];
         const sql = `UPDATE ${qualifiedRelation(ctx.schema, table)} AS ${alias} SET ${setClause} WHERE ${where} RETURNING *`;
         return this.runCompatWrite(client, schema, table, parsed, sql, values, opts);
       };
@@ -942,6 +961,7 @@ export class PublicApiService {
     );
   }
 
+  /** An update in basefyio's own dialect; a `select` in `query` shapes the returned rows, as in {@link insert}. */
   async update(
     projectId: string,
     table: string,
@@ -952,10 +972,11 @@ export class PublicApiService {
   ) {
     this.validateTableName(table);
     const parsed = this.parse(query, false);
+    const projected = returnRepresentation && query.select !== undefined;
 
     return this.withRls(projectId, ctx, async (client) => {
       const setCols = Object.keys(body);
-      if (!setCols.length) throw new BadRequestException('No data to update');
+      if (!setCols.length) throw new BadRequestException(coded('TABLE_NOTHING_TO_UPDATE', 'No data to update'));
 
       const run = async (force: boolean) => {
         const schema = await this.schemaCache.get(projectId, client, force, ctx.schema);
@@ -976,16 +997,24 @@ export class PublicApiService {
             return `${this.quoteIdent(k, 'update column')} = $${idx}`;
           })
           .join(', ');
-        const setValues = setCols.map((k) => body[k] ?? null);
+        const types = await this.columnTypes.get(projectId, client, ctx.schema ?? DEFAULT_PROFILE, table, setCols);
+        const setValues = setCols.map((k) => bindValue(types, k, body[k]));
 
         const sql = `UPDATE ${qualifiedRelation(ctx.schema, table)} AS ${alias} SET ${setClause} WHERE ${where} RETURNING *`;
+        if (projected) {
+          const w = await this.runCompatWrite(client, schema, table, parsed, sql, [...params, ...setValues], {
+            prefer: { return: 'representation', raw: new Map() },
+            wantsObject: false,
+          });
+          return { __raw: w.raw, __rows: w.out, __count: w.count };
+        }
         const result = await client.query(sql, [...params, ...setValues]);
-        return { __rows: result.rows, __count: result.rowCount };
+        return { __raw: result.rows, __rows: result.rows, __count: result.rowCount };
       };
 
       return this.withSchemaRetry(projectId, run);
     }).then((r: any) => {
-      for (const row of r.__rows ?? []) {
+      for (const row of r.__raw ?? []) {
         this.publishChange(ctx, projectId, {
           type: 'UPDATE', kind: 'table', entity: table, new: row,
         });
@@ -994,6 +1023,7 @@ export class PublicApiService {
     });
   }
 
+  /** A delete in basefyio's own dialect; `select` works as in {@link update}. */
   async delete(
     projectId: string,
     table: string,
@@ -1003,6 +1033,7 @@ export class PublicApiService {
   ) {
     this.validateTableName(table);
     const parsed = this.parse(query, false);
+    const projected = returnRepresentation && query.select !== undefined;
 
     return this.withRls(projectId, ctx, async (client) => {
       const run = async (force: boolean) => {
@@ -1016,13 +1047,20 @@ export class PublicApiService {
         }
 
         const sql = `DELETE FROM ${qualifiedRelation(ctx.schema, table)} AS ${alias} WHERE ${where} RETURNING *`;
+        if (projected) {
+          const w = await this.runCompatWrite(client, schema, table, parsed, sql, params, {
+            prefer: { return: 'representation', raw: new Map() },
+            wantsObject: false,
+          });
+          return { __raw: w.raw, __rows: w.out, __count: w.count };
+        }
         const result = await client.query(sql, params);
-        return { __rows: result.rows, __count: result.rowCount };
+        return { __raw: result.rows, __rows: result.rows, __count: result.rowCount };
       };
 
       return this.withSchemaRetry(projectId, run);
     }).then((r: any) => {
-      for (const row of r.__rows ?? []) {
+      for (const row of r.__raw ?? []) {
         this.publishChange(ctx, projectId, {
           type: 'DELETE', kind: 'table', entity: table, old: row,
         });
@@ -1211,7 +1249,7 @@ export class PublicApiService {
 
   private validateTableName(name: string) {
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
-      throw new BadRequestException('Invalid table name');
+      throw new BadRequestException(coded('TABLE_NAME_INVALID', 'Invalid table name'));
     }
   }
 
@@ -1247,7 +1285,7 @@ export class PublicApiService {
     });
 
     if (!project) {
-      throw new ForbiddenException('Project not found or inactive');
+      throw new ForbiddenException(coded('PROJECT_NOT_ACTIVE', 'Project not found or inactive'));
     }
 
     const pool = new Pool({
@@ -1255,7 +1293,7 @@ export class PublicApiService {
       ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
-      password: project.dbPassword,
+      password: projectDbPassword(this.prisma, projectId, project.dbPassword),
       database: project.dbName,
       statement_timeout: 15_000,
       types: (postgrestTypes ? postgrestTypeParsers : bigintAsNumber) as any,

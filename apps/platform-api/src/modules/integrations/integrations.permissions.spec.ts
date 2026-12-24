@@ -80,6 +80,17 @@ describe('connecting a deployment target needs "manage integrations" (SEC-1218-3
     expect(svc.vercel.validateToken).not.toHaveBeenCalled();
   });
 
+  it('disconnecting needs it too', async () => {
+    const member = build('MEMBER');
+    await expect(member.disconnectVercel('p1', 'u1')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(member.disconnectBuildfyio('p1', 'u1')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(member.prisma.project.update).not.toHaveBeenCalled();
+    for (const svc of [build('OWNER'), build('MEMBER', { canManageIntegrations: true })]) {
+      await expect(svc.disconnectVercel('p1', 'u1')).resolves.toEqual({ connected: false });
+      await expect(svc.disconnectBuildfyio('p1', 'u1')).resolves.toEqual({ connected: false });
+    }
+  });
+
   it('lets a member whose role was granted the permission connect', async () => {
     const svc = build('MEMBER', { canManageIntegrations: true, canResetDbPassword: false });
     await expect(svc.connectVercel('p1', 'u1', { token: 'vc_own', projectId: 'vp_x' })).resolves.toMatchObject({

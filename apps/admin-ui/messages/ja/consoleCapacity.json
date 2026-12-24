@@ -1,0 +1,125 @@
+{
+  "title": "容量",
+  "description": "プラットフォームが今どれだけ支えているか、現在の利用傾向であとどれだけ入るか、構成を変えるとどうなるかを示します。",
+  "loadFailed": "容量データを読み込めませんでした",
+  "warning": {
+    "seed": "未測定：初期値",
+    "incomplete": "測定が不完全です",
+    "samplerOff": "サンプラーはオフです（CAPACITY_SAMPLER_ENABLED）。以下の数値は測定値ではなく、前回の手動調査に基づく初期値です。",
+    "stale": "直近3分間のサンプルがありません。リーダーが再起動中の可能性があります。",
+    "filling": "サンプルが24時間分に満たないため、プロジェクトごとのプロファイルはまだ初期値です。データが蓄積するにつれて数値は安定します。",
+    "noBenchmark": "ベンチマークがまだないため、APIスループットの上限は控えめな仮の値です（レプリカあたり{rps} req/s）。"
+  },
+  "stats": {
+    "projectsServed": "運用中プロジェクト数",
+    "awake": "ACTIVE {active}・PAUSED + DEACTIVATED {asleep}（未削除、プレビューを含む）",
+    "documentProjects": "{count, plural, other {ドキュメントデータベースのプロジェクト#件}}",
+    "sampled": "サンプル取得：{when}",
+    "organizations": "組織",
+    "organizationsHint": "全組織・有料{paying}件（有料プランでACTIVE、TRIALING、PAST_DUE）・サンプル取得：{when}",
+    "maxProjects": "現在のプロファイルでの最大プロジェクト数",
+    "allAwake": "全件が起動した場合は{count}",
+    "headroom": "余力",
+    "headroomValue": "{count, plural, other {{projects}件}}",
+    "headroomHint": "{estimate, select, yes {未測定の推定値・} other {}}{percent}%・ボトルネック：{resource}"
+  },
+  "meta": {
+    "data": "データ：{when}",
+    "confidence": "モデルの信頼度：上限の{percent}%が実測値",
+    "benchmark": "ベンチマーク：{detail}",
+    "benchmarkNone": "ベンチマークなし",
+    "hostView": "ホスト情報：{source}"
+  },
+  "utilization": {
+    "title": "使用率",
+    "description": "現在値と上限の比較です。目盛りは目標値です。起動中の各プロジェクトの分は実測した単位コストです。",
+    "resource": "リソース",
+    "now": "現在",
+    "utilization": "使用率",
+    "perProject": "起動中1件あたり",
+    "day": "24時間",
+    "ceiling": "上限{value}",
+    "assumed": "（推定）",
+    "percentTarget": "{percent}%・目標{target}%",
+    "fullAt": "約{count}件で上限",
+    "last24h": "{resource}、直近24時間",
+    "noHistory": "履歴はまだありません"
+  },
+  "services": {
+    "host": "ホスト",
+    "memory": "{used} / {total} MB・ロード{load}",
+    "notRead": "未読み取り",
+    "postgresHint": "アクティブ{active}・アイドル{idle}・キャッシュ{cache}%",
+    "pooler": "プーラー",
+    "pools": "{count, plural, other {プール{count}件}}",
+    "poolerHint": "クライアント{clients}・サーバー接続{servers}",
+    "redisHint": "{keyCount, plural, other {キー{keys}件}}・削除（evict）{evicted}"
+  },
+  "recommendations": {
+    "title": "推奨事項",
+    "description": "モデルから生成しています。各項目はリソースと次の対応を示します。"
+  },
+  "benchmarks": {
+    "title": "ベンチマーク",
+    "description": "k6ランナーがアップロードした負荷テストの結果です。直近の成功したrest-readの結果がスループットの上限になります。",
+    "when": "日時",
+    "scenario": "シナリオ",
+    "target": "対象",
+    "errors": "エラー率",
+    "empty": "実行結果はまだありません。リポジトリのtools/loadtestを参照してください。"
+  },
+  "simulation": {
+    "title": "シミュレーション",
+    "description": "入力値を動かすと、すべてのバーが実測ベースラインとプロジェクトごとのコストから再計算されます。飽和するリソースは最初に尽きるものです。",
+    "save": "シナリオを保存",
+    "dialog": {
+      "title": "シナリオの保存",
+      "description": "短い名前を付けてください。次回からチップとして表示されます。",
+      "confirm": "保存"
+    },
+    "saved": "シナリオを保存しました",
+    "saveFailed": "保存できませんでした",
+    "failed": "シミュレーションに失敗しました",
+    "savedScenario": "保存済みシナリオ",
+    "presets": {
+      "today": "現状",
+      "everyone_awake": "全件起動",
+      "customers_100": "顧客100件",
+      "customers_500": "顧客500件",
+      "customers_1000": "顧客1,000件",
+      "customers_5000": "顧客5,000件"
+    },
+    "fields": {
+      "projects": "プロジェクト",
+      "awakeShare": "起動率",
+      "rpsPerProject": "起動中1件あたりのリクエスト数/秒",
+      "dbConnectionsPerProject": "起動中1件あたりのDB接続数",
+      "dbGbPerProject": "1件あたりのデータベースGB",
+      "storageGbPerProject": "1件あたりのストレージGB",
+      "sseClientsPerProject": "起動中1件あたりのリアルタイムクライアント数",
+      "apiReplicas": "APIレプリカ数"
+    },
+    "numberField": "{label}（数値）",
+    "pgOverride": "Postgres max_connections（上書き、空欄＝実測値）",
+    "fits": "すべて目標内に収まります",
+    "over": "目標超過",
+    "first": "最初",
+    "fullAt": "{projects, plural, other {約{count}件で上限}}"
+  },
+  "trend": {
+    "title": "ランウェイ",
+    "description": "現在の起動率での容量と、運用中プロジェクト数の比較です。差がランウェイです。リソースの上限やプロジェクトあたりのコストが変わると線が下がります。",
+    "chart": "グラフ",
+    "table": "表",
+    "empty": "モデルは1時間ごとに保存されます。数時間分のサンプルがたまると推移が表示されます。",
+    "when": "日時",
+    "projects": "プロジェクト",
+    "capacity": "容量",
+    "capacityAllAwake": "全件起動時の容量",
+    "legend": "凡例",
+    "legendCapacity": "現在の起動率での容量"
+  },
+  "units": {
+    "cores": "{value}コア"
+  }
+}

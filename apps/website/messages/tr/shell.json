@@ -1,0 +1,119 @@
+{
+  "homeLink": "basefyio ana sayfa",
+  "beta": "beta",
+  "nav": {
+    "main": "Ana menü",
+    "groups": {
+      "product": "Ürün",
+      "developers": "Geliştiriciler",
+      "resources": "Kaynaklar",
+      "company": "Şirket",
+      "legal": "Yasal"
+    },
+    "items": {
+      "database": { "label": "Veritabanı", "description": "Her projeye kendi SQL veritabanı" },
+      "auth": { "label": "Kimlik doğrulama", "description": "Uygulamanızın kullanıcıları için giriş" },
+      "storage": { "label": "Depolama", "description": "Bucket'lar, klasörler ve imzalı URL'ler" },
+      "realtime": { "label": "Gerçek zamanlı", "description": "Satır değişiklikleri, yayın, presence" },
+      "functions": { "label": "Fonksiyonlar", "description": "Sunucuda kendi TypeScript kodunuz" },
+      "documents": { "label": "Belge depoları", "description": "JSON belgesi koleksiyonları" },
+      "vectors": { "label": "Yapay zekâ ve vektör", "description": "Embedding ve vektör araması" },
+      "flows": { "label": "Akışlar", "description": "Zamanla veya webhook ile tetiklenir" },
+      "backups": { "label": "Yedekler", "description": "Her gece yedek, 14 gün saklanır" },
+      "limits": { "label": "Tüm özellikler ve limitleri" },
+      "compare": { "label": "Karşılaştırma", "description": "basefyio ve diğer backend platformları" },
+      "useCases": { "label": "Kullanım alanları", "description": "Uygulama türüne göre neler geliştiriliyor" },
+      "integrations": { "label": "Entegrasyonlar", "description": "Framework'e göre kurulum rehberleri" },
+      "guides": { "label": "Rehberler", "description": "Uzun anlatımlar ve kararlar" },
+      "glossary": { "label": "Sözlük", "description": "Backend ve veritabanı terimleri" },
+      "docs": { "label": "Dokümanlar", "description": "Her bölüm için rehber ve referans" },
+      "restApi": { "label": "REST API", "description": "Tablolarınızı HTTP ile sorgulayın" },
+      "sdk": { "label": "JavaScript SDK", "description": "basefyio-js ve diğer istemciler" },
+      "cli": { "label": "CLI", "description": "Projeler, migration'lar ve tipler" },
+      "mcp": { "label": "MCP sunucusu", "description": "Yapay zekâ ajanını token ile bağlayın" },
+      "selfHosting": { "label": "Self-hosting", "description": "Kendi sunucularınızda çalıştırın" },
+      "status": { "label": "Durum", "description": "Canlı kontroller ve erişilebilirlik" },
+      "changelog": { "label": "Sürüm notları", "description": "Her sürüm ve notları" },
+      "github": { "label": "GitHub", "description": "Kaynak kod, issue'lar ve sürümler" },
+      "about": { "label": "Hakkımızda", "description": "basefyio'yu kim, nasıl geliştiriyor" },
+      "blog": { "label": "Blog", "description": "Sürümler, kararlar ve notlar" },
+      "careers": { "label": "Kariyer", "description": "Açık pozisyonlar ve işe alım sürecimiz" },
+      "contact": { "label": "İletişim" },
+      "pricing": { "label": "Fiyatlar", "description": "Planlar, limitler ve kullanım ücretleri" },
+      "signIn": { "label": "Giriş yap" },
+      "start": { "label": "Proje başlat" },
+      "dashboard": { "label": "Panel" },
+      "privacy": { "label": "Gizlilik" },
+      "terms": { "label": "Koşullar" },
+      "kvkk": { "label": "KVKK Aydınlatma Metni" },
+      "subprocessors": { "label": "Alt veri işleyenler" }
+    }
+  },
+  "header": {
+    "github": "GitHub'da basefyio"
+  },
+  "desktopNav": {
+    "platform": "Platform",
+    "buildMore": "Daha fazlası",
+    "explore": "Keşfedin",
+    "build": "Geliştirme",
+    "run": "İşletim",
+    "learn": "Öğrenin",
+    "latestRelease": "Son sürüm",
+    "readChangelog": "Sürüm notlarını oku",
+    "selfHostTitle": "Tek komutla kendi sunucunuzda",
+    "selfHostWhere": "Deponun bir kopyasında.",
+    "selfHostGuide": "Self-hosting rehberi"
+  },
+  "mobileMenu": {
+    "open": "Menüyü aç",
+    "title": "Menü",
+    "close": "Menüyü kapat"
+  },
+  "hiring": "İşe alım var",
+  "status": {
+    "operational": "Tüm sistemler çalışıyor",
+    "degraded": "Bazı sistemler aksıyor",
+    "outage": "Hizmet kesintisi"
+  },
+  "closing": {
+    "title": "Tek bir projeyle başlayın",
+    "freePlan": "Free plan: {price}, {projects, plural, one {# proje} other {# proje}}, {database} veritabanı. Kart gerekmez.",
+    "freePlanUnknown": "Free plan için kart gerekmez.",
+    "docs": "Dokümanları okuyun"
+  },
+  "footer": {
+    "tagline": "Her projeye kendi SQL veritabanı; üstüne kimlik doğrulama, depolama, gerçek zamanlı güncellemeler ve vektör araması.",
+    "source": "GitHub'da kaynak kod",
+    "status": "Durum",
+    "licences": "Sunucu AGPL-3.0, istemciler MIT",
+    "sendFeedback": "Geri bildirim gönder",
+    "cookieSettings": "Çerez ayarları",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "ABD gizlilik hakları",
+      "other": "Bölgesel gizlilik"
+    }
+  },
+  "theme": {
+    "label": "Tema",
+    "system": "Sistem",
+    "light": "Açık",
+    "dark": "Koyu"
+  },
+  "cookies": {
+    "label": "Çerez ayarları",
+    "body": "Ziyaretleri ölçmek için analitik çerezler (Google Analytics ve DataFast) kullanıyoruz.",
+    "gpc": "Tarayıcınız Global Privacy Control sinyali gönderdiği için analitik izleme kapalı kalır.",
+    "policy": "Gizlilik politikası",
+    "kvkkNotice": "Aydınlatma metni (KVKK)",
+    "accept": "Kabul et",
+    "reject": "Reddet",
+    "close": "Kapat"
+  },
+  "newVersion": {
+    "message": "Yeni bir sürüm var.",
+    "reload": "Yenile",
+    "dismiss": "Kapat"
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "title": "Yapay zekâ / Embedding’ler",
+  "description": "Anlamsal arama, RAG ve yapay zekâ destekli özellikler geliştirmek için proje veritabanınızda vektör aramasını etkinleştirin.",
+  "loadFailedTitle": "Embedding ayarları yüklenemedi.",
+  "loadFailed": "Embedding durumu yüklenemedi",
+  "tryAgain": "Tekrar dene",
+  "retry": "Tekrar dene",
+  "cancel": "İptal",
+  "toast": {
+    "enabled": "Vektör eklentisi proje veritabanınızda etkinleştirildi",
+    "toggleFailed": "Vektör araması değiştirilemedi",
+    "disabledDeleted": "Vektör araması devre dışı bırakıldı ve saklanan embedding’ler silindi",
+    "disabled": "Vektör araması devre dışı bırakıldı",
+    "keySaved": "API anahtarı kaydedildi",
+    "keyCleared": "API anahtarı temizlendi",
+    "keyFailed": "API anahtarı kaydedilemedi",
+    "providerSet": "Sağlayıcı {model} olarak ayarlandı",
+    "providerSetReembed": "{count, plural, one {Sağlayıcı {model} olarak ayarlandı; {shown} vektör yeniden embed ediliyor} other {Sağlayıcı {model} olarak ayarlandı; {shown} vektör yeniden embed ediliyor}}",
+    "oldKeyRemoved": "Proje API anahtarı önceki sağlayıcıya aitti ve kaldırıldı.",
+    "switchFailed": "Sağlayıcı değiştirilemedi",
+    "reembedding": "{count, plural, one {{shown} vektör yeniden embed ediliyor} other {{shown} vektör yeniden embed ediliyor}}",
+    "nothing": "Yeniden embed edilecek bir şey yok",
+    "reembedFailed": "Yeniden embedding başlatılamadı",
+    "anonCopied": "Anon anahtarı kopyalandı",
+    "snippetCopied": "Kod parçası kopyalandı"
+  },
+  "purge": {
+    "title": "Saklanan embedding’ler silinsin mi?",
+    "description": "kb_embeddings ve kb_embeddings_store tabloları ile içlerindeki her vektör proje veritabanınızdan silinecek. Bu işlem geri alınamaz. Vektör aramasını yeniden etkinleştirmek boş tablolar oluşturur.",
+    "confirm": "Devre dışı bırak ve embedding’leri sil"
+  },
+  "switch": {
+    "title": "Mevcut vektörler yeniden embed edilsin mi?",
+    "confirm": "Değiştir ve yeniden embed et"
+  },
+  "toggle": {
+    "title": "Vektör araması",
+    "help": "Yönetilen embedding deposunu açar: <code>kb_embeddings</code> tabloları ve <code>/rest/v1/embeddings</code> API’si. Henüz açık değilse <code>vector</code> eklentisini de açar. <code>vector</code> eklentisini Veritabanı → Eklentiler’den (veya bir <code>CREATE EXTENSION</code> satırıyla) açmak, kendi vektör sütunlarınız için yeterlidir ve bu anahtarı gerektirmez.",
+    "aria": "Vektör aramasını etkinleştir",
+    "enabled": "Etkin",
+    "since": "{date} tarihinden beri",
+    "count": "{count, plural, one {{shown} embedding} other {{shown} embedding}}",
+    "disabling": "Devre dışı bırakılıyor...",
+    "creating": "Eklenti ve tablolar oluşturuluyor..."
+  },
+  "platformKey": {
+    "blocked": "Platformun anahtarıyla embedding hesaplama Pro planı ve üzerinde kullanılabilir. Faturalandırma’dan ekip planınızı yükseltin veya aşağıya kendi embedding sağlayıcı anahtarınızı ekleyin; kendi anahtarınız her planda limitsiz çalışır.",
+    "usage": "Platform anahtarı: bugün {limit} embedding token’ının {used} tanesi kullanıldı; limit 00:00 UTC’de sıfırlanır. Kendi sağlayıcı anahtarınızda limit yoktur."
+  },
+  "reembed": {
+    "failed": "{count, plural, one {{shown} vektörün {done} tanesinden sonra yeniden embedding başarısız oldu} other {{shown} vektörün {done} tanesinden sonra yeniden embedding başarısız oldu}}",
+    "queued": "{count, plural, one {Yeniden embedding sırada ({shown} vektör)} other {Yeniden embedding sırada ({shown} vektör)}}",
+    "running": "{count, plural, one {{done} / {shown} vektör {model} ile yeniden embed ediliyor} other {{done} / {shown} vektör {model} ile yeniden embed ediliyor}}",
+    "note": "Tüm vektörler yeni modelle yeniden yazılana kadar arama isabeti düşer."
+  },
+  "provider": {
+    "title": "Embedding sağlayıcısı",
+    "help": "Metninizi vektöre hangi servisin dönüştüreceği. Platform varsayılanında bırakın veya bu proje için bir sağlayıcı ve model seçin.",
+    "override": "Proje geçersiz kılması",
+    "platformDefault": "Platform varsayılanı",
+    "platformDefaultWith": "Platform varsayılanı ({provider} · {model})",
+    "label": "Sağlayıcı",
+    "select": "Bir sağlayıcı seçin",
+    "model": "Model",
+    "platformModel": "platform modeli",
+    "defaultModel": "{model} (varsayılan)",
+    "endpoint": "Uç nokta (isteğe bağlı)",
+    "selfHostedPlaceholder": "https://ollama.example.com (platform sunucusu için boş bırakın)",
+    "gatewayPlaceholder": "https://… OpenAI uyumlu bir ağ geçidi; sağlayıcı için boş bırakın",
+    "hosts": "Yalnızca herkese açık https sunucuları.",
+    "hostsPrivate": "Yalnızca herkese açık https sunucuları (bu sunucuda özel sunuculara izin veriliyor).",
+    "save": "Sağlayıcıyı kaydet",
+    "usesPlatformKey": "Aşağıda bir proje anahtarı ayarlamazsanız platformun {name} anahtarı kullanılır.",
+    "needsKey": "{name} API anahtarı gerekli; aşağıdan ekleyin.",
+    "noKey": "API anahtarı gerekmez.",
+    "unavailable": "Sağlayıcı listesi kullanılamıyor.",
+    "changeNote": "{count, plural, one {Modeli değiştirmek, bu projenin elindeki {shown} vektörü yeniden embed eder; onayınız istenir.} other {Modeli değiştirmek, bu projenin elindeki {shown} vektörü yeniden embed eder; onayınız istenir.}}"
+  },
+  "key": {
+    "title": "{name} API anahtarı",
+    "placeholder": "{name} API anahtarı",
+    "required": "Embedding üretmek için projeye özel anahtar. Ayarlanmazsa platform düzeyindeki anahtar kullanılır.",
+    "optional": "Kendi sunucunuzdaki sağlayıcı için isteğe bağlı; yalnızca sunucu kimlik doğrulayan bir proxy arkasındaysa gerekir.",
+    "picked": "Yukarıda {name} seçtiniz. Anahtarını buraya yazıp Sağlayıcıyı kaydet’e basın: anahtar {name} ile denenir ve değişiklikle birlikte kaydedilir. Mevcut anahtar {current} sağlayıcısına aittir ve sağlayıcı değişince kaldırılır.",
+    "project": "Proje anahtarı",
+    "platform": "Platform anahtarı",
+    "none": "Anahtar gerekmez",
+    "label": "API anahtarı",
+    "hide": "API anahtarını gizle",
+    "show": "API anahtarını göster",
+    "save": "Kaydet",
+    "clearHint": "Projeye özel anahtarı temizleyip platform anahtarına dönmek için boş bırakıp Kaydet’e tıklayın."
+  },
+  "data": {
+    "title": "Verileriniz nereye gider",
+    "help": "Sakladığınız veya aradığınız metin, vektöre dönüştürülmek üzere aşağıdaki sağlayıcıya gönderilir. Vektörler proje veritabanınızda kalır.",
+    "selfHosted": "Kendi sunucunuzda",
+    "provider": "Sağlayıcı",
+    "model": "Model",
+    "dimensions": "Vektör boyutu",
+    "padded": "{dimensions} ({stored} boyuta tamamlanarak saklanır)",
+    "holds": "depo {stored} tutar",
+    "unknown": "belirlenmedi",
+    "region": "Veri bölgesi",
+    "retention": "Sağlayıcıda saklama süresi",
+    "policy": "Veri kullanım politikası",
+    "storage": "Vektör depolama",
+    "storageRegion": "· {region} bölgesi",
+    "failover": "Yedek sağlayıcı (failover)",
+    "differs": "· farklı bir vektör uzayı; yedek kullanılırken isabet düşer",
+    "unavailable": "Açıklama bilgisi yok."
+  },
+  "api": {
+    "title": "API başvurusu",
+    "help": "Embedding saklamak ve aramak için uygulamanızdan bu uç noktaları kullanın.",
+    "endpoints": "Uç noktalar",
+    "store": "Bir embedding sakla",
+    "storeMany": "Birden çok embedding sakla",
+    "search": "Anlamsal arama",
+    "delete": "Kimliğe göre sil",
+    "status": "Durumu kontrol et",
+    "disclosure": "Sağlayıcı, model ve veri bölgesi",
+    "keys": "API anahtarlarınız",
+    "anonKey": "anon anahtarı",
+    "serviceKey": "servis anahtarı",
+    "copyAnon": "Anon anahtarını kopyala",
+    "serviceNote": "<strong>Bağlan → API anahtarları</strong> bölümündeki gizli bir anahtar kullanın; sunucu anahtarları burada gösterilmez.",
+    "quickStart": "Hızlı başlangıç",
+    "copyCode": "Kodu kopyala",
+    "how": "Nasıl çalışır",
+    "convert": "Metin, {provider} sağlayıcısının <code>{model}</code> modeliyle vektöre dönüştürülür",
+    "convertSized": "Metin, {provider} sağlayıcısının <code>{model}</code> modeliyle {dimensions} boyutlu bir vektöre dönüştürülür",
+    "convertPadded": "Metin, {provider} sağlayıcısının <code>{model}</code> modeliyle {dimensions} boyutlu bir vektöre dönüştürülür ve {stored} boyuta sıfırla tamamlanarak saklanır",
+    "stored": "Vektörler, vector eklentisi ve HNSW indeksiyle projenizin SQL veritabanında saklanır",
+    "finds": "Arama, kosinüs uzaklığıyla anlamca benzer içeriği bulur; tam anahtar kelime eşleşmesi gerekmez"
+  },
+  "disable": {
+    "title": "Vektör araması devre dışı bırakılsın mı?",
+    "description": "Vektör araması kapalıyken bu projenin embedding ve arama istekleri reddedilir. Varsayılan olarak saklanan embedding’leriniz korunur: kb_embeddings ve kb_embeddings_store tabloları veritabanınızda kalır ve vektör aramasını yeniden etkinleştirdiğinizde geri gelir.",
+    "alsoDelete": "Saklanan embedding’leri de sil",
+    "alsoDeleteHint": "kb_embeddings ve kb_embeddings_store tablolarını ve içlerindeki tüm vektörleri kaldırır. Bir kez daha onayınız istenir.",
+    "confirmDelete": "Devre dışı bırak ve embedding’leri sil",
+    "confirm": "Vektör aramasını devre dışı bırak"
+  },
+  "disclosure": {
+    "providerName": {
+      "ollama": "Ollama (kendi sunucunuzda)"
+    },
+    "region": {
+      "unspecified": "bölge belirtilmemiş",
+      "platform": "Bu sunucuda çalışır ({region})",
+      "customer": "{host} adresinde çalışır (kendi endpoint’iniz)",
+      "openrouter": "{region} (OpenRouter; model sağlayıcısı metni başka yerde işleyebilir)"
+    },
+    "engine": {
+      "project": "Proje veritabanında PostgreSQL + pgvector",
+      "platform": "Platform veritabanında PostgreSQL + pgvector"
+    },
+    "retention": {
+      "openai": "OpenAI API’sine gönderilen metin, OpenAI modellerini eğitmek için kullanılmaz. OpenAI, API girdilerini kötüye kullanım takibi için en fazla 30 gün saklayabilir, sonra siler.",
+      "ollama": "Metin, yapılandırılan Ollama sunucusunda vektöre dönüştürülür ve hiçbir üçüncü tarafa gönderilmez. Hiçbir sağlayıcı metni saklamaz.",
+      "cohere": "Cohere API’sine gönderilen metin Cohere altyapısında işlenir ve siz izin vermedikçe Cohere modellerini eğitmek için kullanılmaz.",
+      "openrouter": "Metin OpenRouter’a gönderilir; OpenRouter onu seçtiğiniz modeli çalıştıran şirkete (örneğin OpenAI veya Google) iletir. O şirket metni kendi koşullarına göre işler. OpenRouter, hesapta kayıt tutma açık değilse istem içeriğini saklamadığını belirtir.",
+      "google": "Metin Google Gemini API tarafından işlenir. Google, ücretli API kullanımıyla gönderilen içeriğin ürünlerini geliştirmek için kullanılmadığını belirtir; ücretsiz katmanda kullanılabilir. Ücretli koşulların geçerli olması için faturalandırması açık bir anahtar kullanın.",
+      "voyage": "Voyage AI API’sine gönderilen metin Voyage altyapısında işlenir. Voyage, siz izin vermedikçe API verilerinin modellerini eğitmek için kullanılmadığını belirtir.",
+      "mistral": "Mistral AI API’sine gönderilen metin, Mistral’in AB’deki altyapısında işlenir. Mistral, API girdilerinin modellerini eğitmek için kullanılmadığını ve kötüye kullanım takibi için sınırlı bir süre saklandığını belirtir."
+    }
+  }
+}

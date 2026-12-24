@@ -1,0 +1,117 @@
+{
+  "flags": {
+    "onDescription": "Ini berlaku untuk SEMUA pengguna dashboard dalam sekitar 30 detik, bukan hanya akun Anda. Anda dapat menonaktifkannya lagi kapan saja.",
+    "offDescription": "Ini berlaku untuk SEMUA pengguna dashboard dalam sekitar 30 detik, bukan hanya akun Anda. Anda dapat mengaktifkannya lagi kapan saja.",
+    "onConfirm": "Aktifkan untuk semua",
+    "offConfirm": "Nonaktifkan untuk semua",
+    "failed": "Tidak dapat mengubah flag",
+    "organizations_ui": {
+      "switch": "UI Organisasi",
+      "label": "Halaman organisasi di dashboard",
+      "hint": "Mengaktifkan halaman organisasi, wizard pembuatan, dan pengalih di header untuk setiap pengguna dashboard dalam 30 detik. Rute API selalu aktif.",
+      "onTitle": "Aktifkan halaman Organisasi?",
+      "offTitle": "Nonaktifkan halaman Organisasi?",
+      "onDone": "Halaman organisasi diaktifkan",
+      "offDone": "Halaman organisasi dinonaktifkan"
+    },
+    "nav_v2": {
+      "switch": "Navigasi baru",
+      "label": "Navigasi baru (nav_v2) untuk semua",
+      "hint": "Fase 1 penyederhanaan: satu sidebar, menu proyek yang dikelompokkan, tombol “Hubungkan”, ⌘K. Aktif untuk semua dalam 30 detik; menonaktifkannya mengembalikan navigasi saat ini.",
+      "onTitle": "Aktifkan Navigasi baru?",
+      "offTitle": "Nonaktifkan Navigasi baru?",
+      "onDone": "Navigasi baru diaktifkan untuk semua",
+      "offDone": "Navigasi baru dinonaktifkan"
+    },
+    "guided_tours": {
+      "switch": "Tur terpandu",
+      "label": "Tur terpandu untuk semua",
+      "hint": "Tur halaman otomatis, tombol Tur di header, dan kartu Akun. Aktif untuk semua dalam 30 detik; menonaktifkannya menyembunyikannya lagi.",
+      "onTitle": "Aktifkan Tur terpandu?",
+      "offTitle": "Nonaktifkan Tur terpandu?",
+      "onDone": "Tur terpandu diaktifkan untuk semua",
+      "offDone": "Tur terpandu dinonaktifkan"
+    }
+  },
+  "title": "Organisasi",
+  "search": "Cari nama, pemilik, id…",
+  "searchLabel": "Cari organisasi",
+  "sort": {
+    "label": "Urutkan",
+    "newest": "Terbaru",
+    "projects": "Proyek terbanyak",
+    "members": "Anggota terbanyak",
+    "name": "Nama"
+  },
+  "kind": {
+    "label": "Jenis",
+    "all": "Semua"
+  },
+  "mine": {
+    "nav_v2": {
+      "hint": "Coba navigasi baru hanya di akun ini, mendahului semua orang. Muat ulang dashboard setelahnya.",
+      "offDone": "Navigasi baru dinonaktifkan untuk akun Anda",
+      "onDone": "Navigasi baru diaktifkan untuk akun Anda (muat ulang dashboard)",
+      "on": "Navigasi baru: aktif untuk saya",
+      "try": "Navigasi baru: coba di akun saya"
+    },
+    "guided_tours": {
+      "hint": "Coba tur terpandu hanya di akun ini, mendahului semua orang. Muat ulang dashboard setelahnya.",
+      "offDone": "Tur terpandu dinonaktifkan untuk akun Anda",
+      "onDone": "Tur terpandu diaktifkan untuk akun Anda (muat ulang dashboard)",
+      "on": "Tur terpandu: aktif untuk saya",
+      "try": "Tur terpandu: coba di akun saya"
+    },
+    "ai_panel_v2": {
+      "hint": "Coba panel asisten AI baru hanya di akun ini, mendahului semua orang. Muat ulang dashboard setelahnya.",
+      "offDone": "Panel AI baru dinonaktifkan untuk akun Anda",
+      "onDone": "Panel AI baru diaktifkan untuk akun Anda (muat ulang dashboard)",
+      "on": "Panel AI baru: aktif untuk saya",
+      "try": "Panel AI baru: coba di akun saya"
+    },
+    "enrolled": "{count, plural, other {(# akun terdaftar)}}"
+  },
+  "column": {
+    "organization": "Organisasi",
+    "kind": "Jenis",
+    "plan": "Paket",
+    "owner": "Pemilik",
+    "members": "Anggota",
+    "projects": "Proyek",
+    "publicId": "Id publik",
+    "created": "Dibuat",
+    "action": "Tindakan"
+  },
+  "noMatch": "Tidak ada organisasi yang cocok.",
+  "internal": {
+    "badgeHint": "Organisasi internal: tidak dihitung dalam KPI pelanggan (MRR, organisasi berbayar, jumlah pelanggan, profil kapasitas)",
+    "badge": "Internal",
+    "markTitle": "Tandai organisasi sebagai internal",
+    "unmarkTitle": "Tandai organisasi sebagai pelanggan",
+    "markDescription": "Tandai “{name}” sebagai internal? Organisasi ini dikeluarkan dari KPI pelanggan: MRR terkontrak, organisasi berbayar, jumlah pelanggan, dan profil kapasitas tidak lagi mencakupnya (termasuk proyek dan langganannya). Organisasi tetap terlihat, dihitung pada baris yang diawali “Internal (tidak masuk KPI)”, dan penagihan maupun anggotanya tidak berubah sama sekali.",
+    "unmarkDescription": "Tandai “{name}” sebagai organisasi pelanggan lagi? Mulai sekarang organisasi ini dihitung dalam KPI pelanggan (MRR terkontrak, organisasi berbayar, jumlah pelanggan, dan profil kapasitas).",
+    "markConfirm": "Tandai internal",
+    "unmarkConfirm": "Tandai pelanggan",
+    "marked": "“{name}” sekarang internal (tidak masuk KPI pelanggan)",
+    "unmarked": "“{name}” sekarang dihitung sebagai pelanggan",
+    "failed": "Tidak dapat mengubah organisasi",
+    "unmark": "Tandai pelanggan",
+    "mark": "Tandai internal"
+  },
+  "projects": {
+    "hint": "Aktif · Nonaktif",
+    "counts": "{deactivated, plural, other {({active} · {deactivated} nonaktif)}}"
+  },
+  "migrated": "Dimigrasikan {date}",
+  "notMigrated": "Belum dimigrasikan",
+  "delete": {
+    "hasProjects": "Hapus proyek dulu untuk menghapus organisasi ini",
+    "title": "Hapus organisasi",
+    "confirm": "Hapus organisasi",
+    "description": "Hapus “{name}”? Tindakan ini tidak dapat dibatalkan.",
+    "done": "Organisasi “{name}” dihapus",
+    "failed": "Gagal menghapus organisasi",
+    "busy": "Menghapus...",
+    "button": "Hapus"
+  }
+}

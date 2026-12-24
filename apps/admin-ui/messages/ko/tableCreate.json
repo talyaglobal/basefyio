@@ -1,0 +1,89 @@
+{
+  "cancel": "취소",
+  "creating": "만드는 중…",
+  "title": "새로 만들기",
+  "dataType": "데이터 유형",
+  "kind": {
+    "sql": {
+      "name": "SQL 테이블",
+      "short": "구조화된 열과 타입",
+      "description": "타입이 지정된 열, 제약 조건, 기본값을 가진 SQL 테이블입니다."
+    },
+    "nosql": {
+      "name": "NoSQL 컬렉션",
+      "short": "스키마가 유연한 JSON 문서",
+      "description": "스키마가 유연한 JSON 문서의 NoSQL 컬렉션입니다."
+    },
+    "entity": {
+      "name": "엔터티",
+      "short": "Data Engine 문서",
+      "description": "스키마 검증 문서를 가진 Data Engine 엔터티입니다."
+    }
+  },
+  "table": {
+    "name": "테이블 이름",
+    "nameRequired": "테이블 이름을 입력해야 합니다",
+    "issue": {
+      "characters": "문자, 숫자, 밑줄만 사용하고 숫자로 시작하지 마세요.",
+      "tooLong": "Postgres 이름은 {max}자까지입니다.",
+      "taken": "‘{name}’ 테이블이 이미 있습니다.",
+      "reserved": "‘{name}’은(는) SQL 예약어이므로 원시 SQL에서는 따옴표로 감싸야 합니다."
+    },
+    "unnamedColumn": "설정은 있지만 이름이 없는 열이 있습니다. 이름을 지정하거나 제거하세요.",
+    "noColumns": "열이 하나 이상 필요합니다",
+    "columnTwice": "‘{name}’ 열이 두 번 있습니다",
+    "rlsFailed": "테이블은 생성되었지만 행 수준 보안을 켜지 못했습니다: {reason}",
+    "rls": "행 수준 보안(RLS) 켜기",
+    "rlsLocked": "이 프로젝트는 모든 새 테이블에 RLS를 켭니다(설정 → 데이터 접근).",
+    "rlsHint": "RLS가 켜져 있고 정책이 없으면 공개 키나 사용자 토큰 요청에는 행이 보이지 않습니다. 이후 ‘보안 정책’에서 정책을 추가하세요.",
+    "columns": "열",
+    "addColumn": "열 추가",
+    "heading": {
+      "name": "이름",
+      "type": "유형",
+      "primaryKey": "PK",
+      "nullable": "Null",
+      "unique": "고유",
+      "default": "기본값"
+    },
+    "primaryKeyTitle": "기본 키",
+    "primaryKey": "기본 키",
+    "nullableTitle": "Null 허용: ?는 비어도 되는 열, !는 값이 필요한 열입니다",
+    "nullable": "Null 허용",
+    "alreadyUnique": "기본 키는 이미 고유합니다",
+    "unique": "고유",
+    "uniqueLetter": "U",
+    "defaultPlaceholder": "기본값",
+    "removeColumn": "열 제거",
+    "submit": "테이블 만들기",
+    "created": "테이블 ‘{name}’을(를) 만들었습니다"
+  },
+  "collection": {
+    "name": "컬렉션 이름",
+    "nameRequired": "컬렉션 이름을 입력해야 합니다",
+    "nameInvalid": "문자, 숫자, _만 사용하고 문자나 _로 시작하세요(공백, 하이픈 불가).",
+    "nameTooLong": "컬렉션 이름은 {max}자까지입니다.",
+    "created": "‘{name}’ 컬렉션을 만들었습니다",
+    "placeholder": "예: posts, products, events",
+    "nameRule": "문자, 숫자, _만 사용하며 문자나 _로 시작, 최대 {max}자.",
+    "hint": "정의할 열이 없습니다. 문서는 어떤 JSON 구조든 가능합니다. 컬렉션을 만들면 바로 문서를 넣을 수 있습니다.",
+    "submit": "컬렉션 만들기"
+  },
+  "entityIntro": "엔터티는 Data Engine이 관리합니다. 문서는 버전이 있는 스키마로 검증되고 레코드 API로 제공됩니다. 계속해서 엔터티를 정의하세요.",
+  "continue": "계속",
+  "entity": {
+    "title": "엔터티 만들기",
+    "description": "애플리케이션 데이터의 새 엔터티 유형을 정의합니다.",
+    "nameRequired": "엔터티 이름을 입력해야 합니다",
+    "displayNameRequired": "표시 이름을 입력해야 합니다",
+    "created": "‘{name}’ 엔터티를 만들었습니다",
+    "name": "논리 이름",
+    "namePlaceholder": "예: patients, orders, tasks",
+    "displayName": "표시 이름",
+    "displayNamePlaceholder": "예: Patients, Orders, Tasks",
+    "displayNameHint": "필수: 대시보드에 표시되는 이름입니다.",
+    "about": "설명(선택)",
+    "aboutPlaceholder": "이 엔터티에 저장하는 내용",
+    "submit": "만들기"
+  }
+}

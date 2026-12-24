@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "Layanan log audit tidak dapat dihubungi.",
+    "title": "Log Audit",
+    "summary": "{count, plural, other {# catatan}} · Halaman {page, number} dari {pages, number}{loading, select, yes { · memuat…} other {}}",
+    "summaryAbout": "{count, plural, other {sekitar # catatan}} · Halaman {page, number} dari {pages, number}+{loading, select, yes { · memuat…} other {}}",
+    "notLoaded": "Tidak dimuat",
+    "window": "{count, plural, other {Mencari dalam {count} hari terakhir. Pilih tanggal mulai untuk mencari lebih jauh ke belakang.}}",
+    "search": "Cari tindakan, pelaku, resource, trace id...",
+    "from": "Dari",
+    "fromDate": "Tanggal awal",
+    "to": "Sampai",
+    "toDate": "Tanggal akhir",
+    "severityFilter": "Filter tingkat keparahan",
+    "severity": {
+      "ALL": "Keparahan: Semua",
+      "LOW": "Keparahan: Rendah",
+      "MEDIUM": "Keparahan: Sedang",
+      "HIGH": "Keparahan: Tinggi",
+      "CRITICAL": "Keparahan: Kritis"
+    },
+    "resultFilter": "Filter hasil",
+    "result": {
+      "ALL": "Hasil: Semua",
+      "SUCCESS": "Hasil: Berhasil",
+      "FAILED": "Hasil: Gagal"
+    },
+    "clear": "Hapus Filter",
+    "timeZoneHint": "Ditampilkan dalam zona waktu browser Anda",
+    "column": {
+      "time": "Waktu <zone>({timeZone})</zone>",
+      "severity": "Keparahan",
+      "result": "Hasil",
+      "action": "Tindakan",
+      "actor": "Pelaku",
+      "resource": "Resource",
+      "trace": "Trace ID"
+    },
+    "localTime": "waktu lokal",
+    "failed": "Log audit tidak dapat dimuat: {reason}",
+    "rangeInvalid": "Tanggal “Dari” berada setelah tanggal “Sampai”.",
+    "empty": "Tidak ada catatan audit yang cocok.",
+    "success": "BERHASIL",
+    "failure": "GAGAL",
+    "openDetails": "{action} — klik untuk detail",
+    "actorId": "ID Pelaku",
+    "resourceId": "ID Resource",
+    "traceId": "Trace ID",
+    "range": "Menampilkan {from, number}–{to, number} dari {total, number}"
+  },
+  "deletions": {
+    "title": "Alasan Hapus Proyek",
+    "intro": "{count, plural, other {{count} peristiwa terakhir. Proyek yang dihapus berada di sampah selama 24 jam lalu dihapus untuk selamanya; kedua peristiwa dicantumkan, dan proyek yang dihapus permanen tetap ada di daftar ini.}}",
+    "column": {
+      "by": "Oleh",
+      "organization": "Organisasi",
+      "project": "Proyek",
+      "event": "Peristiwa",
+      "reason": "Alasan",
+      "details": "Detail",
+      "status": "Status",
+      "time": "Waktu"
+    },
+    "empty": "Belum ada catatan alasan penghapusan proyek.",
+    "system": "Sistem (pembersihan 24 jam)",
+    "previewBranch": "preview branch",
+    "event": {
+      "permanent": "Dihapus permanen",
+      "restored": "Dipulihkan",
+      "trashed": "Dipindahkan ke sampah"
+    },
+    "status": {
+      "trashed": "Di sampah (24 jam)",
+      "restored": "Dipulihkan",
+      "permanent": "Dihapus permanen"
+    },
+    "noReason": "Tidak ada alasan diberikan"
+  },
+  "entry": {
+    "title": "Tindakan Audit",
+    "who": "Siapa:",
+    "when": "Kapan:",
+    "organization": "Organisasi:",
+    "project": "Proyek:",
+    "resource": "Resource:",
+    "trace": "Trace:",
+    "http": "HTTP:",
+    "latency": "Latensi:",
+    "metadata": "Metadata Tambahan",
+    "logId": "ID log: {id}"
+  }
+}

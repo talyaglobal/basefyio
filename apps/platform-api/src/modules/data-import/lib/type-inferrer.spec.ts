@@ -178,3 +178,41 @@ describe('type-inferrer — Turkish data', () => {
     expect(castValue('{bad', 'jsonb', true).ok).toBe(false);
   });
 });
+
+describe('type-inferrer — values that must arrive unchanged', () => {
+  const type = (...values: unknown[]) => inferColumnType(values).type;
+
+  it('keeps codes as text: a number would lose the zero, the plus or the spaces', () => {
+    expect(type('01234', '34000')).toBe('text');
+    expect(type('+905321234567')).toBe('text');
+    expect(type('532 123 45 67')).toBe('text');
+    expect(type('4242 4242 4242 4242')).toBe('text');
+    expect(type('0', '7', '12')).toBe('integer');
+    expect(type('0.5', '-0.25')).toBe('numeric');
+    expect(type('1 234', '12 345 678')).toBe('integer');
+  });
+
+  it('picks a type the values fit in', () => {
+    expect(type('2147483647', '-2147483648')).toBe('integer');
+    expect(type('5321234567')).toBe('bigint');
+    expect(type('9223372036854775807')).toBe('bigint');
+    expect(type('92233720368547758070')).toBe('numeric');
+  });
+
+  it('takes a uuid of any version', () => {
+    const v7 = '01890a5d-ac96-774b-bcce-b302099a8057';
+    expect(type(v7)).toBe('uuid');
+    expect(castValue(v7, 'uuid', false)).toEqual({ ok: true, value: v7 });
+  });
+
+  it('writes very small and very large native numbers in digits', () => {
+    expect(castValue(0.00000015, 'numeric', false)).toEqual({ ok: true, value: '0.00000015' });
+    expect(castValue(-1.5e21, 'numeric', false)).toEqual({ ok: true, value: '-1500000000000000000000' });
+  });
+
+  it('never gives two columns one name', () => {
+    expect(dedupeColumnNames(['a', 'a_1', 'a', 'a'])).toEqual(['a', 'a_1', 'a_2', 'a_3']);
+    const long = 'x'.repeat(63);
+    expect(dedupeColumnNames([long, long])[1]).toHaveLength(63);
+  });
+});

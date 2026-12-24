@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "title": "Careers",
+    "description": "Open roles at basefyio, an open-source backend platform built in the open by a small team at Talya Smart, and how hiring works here.",
+    "notFoundTitle": "Role not found",
+    "postingDescription": "{title} at basefyio.",
+    "applyTitle": "Apply: {title}",
+    "applyDescription": "Apply for {title} at basefyio."
+  },
+  "common": {
+    "breadcrumbHome": "Home",
+    "changelog": "Changelog",
+    "howWeHire": "How we hire",
+    "notTaking": "We are not taking applications at the moment.",
+    "sendOpen": "Send an open application"
+  },
+  "labels": {
+    "locationMode": "{location} ({mode})",
+    "workMode": {
+      "REMOTE": "Remote",
+      "HYBRID": "Hybrid",
+      "ONSITE": "On-site"
+    },
+    "employment": {
+      "FULL_TIME": "Full-time",
+      "PART_TIME": "Part-time",
+      "CONTRACT": "Contract",
+      "INTERNSHIP": "Internship"
+    }
+  },
+  "hero": {
+    "badge": "Hiring",
+    "title": "Build the platform other builders rely on",
+    "lead": "basefyio is an open-source backend platform: a SQL database for every project, with sign-in, storage and realtime on top. It is built by a small team at Talya Smart, in the open: the changelog, the status page and the source are public.",
+    "factsLabel": "basefyio in numbers"
+  },
+  "window": {
+    "label": "The latest entries of the basefyio changelog",
+    "open": "Open"
+  },
+  "facts": {
+    "releases": {
+      "unit": "{count, plural, one {release} other {releases}}",
+      "label": "in the last 30 days"
+    },
+    "version": "current version",
+    "licence": {
+      "label": "for the server; the client libraries are MIT",
+      "source": "LICENSE on GitHub"
+    }
+  },
+  "principles": {
+    "title": "How we work",
+    "lead": "Five habits, each one something you can check from the outside.",
+    "items": {
+      "ship": {
+        "title": "Ship small and often",
+        "text": "Changes go out in small steps, and each one is written up for anyone to read."
+      },
+      "numbers": {
+        "title": "Show the numbers",
+        "text": "Availability is measured by probes and published, whether the month was good or not.",
+        "proof": "Status page"
+      },
+      "source": {
+        "title": "Keep the source open",
+        "text": "The server and dashboard are AGPL-3.0 and the client libraries are MIT, all on GitHub.",
+        "proof": "Source on GitHub"
+      },
+      "write": {
+        "title": "Write things down",
+        "text": "How the platform works and what its limits are lives in the docs, not in someone's head.",
+        "proof": "Documentation"
+      },
+      "limits": {
+        "title": "Say what the product does not do",
+        "text": "The home page states what a project does not include, next to what it does.",
+        "proof": "What is not included"
+      }
+    }
+  },
+  "roles": {
+    "title": "Open roles",
+    "lead": "{count, plural, one {# open role} other {# open roles}}, grouped by team.",
+    "see": "See open roles",
+    "seeCount": "See open roles ({count})",
+    "teamLabel": "{team} roles",
+    "unavailable": "Open roles could not be loaded right now. Please look again in a little while.",
+    "none": "No open roles are listed right now."
+  },
+  "openApplication": {
+    "title": "Don't see your role? Tell us what you would build.",
+    "body": "Send an open application. A person reads every one, and you choose what you would like to work on."
+  },
+  "hiring": {
+    "lead": "Four steps. We say up front what each one asks of you.",
+    "steps": {
+      "application": {
+        "title": "Application",
+        "text": "A person reads every application."
+      },
+      "conversation": {
+        "title": "Conversation",
+        "text": "You talk with someone you would work with."
+      },
+      "sample": {
+        "title": "Work sample",
+        "text": "A small, real task. We tell you the expected time up front."
+      },
+      "decision": {
+        "title": "Decision",
+        "text": "We answer either way."
+      }
+    },
+    "privacy": "What we keep about you, and for how long, is in the <link>applicant privacy notice</link>."
+  },
+  "posting": {
+    "sections": {
+      "about": "About the role",
+      "do": "What you will do",
+      "lookFor": "What we look for",
+      "nice": "Nice to have",
+      "offer": "What we offer"
+    },
+    "steps": {
+      "read": "A person reads your application.",
+      "talk": "You talk with someone you would work with.",
+      "sample": "A small, real work sample. We tell you the expected time up front.",
+      "answer": "We answer either way."
+    },
+    "more": "More on <hire>how we hire</hire> and the <privacy>applicant privacy notice</privacy>.",
+    "aside": "About this role"
+  },
+  "sidebar": {
+    "title": "The role",
+    "team": "Team",
+    "location": "Location",
+    "workMode": "Work mode",
+    "employmentType": "Employment type",
+    "compensation": "Compensation",
+    "posted": "Posted",
+    "closes": "Applications close",
+    "apply": "Apply for this role",
+    "barApply": "Apply"
+  },
+  "closed": {
+    "title": "We are not taking applications right now",
+    "body": "Applications for {title} are closed at the moment. Look at the careers page again in a little while.",
+    "back": "Back to careers"
+  },
+  "apply": {
+    "crumbs": {
+      "careers": "Careers",
+      "apply": "Apply"
+    },
+    "title": "Apply: {title}",
+    "formLabel": "Application for {title}",
+    "progress": "Step {step} of {total} · <muted>{section}</muted>",
+    "draftSaved": "Draft saved",
+    "rail": "Your application",
+    "sectionsNav": "Form sections",
+    "optional": "Optional",
+    "complete": ", complete",
+    "sections": {
+      "about": "About you",
+      "work": "Your work",
+      "practical": "Practical"
+    },
+    "allOptional": "All optional",
+    "next": {
+      "title": "What happens next",
+      "read": "A person at basefyio reads your application.",
+      "talk": "If it fits, we invite you to talk with someone you would work with.",
+      "answer": "Whatever we decide, we answer you."
+    },
+    "draft": {
+      "savedAt": "Draft saved on this device · {time}",
+      "hint": "Your answers are saved on this device as you type.",
+      "confirm": "Remove the draft and clear the form?",
+      "yes": "Yes, discard",
+      "keep": "Keep it",
+      "discard": "Discard draft",
+      "cvNote": "Your CV is not part of the draft: choose it again if you come back.",
+      "restored": "We restored the draft you started on this device."
+    },
+    "fields": {
+      "fullName": "Full name",
+      "email": "E-mail",
+      "location": "Where you are based",
+      "locationPlaceholder": "City, country",
+      "phone": "Phone (optional)",
+      "cv": "CV",
+      "cvRules": "PDF or DOCX, up to 10 MB",
+      "cvPrompt": "Drop your CV here, or <choose>choose a file</choose>",
+      "cvRelease": "Drop to add your CV",
+      "github": "GitHub (optional)",
+      "githubPlaceholder": "username",
+      "linkedin": "LinkedIn (optional)",
+      "linkedinPlaceholder": "your-name",
+      "website": "Website or portfolio (optional)",
+      "proudOf": "Something you built that you are proud of",
+      "proudOfPlaceholder": "What it was, what you did, what broke and how you fixed it. Public code is welcome, not required.",
+      "interest": "What would you like to work on?",
+      "interestHint": "The part of the platform, and what you would do there.",
+      "availability": "When could you start?",
+      "availabilityPlaceholder": "For example: in two months",
+      "note": "Anything else we should know?",
+      "heardFrom": "How did you hear about basefyio?",
+      "chooseOne": "Choose one"
+    },
+    "heardFrom": {
+      "searchEngine": "A search engine",
+      "github": "GitHub",
+      "changelog": "The changelog or the blog",
+      "friend": "A friend or colleague",
+      "social": "Social media",
+      "other": "Somewhere else"
+    },
+    "consent": "I have read the <link>applicant privacy notice</link> (Aday Aydınlatma Metni). <muted>(required)</muted>",
+    "talent": "Keep my application for up to 24 months so you can contact me about future roles. I can withdraw this at any time.",
+    "humanCheck": "Human check",
+    "captchaBroken": "The human check could not load. Turn off content blockers for this page and reload, or write to {email}.",
+    "uploadProgress": "Upload progress",
+    "processing": "Processing…",
+    "sending": "Sending… {percent}%",
+    "submit": "Send application",
+    "requiredNote": "Fields marked required must be filled in.",
+    "errors": {
+      "fullName": "Enter your full name.",
+      "tooLong": "Use at most {count, plural, one {{max} character} other {{max} characters}}.",
+      "tooShort": "Write at least {count, plural, one {{min} character} other {{min} characters}}.",
+      "email": "Enter a valid e-mail address.",
+      "location": "Tell us where you are based (city, country).",
+      "phone": "Enter a phone number with digits, spaces and an optional leading +.",
+      "github": "Enter a GitHub username or a github.com address.",
+      "linkedin": "Enter a LinkedIn profile name or a linkedin.com address.",
+      "website": "Enter a web address, such as example.com/portfolio.",
+      "interest": "Tell us what you would like to work on.",
+      "cvMissing": "Attach your CV as a PDF or DOCX file.",
+      "cvType": "The CV must be a PDF or a Word (.docx) file.",
+      "cvSize": "The CV is larger than 10 MB. Choose a smaller file.",
+      "cvEmpty": "That file is empty. Choose your CV again.",
+      "cvAgain": "Choose your CV again.",
+      "consent": "Confirm that you have read the applicant privacy notice."
+    },
+    "failures": {
+      "captchaNeeded": {
+        "title": "Complete the human check",
+        "body": "Tick the check above the Send button, then send again."
+      },
+      "timeout": {
+        "title": "The upload took too long"
+      },
+      "network": {
+        "title": "We could not reach the server",
+        "body": "Check your connection and send again. Your answers are kept on this page and on this device."
+      },
+      "validation": {
+        "title": "Some answers need attention",
+        "body": "Fix the fields marked below and send again."
+      },
+      "captcha": {
+        "title": "We could not confirm you are human",
+        "body": "Complete the check above the Send button and send again."
+      },
+      "upload": {
+        "title": "We could not read the upload",
+        "body": "Choose your CV again (one PDF or DOCX file) and send again."
+      },
+      "tooLarge": {
+        "title": "That CV is too large",
+        "body": "The limit is 10 MB. Save the CV at a smaller size, choose it again and send again. Your other answers are kept."
+      },
+      "fileType": {
+        "title": "We could not accept that file",
+        "body": "The CV must be a PDF or a Word (.docx) file. Export it in one of those formats, choose it again and send again."
+      },
+      "applied": {
+        "title": "You already applied for this role",
+        "body": "You applied for this role in the last 60 days. We will be in touch."
+      },
+      "rate": {
+        "title": "Too many applications from here",
+        "later": "Please try again later. Your answers are kept on this page and on this device.",
+        "seconds": "Please try again in about {seconds, plural, one {# second} other {# seconds}}. Your answers are kept on this page and on this device.",
+        "minutes": "Please try again in about {minutes, plural, one {# minute} other {# minutes}}. Your answers are kept on this page and on this device.",
+        "hours": "Please try again in about {hours, plural, one {# hour} other {# hours}}. Your answers are kept on this page and on this device.",
+        "hoursMinutes": "Please try again in about {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}. Your answers are kept on this page and on this device."
+      },
+      "careersClosed": {
+        "title": "We are not taking applications right now",
+        "body": "Applications are closed at the moment. Your answers stay on this device in case they open again."
+      },
+      "roleClosed": {
+        "title": "This role is no longer open",
+        "body": "The role was closed or removed while you were writing. Your answers stay on this device."
+      },
+      "storage": {
+        "title": "We could not store your CV just now",
+        "body": "This is on our side. Your answers and your file are still here: send again in a few minutes."
+      },
+      "server": {
+        "title": "Something went wrong on our side",
+        "body": "Your answers are kept. Send again in a few minutes, and if it keeps happening write to {email}."
+      }
+    },
+    "done": {
+      "title": "Application received",
+      "thanks": "Thank you for applying for <role>{title}</role>.",
+      "reference": "Your reference",
+      "referenceLabel": "Reference {reference}",
+      "copySubject": "reference",
+      "sent": "We sent a copy to <address>{email}</address>. Quote the reference if you write to us.",
+      "back": "Back to careers"
+    }
+  }
+}

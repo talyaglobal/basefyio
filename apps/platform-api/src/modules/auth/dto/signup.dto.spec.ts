@@ -28,3 +28,21 @@ describe('SignupDto marketing consent', () => {
     expect(errs.map((e) => e.property)).toContain('marketingConsent');
   });
 });
+
+describe('SignupDto locale', () => {
+  it.each([[undefined], [null], ['en'], ['tr'], ['zh-Hans']])('accepts %j', async (locale) => {
+    expect(await errorsFor({ ...base, acceptedTerms: true, locale })).toHaveLength(0);
+  });
+  it.each([['xx'], ['en-XA'], [''], [1]])('rejects %j', async (locale) => {
+    const errs = await errorsFor({ ...base, acceptedTerms: true, locale });
+    expect(errs.map((e) => e.property)).toEqual(['locale']);
+  });
+});
+
+describe('SignupDto names', () => {
+  it.each(['firstName', 'lastName'])('%s has the limit of the profile page', async (field) => {
+    expect(await errorsFor({ ...base, acceptedTerms: true, [field]: 'a'.repeat(100) })).toHaveLength(0);
+    const errs = await errorsFor({ ...base, acceptedTerms: true, [field]: 'a'.repeat(101) });
+    expect(errs.map((e) => e.property)).toEqual([field]);
+  });
+});

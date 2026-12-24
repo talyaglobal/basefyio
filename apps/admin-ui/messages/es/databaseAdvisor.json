@@ -1,0 +1,105 @@
+{
+  "questions": {
+    "building": {
+      "prompt": "¿Qué estás creando?",
+      "options": {
+        "crm": "CRM / seguimiento de ventas",
+        "inventory": "Sistema de inventario / existencias",
+        "erp": "ERP / contabilidad / RR. HH.",
+        "marketplace": "Marketplace / comercio electrónico",
+        "saas": "Aplicación SaaS",
+        "cms": "Gestión de contenidos (CMS)",
+        "ai": "Aplicación de IA / base de conocimiento",
+        "analytics": "Analítica / panel",
+        "files": "Biblioteca de archivos / documentos",
+        "other": "Otra cosa"
+      }
+    },
+    "users": {
+      "prompt": "¿Quién lo va a usar?",
+      "options": {
+        "me": "Solo yo",
+        "smallTeam": "Un equipo pequeño",
+        "department": "Todo un departamento",
+        "company": "Toda la empresa",
+        "customers": "Mis clientes / usuarios finales"
+      }
+    },
+    "structure": {
+      "prompt": "¿Qué describe mejor tus datos?",
+      "options": {
+        "tables": "Sobre todo tablas y hojas de cálculo",
+        "flexible": "Formularios con campos flexibles / cambiantes",
+        "connected": "Muchas relaciones conectadas",
+        "files": "Archivos y documentos grandes",
+        "timeSeries": "Series temporales / mediciones",
+        "mix": "Una mezcla de lo anterior"
+      }
+    },
+    "priority": {
+      "prompt": "¿Qué es lo más importante?",
+      "options": {
+        "reliable": "Registros fiables, transacciones y coherencia",
+        "iteration": "Iteración rápida y esquema flexible",
+        "reporting": "Informes, paneles y agregación",
+        "search": "Búsqueda en el contenido",
+        "files": "Almacenar y compartir archivos",
+        "collaboration": "Colaboración"
+      }
+    },
+    "scale": {
+      "prompt": "¿Cuántos datos esperas?",
+      "options": {
+        "under10k": "Menos de 10.000 registros",
+        "upTo1m": "10.000 – 1 millón",
+        "upTo100m": "1 – 100 millones",
+        "over100m": "Más de 100 millones"
+      }
+    }
+  },
+  "templates": {
+    "CRM": "Plantilla inicial de CRM",
+    "Inventory": "Plantilla inicial de inventario",
+    "ERP": "Plantilla inicial de ERP",
+    "Marketplace": "Plantilla inicial de marketplace",
+    "SaaS": "Plantilla inicial de SaaS",
+    "CMS": "Plantilla inicial de CMS",
+    "AI": "Plantilla inicial de conocimiento con IA",
+    "Analytics": "Plantilla inicial de analítica",
+    "Files": "Plantilla inicial de biblioteca de archivos",
+    "General": "Plantilla inicial general"
+  },
+  "recommendation": {
+    "relationalTitle": "Base de datos relacional",
+    "documentTitle": "Base de datos documental",
+    "describedTables": "Describiste tus datos como «{answer}», lo que encaja con tablas bien definidas.",
+    "stableShape": "Tus respuestas apuntan a registros con una estructura estable, que encajan con tablas bien definidas.",
+    "transactions": "Necesitas registros fiables y coherencia, un punto fuerte de este modelo.",
+    "connected": "Tus registros están muy conectados; las tablas relacionadas recogen esos vínculos con claridad.",
+    "reporting": "Te importan los informes o las series temporales, que funcionan de forma eficiente sobre tablas estructuradas.",
+    "describedChanging": "Describiste tus datos como «{answer}», así que los campos cambiarán con el tiempo.",
+    "variableShape": "{count, select, 0 {Tus respuestas apuntan a registros cuya estructura puede variar, lo que encaja con documentos.} 1 {Tu respuesta «{first}» apunta a registros cuya estructura puede variar, lo que encaja con documentos.} 2 {Tus respuestas «{first}» y «{second}» apuntan a registros cuya estructura puede variar, lo que encaja con documentos.} 3 {Tus respuestas «{first}», «{second}» y «{third}» apuntan a registros cuya estructura puede variar, lo que encaja con documentos.} other {Tus respuestas «{first}», «{second}», «{third}» y «{fourth}» apuntan a registros cuya estructura puede variar, lo que encaja con documentos.}}",
+    "flexible": "Un modelo documental flexible te permite hacer evolucionar la estructura sin migraciones.",
+    "search": "Quieres buscar en el contenido: activa los embeddings de IA (pgvector) en el proyecto para la búsqueda semántica una vez creado.",
+    "scaleLarge": "Cada proyecto tiene su propia base de datos. Con este volumen, planifica índices, particionado o archivado, y revisa los límites de almacenamiento de tu plan.",
+    "scaleMedium": "La base de datos propia de tu proyecto maneja este volumen sin problemas con los índices adecuados.",
+    "scaleSmall": "Este volumen cabe de sobra en un solo proyecto; no hace falta ningún escalado especial para empezar.",
+    "filesNote": "Ten en cuenta que los archivos grandes (PDF, imágenes, vídeo) deben ir en el Almacenamiento del proyecto, y la base de datos guarda sus metadatos y enlaces.",
+    "documentAlternative": "Modelo documental: si tus campos van a cambiar a menudo o cada registro puede ser distinto.",
+    "relationalAlternative": "Modelo relacional: si tus datos adoptan una forma fija y necesitas joins o reglas estrictas."
+  },
+  "view": {
+    "recommends": "basefyio recomienda",
+    "suggestedTemplate": "Plantilla sugerida",
+    "starterTables": "Tablas iniciales:",
+    "starterCollections": "Colecciones iniciales:",
+    "scale": "<label>Escala:</label> {text}",
+    "alternative": "<label>Alternativa:</label> {text}",
+    "startOver": "Volver a empezar",
+    "use": "Usar esta y continuar",
+    "back": "Atrás",
+    "advisor": "Asesor de basefyio",
+    "progress": "{step} / {total}",
+    "footer": "Sin jerga de bases de datos: elige lo que encaje. Puedes cambiarlo todo más adelante."
+  }
+}

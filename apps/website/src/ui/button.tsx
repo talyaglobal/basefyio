@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { LocaleAnchor, LocaleLink } from "./locale-link";
 import type { LucideIcon } from "lucide-react";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { externalLinkProps } from "@/lib/external-link";
@@ -95,15 +95,15 @@ export function Button(props: ButtonProps) {
     }
     if (href.startsWith("/") && !href.startsWith("//")) {
       return (
-        <NextLink href={href} className={cls} {...rest}>
+        <LocaleLink href={href} className={cls} {...rest}>
           {inner}
-        </NextLink>
+        </LocaleLink>
       );
     }
     return (
-      <a href={href} className={cls} {...externalLinkProps(href)} {...rest}>
+      <LocaleAnchor href={href} className={cls} {...externalLinkProps(href)} {...rest}>
         {inner}
-      </a>
+      </LocaleAnchor>
     );
   }
 

@@ -1,0 +1,41 @@
+{
+  "title": "Eksik birincil anahtarları ekle",
+  "description": "<project>{name}</project> içine birincil anahtarsız aktarılan tablolara, buradaki satırlar o sütunda benzersizse kaynağın anahtarı eklenir. Önce önizleyin; uygulayana kadar hiçbir şey değişmez. Onarılan her tablo, indeksi oluşturulurken kısa süreliğine kilitlenir.",
+  "url": "Supabase proje URL’si",
+  "serviceKey": "Service Role anahtarı",
+  "serviceKeyHint": "Anahtar, yayımlanmış her tablonun birincil anahtarını adlandırır. Anahtarları doğrudan kaynak kataloğundan okumak için bunun yerine veritabanı parolasını ekleyin.",
+  "password": "Veritabanı parolası (isteğe bağlı)",
+  "allKeyed": "Her tablonun zaten birincil anahtarı var.",
+  "nothing": "Eklenecek bir şey yok",
+  "noneKeyable": "Hiçbir tabloya olduğu gibi anahtar eklenemiyor; nedeni için listeye bakın.",
+  "added": "{count, plural, one {{count} tabloya birincil anahtar eklendi} other {{count} tabloya birincil anahtar eklendi}}",
+  "waiting": "{count, plural, one {{count} tablo hâlâ bekliyor} other {{count} tablo hâlâ bekliyor}}",
+  "waitingHint": "Çalıştırma zaman sınırında durdu. Devam etmek için yeniden uygulayın.",
+  "notKeyed": "{count, plural, one {{count} tabloya anahtar eklenemedi} other {{count} tabloya anahtar eklenemedi}}",
+  "failed": "Onarım çalıştırılamadı",
+  "summary": {
+    "applied": "Uygulandı: {added} eklendi, {skipped} atlandı, {failed} başarısız",
+    "appliedPending": "Uygulandı: {added} eklendi, {skipped} atlandı, {failed} başarısız, {pending} beklemede",
+    "preview": "Önizleme: {examined} incelenenden {toAdd} eklenecek, {skipped} atlanacak"
+  },
+  "results": "Birincil anahtar onarım sonuçları",
+  "result": {
+    "present": "zaten birincil anahtarı var",
+    "wouldAdd": "({columns}) üzerine anahtar eklenecek",
+    "added": "({columns}) üzerine anahtar eklendi",
+    "noSourceKey": "kaynakta bu tablonun birincil anahtarı yok",
+    "columnMissing": "bir anahtar sütunu burada eksik",
+    "notUnique": "satırlar ({columns}) üzerinde benzersiz değil",
+    "notUniqueGroups": "satırlar ({columns}) üzerinde benzersiz değil: {groups, plural, one {{groups} yinelenen değer grubu} other {{groups} yinelenen değer grubu}}",
+    "notUniqueNulls": "satırlar ({columns}) üzerinde benzersiz değil: {rows, plural, one {anahtar sütunu boş {rows} satır} other {anahtar sütunu boş {rows} satır}}",
+    "notUniqueBoth": "satırlar ({columns}) üzerinde benzersiz değil: {groups, plural, one {{groups} yinelenen değer grubu} other {{groups} yinelenen değer grubu}}, {rows, plural, one {anahtar sütunu boş {rows} satır} other {anahtar sütunu boş {rows} satır}}",
+    "failed": "ifade reddedildi",
+    "pending": "süre doldu; devam etmek için yeniden çalıştırın"
+  },
+  "close": "Kapat",
+  "preview": "Önizle",
+  "checking": "Kontrol ediliyor…",
+  "apply": "Uygula",
+  "applyCount": "Uygula ({count})",
+  "applying": "Ekleniyor…"
+}

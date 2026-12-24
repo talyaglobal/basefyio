@@ -1,5 +1,7 @@
 import { baseLayout } from '../email/templates/base.template';
 import { escapeHtml } from '../email/html-to-text';
+import { englishAttributes } from '../email/i18n/mail-locale';
+import { mailText } from '../email/i18n/mail-text';
 
 /** One changelog entry as `GET /api/changelog` on the dashboard returns it. */
 export interface ChangelogListEntry {
@@ -98,11 +100,10 @@ export function entriesForUser(
   return entries.filter((e) => !alreadySent.has(e.slug) && e.date >= joined);
 }
 
-export function digestSubject(entries: ChangelogListEntry[]): string {
+export function digestSubject(entries: ChangelogListEntry[], locale = 'en'): string {
   const features = entries.filter((e) => e.kind === 'feature');
   const lead = features[0] ?? entries[0];
-  if (entries.length === 1) return `New in basefyio: ${lead.title}`;
-  return `New in basefyio: ${lead.title} and ${entries.length - 1} more update${entries.length - 1 === 1 ? '' : 's'}`;
+  return mailText(locale, 'news.digest').text('subject', { title: lead.title, more: entries.length - 1 });
 }
 
 const BUTTON =
@@ -110,13 +111,18 @@ const BUTTON =
   "padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, " +
   "'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;";
 
-/** The digest mail. Features first, then improvements; at most MAX_ENTRIES_PER_DIGEST listed. */
+/**
+ * The digest mail. Features first, then improvements; at most MAX_ENTRIES_PER_DIGEST listed.
+ * The entries come from the changelog, which is English; everything around them is in `locale`.
+ */
 export function renderDigest(data: {
   entries: ChangelogListEntry[];
   firstName?: string | null;
   appUrl: string;
   unsubscribeUrl: string;
-}): { subject: string; html: string } {
+}, locale = 'en'): { subject: string; html: string } {
+  const t = mailText(locale, 'news.digest');
+  const english = englishAttributes(locale);
   const app = data.appUrl.replace(/\/+$/, '');
   const ordered = [
     ...data.entries.filter((e) => e.kind === 'feature'),
@@ -127,37 +133,36 @@ export function renderDigest(data: {
   const items = shown
     .map((e) => {
       const url = `${app}/changelog/${encodeURIComponent(e.slug)}`;
-      const tag = e.kind === 'feature' ? 'New' : 'Improved';
+      const tag = t(e.kind === 'feature' ? 'feature' : 'improvement');
       const version = e.version ? ` <span style="color: #94a3b8; font-size: 12px;">${escapeHtml(e.version)}</span>` : '';
       return `
         <div class="info-card" style="background-color: #f1f5f9; border-radius: 12px; padding: 16px 20px; margin: 16px 0; border-left: 4px solid #2563eb;">
           <div class="info-card-title" style="font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">${tag}${version}</div>
-          <div class="info-card-value" style="font-size: 15px; font-weight: 600; color: #0f172a; margin-bottom: 6px;"><a href="${escapeHtml(url)}" target="_blank" style="color: #0f172a; text-decoration: none;">${escapeHtml(e.title)}</a></div>
-          ${e.summary ? `<div style="font-size: 14px; color: #475569; line-height: 1.6;">${escapeHtml(e.summary)}</div>` : ''}
+          <div class="info-card-value" style="font-size: 15px; font-weight: 600; color: #0f172a; margin-bottom: 6px;"><a href="${escapeHtml(url)}" target="_blank"${english} style="color: #0f172a; text-decoration: none;">${escapeHtml(e.title)}</a></div>
+          ${e.summary ? `<div${english} style="font-size: 14px; color: #475569; line-height: 1.6;">${escapeHtml(e.summary)}</div>` : ''}
         </div>`;
     })
     .join('');
-  const greeting = data.firstName ? `Hi ${escapeHtml(data.firstName)},` : 'Hello,';
   const content = `
       <div class="body">
-        <h1 class="greeting">What's new in basefyio</h1>
-        <p class="text">${greeting} here is a short summary of what we shipped recently.</p>
+        <h1 class="greeting">${t('title')}</h1>
+        <p class="text">${data.firstName ? t('introNamed', { name: data.firstName }) : t('intro')}</p>
         ${items}
-        ${more > 0 ? `<p class="text" style="font-size: 14px;">And ${more} more update${more === 1 ? '' : 's'} in the changelog.</p>` : ''}
+        ${more > 0 ? `<p class="text" style="font-size: 14px;">${t('more', { count: more })}</p>` : ''}
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${escapeHtml(`${app}/changelog`)}" target="_blank" style="${BUTTON}">Read the changelog</a>
+          <a href="${escapeHtml(`${app}/changelog`)}" target="_blank" style="${BUTTON}">${t('open')}</a>
         </div>
         <div class="divider"></div>
         <p class="text" style="font-size: 13px; color: #94a3b8;">
-          You are getting this because you have a basefyio account. We send product news at most once a week.
+          ${t('reason')}
         </p>
       </div>`;
   const footer = `
         <p class="footer-text" style="margin-top: 8px;">
-          <a href="${escapeHtml(data.unsubscribeUrl)}" class="footer-link" style="color: #64748b; text-decoration: underline;">Unsubscribe from product news</a>
-          &middot; <a href="${escapeHtml(`${app}/dashboard/account`)}" class="footer-link" style="color: #64748b;">Email preferences</a>
+          <a href="${escapeHtml(data.unsubscribeUrl)}" class="footer-link" style="color: #64748b; text-decoration: underline;">${t('unsubscribe')}</a>
+          &middot; <a href="${escapeHtml(`${app}/dashboard/account`)}" class="footer-link" style="color: #64748b;">${t('preferences')}</a>
         </p>`;
-  return { subject: digestSubject(ordered), html: baseLayout(content, footer) };
+  return { subject: digestSubject(ordered, locale), html: baseLayout(content, footer, locale) };
 }
 
 /** RFC 2369 / RFC 8058 headers: mail clients show their own one-click "Unsubscribe". */

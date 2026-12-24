@@ -1,0 +1,722 @@
+{
+  "created.copy": [
+    "d35b4ef7c618",
+    "55c7d6026647"
+  ],
+  "created.copyFailed": [
+    "8a19322266e3",
+    "f70e17c3abc8"
+  ],
+  "created.done": [
+    "11a6767d5674",
+    "79c4b04b6ee8"
+  ],
+  "created.title": [
+    "96993ffc5037",
+    "7977a3b083bd"
+  ],
+  "created.token": [
+    "33ea529e4f38",
+    "85a5c27169f1"
+  ],
+  "created.warning": [
+    "1dc4a09374ed",
+    "a863cebbe6c9"
+  ],
+  "form.all": [
+    "dd208017852e",
+    "28637feb173b"
+  ],
+  "form.allOrganizations": [
+    "253403e4a798",
+    "caea37a85a83"
+  ],
+  "form.breadcrumb": [
+    "674d6510aabb",
+    "fb091c38c404"
+  ],
+  "form.cancel": [
+    "19766ed6ccb2",
+    "72278748133a"
+  ],
+  "form.create": [
+    "5d8e8e30bc4f",
+    "737ed374c193"
+  ],
+  "form.createDescription": [
+    "1330e44384ad",
+    "be55b824a077"
+  ],
+  "form.createFailed": [
+    "3e05ffcf023b",
+    "06d8f5a6cc41"
+  ],
+  "form.createTitle": [
+    "0079cecd8d36",
+    "32675d7ee7d6"
+  ],
+  "form.disableAll": [
+    "6cb2279dbfe7",
+    "8859ab2593eb"
+  ],
+  "form.editDescription": [
+    "0d89e8626c2c",
+    "b80473b6c050"
+  ],
+  "form.editTitle": [
+    "3c47a50425f1",
+    "53d5a9a583eb"
+  ],
+  "form.enableAll": [
+    "06f08e7c2f8a",
+    "285363617f7c"
+  ],
+  "form.enableRest": [
+    "ab7e53d3d669",
+    "9a8672d8009c"
+  ],
+  "form.enabled": [
+    "189d4569a122",
+    "321f95b9a0cb"
+  ],
+  "form.expiry": [
+    "227f2748bf7b",
+    "5e3668f56c9c"
+  ],
+  "form.expiryHint": [
+    "f5d84d50ecdd",
+    "b4179ab57482"
+  ],
+  "form.expiryPast": [
+    "54c1a0bf3db6",
+    "5cef4e6bb9b7"
+  ],
+  "form.groupAll": [
+    "a52ace420f21",
+    "f43a65ad8268"
+  ],
+  "form.groupAllLabel": [
+    "9d10ee6d40cb",
+    "42ef14853cb2"
+  ],
+  "form.loadFailed": [
+    "195c87a666ee",
+    "ec43fa0ebb3e"
+  ],
+  "form.loading": [
+    "946f1570503e",
+    "ef00675346d7"
+  ],
+  "form.mcpOnly": [
+    "e4f153512b28",
+    "0c880baf8eac"
+  ],
+  "form.mcpOnlyHint": [
+    "d60242a6ac88",
+    "38c1edbc45d7"
+  ],
+  "form.name": [
+    "2e4186244bbd",
+    "65a6008637f2"
+  ],
+  "form.nameRequired": [
+    "604fd1b2e29c",
+    "c1f42063042d"
+  ],
+  "form.notFound": [
+    "4441b4b45947",
+    "6aaf6eadd349"
+  ],
+  "form.organization": [
+    "d764d42592fc",
+    "0f43367c2950"
+  ],
+  "form.preset.applied": [
+    "f43725716fc1",
+    "411b9173bc8c"
+  ],
+  "form.preset.clear": [
+    "83b12c2216ef",
+    "e306951c12fe"
+  ],
+  "form.preset.text": [
+    "54d8202052bc",
+    "1d35390f2b68"
+  ],
+  "form.preset.title": [
+    "80c662888084",
+    "313435b340ef"
+  ],
+  "form.preset.use": [
+    "c824c0fe2946",
+    "4367a912bdad"
+  ],
+  "form.reachAll": [
+    "17df039784a2",
+    "6a9f3d77197b"
+  ],
+  "form.reachOne": [
+    "5a50c6adad49",
+    "7e63592e02ce"
+  ],
+  "form.save": [
+    "dd0ae7a5cbcf",
+    "f63044f8dff1"
+  ],
+  "form.scopeRequired": [
+    "15ba6eba889c",
+    "437277b6470d"
+  ],
+  "form.selected": [
+    "cc2baf56eaed",
+    "013b9323a076"
+  ],
+  "form.updateFailed": [
+    "e58282fd73fb",
+    "dd4b487b4296"
+  ],
+  "form.updated": [
+    "deebd9d761e0",
+    "bd7fae7ff620"
+  ],
+  "list.ago.days": [
+    "a41234397f3c",
+    "b4e239b40a33"
+  ],
+  "list.ago.hours": [
+    "520c737ea624",
+    "8699713856cb"
+  ],
+  "list.ago.justNow": [
+    "7ddb44d8a533",
+    "e422d6fd66b6"
+  ],
+  "list.ago.minutes": [
+    "0a03167c208c",
+    "ff2f4826d65a"
+  ],
+  "list.ago.months": [
+    "e3ca9685ef26",
+    "f184f801d3fb"
+  ],
+  "list.ago.years": [
+    "e0d32e9a4c19",
+    "4db8eccbf955"
+  ],
+  "list.column.actions": [
+    "ff8059dc6752",
+    "a2f1a97b55b7"
+  ],
+  "list.column.created": [
+    "d70b9e24bca2",
+    "134991ad0c8d"
+  ],
+  "list.column.expires": [
+    "f6725f3af08a",
+    "b649bea15b42"
+  ],
+  "list.column.lastUsed": [
+    "830ec7f812f9",
+    "cd7af79cbd62"
+  ],
+  "list.column.permissions": [
+    "abccc78cc93c",
+    "41b1519e09dc"
+  ],
+  "list.column.status": [
+    "920e413c7d41",
+    "8bd057388e28"
+  ],
+  "list.column.token": [
+    "d2089be67295",
+    "d2089be67295"
+  ],
+  "list.create": [
+    "eda3d6ef8881",
+    "737ed374c193"
+  ],
+  "list.description": [
+    "7dce07465549",
+    "8bcedca66cc6"
+  ],
+  "list.edit": [
+    "464c4ffd019e",
+    "ea33b58c1d8e"
+  ],
+  "list.empty": [
+    "144cc2b9b427",
+    "875c95407431"
+  ],
+  "list.expired": [
+    "424a2551d356",
+    "45bdb76025c4"
+  ],
+  "list.filter.active": [
+    "92340695899b",
+    "de9131310413"
+  ],
+  "list.filter.all": [
+    "a52ace420f21",
+    "f43a65ad8268"
+  ],
+  "list.filter.revoked": [
+    "25eb8a6beb38",
+    "13a193602c07"
+  ],
+  "list.loadFailed": [
+    "0445fb59cd29",
+    "7d3844d9fd5e"
+  ],
+  "list.never": [
+    "6300ef800bb8",
+    "064789f80d7b"
+  ],
+  "list.noMatch": [
+    "e80446b46180",
+    "e956e2049ce9"
+  ],
+  "list.remove": [
+    "c3812fc4acb8",
+    "b88019aa289e"
+  ],
+  "list.removeFromList": [
+    "82963c765306",
+    "fe4b27a3fb5d"
+  ],
+  "list.removeText": [
+    "685e0e8c8369",
+    "699439ac59bb"
+  ],
+  "list.removeTitle": [
+    "dc852fb88e4d",
+    "5a1c6f93c1b5"
+  ],
+  "list.removed": [
+    "c63630ba0ca4",
+    "31827a975ea6"
+  ],
+  "list.revoke": [
+    "87e6d00bbf53",
+    "5786a055fb3b"
+  ],
+  "list.revokeFailed": [
+    "f339773d2946",
+    "5668c3210aac"
+  ],
+  "list.revokeText": [
+    "96e15635a044",
+    "835f811280d6"
+  ],
+  "list.revokeTitle": [
+    "14683b379324",
+    "5786a055fb3b"
+  ],
+  "list.revoked": [
+    "cd7e9dbe5eec",
+    "74c376772fa5"
+  ],
+  "list.roll": [
+    "4464105f259b",
+    "63cd725787a8"
+  ],
+  "list.rollFailed": [
+    "ca67d358373d",
+    "6ef846565111"
+  ],
+  "list.rollSecret": [
+    "8613b2a13f49",
+    "34efcc21aed5"
+  ],
+  "list.rollText": [
+    "6d2fcd4dd1d1",
+    "a0761321deb0"
+  ],
+  "list.rollTitle": [
+    "58d097f7eeb6",
+    "9409a413701a"
+  ],
+  "list.search": [
+    "6323cd5be8f8",
+    "17a30181e3fa"
+  ],
+  "list.state.active": [
+    "92340695899b",
+    "de9131310413"
+  ],
+  "list.state.expired": [
+    "424a2551d356",
+    "45bdb76025c4"
+  ],
+  "list.state.revoked": [
+    "f6f738d04392",
+    "dbd417da03e1"
+  ],
+  "list.title": [
+    "674d6510aabb",
+    "fb091c38c404"
+  ],
+  "permissions.category.account": [
+    "7e1b0d5641f2",
+    "1c56ac8f2dc6"
+  ],
+  "permissions.category.database": [
+    "fa7fe67124e9",
+    "d1e00818396c"
+  ],
+  "permissions.category.platform": [
+    "c78ffe195710",
+    "c78ffe195710"
+  ],
+  "permissions.category.projects": [
+    "04e2a9728af7",
+    "30bcb5bccd3e"
+  ],
+  "permissions.category.realtimeAutomation": [
+    "f9daecf93c77",
+    "0bcf4a13de1e"
+  ],
+  "permissions.category.storageAuth": [
+    "01be20bde404",
+    "d27e7091a87c"
+  ],
+  "permissions.group.account.description": [
+    "2cc1fa9f143f",
+    "5e98aa7e697a"
+  ],
+  "permissions.group.account.label": [
+    "7e1b0d5641f2",
+    "1c56ac8f2dc6"
+  ],
+  "permissions.group.account.read": [
+    "079270de128d",
+    "7004021c3f1f"
+  ],
+  "permissions.group.account.write": [
+    "64459c0db4fa",
+    "fddb156ab360"
+  ],
+  "permissions.group.auth.description": [
+    "31cb71aa9c8d",
+    "b6313cbf9c31"
+  ],
+  "permissions.group.auth.label": [
+    "66880d2d8216",
+    "f1c7e7810006"
+  ],
+  "permissions.group.auth.read": [
+    "fa1ec8ae1ae7",
+    "42865d717b6c"
+  ],
+  "permissions.group.auth.write": [
+    "490ce92d3079",
+    "2def0518cda2"
+  ],
+  "permissions.group.backups.description": [
+    "aec3881fb80f",
+    "11e0b83522c7"
+  ],
+  "permissions.group.backups.label": [
+    "9a7f9efb5621",
+    "ef9d7ad529c5"
+  ],
+  "permissions.group.backups.read": [
+    "23ad760b5b3f",
+    "d811fae5c548"
+  ],
+  "permissions.group.backups.write": [
+    "fe1bf41f65d9",
+    "a0fdd6e04246"
+  ],
+  "permissions.group.billing.description": [
+    "b591324f855a",
+    "4327bacccdf1"
+  ],
+  "permissions.group.billing.label": [
+    "3ac8bbca9a74",
+    "cdcb6a19c6d2"
+  ],
+  "permissions.group.billing.read": [
+    "7abded614b6b",
+    "f0ef0e181a95"
+  ],
+  "permissions.group.billing.write": [
+    "205ff21098dc",
+    "081eced7600d"
+  ],
+  "permissions.group.blueprints.description": [
+    "732d52caa6c9",
+    "643ec24db512"
+  ],
+  "permissions.group.blueprints.label": [
+    "130a64997406",
+    "130a64997406"
+  ],
+  "permissions.group.blueprints.read": [
+    "47c49e1a4274",
+    "01a291109f2b"
+  ],
+  "permissions.group.blueprints.write": [
+    "0b12fe53bf7b",
+    "d280c901ca4e"
+  ],
+  "permissions.group.data.description": [
+    "6bad25b5532e",
+    "01ee440cfe63"
+  ],
+  "permissions.group.data.label": [
+    "fa37e6593727",
+    "0a0489ab7959"
+  ],
+  "permissions.group.data.read": [
+    "a7a4d2576397",
+    "d8614573029a"
+  ],
+  "permissions.group.data.write": [
+    "a726cbd5efc1",
+    "2ce36ae5f786"
+  ],
+  "permissions.group.embeddings.description": [
+    "a46a64ef8b30",
+    "579d115846f6"
+  ],
+  "permissions.group.embeddings.label": [
+    "11c2b3a166c0",
+    "b4be1153f02d"
+  ],
+  "permissions.group.embeddings.read": [
+    "6fbbb37ad0f6",
+    "406ca75770fe"
+  ],
+  "permissions.group.embeddings.write": [
+    "0cb8cdb5d02a",
+    "5bc1ee20ab45"
+  ],
+  "permissions.group.feedback.description": [
+    "8c3b1f43930c",
+    "d22fc841957c"
+  ],
+  "permissions.group.feedback.label": [
+    "aac77df34720",
+    "0c5890da66d9"
+  ],
+  "permissions.group.feedback.read": [
+    "c404c4fd5bc8",
+    "fa875336637c"
+  ],
+  "permissions.group.feedback.write": [
+    "bfd4067b4be9",
+    "25214cef4e0f"
+  ],
+  "permissions.group.flows.description": [
+    "9dbc6ddf1b35",
+    "487bf129ddf9"
+  ],
+  "permissions.group.flows.label": [
+    "53544e3114f2",
+    "1e548cccfb8e"
+  ],
+  "permissions.group.flows.read": [
+    "d7eae6e160f6",
+    "2c84c76773ae"
+  ],
+  "permissions.group.flows.write": [
+    "03053b99d61f",
+    "8650fa81b687"
+  ],
+  "permissions.group.functions.description": [
+    "37d26980e69e",
+    "3d5c61a5407a"
+  ],
+  "permissions.group.functions.label": [
+    "127c16f74a24",
+    "1d4532afa54c"
+  ],
+  "permissions.group.functions.read": [
+    "ee5b1009486c",
+    "5e85adb664f5"
+  ],
+  "permissions.group.functions.write": [
+    "294cd71b57ae",
+    "bb5cdc077f5b"
+  ],
+  "permissions.group.integrations.description": [
+    "6a266982ee92",
+    "04e6770206a5"
+  ],
+  "permissions.group.integrations.label": [
+    "090512d93fcc",
+    "0783c66129c4"
+  ],
+  "permissions.group.integrations.read": [
+    "14c48d9c4c0b",
+    "40fd0ccbc4d9"
+  ],
+  "permissions.group.integrations.write": [
+    "e114feb9dda7",
+    "f2ddc9058df8"
+  ],
+  "permissions.group.logs.description": [
+    "660a095cbdff",
+    "ee2a5613568a"
+  ],
+  "permissions.group.logs.label": [
+    "f8e9959b87e2",
+    "70a2744fc13b"
+  ],
+  "permissions.group.logs.read": [
+    "87025b0f8715",
+    "1ad9b8c9c56f"
+  ],
+  "permissions.group.projects.description": [
+    "689f610b1c97",
+    "45c1813fd7c3"
+  ],
+  "permissions.group.projects.label": [
+    "04e2a9728af7",
+    "30bcb5bccd3e"
+  ],
+  "permissions.group.projects.read": [
+    "1e155ef0013a",
+    "530c76eceb6d"
+  ],
+  "permissions.group.projects.write": [
+    "06167f134811",
+    "602ed484aa07"
+  ],
+  "permissions.group.realtime.description": [
+    "42abc04bda50",
+    "4a41f8761c50"
+  ],
+  "permissions.group.realtime.label": [
+    "c8cdbd2d94cf",
+    "137de1e122af"
+  ],
+  "permissions.group.realtime.read": [
+    "1ba102ba7e2b",
+    "1ed1bf1c6c56"
+  ],
+  "permissions.group.realtime.write": [
+    "3cbb77208c3c",
+    "f63a7c5a144c"
+  ],
+  "permissions.group.schema.description": [
+    "74a0b2f7eb4d",
+    "fd03bb7aff24"
+  ],
+  "permissions.group.schema.label": [
+    "88cd0b583c2d",
+    "380cc48deccb"
+  ],
+  "permissions.group.schema.read": [
+    "7754d649f4b5",
+    "08bb24ab13a2"
+  ],
+  "permissions.group.schema.write": [
+    "1a64c57ade01",
+    "0769fdbaf0fa"
+  ],
+  "permissions.group.secrets.description": [
+    "fa494150992c",
+    "f939ac6ecb54"
+  ],
+  "permissions.group.secrets.label": [
+    "21c0fb250f84",
+    "ac7168150c0e"
+  ],
+  "permissions.group.secrets.read": [
+    "57425178fb25",
+    "9a4353c6ecb4"
+  ],
+  "permissions.group.secrets.write": [
+    "e690c7ba00cc",
+    "97bb5b9efeda"
+  ],
+  "permissions.group.settings.description": [
+    "dc4eeb5bcb96",
+    "9837ea201c9d"
+  ],
+  "permissions.group.settings.label": [
+    "7189e58be0db",
+    "5509db5ec922"
+  ],
+  "permissions.group.settings.read": [
+    "77f92a136817",
+    "2e68fab8f9f7"
+  ],
+  "permissions.group.settings.write": [
+    "c01e17fb5c2c",
+    "64c4b27f1e75"
+  ],
+  "permissions.group.sql.description": [
+    "a425c6eb4dc3",
+    "e29dd0d36d97"
+  ],
+  "permissions.group.sql.label": [
+    "a7056a455639",
+    "a7056a455639"
+  ],
+  "permissions.group.sql.read": [
+    "fe3fe75b0d02",
+    "f0b9196601e5"
+  ],
+  "permissions.group.sql.run": [
+    "dfa4e487193e",
+    "cf6e964563d2"
+  ],
+  "permissions.group.storage.description": [
+    "8f67905230d9",
+    "bf5a3ed90a24"
+  ],
+  "permissions.group.storage.label": [
+    "a69c4dece144",
+    "d3c8845406d1"
+  ],
+  "permissions.group.storage.read": [
+    "a6851e3f8203",
+    "8d80b14848af"
+  ],
+  "permissions.group.storage.write": [
+    "8b2236e40b4a",
+    "0612c5ca4b72"
+  ],
+  "permissions.group.team.description": [
+    "d33277b153ad",
+    "55f4c9fdb136"
+  ],
+  "permissions.group.team.label": [
+    "28d46bfdad8b",
+    "5bcb184b42f4"
+  ],
+  "permissions.group.team.read": [
+    "80be2a53397e",
+    "bbf07ec303c3"
+  ],
+  "permissions.group.team.write": [
+    "9fae4e23edcd",
+    "57a5eebc5bbf"
+  ],
+  "secret.copy": [
+    "d35b4ef7c618",
+    "55c7d6026647"
+  ],
+  "secret.copyFailed": [
+    "8a19322266e3",
+    "f70e17c3abc8"
+  ],
+  "secret.done": [
+    "11a6767d5674",
+    "79c4b04b6ee8"
+  ],
+  "secret.mcp": [
+    "85288948caf6",
+    "5a1e8ffdcc85"
+  ],
+  "secret.title": [
+    "77bf20caa910",
+    "3ceddfa9f5fe"
+  ],
+  "secret.warning": [
+    "33209143cbc8",
+    "bf6365632eae"
+  ]
+}

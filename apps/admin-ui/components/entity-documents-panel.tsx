@@ -1,8 +1,14 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
+import { pastedDocument } from '@/lib/json-paste';
+import { lastFilledPage, latestRequest } from '@/lib/latest-request';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
+import type { Translator } from '@/lib/i18n/translator';
 import { api } from '@/lib/api';
 import type { EntityDefinitionInfo, DataEngineDoc, DataEnginePage } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
@@ -33,7 +39,7 @@ import { formatDateTime } from '@/lib/format';
 import { EntityVectorsDialog } from '@/components/entity-vectors-dialog';
 import { DocumentsTransfer } from '@/components/documents-transfer';
 import { withoutEnvelope } from '@/lib/data-transfer';
-import { purgeDeletedDocuments, storedDocumentCounts, type EntityDocumentsApi } from '@/lib/entity-delete';
+import { EntityDeleteError, purgeDeletedDocuments, storedDocumentCounts, type EntityDocumentsApi } from '@/lib/entity-delete';
 
 // ── Insert Document Dialog ──────────────────────────────────
 
@@ -50,6 +56,8 @@ function InsertDocDialog({
   entityName: string;
   onInserted: () => void;
 }) {
+  const t = useTranslations('documents');
+  const tErrors = useTranslations('errors');
   const [json, setJson] = useState('{\n  \n}');
   const [saving, setSaving] = useState(false);
 
@@ -63,16 +71,16 @@ function InsertDocDialog({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     let parsed: Record<string, unknown>;
-    try { parsed = JSON.parse(json); } catch { toast.error('Invalid JSON'); return; }
+    try { parsed = JSON.parse(json); } catch { toast.error(t('common.invalidJson')); return; }
     setSaving(true);
     try {
       await api.projects.insertDataEngineDocument(projectId, entityName, parsed);
-      toast.success('Document inserted');
+      toast.success(t('entity.inserted'));
       setJson('{\n  \n}');
       onOpenChange(false);
       onInserted();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -82,8 +90,8 @@ function InsertDocDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Insert Document</DialogTitle>
-          <DialogDescription>Insert a JSON document into <strong>{entityName}</strong>.</DialogDescription>
+          <DialogTitle>{t('common.insertDocument')}</DialogTitle>
+          <DialogDescription>{t.rich('entity.insertDescription', { name: entityName, strong: (chunks) => <strong>{chunks}</strong> })}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <textarea
@@ -92,18 +100,16 @@ function InsertDocDialog({
             onChange={(e) => setJson(e.target.value)}
             onBlur={prettifyJson}
             onPaste={(e) => {
-              const pasted = e.clipboardData.getData('text');
-              try {
-                const parsed = JSON.parse(pasted);
-                e.preventDefault();
-                setJson(JSON.stringify(parsed, null, 2));
-              } catch { /* not valid JSON, let default paste happen */ }
+              const next = pastedDocument(e.clipboardData.getData('text'), e.currentTarget);
+              if (next === null) return;
+              e.preventDefault();
+              setJson(next);
             }}
             spellCheck={false}
           />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'Inserting...' : 'Insert'}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" disabled={saving}>{saving ? t('common.inserting') : t('common.insert')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -128,6 +134,8 @@ function EditDocDialog({
   doc: DataEngineDoc | null;
   onSaved: () => void;
 }) {
+  const t = useTranslations('documents');
+  const tErrors = useTranslations('errors');
   const [json, setJson] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -148,15 +156,15 @@ function EditDocDialog({
     e.preventDefault();
     if (!doc) return;
     let parsed: Record<string, unknown>;
-    try { parsed = JSON.parse(json); } catch { toast.error('Invalid JSON'); return; }
+    try { parsed = JSON.parse(json); } catch { toast.error(t('common.invalidJson')); return; }
     setSaving(true);
     try {
       await api.projects.replaceDataEngineDocument(projectId, entityName, doc._id, parsed);
-      toast.success('Document saved');
+      toast.success(t('common.documentSaved'));
       onOpenChange(false);
       onSaved();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -166,9 +174,9 @@ function EditDocDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Edit Document</DialogTitle>
+          <DialogTitle>{t('common.editDocument')}</DialogTitle>
           <DialogDescription>
-            Editing <code className="text-xs bg-muted px-1 rounded">{doc?._id}</code>
+            {t.rich('entity.editing', { id: doc?._id ?? '', code: (chunks) => <code className="text-xs bg-muted px-1 rounded">{chunks}</code> })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -178,18 +186,16 @@ function EditDocDialog({
             onChange={(e) => setJson(e.target.value)}
             onBlur={prettifyJson}
             onPaste={(e) => {
-              const pasted = e.clipboardData.getData('text');
-              try {
-                const parsed = JSON.parse(pasted);
-                e.preventDefault();
-                setJson(JSON.stringify(parsed, null, 2));
-              } catch { /* not valid JSON, let default paste happen */ }
+              const next = pastedDocument(e.clipboardData.getData('text'), e.currentTarget);
+              if (next === null) return;
+              e.preventDefault();
+              setJson(next);
             }}
             spellCheck={false}
           />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t('common.cancel')}</Button>
+            <Button type="submit" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -201,7 +207,13 @@ function EditDocDialog({
  * The whole entity delete: count what is stored, confirm, remove the soft-deleted documents, delete the definition.
  * Shared by the panel's header button and the sidebar row menu. Resolves true once the entity is gone.
  */
-export async function deleteEntityWithConfirm(projectId: string, entityName: string, displayName?: string): Promise<boolean> {
+export async function deleteEntityWithConfirm(
+  projectId: string,
+  entityName: string,
+  t: Translator<'documents.entity'>,
+  tErrors: Translator<'errors'>,
+  displayName?: string,
+): Promise<boolean> {
   const label = displayName ?? entityName;
   const documents: EntityDocumentsApi = {
     list: (opts) => api.projects.dataEngineDocuments(projectId, entityName, opts),
@@ -211,35 +223,33 @@ export async function deleteEntityWithConfirm(projectId: string, entityName: str
     // Counted afresh: the list on screen may be filtered, and never includes deleted documents.
     const { live, deleted } = await storedDocumentCounts(documents);
     if (live > 0) {
-      toast.error(`Delete the ${live} document(s) of ${entityName} first: only an empty entity can be deleted.`);
+      toast.error(t('hasDocuments', { count: live, shown: String(live), name: entityName }));
       return false;
     }
     const ok = await confirmDialog({
-      title: 'Delete entity?',
+      title: t('deleteTitle'),
       description: (
         <>
-          The entity <strong>{label}</strong> (<code className="font-mono text-xs">{entityName}</code>)
-          and its definition will be deleted.
-          {deleted > 0 && (
-            <>
-              {' '}
-              <strong>{deleted} deleted document(s) are still stored and will be permanently removed.</strong> They
-              cannot be restored afterwards.
-            </>
-          )}{' '}
-          This cannot be undone.
+          {t.rich(deleted > 0 ? 'deleteDescriptionStored' : 'deleteDescription', {
+            label,
+            name: entityName,
+            count: deleted,
+            shown: String(deleted),
+            strong: (chunks) => <strong>{chunks}</strong>,
+            code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
+          })}
         </>
       ),
-      confirmText: deleted > 0 ? 'Remove documents and delete entity' : 'Delete entity',
+      confirmText: deleted > 0 ? t('removeAndDelete') : t('delete'),
       destructive: true,
     });
     if (!ok) return false;
     if (deleted > 0) await purgeDeletedDocuments(documents);
     await api.projects.deleteEntityDefinition(projectId, entityName);
-    toast.success(`Entity "${label}" deleted`);
+    toast.success(t('deleted', { label }));
     return true;
   } catch (err: any) {
-    toast.error(err.message);
+    toast.error(err instanceof EntityDeleteError && err.key ? t(err.key) : errorText(err, tErrors));
     return false;
   }
 }
@@ -256,6 +266,12 @@ export function EntityDocumentsPanel({
   /** Called after the entity definition itself was deleted (#355). */
   onDeleted?: () => void;
 }) {
+  const t = useTranslations('documents');
+  const tEntity = useTranslations('documents.entity');
+  const tErrors = useTranslations('errors');
+  // The translators change with the language; documents must not load again for that.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const [entity, setEntity] = useState<EntityDefinitionInfo | null>(null);
   const [docs, setDocs] = useState<DataEnginePage | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
@@ -310,13 +326,21 @@ export function EntityDocumentsPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, entityName, page, appliedFilter]);
 
+  const requests = useRef(latestRequest()).current;
+  const shownKey = `${projectId}/${entityName}`;
+  const shownKeyRef = useRef(shownKey);
+  shownKeyRef.current = shownKey;
+
   async function loadDocuments() {
+    // Called by a delete that ended after another list was opened: that one is loaded already.
+    if (shownKey !== shownKeyRef.current) return;
+    const newest = requests.next();
     setDataLoading(true);
     try {
       let filter: Record<string, unknown> | undefined;
       if (appliedFilter) {
         try { filter = JSON.parse(appliedFilter); } catch {
-          toast.error('Filter must be valid JSON');
+          toast.error(text.current.t('entity.filterNotJson'));
           setDataLoading(false);
           return;
         }
@@ -326,37 +350,49 @@ export function EntityDocumentsPanel({
         limit: LIMIT,
         offset: page * LIMIT,
       });
+      if (!newest()) return;
+      const back = lastFilledPage(page, result.data.length, result.total, LIMIT);
+      if (back !== null) {
+        setPage(back);
+        return;
+      }
       setDocs(result);
     } catch (err: any) {
-      toast.error(err.message);
+      if (!newest()) return;
+      toast.error(errorText(err, text.current.tErrors));
     } finally {
-      setDataLoading(false);
+      if (newest()) setDataLoading(false);
     }
   }
 
   async function handleDeleteDoc(docId: string) {
     const ok = await confirmDialog({
-      title: 'Delete document?',
+      title: t('common.deleteDocumentTitle'),
       description: (
         <>
-          Document <code className="font-mono text-xs">{docId}</code> in <strong>{entityName}</strong> will be deleted.
+          {t.rich('entity.deleteDocument', {
+            id: docId,
+            name: entityName,
+            code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </>
       ),
-      confirmText: 'Delete',
+      confirmText: t('common.delete'),
       destructive: true,
     });
     if (!ok) return;
     try {
       await api.projects.deleteDataEngineDocument(projectId, entityName, docId);
-      toast.success('Document deleted');
+      toast.success(t('common.documentDeleted'));
       loadDocuments();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
   async function handleDeleteEntity() {
-    if (await deleteEntityWithConfirm(projectId, entityName, entity?.displayName)) onDeleted?.();
+    if (await deleteEntityWithConfirm(projectId, entityName, tEntity, tErrors, entity?.displayName)) onDeleted?.();
   }
 
   const totalPages = docs ? Math.max(1, Math.ceil(docs.total / LIMIT)) : 1;
@@ -365,8 +401,8 @@ export function EntityDocumentsPanel({
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
       {/* Entity header */}
-      <div className="flex items-center gap-3 border-b px-4 py-2">
-        <div className="flex-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2">
+        <div className="min-w-[14rem] flex-1 break-words">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold">{entity?.displayName ?? entityName}</h2>
             {entity && (
@@ -381,7 +417,7 @@ export function EntityDocumentsPanel({
           )}
           {/* The records API of this entity, like the REST path shown for SQL tables (#354). */}
           <p className="mt-0.5 font-mono text-xs text-muted-foreground" data-testid="entity-api-path">
-            API: /api/v1/projects/{projectId}/data/{entityName} (service key; the anon key is refused)
+            {t('entity.apiPath', { path: `/api/v1/projects/${projectId}/data/${entityName}` })}
           </p>
         </div>
         <Button
@@ -389,25 +425,25 @@ export function EntityDocumentsPanel({
           size="sm"
           className="h-8 text-xs text-destructive hover:text-destructive"
           onClick={() => void handleDeleteEntity()}
-          title="Delete this entity (only when it has no documents)"
+          title={t('entity.deleteHint')}
         >
-          <Trash2 className="mr-1 h-3.5 w-3.5" /> Delete entity
+          <Trash2 className="mr-1 h-3.5 w-3.5" /> {t('entity.delete')}
         </Button>
       </div>
 
       {/* Toolbar */}
-      <div className="flex items-center gap-2 border-b px-4 py-2" data-tour="project-tables-entity-toolbar">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2" data-tour="project-tables-entity-toolbar">
+        <div className="relative min-w-[14rem] max-w-md flex-1">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="h-8 pl-8 text-xs font-mono"
-            placeholder='Filter JSON, e.g. {"status":"active"}'
+            placeholder={t('common.filterPlaceholder', { example: '{"status":"active"}' })}
             value={filterText}
             onChange={(e) => { setFilterText(e.target.value); setPage(0); }}
           />
         </div>
         <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setInsertOpen(true)}>
-          <Plus className="mr-1 h-3.5 w-3.5" /> Insert
+          <Plus className="mr-1 h-3.5 w-3.5" /> {t('common.insert')}
         </Button>
         <DocumentsTransfer
           name={entityName}
@@ -419,23 +455,23 @@ export function EntityDocumentsPanel({
           insertMany={(documents) => api.projects.bulkInsertDataEngineDocuments(projectId, entityName, documents)}
           onImported={loadDocuments}
         />
-        <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setVectorsOpen(true)} title="Vector embeddings and similarity search">
-          <Sparkles className="mr-1 h-3.5 w-3.5" /> Vectors
+        <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setVectorsOpen(true)} title={t('entity.vectorsHint')}>
+          <Sparkles className="mr-1 h-3.5 w-3.5" /> {t('entity.vectors')}
         </Button>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={loadDocuments} title="Refresh">
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={loadDocuments} title={t('common.refresh')}>
           <RefreshCw className={cn('h-3.5 w-3.5', dataLoading && 'animate-spin')} />
         </Button>
       </div>
 
       {/* Pagination header */}
       <div className="flex items-center justify-between border-b bg-muted/20 px-4 py-1.5">
-        <span className="text-xs text-muted-foreground">{docs?.total ?? 0} document(s)</span>
+        <span className="text-xs text-muted-foreground">{t('entity.total', { count: docs?.total ?? 0, shown: String(docs?.total ?? 0) })}</span>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>Page {currentPage} of {totalPages}</span>
-          <Button aria-label="Previous page" variant="ghost" size="icon" className="h-6 w-6" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+          <span>{t('common.pageOf', { page: String(currentPage), pages: String(totalPages) })}</span>
+          <Button aria-label={t('common.previousPage')} variant="ghost" size="icon" className="h-6 w-6" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
-          <Button aria-label="Next page" variant="ghost" size="icon" className="h-6 w-6" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
+          <Button aria-label={t('common.nextPage')} variant="ghost" size="icon" className="h-6 w-6" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
             <ChevronRight className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -450,10 +486,10 @@ export function EntityDocumentsPanel({
         ) : !docs || docs.data.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
             <ScrollText className="h-8 w-8" />
-            <p className="text-sm">{appliedFilter ? 'No documents match this filter.' : 'This entity has no documents.'}</p>
+            <p className="text-sm">{appliedFilter ? t('common.noMatch') : t('entity.empty')}</p>
             {!appliedFilter && (
               <Button variant="outline" size="sm" onClick={() => setInsertOpen(true)}>
-                <Plus className="mr-1 h-3.5 w-3.5" /> Insert Document
+                <Plus className="mr-1 h-3.5 w-3.5" /> {t('common.insertDocument')}
               </Button>
             )}
           </div>
@@ -493,15 +529,15 @@ export function EntityDocumentsPanel({
                       )}
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Copy ID"
-                        onClick={() => { navigator.clipboard.writeText(doc._id); toast.success('ID copied'); }}>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title={t('common.copyId')}
+                        onClick={() => void copyText(doc._id, t('common.idCopied'))}>
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" title="Edit"
+                      <Button variant="ghost" size="icon" className="h-7 w-7" title={t('common.edit')}
                         onClick={() => { setEditDoc(doc); setEditOpen(true); }}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" title="Delete"
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" title={t('common.delete')}
                         onClick={() => handleDeleteDoc(doc._id)}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>

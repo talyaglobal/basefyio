@@ -1,0 +1,163 @@
+{
+  "exposure": {
+    "anon": "Row level security nonaktif: siapa pun dengan public (anon) key Anda bisa {anon, select, both {membaca dan mengubah} read {membaca} other {mengubah}} semua baris.",
+    "user": "Row level security nonaktif: pengguna mana pun yang masuk bisa {user, select, both {membaca dan mengubah} read {membaca} other {mengubah}} semua baris.",
+    "both": "Row level security nonaktif: siapa pun dengan public (anon) key Anda bisa {anon, select, both {membaca dan mengubah} read {membaca} other {mengubah}} semua baris, dan pengguna mana pun yang masuk bisa {user, select, both {membaca dan mengubah} read {membaca} other {mengubah}} semua baris."
+  },
+  "banner": {
+    "title": "Row level security nonaktif pada \"{table}\"",
+    "confirmNoPolicies": "Dengan RLS aktif tanpa kebijakan, request dengan public key atau token pengguna tidak melihat baris apa pun dan tidak bisa menulis. Service key tetap melihat semuanya. Tambahkan kebijakan setelahnya untuk membuka akses lagi.",
+    "confirmPolicies": "{count, plural, other {# kebijakan yang ada langsung berlaku. Service key tidak terpengaruh.}}"
+  },
+  "grant": {
+    "one": "Pada tabel ini {role} tidak punya hak {privileges}, jadi kebijakan saja tidak memberi role itu akses. Berikan lewat koneksi database langsung (panel Koneksi proyek); editor SQL tidak menjalankan GRANT.",
+    "two": "Pada tabel ini {role} tidak punya hak {privileges} dan {secondRole} tidak punya hak {secondPrivileges}, jadi kebijakan saja tidak memberi role itu akses. Berikan lewat koneksi database langsung (panel Koneksi proyek); editor SQL tidak menjalankan GRANT."
+  },
+  "ownerColumnType": "\"{column}\" bertipe {type}, tetapi id pengguna yang masuk adalah uuid. Pilih kolom uuid yang menyimpan id pengguna, atau kebijakan tidak akan pernah cocok.",
+  "templates": {
+    "public_read": {
+      "label": "Semua orang bisa membaca",
+      "description": "Siapa pun dengan public key atau sesi masuk bisa membaca semua baris."
+    },
+    "authenticated_read": {
+      "label": "Pengguna masuk bisa membaca",
+      "description": "Pengguna yang masuk membaca semua baris; public key tidak membaca apa pun."
+    },
+    "own_select": {
+      "label": "Pengguna membaca barisnya sendiri",
+      "description": "Pengguna yang masuk hanya melihat baris yang kolom pemiliknya cocok dengan id penggunanya."
+    },
+    "own_insert": {
+      "label": "Pengguna menyisipkan baris miliknya",
+      "description": "Pengguna yang masuk hanya boleh menyisipkan baris dengan id penggunanya sendiri di kolom pemilik."
+    },
+    "own_update": {
+      "label": "Pengguna memperbarui barisnya sendiri",
+      "description": "Pengguna yang masuk hanya boleh mengubah barisnya sendiri, dan tidak bisa menyerahkannya ke orang lain."
+    },
+    "own_delete": {
+      "label": "Pengguna menghapus barisnya sendiri",
+      "description": "Pengguna yang masuk hanya boleh menghapus barisnya sendiri."
+    },
+    "own_all": {
+      "label": "Pengguna mengendalikan penuh barisnya sendiri",
+      "description": "Baca, sisipkan, perbarui, dan hapus, terbatas pada baris milik pengguna yang masuk."
+    },
+    "email_match": {
+      "label": "Baris yang cocok dengan email yang masuk",
+      "description": "Pengguna yang masuk melihat baris yang kolom emailnya sama dengan email di tokennya."
+    }
+  },
+  "roleHints": {
+    "anon": "request dengan public key tanpa sesi pengguna",
+    "authenticated": "request yang membawa token pengguna yang masuk",
+    "service_role": "secret key server — melewati row level security, jadi grant ini hanya informasi",
+    "public": "semua role"
+  },
+  "uidToUuid": {
+    "title": "Buat auth.uid() mengembalikan uuid",
+    "confirm": "auth.uid() akan mengembalikan id pengguna yang masuk sebagai uuid, sehingga kolom uuid bisa memakai DEFAULT auth.uid() dan dibandingkan tanpa cast. Saat ini tidak ada yang memakai versi teks. Anda tidak bisa kembali dari sini.",
+    "switch": "Ganti ke uuid",
+    "note": "<code>auth.uid()</code> mengembalikan id pengguna sebagai <strong>text</strong> di proyek ini (proyek dibuat sebelum proyek baru mendapat versi uuid), jadi kolom uuid memerlukan cast (<code>{cast}</code> atau <code>{defaultCast}</code>). Anda bisa membuatnya mengembalikan uuid, seperti di Supabase, selama belum ada yang memakainya.",
+    "blocked": "Belum diganti: ini masih memakai <code>auth.uid()</code> sebagai text. Ubah atau hapus dulu:",
+    "done": "auth.uid() kini mengembalikan uuid"
+  },
+  "noUidHelper": "Database ini tidak punya helper <code>auth.uid()</code>; templat membaca pengguna yang masuk langsung dengan <code>{call}</code>.",
+  "disable": {
+    "title": "Nonaktifkan row level security pada \"{table}\"",
+    "description": "Semua baris di \"{table}\" menjadi bisa dibaca dan ditulis oleh key apa pun yang diizinkan grant tabel. Service key tidak terpengaruh.",
+    "confirm": "Nonaktifkan"
+  },
+  "enable": {
+    "title": "Aktifkan row level security pada \"{table}\"",
+    "confirm": "Aktifkan"
+  },
+  "force": {
+    "title": "Paksakan row level security pada \"{table}\"",
+    "description": "Kebijakan juga berlaku bagi pemilik tabel. Grid data dashboard tetap membaca semua baris, tetapi penulisan dari editor SQL dan koneksi langsung ikut disaring.",
+    "confirm": "Paksakan"
+  },
+  "drop": {
+    "title": "Hapus kebijakan",
+    "description": "Hapus kebijakan \"{policy}\" pada \"{table}\"?",
+    "confirm": "Hapus"
+  },
+  "loadFailed": "Kebijakan tidak dapat dimuat.",
+  "tryAgain": "Coba lagi",
+  "intro": "Row level security menentukan baris mana yang boleh dibaca atau ditulis setiap request. Aktifkan per tabel, lalu tambahkan kebijakan untuk role <code>anon</code> dan <code>authenticated</code>; request tanpa kebijakan yang cocok tidak melihat apa pun. Kebijakan tidak menggantikan hak tabel: role juga memerlukan GRANT pada tabel. Service key selalu melewati kebijakan.",
+  "reload": "Muat ulang",
+  "exposed": {
+    "heading": "{count, plural, other {# tabel terbuka bagi public key Anda atau bagi setiap pengguna yang masuk: {names}.}}",
+    "help": "Dengan row level security nonaktif, grant tabel berlaku untuk semua baris. Aktifkan row level security dan tambahkan kebijakan, atau cabut grant, kecuali data memang dimaksudkan publik."
+  },
+  "noTables": "Belum ada tabel di skema public.",
+  "badge": {
+    "forced": "RLS dipaksakan",
+    "on": "RLS aktif",
+    "off": "RLS nonaktif"
+  },
+  "policyCount": "{count, plural, other {# kebijakan}}",
+  "security": "Row level security",
+  "securityOn": "Row level security pada {table}",
+  "stopForcing": "Berhenti memaksakan",
+  "forceForOwner": "Paksakan bagi pemilik",
+  "newPolicy": "Kebijakan baru",
+  "noPoliciesOn": "Tidak ada kebijakan — request dengan public key atau token pengguna tidak melihat baris apa pun.",
+  "noPoliciesOff": "Tidak ada kebijakan. Kebijakan berlaku setelah row level security diaktifkan.",
+  "columns": {
+    "name": "Nama",
+    "command": "Perintah",
+    "roles": "Role",
+    "kind": "Jenis",
+    "actions": "Tindakan"
+  },
+  "missingGrant": "grant kurang",
+  "bypasses": "Melewati row level security",
+  "permissive": "Permisif",
+  "restrictive": "Restriktif",
+  "editPolicy": "Edit kebijakan",
+  "dropPolicy": "Hapus kebijakan",
+  "dialog": {
+    "newTitle": "Kebijakan baru pada {table}",
+    "editTitle": "Edit kebijakan \"{policy}\" pada {table}",
+    "editDescription": "Menyimpan akan menghapus kebijakan lama dan membuat definisi baru dalam satu transaksi.",
+    "newDescription": "Kebijakan membolehkan role yang dipilih bertindak pada baris yang diterima ekspresinya.",
+    "template": "Mulai dari templat (opsional)",
+    "templateAria": "Templat kebijakan",
+    "byHand": "Tulis ekspresi secara manual",
+    "ownerColumn": "Kolom pemilik (menyimpan id pengguna)",
+    "emailColumn": "Kolom email",
+    "columnAria": "Kolom kebijakan",
+    "noColumns": "Tidak ada kolom",
+    "chooseColumn": "Pilih kolom",
+    "name": "Nama",
+    "command": "Perintah",
+    "commandAria": "Perintah kebijakan",
+    "roles": "Berlaku untuk role",
+    "kind": "Jenis",
+    "permissiveHint": "Permisif — baris lolos jika ada kebijakan permisif yang menerimanya",
+    "restrictiveHint": "Restriktif — baris juga harus lolos yang ini",
+    "using": "USING — baris mana yang sudah ada yang terlihat atau boleh diubah",
+    "usingUnused": "Tidak dipakai kebijakan INSERT",
+    "withCheck": "WITH CHECK — baris baru atau yang diperbarui mana yang diterima",
+    "withCheckUnused": "Tidak dipakai kebijakan {command}",
+    "withCheckOptional": "Opsional — default-nya ekspresi USING",
+    "sql": "SQL yang akan dijalankan",
+    "previewHint": "Masukkan nama untuk melihat pratinjau pernyataan.",
+    "cancel": "Batal",
+    "checkTitle": "Jalankan pernyataan dalam transaksi yang di-rollback, agar Postgres memvalidasinya",
+    "check": "Periksa terhadap database",
+    "save": "Simpan perubahan",
+    "create": "Buat kebijakan"
+  },
+  "done": {
+    "enabled": "Row-level security aktif pada {table}",
+    "disabled": "Row-level security nonaktif pada {table}",
+    "forced": "Kebijakan {table} kini juga berlaku bagi pemiliknya",
+    "unforced": "Kebijakan {table} tidak lagi berlaku bagi pemiliknya",
+    "dropped": "Kebijakan “{policy}” dihapus",
+    "created": "Kebijakan “{policy}” dibuat",
+    "updated": "Kebijakan “{policy}” diperbarui",
+    "checked": "Kebijakan valid. Tidak ada yang disimpan."
+  }
+}

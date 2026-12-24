@@ -1,0 +1,165 @@
+{
+  "title": "Flujos",
+  "description": "Automatiza el trabajo con disparadores y acciones. Un flujo ejecuta sus acciones en orden cuando se dispara.",
+  "newFlow": "Nuevo flujo",
+  "loadFailed": "No se pudieron cargar los flujos",
+  "loadError": "No se pudieron cargar los flujos: {error}",
+  "tryAgain": "Reintentar",
+  "loading": "Cargando…",
+  "cancel": "Cancelar",
+  "empty": "Aún no hay flujos. Crea tu primera automatización.",
+  "trigger": {
+    "manual": "Manual (botón Ejecutar o API)",
+    "webhook": "Webhook (llamada HTTP firmada)",
+    "schedule": "Programado (cron)"
+  },
+  "badge": {
+    "manual": "Manual",
+    "webhook": "Webhook",
+    "schedule": "Programado"
+  },
+  "action": {
+    "log": "Escribir una línea de log",
+    "http": "Enviar una solicitud HTTP",
+    "sql": "Ejecutar SQL (solo lectura)"
+  },
+  "cron": {
+    "quarterHour": "cada 15 minutos",
+    "hour": "cada hora",
+    "weekdays": "de lunes a viernes a las 09:00",
+    "midnight": "cada día a medianoche"
+  },
+  "secret": {
+    "title": "Secreto del webhook",
+    "description": "Se muestra una sola vez. Guárdalo ahora: firma todas las llamadas a este flujo y no se puede volver a leer (rótalo para obtener uno nuevo).",
+    "stored": "Lo he guardado"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "Secreto",
+    "copyUrl": "Copiar URL del webhook",
+    "copySecret": "Copiar secreto del webhook",
+    "send": "Envía un POST con la cabecera <signature>{header}</signature>. Se rechazan las solicitudes de más de 5 minutos y las repeticiones de la misma solicitud firmada. El cuerpo JSON pasa a ser la entrada de la ejecución. La cabecera antigua <old>{legacyHeader}</old> sigue funcionando, pero está obsoleta."
+  },
+  "card": {
+    "hideDetails": "Ocultar detalles de {name}",
+    "showDetails": "Mostrar detalles de {name}",
+    "actions": "{count, plural, one {# acción} many {# de acciones} other {# acciones}}",
+    "nextRun": "Próxima ejecución {date} (cron en UTC)",
+    "notScheduled": "Sin programar mientras esté desactivado",
+    "flowEnabled": "Flujo activado",
+    "enabled": "Activado",
+    "disabled": "Desactivado",
+    "run": "Ejecutar",
+    "runNameWithInput": "Ejecutar {name} con entrada",
+    "runWithInput": "Ejecutar con entrada",
+    "edit": "Editar {name}",
+    "delete": "Eliminar {name}",
+    "webhook": "Webhook",
+    "rotate": "Rotar secreto",
+    "recentRuns": "Ejecuciones recientes",
+    "noRuns": "Aún no hay ejecuciones.",
+    "loadOlder": "Cargar ejecuciones anteriores",
+    "runsFailed": "No se pudieron cargar las ejecuciones",
+    "olderFailed": "No se pudieron cargar las ejecuciones anteriores",
+    "updateFailed": "No se pudo actualizar el flujo",
+    "runFailedRequest": "No se pudo ejecutar el flujo",
+    "deleteFailed": "No se pudo eliminar el flujo",
+    "rotateFailed": "No se pudo rotar el secreto",
+    "queued": "Ejecución en cola y todavía en marcha. Su resultado aparece en Ejecuciones recientes.",
+    "succeeded": "La ejecución se completó correctamente",
+    "runFailed": "La ejecución falló",
+    "runFailedWith": "La ejecución falló: {error}"
+  },
+  "delete": {
+    "title": "Eliminar flujo",
+    "description": "¿Eliminar «{name}»? Esta acción no se puede deshacer.",
+    "confirm": "Eliminar"
+  },
+  "rotate": {
+    "title": "Rotar el secreto del webhook",
+    "description": "Las llamadas con el secreto actual se rechazan a partir de ahora. El secreto nuevo se muestra una sola vez.",
+    "confirm": "Rotar"
+  },
+  "input": {
+    "title": "Ejecutar {name} con entrada",
+    "description": "Las acciones leen la entrada como <code>{example}</code>. Se guarda con la ejecución, así que no pongas secretos en ella.",
+    "label": "Entrada (JSON, opcional)",
+    "run": "Ejecutar",
+    "notJson": "La entrada no es JSON válido: {reason}"
+  },
+  "run": {
+    "ms": "{value} ms",
+    "seconds": "{value} s",
+    "hide": "Ocultar detalles de la ejecución",
+    "show": "Mostrar detalles de la ejecución",
+    "details": "Detalles",
+    "noSteps": "No se registraron detalles de los pasos.",
+    "ok": "OK",
+    "failed": "Fallidos",
+    "step": "Paso {step}",
+    "response": "Respuesta del paso {step}",
+    "status": {
+      "queued": "En cola",
+      "running": "En curso",
+      "success": "Correcta",
+      "failed": "Fallida"
+    }
+  },
+  "problem": {
+    "name": "Ponle un nombre al flujo.",
+    "cron": "Introduce una expresión cron de 5 campos, p. ej. {example}.",
+    "message": "Introduce el mensaje que se va a registrar.",
+    "url": "Introduce una URL http(s).",
+    "query": "Introduce una sola sentencia SELECT.",
+    "timeout": "El tiempo de espera va de 1 a 30 segundos.",
+    "emptyHeader": "Introduce un valor para la cabecera {header} o quítala.",
+    "body": "El cuerpo no es JSON válido."
+  },
+  "header": {
+    "invalid": "Un nombre de cabecera no lleva espacios ni dos puntos.",
+    "taken": "Esta cabecera ya está en la lista.",
+    "value": "Cabecera {header} de la acción {number}",
+    "hidden": "Valor guardado (oculto); escribe para sustituirlo",
+    "valuePlaceholder": "Valor",
+    "remove": "Quitar la cabecera {header} de la acción {number}",
+    "needsAgain": "No hay un valor guardado para esta URL: un valor guardado nunca se envía a una URL nueva. Introduce el valor o quita la cabecera.",
+    "namePlaceholder": "Nombre de la cabecera, p. ej. Authorization",
+    "newName": "Nombre de la cabecera nueva de la acción {number}",
+    "add": "Añadir cabecera"
+  },
+  "dialog": {
+    "discardTitle": "¿Descartar tus cambios?",
+    "discardDescription": "Este flujo tiene cambios sin guardar.",
+    "discardConfirm": "Descartar cambios",
+    "saved": "Flujo guardado",
+    "created": "Flujo creado",
+    "saveFailed": "No se pudo guardar el flujo",
+    "blocked": "{error} Las direcciones internas y privadas están bloqueadas por seguridad; usa una URL https:// pública.",
+    "editTitle": "Editar {name}",
+    "newTitle": "Nuevo flujo",
+    "description": "Define un disparador y las acciones que se ejecutan, en orden.",
+    "name": "Nombre",
+    "namePlaceholder": "Avisar de un pedido nuevo",
+    "trigger": "Disparador",
+    "triggerType": "Tipo de disparador",
+    "cronLabel": "Expresión cron (UTC)",
+    "webhookNote": "Al guardar obtienes la URL del flujo y un secreto. Las llamadas deben firmarse con el secreto (HMAC-SHA256).",
+    "actions": "Acciones",
+    "add": "Añadir",
+    "note": "Las acciones se ejecutan en orden. En un mensaje de log, una URL HTTP (ruta y consulta), sus cabeceras y su cuerpo puedes usar <mono>{inputExample}</mono> (la entrada de la ejecución), <mono>{stepExample}</mono> (<code>{okField}</code>, <code>{statusField}</code> o <code>{detailField}</code> de un paso anterior, contando desde 0), <mono>{runExample}</mono> y <mono>{flowExample}</mono>; un valor que falta queda vacío. Las consultas SQL no admiten valores de plantilla. Una llamada HTTP desiste tras 10 segundos sin respuesta, o tras el tiempo de espera que definas (de 1 a 30 segundos, para toda la llamada). No se siguen las redirecciones y una respuesta 3xx hace fallar el paso; una ejecución fallida se reintenta una vez, desde la primera acción, tras unos 3 segundos. Una ejecución conserva los primeros 2000 caracteres de cada respuesta HTTP y cualquier miembro del equipo puede leerla: los tokens, contraseñas y valores secretos de cabeceras se ocultan, pero evita llamar a un servicio cuya respuesta deba ser privada.",
+    "noActions": "Añade al menos una acción.",
+    "actionType": "Tipo de la acción {number}",
+    "removeAction": "Quitar la acción {number}",
+    "logPlaceholder": "Mensaje que se registra, p. ej. Pedido nuevo {example}",
+    "sqlLabel": "Consulta SQL de la acción {number}",
+    "sqlNote": "Una sentencia SELECT, WITH, VALUES, TABLE o EXPLAIN sobre la base de datos de este proyecto, de solo lectura y revertida, con las comprobaciones del editor SQL. El resultado del paso muestra el número de filas y las primeras filas.",
+    "method": "Método HTTP",
+    "bodyPlaceholder": "Cuerpo de la solicitud (opcional), p. ej. {example}",
+    "bodyLabel": "Cuerpo de la solicitud de la acción {number}",
+    "timeout": "Tiempo de espera (segundos)",
+    "timeoutLabel": "Tiempo de espera de la acción {number} en segundos",
+    "save": "Guardar",
+    "create": "Crear"
+  }
+}

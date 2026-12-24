@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "notFound": "Tidak ditemukan"
+  },
+  "breadcrumbs": {
+    "home": "Beranda",
+    "learn": "Pelajari"
+  },
+  "hubIntro": {
+    "title": "Yang akan Anda temukan di sini"
+  },
+  "faq": "Pertanyaan yang sering diajukan",
+  "sources": "Sumber",
+  "englishOnly": "Halaman ini hanya tersedia dalam bahasa Inggris.",
+  "stack": "Database, autentikasi, penyimpanan, dan REST API, dalam satu proyek.",
+  "blog": {
+    "meta": {
+      "title": "Panduan, Tutorial & Catatan Engineering Backend",
+      "description": "Panduan, tutorial, dan catatan engineering tentang membangun backend dengan basefyio: database, autentikasi, penyimpanan, REST API, SDK, dan CLI.",
+      "name": "Blog basefyio"
+    },
+    "title": "Blog",
+    "intro": {
+      "topics": "Blog ini berisi tutorial dan catatan engineering dari tim basefyio: REST API, row-level security, multi-tenancy, self-hosting, dan catatan rilis.",
+      "posts": "Setiap tulisan mencantumkan penulis dan tanggalnya, dan dibuka dengan poin utamanya.",
+      "order": "Tulisan terbaru ada di urutan teratas."
+    },
+    "empty": "Belum ada tulisan.",
+    "latest": "Terbaru · ",
+    "readingTime": "{minutes} mnt baca",
+    "tags": "Tag: <list></list>",
+    "keepReading": "Lanjut membaca",
+    "back": "Kembali ke blog"
+  },
+  "changelog": {
+    "meta": {
+      "title": "Changelog",
+      "description": "Setiap rilis basefyio beserta catatannya: apa yang baru, apa yang diperbaiki, dan apa yang perlu diketahui sebelum memperbarui.",
+      "releaseNotFound": "Rilis tidak ditemukan",
+      "releaseDescription": "{title}, sebuah rilis basefyio.",
+      "releaseNotes": "Catatan rilis",
+      "aRelease": "Sebuah rilis basefyio."
+    },
+    "lead": "Setiap rilis, terbaru lebih dulu. Masing-masing menjelaskan apa yang berubah dan apakah Anda perlu melakukan sesuatu.",
+    "unavailable": "Daftar rilis sedang tidak dapat dibaca. Coba lagi sebentar lagi.",
+    "kind": {
+      "feature": "Fitur baru",
+      "bugfix": "Perbaikan bug",
+      "improvement": "Peningkatan",
+      "breaking": "Breaking change"
+    },
+    "otherReleases": "Rilis lainnya",
+    "older": "Lebih lama: {title}",
+    "newer": "Lebih baru: {title}",
+    "all": "Semua rilis",
+    "notesUnavailable": "Catatan rilis ini sedang tidak dapat dibaca. Coba lagi dalam satu menit."
+  },
+  "compare": {
+    "breadcrumb": "vs. {competitor}",
+    "written": "Ditulis oleh tim basefyio. Terakhir diperbarui: <time>{date}</time>",
+    "verdict": "Ringkasan penilaian",
+    "different": "Apa yang membedakan basefyio",
+    "comparison": "Perbandingan fitur",
+    "caption": "basefyio dan {competitor}, fitur demi fitur",
+    "sourcePages": "Halaman kompetitor yang tercantum di bagian Sumber",
+    "sourceDocs": "Dokumentasi publik kompetitor, ditautkan di tabel",
+    "feature": "Fitur",
+    "chooseCompetitor": "Kapan memilih {competitor}",
+    "chooseBasefyio": "Kapan memilih basefyio",
+    "sourcesNote": "Detail tentang kompetitor berasal dari dokumentasi publik mereka dan bisa berubah. Periksa halaman mereka untuk kondisi terkini. Lihat juga <guide>panduan backend terbaik untuk startup</guide> dan <home>apa itu basefyio</home>.",
+    "more": "Perbandingan lainnya",
+    "versus": "basefyio vs. {competitor}",
+    "trademark": "{competitor} dan logonya adalah merek dagang milik pemiliknya masing-masing. basefyio tidak berafiliasi dengan atau didukung oleh {competitor}.",
+    "nextTitle": "Coba basefyio untuk proyek Anda berikutnya"
+  },
+  "guide": {
+    "written": "Terakhir diperbarui: <time>{date}</time>. Ditulis oleh tim basefyio.",
+    "sourcePages": "Halaman yang tercantum di bagian Sumber",
+    "sourceDocs": "dokumentasi basefyio",
+    "sourcesNote": "Detail tentang produk lain berasal dari dokumentasi publik mereka dan bisa berubah.",
+    "related": "Terkait",
+    "all": "Semua panduan",
+    "nextTitle": "Coba basefyio dengan paket gratis",
+    "nextText": "Buat proyek dan dapatkan database, autentikasi, penyimpanan, dan REST API."
+  },
+  "integration": {
+    "install": "Instalasi",
+    "others": "Integrasi lainnya",
+    "nextTitle": "Bangun backend {name} Anda di basefyio"
+  },
+  "term": {
+    "meta": {
+      "title": "Apa itu {term}?"
+    },
+    "written": "Ditulis oleh tim basefyio. Terakhir diperbarui: <time>{date}</time>.",
+    "summary": "Singkatnya",
+    "related": "Istilah terkait",
+    "numbers": "basefyio dalam angka",
+    "pricing": "Lihat <link>harga dan batas</link>.",
+    "inBasefyio": "{term} di basefyio",
+    "nextTitle": "Lihat praktiknya",
+    "nextText": "basefyio memberi Anda database, autentikasi, penyimpanan, dan REST API dalam satu proyek."
+  },
+  "useCase": {
+    "more": "Use case lainnya",
+    "nextTitle": "Mulai membangun",
+    "nextText": {
+      "saas-applications": "Backend lengkap untuk aplikasi SaaS Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "mobile-apps": "Backend lengkap untuk aplikasi mobile Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "ecommerce": "Backend lengkap untuk toko online Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "internal-tools": "Backend lengkap untuk alat internal Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "ai-applications": "Backend lengkap untuk aplikasi AI Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "realtime-chat": "Backend lengkap untuk aplikasi chat Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "analytics-dashboards": "Backend lengkap untuk dasbor analitik Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek."
+    }
+  },
+  "useCases": {
+    "meta": {
+      "title": "Use Case",
+      "description": "Lihat apa yang dibangun tim di basefyio: platform SaaS, backend aplikasi mobile, tool internal, dan lainnya. Database, autentikasi, penyimpanan, dan REST API untuk setiap jenis produk.",
+      "name": "Use Case basefyio"
+    },
+    "windowTitle": "Editor tabel · proyek contoh",
+    "shotAlt": "Editor tabel sebuah proyek contoh di dashboard",
+    "intro": {
+      "scope": "Halaman-halaman ini menjelaskan apa yang dibangun tim di basefyio, dikelompokkan per jenis aplikasi, dan fitur apa yang diandalkan masing-masing.",
+      "blocks": "Setiap proyek mendapat database SQL, realm autentikasi, penyimpanan file, dan REST API sendiri, sehingga komponen dasar yang sama mencakup sebagian besar use case.",
+      "start": "Mulailah dari use case yang paling dekat dengan produk Anda, lalu ikuti tautannya ke dokumentasi."
+    },
+    "usesLabel": "Menggunakan",
+    "uses": "Menggunakan:"
+  },
+  "comparisons": {
+    "meta": {
+      "title": "Bandingkan basefyio",
+      "description": "Perbandingan jujur basefyio dengan platform backend lain: Supabase, Firebase, dan lainnya. Lihat posisi backend database ini soal isolasi, query, dan lock-in.",
+      "name": "Perbandingan basefyio"
+    },
+    "windowTitle": "Ringkasan proyek · proyek contoh",
+    "shotAlt": "Ringkasan proyek sebuah proyek contoh di dashboard",
+    "intro": {
+      "scope": "Halaman-halaman ini membandingkan basefyio dengan platform backend lain, satu platform per halaman. Tiap halaman memuat tabel fitur, penilaian singkat, dan daftar kondisi ketika platform lain adalah pilihan yang lebih baik.",
+      "sources": "Detail tentang kompetitor berasal dari halaman publik mereka, dengan sumber tercantum di bagian bawah tiap perbandingan. Jika basefyio adalah pilihan yang lebih lemah, halaman itu menyatakannya.",
+      "plans": "Paket Free basefyio mencakup {projects, plural, other {# proyek}} dan database {databaseGb, number} GB per organisasi; Pro seharga {price} per bulan."
+    }
+  },
+  "guides": {
+    "meta": {
+      "title": "Panduan basefyio",
+      "description": "Panduan memilih dan menjalankan backend: self-hosting, database per proyek, pemulihan, waktu nyata, pencarian AI, keamanan, dan pindah dari Supabase.",
+      "name": "Panduan basefyio"
+    },
+    "windowTitle": "Editor SQL · proyek contoh",
+    "shotAlt": "Editor SQL sebuah proyek contoh di dashboard",
+    "intro": {
+      "scope": "Panduan ini menjawab pertanyaan praktis seputar memilih dan menjalankan backend: software database apa yang cocok untuk tim kecil, apa yang perlu diperhatikan dalam self-hosting, dan bagaimana pemulihan serta keamanan bekerja.",
+      "structure": "Setiap panduan dibuka dengan jawaban langsung, lalu alasannya, perbandingan jika membantu, dan sumber untuk klaim tentang produk lain.",
+      "updates": "Panduan diberi tanggal dan diperbarui saat faktanya berubah."
+    }
+  },
+  "integrations": {
+    "meta": {
+      "title": "Integrasi",
+      "description": "Pakai basefyio dengan stack Anda: Next.js, React, Vue, SvelteKit, React Native, Node.js, dan lainnya. Database, autentikasi, dan penyimpanan lewat SDK basefyio-js.",
+      "name": "Integrasi basefyio"
+    },
+    "windowTitle": "REST API · proyek contoh",
+    "shotAlt": "Explorer REST API sebuah proyek contoh",
+    "intro": {
+      "scope": "Setiap panduan menunjukkan cara memakai SDK basefyio-js dengan satu framework atau runtime, dari instalasi sampai query pertama.",
+      "steps": "Semua panduan memakai tiga langkah yang sama: buat proyek, salin URL dan anon key-nya, lalu panggil REST API lewat SDK.",
+      "choose": "Pilih framework Anda di bawah. Jika framework Anda belum ada, SDK ini berjalan di runtime JavaScript atau TypeScript apa pun."
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "Pelajari — Glosarium Backend & Database",
+      "description": "Definisi jelas konsep backend, database, dan API: REST, row-level security, multi-tenancy, OAuth, ACID, dan lainnya. Glosarium basefyio.",
+      "name": "Glosarium basefyio"
+    },
+    "windowTitle": "Ringkasan proyek · proyek contoh",
+    "shotAlt": "Ringkasan proyek sebuah proyek contoh di dashboard",
+    "intro": {
+      "scope": "Glosarium ini mendefinisikan istilah backend, database, dan API dalam bahasa yang lugas. Setiap entri dibuka dengan ringkasan singkat yang bisa dikutip berdiri sendiri.",
+      "product": "Entri juga menunjukkan bagaimana konsep itu muncul di basefyio, beserta batas paket default jika berlaku.",
+      "browse": "Telusuri menurut abjad di bawah, atau ikuti istilah terkait di bagian bawah entri mana pun."
+    }
+  }
+}

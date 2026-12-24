@@ -14,6 +14,7 @@ import { ManagementPermissionGuard } from '../../common/guards/management-permis
 import { OrganizationsCoreModule } from '../organizations/organizations-core.module';
 import { TurnstileService } from './turnstile.service';
 import { KeycloakSsoResetService } from './keycloak-sso-reset.service';
+import { MobileLoginService } from './mobile-login.service';
 
 @Module({
   imports: [PassportModule, HttpModule, BillingModule, ObservabilityModule, OrganizationsCoreModule],
@@ -23,6 +24,7 @@ import { KeycloakSsoResetService } from './keycloak-sso-reset.service';
     KeycloakAdminService,
     PlatformMfaService,
     KeycloakSsoResetService,
+    MobileLoginService,
     TurnstileService,
     TourPreferencesService,
     JwtStrategy,
@@ -30,6 +32,7 @@ import { KeycloakSsoResetService } from './keycloak-sso-reset.service';
     ManagementPermissionGuard,
   ],
   // TurnstileService: the public careers application form checks the same widget (action `careers`).
-  exports: [KeycloakAdminService, PlatformMfaService, TurnstileService],
+  // AuthService and MobileLoginService: the mobile bootstrap and sign-in (modules/mobile).
+  exports: [AuthService, MobileLoginService, KeycloakAdminService, PlatformMfaService, TurnstileService],
 })
 export class AuthModule {}

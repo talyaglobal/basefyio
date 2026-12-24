@@ -1,0 +1,1062 @@
+{
+  "agents.available": [
+    "e674447337e8",
+    "d81568b864c8"
+  ],
+  "agents.clientLabel": [
+    "c6f98ebe61e6",
+    "03cf576bf0bc"
+  ],
+  "agents.connect": [
+    "ce504be3ae48",
+    "7e5cfe013af1"
+  ],
+  "agents.hidden": [
+    "099f483df1b9",
+    "02e2812d1c4a"
+  ],
+  "agents.lead": [
+    "20e75a5414f2",
+    "290b2bc1b681"
+  ],
+  "agents.rules.audit.text": [
+    "aa6b3326a19b",
+    "9526f7ebd305"
+  ],
+  "agents.rules.audit.title": [
+    "7ddff5f6d405",
+    "23e5ecbe7040"
+  ],
+  "agents.rules.migrations.text": [
+    "926260c36efa",
+    "1fe6a39563e6"
+  ],
+  "agents.rules.migrations.title": [
+    "e2956076d5e6",
+    "e35339c0189f"
+  ],
+  "agents.rules.readOnly.text": [
+    "62bee4c114a9",
+    "f77e55b9fc10"
+  ],
+  "agents.rules.readOnly.title": [
+    "187a80fa7aec",
+    "731242aaf914"
+  ],
+  "agents.rules.token.text": [
+    "65a64d697bd9",
+    "aa9c01c60a3f"
+  ],
+  "agents.rules.token.title": [
+    "0c285f7d5473",
+    "70f9b22a38dd"
+  ],
+  "agents.title": [
+    "8906030e1cff",
+    "ac7c54702735"
+  ],
+  "agents.tools.apply_migration": [
+    "f7ef0b3c8d9e",
+    "e908ea353b5d"
+  ],
+  "agents.tools.describe_table": [
+    "6705f58189be",
+    "6f5e578ca035"
+  ],
+  "agents.tools.query_sql": [
+    "6f949a79fa92",
+    "f76e3d8c4b89"
+  ],
+  "agents.tools.search_docs": [
+    "2bdb6b49bb2c",
+    "24496388840d"
+  ],
+  "agents.tools.update_rows": [
+    "74ee86423cf8",
+    "8f5715d5b41e"
+  ],
+  "agents.toolsSome": [
+    "7df2f4a4194d",
+    "16b102db74dd"
+  ],
+  "agents.toolsTitle": [
+    "2709301c13ab",
+    "cf19c0fc015a"
+  ],
+  "capabilities.columns.capability": [
+    "5faf58a69db5",
+    "e91dc53d1022"
+  ],
+  "capabilities.columns.does": [
+    "c74ea9dc9cd2",
+    "96dc90aae2dd"
+  ],
+  "capabilities.columns.worthKnowing": [
+    "fb9d610f7584",
+    "341db48f0a6d"
+  ],
+  "capabilities.databaseCell": [
+    "56547675b3dd",
+    "02ad2b7a3169"
+  ],
+  "capabilities.docsLink": [
+    "7af023c43013",
+    "1fcbececadfe"
+  ],
+  "capabilities.docsLinkLabel": [
+    "5823b244b679",
+    "9fd1e67087d9"
+  ],
+  "capabilities.functionsCell": [
+    "06558047d42a",
+    "9cc3328b319a"
+  ],
+  "capabilities.items.auth.does": [
+    "4ef58b5386f4",
+    "f766d8beb7ee"
+  ],
+  "capabilities.items.auth.name": [
+    "8eb3ea9bbde6",
+    "672a6738943f"
+  ],
+  "capabilities.items.auth.worthKnowing": [
+    "8d816818124c",
+    "67a422ea399b"
+  ],
+  "capabilities.items.backups.does": [
+    "1366295a6d92",
+    "7113292e3989"
+  ],
+  "capabilities.items.backups.name": [
+    "3334fee2c77f",
+    "65fdefa82e99"
+  ],
+  "capabilities.items.backups.worthKnowing": [
+    "3478c03a3181",
+    "b025afc633ed"
+  ],
+  "capabilities.items.database.does": [
+    "fae14f093789",
+    "40f532951504"
+  ],
+  "capabilities.items.database.name": [
+    "fa7fe67124e9",
+    "b3296bf68f6e"
+  ],
+  "capabilities.items.database.worthKnowing": [
+    "8b76f8efbf45",
+    "f0f12c41f087"
+  ],
+  "capabilities.items.documents.does": [
+    "d3e695b77020",
+    "88bd90af4df6"
+  ],
+  "capabilities.items.documents.name": [
+    "2d3e2b79bbad",
+    "b402bc22c07f"
+  ],
+  "capabilities.items.documents.worthKnowing": [
+    "b7d482397c36",
+    "1e5a6d557c98"
+  ],
+  "capabilities.items.flows.does": [
+    "306a20604b2a",
+    "31fccdca50c8"
+  ],
+  "capabilities.items.flows.name": [
+    "53544e3114f2",
+    "9dd922cd588b"
+  ],
+  "capabilities.items.flows.worthKnowing": [
+    "56c0700457d2",
+    "1f59ad9b68a8"
+  ],
+  "capabilities.items.functions.does": [
+    "dd4104d286a7",
+    "c0b561039180"
+  ],
+  "capabilities.items.functions.name": [
+    "75e942e5b366",
+    "01cd89a2084d"
+  ],
+  "capabilities.items.functions.worthKnowing": [
+    "a702b559aed3",
+    "8487a4e6fbc7"
+  ],
+  "capabilities.items.realtime.does": [
+    "a82c2c0c0441",
+    "63c1ac6ad032"
+  ],
+  "capabilities.items.realtime.name": [
+    "c8cdbd2d94cf",
+    "42fafcdf0bd9"
+  ],
+  "capabilities.items.realtime.worthKnowing": [
+    "1d370e954f51",
+    "d6855f3f29d6"
+  ],
+  "capabilities.items.restApi.does": [
+    "a79aac069d06",
+    "6fe6511c4f0c"
+  ],
+  "capabilities.items.restApi.name": [
+    "41a52587276c",
+    "41a52587276c"
+  ],
+  "capabilities.items.restApi.worthKnowing": [
+    "34b6fb487aeb",
+    "2273fbba0e40"
+  ],
+  "capabilities.items.storage.does": [
+    "5d1428584db4",
+    "38ec3bf9aab8"
+  ],
+  "capabilities.items.storage.name": [
+    "a69c4dece144",
+    "f8f37144a47b"
+  ],
+  "capabilities.items.storage.worthKnowing": [
+    "35c7c32a26e3",
+    "2b846d19f1ff"
+  ],
+  "capabilities.items.vectors.does": [
+    "8ea144db1104",
+    "53dc02d26ff5"
+  ],
+  "capabilities.items.vectors.name": [
+    "76d521de8e34",
+    "4eb7ff74fd5d"
+  ],
+  "capabilities.items.vectors.worthKnowing": [
+    "8360cf3c39d0",
+    "06707fdb585c"
+  ],
+  "capabilities.lead": [
+    "13506ae77873",
+    "0fb0c71d0c74"
+  ],
+  "capabilities.limitsTitle": [
+    "e311cffafefe",
+    "f6c27835f9ae"
+  ],
+  "capabilities.notIncluded": [
+    "39ef40c0b78e",
+    "4958ce919445"
+  ],
+  "capabilities.notIncludedTitle": [
+    "b665bfc292d9",
+    "78f4c3fd4090"
+  ],
+  "capabilities.tableCaption": [
+    "9bccc4b0006d",
+    "d1fa250ae615"
+  ],
+  "capabilities.tableSource": [
+    "c86ab42473bc",
+    "4ca5fcbe114c"
+  ],
+  "capabilities.title": [
+    "7f36ea13f46f",
+    "d58031a4bb16"
+  ],
+  "common.start": [
+    "58265cc01151",
+    "49ed84ac6492"
+  ],
+  "editor.addColumn": [
+    "3fdc9a587693",
+    "ec85316d0e07"
+  ],
+  "editor.addRow": [
+    "95110d74c4c0",
+    "d06d15a8bb32"
+  ],
+  "editor.menu.auth": [
+    "8eb3ea9bbde6",
+    "672a6738943f"
+  ],
+  "editor.menu.backupExport": [
+    "27fbc04773ba",
+    "03084d7c62a9"
+  ],
+  "editor.menu.data": [
+    "cec3a9b89b2e",
+    "d28130b83c8c"
+  ],
+  "editor.menu.flows": [
+    "53544e3114f2",
+    "9dd922cd588b"
+  ],
+  "editor.menu.realtime": [
+    "c8cdbd2d94cf",
+    "42fafcdf0bd9"
+  ],
+  "editor.menu.sqlEditor": [
+    "69b6be7cc63b",
+    "12c68cf2f2c6"
+  ],
+  "editor.menu.storage": [
+    "a69c4dece144",
+    "f8f37144a47b"
+  ],
+  "editor.queryLabel": [
+    "7dc3753a06b4",
+    "4a211629d471"
+  ],
+  "editor.resultLabel": [
+    "a4e247d90691",
+    "0676bcb92da2"
+  ],
+  "editor.results": [
+    "219c4a6c86a7",
+    "24735a7161d9"
+  ],
+  "editor.rls": [
+    "0fd896847643",
+    "2feed1c4844f"
+  ],
+  "editor.rows": [
+    "c1a8854d520b",
+    "598a3987f081"
+  ],
+  "editor.run": [
+    "00d60e31a4e6",
+    "50799cfd526a"
+  ],
+  "editor.sameRequest": [
+    "84c963f2127b",
+    "56a805efe55d"
+  ],
+  "editor.sampleData": [
+    "d04815cd381c",
+    "dbe2721ee4c8"
+  ],
+  "editor.sampleProject": [
+    "fcdf4c9ce1da",
+    "a3d6846cf074"
+  ],
+  "editor.tableLabel": [
+    "db41f5d5c8b1",
+    "92aa299851e5"
+  ],
+  "faq.items.auth.answer": [
+    "bb0751063982",
+    "00a2b1f66d03"
+  ],
+  "faq.items.auth.question": [
+    "df4ef40ce5fb",
+    "ac750e3b7be0"
+  ],
+  "faq.items.cost.answer": [
+    "904900dba8fa",
+    "22e46670d680"
+  ],
+  "faq.items.cost.question": [
+    "71e8fc4e41d7",
+    "0b2e16edc9ce"
+  ],
+  "faq.items.database.answer": [
+    "e199028c948b",
+    "ed284b14401d"
+  ],
+  "faq.items.database.question": [
+    "70067c6e8135",
+    "aaf589a03779"
+  ],
+  "faq.items.getStarted.answer": [
+    "836da856a2e4",
+    "17107ddb7e96"
+  ],
+  "faq.items.getStarted.question": [
+    "991323cb7bcd",
+    "8b511e1f06c9"
+  ],
+  "faq.items.isFree.answer": [
+    "e653209658b1",
+    "55d0f5389346"
+  ],
+  "faq.items.isFree.question": [
+    "9e5f59dc3dff",
+    "0808d5d8b62d"
+  ],
+  "faq.items.migrate.answer": [
+    "40aeb5fdbef8",
+    "3f1f971bb8fd"
+  ],
+  "faq.items.migrate.question": [
+    "4a50ce1b95ea",
+    "cbd605e90986"
+  ],
+  "faq.items.quality.answer": [
+    "d4d28fd490de",
+    "a013a6c5ee3e"
+  ],
+  "faq.items.quality.question": [
+    "46192d40b424",
+    "83018aa76ea8"
+  ],
+  "faq.items.run.answer": [
+    "0303a8cfb68d",
+    "122c47672e17"
+  ],
+  "faq.items.run.question": [
+    "62014b2a8ada",
+    "de8cf7713f9f"
+  ],
+  "faq.items.selfHost.answer": [
+    "a328822817f5",
+    "b034a6997bd1"
+  ],
+  "faq.items.selfHost.question": [
+    "cf9abe4e1631",
+    "b082817fcec0"
+  ],
+  "faq.items.smallBusiness.answer": [
+    "ea5638c405c3",
+    "bdc282451fc2"
+  ],
+  "faq.items.smallBusiness.question": [
+    "4c502ec56684",
+    "08d5192f202e"
+  ],
+  "faq.items.startups.answer": [
+    "f8aae448655d",
+    "00453192914d"
+  ],
+  "faq.items.startups.question": [
+    "c32e38b6e78f",
+    "44acfb21cef5"
+  ],
+  "faq.items.tracking.answer": [
+    "05447089badd",
+    "9030d2a6c9db"
+  ],
+  "faq.items.tracking.question": [
+    "e5c46cd7427a",
+    "d822dfbd1d04"
+  ],
+  "faq.items.whatIs.answer": [
+    "414f69543972",
+    "f84f8a5c8076"
+  ],
+  "faq.items.whatIs.question": [
+    "ed6b50c63bea",
+    "b60e397cebc4"
+  ],
+  "faq.title": [
+    "9a72221a2747",
+    "9c924186ced1"
+  ],
+  "hero.freePlan": [
+    "3af2fe3da683",
+    "c4a3c99e0034"
+  ],
+  "hero.freePlanNoCard": [
+    "1bca53fab21c",
+    "817c6e0457d6"
+  ],
+  "hero.freePlanUncapped": [
+    "59f82c356eef",
+    "15f25815bd8e"
+  ],
+  "hero.lead": [
+    "4a1a5795ce38",
+    "f2290373cb30"
+  ],
+  "hero.licence": [
+    "159b5406fba3",
+    "7ded3b3791e3"
+  ],
+  "hero.slides.advisors.alt": [
+    "fcf3f8205d0d",
+    "31caf68e73cb"
+  ],
+  "hero.slides.advisors.label": [
+    "10b24db652db",
+    "fb7d156c5bfe"
+  ],
+  "hero.slides.advisors.text": [
+    "b91fb61ccd15",
+    "03ccbd749b88"
+  ],
+  "hero.slides.advisors.title": [
+    "dc49c3d355fb",
+    "bdf632ad2f46"
+  ],
+  "hero.slides.auth.alt": [
+    "1e9b92ca719b",
+    "0a1819d42f2f"
+  ],
+  "hero.slides.auth.label": [
+    "8eb3ea9bbde6",
+    "672a6738943f"
+  ],
+  "hero.slides.auth.text": [
+    "b25813df8c51",
+    "10ad1e9809d9"
+  ],
+  "hero.slides.auth.title": [
+    "7e474822d1cd",
+    "cbc20ebfe352"
+  ],
+  "hero.slides.backup.alt": [
+    "79d9b7264688",
+    "a6d04e8eddd6"
+  ],
+  "hero.slides.backup.label": [
+    "3334fee2c77f",
+    "65fdefa82e99"
+  ],
+  "hero.slides.backup.text": [
+    "569a4e6ba21f",
+    "5f9e2688b8bb"
+  ],
+  "hero.slides.backup.title": [
+    "f6c20d14e849",
+    "eea6e3d6ef32"
+  ],
+  "hero.slides.realtime.alt": [
+    "5b5229a0174c",
+    "6ed35986bced"
+  ],
+  "hero.slides.realtime.label": [
+    "c8cdbd2d94cf",
+    "42fafcdf0bd9"
+  ],
+  "hero.slides.realtime.text": [
+    "8adda897ad68",
+    "a599f8bb008a"
+  ],
+  "hero.slides.realtime.title": [
+    "4492fbb446d5",
+    "fddc8223c006"
+  ],
+  "hero.slides.rest.alt": [
+    "594de98f57e3",
+    "299a79ba816b"
+  ],
+  "hero.slides.rest.text": [
+    "8b461ef9b5d0",
+    "5684285813a9"
+  ],
+  "hero.slides.rest.title": [
+    "a65fa7106e06",
+    "3bfd489a1660"
+  ],
+  "hero.slides.sql.alt": [
+    "9e9eceb8aa69",
+    "28cd75766dd7"
+  ],
+  "hero.slides.sql.text": [
+    "d636970a2a0d",
+    "79ebb4475a1a"
+  ],
+  "hero.slides.sql.title": [
+    "830f32ccbd84",
+    "e6c40e2f5565"
+  ],
+  "hero.slides.storage.alt": [
+    "efdcb78393a8",
+    "5ceb7cbb10db"
+  ],
+  "hero.slides.storage.label": [
+    "a69c4dece144",
+    "f8f37144a47b"
+  ],
+  "hero.slides.storage.text": [
+    "5b57eb99e00d",
+    "72f6f3136450"
+  ],
+  "hero.slides.storage.title": [
+    "21b649aa2bc5",
+    "6fd3d9ccc03e"
+  ],
+  "hero.slides.table.alt": [
+    "f132a400e80c",
+    "2b60e97b1770"
+  ],
+  "hero.slides.table.label": [
+    "e3fe2a3fe52c",
+    "773f2fea2ab1"
+  ],
+  "hero.slides.table.text": [
+    "6c896e8e0a05",
+    "120f95a0e23b"
+  ],
+  "hero.slides.table.title": [
+    "af242ca13881",
+    "03aeb1ca3ada"
+  ],
+  "hero.tabsLabel": [
+    "e79a05c5d06c",
+    "c26883df6720"
+  ],
+  "hero.title": [
+    "aa9daeea3c96",
+    "a62dc1e294d3"
+  ],
+  "hero.version": [
+    "07ca4ac06c0f",
+    "660c3782964c"
+  ],
+  "hero.views.sql": [
+    "3dca50bdc2a7",
+    "12c68cf2f2c6"
+  ],
+  "hero.views.table": [
+    "e8106f9aa33a",
+    "894443ea422a"
+  ],
+  "hosting.clients.mcp": [
+    "d938c8168e3a",
+    "071c52d0abd3"
+  ],
+  "hosting.clients.platformApi": [
+    "c515fdae66a3",
+    "9901c2c5f5a6"
+  ],
+  "hosting.clients.sdkDocs": [
+    "bf69b0444d45",
+    "1b5d74593e3e"
+  ],
+  "hosting.clients.title": [
+    "65a7256542c3",
+    "ff296ddaedc5"
+  ],
+  "hosting.clients.unpublished": [
+    "9b053fb2df3a",
+    "00ee7bd08979"
+  ],
+  "hosting.hosted.backups": [
+    "3334fee2c77f",
+    "65fdefa82e99"
+  ],
+  "hosting.hosted.backupsValue": [
+    "542a02664c4e",
+    "2b24c4dfeb19"
+  ],
+  "hosting.hosted.bill": [
+    "e51783b4d768",
+    "54121f46afa0"
+  ],
+  "hosting.hosted.billValue": [
+    "0ddfa010fb98",
+    "406b59ab0792"
+  ],
+  "hosting.hosted.start": [
+    "e4bb9f1ece9a",
+    "d8b0757a9823"
+  ],
+  "hosting.hosted.startValue": [
+    "fc4fd2a52730",
+    "621e53622150"
+  ],
+  "hosting.hosted.statusLink": [
+    "c84d65c8e316",
+    "89d4db83d0e3"
+  ],
+  "hosting.hosted.text": [
+    "e25e1b4056cc",
+    "ef55befc664a"
+  ],
+  "hosting.hosted.title": [
+    "fbcec861446a",
+    "b09d21d043f9"
+  ],
+  "hosting.selfHosted.clients": [
+    "633c4e368e47",
+    "929ad0850ef3"
+  ],
+  "hosting.selfHosted.copySubject": [
+    "05b25b89cd8a",
+    "d547805ddb34"
+  ],
+  "hosting.selfHosted.docs": [
+    "2c34b433760c",
+    "b523ea418b1d"
+  ],
+  "hosting.selfHosted.install": [
+    "2eea26de2e01",
+    "304e2a6c89f1"
+  ],
+  "hosting.selfHosted.needs": [
+    "5f9bbdd124f8",
+    "b0a343d168fc"
+  ],
+  "hosting.selfHosted.needsValue": [
+    "d915488a70ec",
+    "5099cde34507"
+  ],
+  "hosting.selfHosted.server": [
+    "d71bc432f65c",
+    "5be5ea400331"
+  ],
+  "hosting.selfHosted.text": [
+    "d454000287df",
+    "8296404b8a06"
+  ],
+  "hosting.selfHosted.title": [
+    "beafec79ffdd",
+    "a1aad51405df"
+  ],
+  "hosting.title": [
+    "f2d7b097b789",
+    "f9936cd531e8"
+  ],
+  "meta.description": [
+    "9f30862f54e6",
+    "4a53a3a7b125"
+  ],
+  "meta.ogTitle": [
+    "5af522155c65",
+    "6a1103c34d0e"
+  ],
+  "moveIn.database.link": [
+    "57e8a75be657",
+    "0ed70325a5b8"
+  ],
+  "moveIn.database.text": [
+    "01c721de3d1f",
+    "a35a47600cfe"
+  ],
+  "moveIn.database.title": [
+    "8e4f18dc4b15",
+    "d25f8ade5af6"
+  ],
+  "moveIn.file.link": [
+    "648d7df2cba0",
+    "09c6ec115ad0"
+  ],
+  "moveIn.file.text": [
+    "da2388cf3e3b",
+    "c0618f12d86d"
+  ],
+  "moveIn.file.title": [
+    "28c7d5099447",
+    "4d212eefc655"
+  ],
+  "moveIn.supabase.link": [
+    "8615f89fbf99",
+    "65e72e8cb708"
+  ],
+  "moveIn.supabase.text": [
+    "2376d135e2d7",
+    "c1217df571d9"
+  ],
+  "moveIn.supabase.title": [
+    "57554f17f167",
+    "5171ae2d821b"
+  ],
+  "moveIn.title": [
+    "aadbd49a9635",
+    "8b5b0fde93f0"
+  ],
+  "partners.blurbs.authfyio": [
+    "1cb6a07bb87a",
+    "c8d6a06690f1"
+  ],
+  "partners.blurbs.buildfyio": [
+    "1dba15404c30",
+    "dc5b6170be00"
+  ],
+  "partners.blurbs.codefyio": [
+    "98d6dfd9470e",
+    "a1afdb36732b"
+  ],
+  "partners.blurbs.envfyio": [
+    "1f9e4c2e5dde",
+    "899e1e59d514"
+  ],
+  "partners.blurbs.excelfyio": [
+    "8ad23b756129",
+    "84ad7de9344f"
+  ],
+  "partners.blurbs.gitfyio": [
+    "0482ee36742f",
+    "8b8eea6c483c"
+  ],
+  "partners.blurbs.mcpfyio": [
+    "2d1b2bce852b",
+    "9c887e5a1ce5"
+  ],
+  "partners.blurbs.nfyio": [
+    "0ad003a8e37f",
+    "9596e570c8b3"
+  ],
+  "partners.blurbs.payfyio": [
+    "aba17988370f",
+    "fae139616ad2"
+  ],
+  "partners.blurbs.sharefyio": [
+    "67fba6963bce",
+    "c8600c1e3fb8"
+  ],
+  "partners.title": [
+    "7e9dc538a648",
+    "254c783b08b3"
+  ],
+  "pricing.compare": [
+    "f26a958d70a4",
+    "c7cb6542e97e"
+  ],
+  "pricing.lead": [
+    "22fddb3add85",
+    "ed197d4d2a12"
+  ],
+  "pricing.title": [
+    "dfe95783edfe",
+    "342dcbd35b70"
+  ],
+  "pricing.unavailable": [
+    "486e0b89359a",
+    "cc1184b1ea8b"
+  ],
+  "shipped.lead": [
+    "fa5df767bea2",
+    "eadc74d0cec9"
+  ],
+  "shipped.read": [
+    "d50394078662",
+    "d2f68c3c42e9"
+  ],
+  "shipped.source": [
+    "ead07c84baac",
+    "9d444769c920"
+  ],
+  "shipped.title": [
+    "48a8bc7c6948",
+    "d6412aca64b3"
+  ],
+  "shipped.unavailable": [
+    "08edf0bce176",
+    "dd4a8a1323b5"
+  ],
+  "showcase.caption": [
+    "c40ad3760c90",
+    "cf266fbc94fd"
+  ],
+  "showcase.captured": [
+    "bcf697a7c41f",
+    "5d687790c72c"
+  ],
+  "showcase.lead": [
+    "d791e5ad1b7e",
+    "fd47ff2954b3"
+  ],
+  "showcase.tabsLabel": [
+    "f946436af177",
+    "0538c87db1b6"
+  ],
+  "showcase.title": [
+    "35396a60c865",
+    "04aede6eaa68"
+  ],
+  "showcase.views.overview.alt": [
+    "055304c7a497",
+    "002f2d87f61a"
+  ],
+  "showcase.views.overview.label": [
+    "89e313e15d5a",
+    "7641ad9bafb2"
+  ],
+  "showcase.views.sql.alt": [
+    "9b387cff2fe8",
+    "4e5cce1539a9"
+  ],
+  "showcase.views.sql.label": [
+    "3dca50bdc2a7",
+    "12c68cf2f2c6"
+  ],
+  "showcase.views.tables.alt": [
+    "4e9c653977ef",
+    "e16f722e3d5e"
+  ],
+  "showcase.views.tables.label": [
+    "e8106f9aa33a",
+    "894443ea422a"
+  ],
+  "snippets.action": [
+    "ba311cd3b6c8",
+    "5b5e01c0ab9c"
+  ],
+  "snippets.backupsLabel": [
+    "620d147329f9",
+    "af8cae752248"
+  ],
+  "snippets.bucketPrivate": [
+    "c63eb6720c6e",
+    "ab8fe43d812e"
+  ],
+  "snippets.continueWith": [
+    "9fa94be7fa6a",
+    "871ed843e144"
+  ],
+  "snippets.deployLabel": [
+    "b3080d0649d5",
+    "56bca13d8daf"
+  ],
+  "snippets.distance": [
+    "0512b7078220",
+    "8186c4b768d6"
+  ],
+  "snippets.documentLabel": [
+    "5deb40909cbb",
+    "a76bac740fd5"
+  ],
+  "snippets.eventsLabel": [
+    "dbd70db7ed3f",
+    "4d38ca93ac02"
+  ],
+  "snippets.flowLabel": [
+    "850fd5008639",
+    "0e5e003aca8a"
+  ],
+  "snippets.functionLabel": [
+    "a02090efce36",
+    "859538119171"
+  ],
+  "snippets.keptDays": [
+    "0096f49edf5f",
+    "79b371c3de4f"
+  ],
+  "snippets.newProject": [
+    "c9063ec7c6f5",
+    "c8a4fec00f46"
+  ],
+  "snippets.nightlyBackup": [
+    "bbf4051a959e",
+    "a6f7131e4bfa"
+  ],
+  "snippets.nightlyKept": [
+    "68492b9ea482",
+    "7d69bd399a9e"
+  ],
+  "snippets.orCode": [
+    "b7676ecedb65",
+    "0faadba8567d"
+  ],
+  "snippets.policyLabel": [
+    "a808775c35c6",
+    "9bc03a7221a9"
+  ],
+  "snippets.presenceLabel": [
+    "74f03b05bfda",
+    "110da61aca4c"
+  ],
+  "snippets.restorePoint": [
+    "725a87e88d2d",
+    "0c00afacab88"
+  ],
+  "snippets.restoreTo": [
+    "9d1b67712eb6",
+    "9d69091fc403"
+  ],
+  "snippets.resultEmail": [
+    "2d5b7143b885",
+    "645738359e27"
+  ],
+  "snippets.resultReset": [
+    "fdec65fd99f9",
+    "7f2fa03ed59d"
+  ],
+  "snippets.resultTwoFactor": [
+    "d48ac6fb6fa3",
+    "b136e0bb5b8b"
+  ],
+  "snippets.resultsLabel": [
+    "9d3b55b0cbdc",
+    "00b20dfa0f00"
+  ],
+  "snippets.rls": [
+    "0fd896847643",
+    "2feed1c4844f"
+  ],
+  "snippets.sampleApp": [
+    "dd9b7ea42ddd",
+    "315a610dbf32"
+  ],
+  "snippets.searchQuery": [
+    "b4e47c0a65a5",
+    "85f0a4bd7611"
+  ],
+  "snippets.serverSentEvents": [
+    "5e1805e7832f",
+    "5e1805e7832f"
+  ],
+  "snippets.signInCardLabel": [
+    "f813090e007f",
+    "30930a1c9588"
+  ],
+  "snippets.signInTitle": [
+    "586bc8b3d5c6",
+    "3eff908f1379"
+  ],
+  "snippets.signedUrl": [
+    "7c56dbdb8c14",
+    "48a5be361c0a"
+  ],
+  "snippets.signedUrlLabel": [
+    "c25dbca8e7af",
+    "3eb55ea9c242"
+  ],
+  "snippets.signedUrlRange": [
+    "da339eb125e1",
+    "55ae71c3023a"
+  ],
+  "snippets.sqlEditor": [
+    "3dca50bdc2a7",
+    "12c68cf2f2c6"
+  ],
+  "snippets.tableLabel": [
+    "db41f5d5c8b1",
+    "92aa299851e5"
+  ],
+  "snippets.trigger": [
+    "8b9c643731c9",
+    "1473ff3ee127"
+  ],
+  "snippets.vectorsLabel": [
+    "1a56f9154012",
+    "b0a7b70cf7de"
+  ],
+  "status.degraded": [
+    "98ccbdf09441",
+    "5b82511085f2"
+  ],
+  "status.down": [
+    "7f3e51c26e78",
+    "10e12a2685ff"
+  ],
+  "status.operational": [
+    "39bd8d494d8d",
+    "450b2f632fd3"
+  ],
+  "status.unknown": [
+    "7eb5af92e49c",
+    "2bcd26a150d4"
+  ],
+  "testimonials.title": [
+    "02ed4b968adc",
+    "7d8175e54cf8"
+  ],
+  "worksWith.allGuides": [
+    "4204f18a127f",
+    "794cea41038b"
+  ],
+  "worksWith.codeLabel": [
+    "192eb4525aab",
+    "f1d6279c5aa6"
+  ],
+  "worksWith.guidesLabel": [
+    "3c8df1bd529b",
+    "16dbe0e18959"
+  ],
+  "worksWith.lead": [
+    "46cc07a3ac0b",
+    "d6913fd3445b"
+  ],
+  "worksWith.title": [
+    "08219d69900c",
+    "711873d0875b"
+  ]
+}

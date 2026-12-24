@@ -1,0 +1,86 @@
+# French (fr)
+
+- Register: "vous" ("Créez votre projet").
+- Buttons: infinitive ("Enregistrer", "Supprimer la table"). Instructions in text: "vous" imperative ("Saisissez un nom").
+- Sentence case ("Paramètres du projet"). Accents stay on capitals ("État", "À propos").
+- Quotation marks: « … » with no-break spaces inside.
+- No-break space (U+00A0) before `:` and narrow no-break space (U+202F) before `;`, `!`, `?`. Apostrophe ’ in prose.
+- Numbers `1 234,5`, `20 %`. Dates `5 janv. 2027`, months in lower case.
+
+## Terms
+
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Authentification, Stockage, Temps réel, Conseils, Flux, Fonctions.
+
+- project → projet
+- table, row, column → table, ligne, colonne
+- database → base de données
+- schema → schéma
+- query → requête
+- backup, restore → sauvegarde, restauration
+- branch → branche; preview branch → branche de prévisualisation
+- deploy → déployer, déploiement
+- release → version; release notes → notes de version
+- changelog → changelog (the word French developer sites use; "journal des modifications" is too long for menus)
+- dashboard → tableau de bord ("Dashboard" is translated too: the menu is translated)
+- team, organization → équipe, organisation (never swap them: limits are per organization); team member → membre de l’équipe
+- plan → offre ("Offre Free", "offre Pro"; "plan" reads as an anglicism in French pricing)
+- limit, usage, overage → limite, consommation (usage of a plan) / utilisation, dépassement
+- billing, invoice, quote → facturation, facture, devis; "we quote it" → nous établissons un devis
+- pricing, price → tarifs (page and menu), prix
+- launch price, regular price → prix de lancement, prix normal
+- assessment (Enterprise) → étude ("Demander une étude": shorter than "évaluation")
+- sign in, sign up → se connecter, s’inscrire; button and menu label "Connexion"; sign-in as a feature → connexion
+- Connection (the page of a project with its addresses and keys) → Connexion au projet, never « Connexion » alone
+- authentication, session → authentification, session
+- API key, anon key, token → clé d’API, clé anon, token ("jeton" is used by official docs, not in speech)
+- magic link, passkey → lien magique, clé d’accès (passkey)
+- function, edge function → fonction, edge function
+- vector search, embeddings → recherche vectorielle, embeddings
+- realtime (generic) → temps réel; broadcast, presence → diffusion (broadcast), présence
+- storage, file storage, bucket → stockage, stockage de fichiers, bucket ("compartiment" is cloud-vendor wording)
+- signed URL → URL signée
+- row level security → sécurité au niveau des lignes (RLS stays); in pictured toggles with little room: sécurité par ligne
+- document store → base de documents
+- docs, documentation → docs (short labels), documentation
+- self-host, self-hosting, self-hosted → héberger soi-même, auto-hébergement, auto-hébergé
+- hosted, open source → hébergé, open source
+- uptime, availability → disponibilité
+- incident, outage, degraded → incident, panne / interruption de service, dégradé
+- maintenance, status, status page → maintenance, état, page d’état
+- probe, vantage point → sonde, point d’observation
+- bandwidth, egress → bande passante, trafic sortant
+- enforce (a limit) → appliquer la limite (never "sanction")
+- careers, role, apply, application → carrières, poste, postuler, candidature
+- application, app → application
+- use case → cas d’usage
+- integration, guide, glossary → intégration, guide, glossaire
+- AI, coding agent → IA, agent de code
+- e-mail, link → e-mail, lien
+- free tier → niveau gratuit; "Free tier" is not the Free plan name
+- legal (menu group and label) → Juridique ("Légal" means lawful; "Mentions légales" is the imprint page); client libraries ("Clients") → bibliothèques (clientes), never "clients" alone (reads as customers)
+- registry (package) → registre
+- min, h, s → min, h, s; bytes → octets (GB, MB, TB stay as written)
+- recovery → restauration (not "reprise" alone)
+- row ids → ID ("identifiants" reads as credentials)
+- buttons "Sign in" / "Sign up" → « Se connecter » / « S’inscrire »; sign out → se déconnecter; sign-up (noun) → inscription
+- password, password reset → mot de passe, réinitialisation du mot de passe
+- verification code → code de vérification
+- two-factor authentication, authenticator app, authenticator code → authentification à deux facteurs, application d’authentification, code d’authentification
+- human check → vérification anti-robot
+- invitation, accept, decline → invitation, accepter, refuser
+- account, settings → compte, paramètres
+- unsubscribe, email preferences → se désabonner / désabonnement, préférences e-mail
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Conditions d’utilisation, Politique de confidentialité, Notice de confidentialité (KVKK)
+- e-mail wording: greeting « Bonjour {name}, » (« Bonjour, » without a name), « cet e-mail » for "this mail"; "You are getting this because…" → « Vous recevez cet e-mail parce que… »; "support" → l’assistance
+- trash, frozen (organization) → corbeille, gelée
+- signed in as (gender-neutral) → « Session ouverte avec … »; welcome back → « Ravis de vous revoir »
+- plural messages carry `one`, `many` and `other`
+- punctuation character (password rules) → signe de ponctuation
+- no-break space before `%` and `$` → U+00A0 (as `Intl.NumberFormat('fr')` and the website catalogs do); before a time unit such as « s » → U+202F
+- visite guidée; the header button → « Visite »
+- alert, mark as done → alerte, marquer comme traitée; audit log → journal d’audit
+- feedback (an item) → retour; issue (feedback type) → problème; idea → idée
+- tag, folder, trash → tag, dossier, corbeille; deactivate / activate → désactiver / activer
+- compute (plan) → calcul; setup (of a project) → mise en place
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/fr/`
+- Words the browser itself reports (notification permission: default, denied, granted, unsupported) stay in English.

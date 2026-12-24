@@ -37,7 +37,7 @@ bf.realtime.subscribe({ collection: 'messages' }, (change) => {
 sub.unsubscribe();
 ```
 
-`event` filters by change type (`INSERT`, `UPDATE`, `DELETE`, or `*` for all — the default). Omit `table`/`collection` to receive every enabled entity's events. The SDK reconnects automatically with exponential backoff.
+`event` filters by change type (`INSERT`, `UPDATE`, `DELETE`, or `*` for all — the default). Omit `table`/`collection` to receive every enabled entity's events. The SDK reconnects automatically with exponential backoff and, from version 2.14.1, then receives the events it missed (see [Channels, warnings and resuming](#channels-warnings-and-resuming)).
 
 `filter` narrows a subscription on the server, so only matching rows are sent: `bf.realtime.subscribe({ table: 'notifications', filter: 'user_id=eq.42' }, cb)`. Operators are `eq`, `neq` and `in.(a,b)`; pass an array for several filters (all must match, at most four). On the wire it is the repeatable `filter` query parameter of the stream. A collection document matches on its field inside `data`. An event whose row does not carry the filtered column (one marked `partial`, such as a SQL `DELETE … RETURNING id`) does not match, so write with `RETURNING *` (the SDK's default) when subscribers filter. Filters apply to every key, the service key included. Filters only narrow: row-level security still decides what each subscriber may see.
 

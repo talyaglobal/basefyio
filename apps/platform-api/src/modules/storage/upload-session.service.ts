@@ -29,6 +29,7 @@ import { BucketLimitsService, violationException } from './bucket-limits.service
 import { contentViolation } from './bucket-limits';
 import { downloadOnlyHeaders } from './storage-public-safety';
 import { assertWritableObjectPath } from './object-path';
+import { coded } from '../../common/errors/coded';
 
 /** S3 and compatible stores require every part but the last to be at least this large. */
 export const MIN_CHUNK_BYTES = 5 * 1024 * 1024;
@@ -132,7 +133,7 @@ export function readRawBody(req: Request, maxBytes: number): Promise<Buffer> {
     });
     req.on('end', () => settle(() => resolve(Buffer.concat(chunks))));
     req.on('error', (err) => settle(() => reject(err)));
-    req.on('aborted', () => settle(() => reject(new BadRequestException('Upload aborted by the client'))));
+    req.on('aborted', () => settle(() => reject(new BadRequestException(coded('STORAGE_UPLOAD_ABORTED', 'Upload aborted by the client')))));
   });
 }
 
@@ -182,17 +183,17 @@ export class UploadSessionService {
     input: CreateUploadSessionInput,
   ): Promise<UploadSessionView> {
     const path = String(input?.path ?? '').replace(/^\/+/, '');
-    if (!path || path.endsWith('/')) throw new BadRequestException('path must name a file');
+    if (!path || path.endsWith('/')) throw new BadRequestException(coded('STORAGE_UPLOAD_NAME_REQUIRED', 'path must name a file'));
     // Same rule as the other write paths (StorageService): no `.`/`..` segment, NUL or backslash, at most 1024 bytes.
     assertWritableObjectPath(path, 'path');
 
     const size = Number(input?.size);
     if (!Number.isInteger(size) || size <= 0) {
-      throw new BadRequestException('size must be a positive integer (use the regular upload for empty files)');
+      throw new BadRequestException(coded('STORAGE_UPLOAD_EMPTY', 'size must be a positive integer (use the regular upload for empty files)'));
     }
     if (size > this.maxTotalBytes) {
       const mb = Math.floor(this.maxTotalBytes / (1024 * 1024));
-      throw new PayloadTooLargeException(`size exceeds the resumable upload limit of ${mb} MB`);
+      throw new PayloadTooLargeException(coded('STORAGE_RESUMABLE_TOO_LARGE', `size exceeds the resumable upload limit of ${mb} MB`, { max: mb }));
     }
 
     const chunkSize = this.chunkSizeFor(size, input?.chunkSize);
@@ -296,9 +297,9 @@ export class UploadSessionService {
       const ok = await this.redis.getClient().set(lockKey, '1', 'EX', LOCK_TTL_SECONDS, 'NX');
       locked = ok === 'OK';
     } catch (err: any) {
-      throw new ServiceUnavailableException(`Upload coordination unavailable: ${err?.message ?? err}`);
+      throw new ServiceUnavailableException(coded('STORAGE_UPLOAD_COORDINATION', `Upload coordination unavailable: ${err?.message ?? err}`, { reason: err?.message ?? err }));
     }
-    if (!locked) throw new ConflictException('Another chunk of this upload is in flight; retry shortly');
+    if (!locked) throw new ConflictException(coded('STORAGE_UPLOAD_CHUNK_BUSY', 'Another chunk of this upload is in flight; retry shortly'));
 
     try {
       const row = await this.loadOwned(projectId, bucket, sessionId, caller);
@@ -354,12 +355,16 @@ export class UploadSessionService {
   ): Promise<CompletedUpload> {
     const project = await this.storage.resolveProject(projectId, dashboardUserId);
     const row = await this.loadOwned(projectId, bucket, sessionId, caller);
+    if (row.status === 'completed') {
+      const done = await this.assembled(row, await this.storage.resolveProjectBucket(project, bucket));
+      if (done) return done;
+    }
     this.assertActive(row);
 
     const uploaded = Number(row.uploadedSize);
     const total = Number(row.totalSize);
     if (uploaded !== total) {
-      throw new BadRequestException(`Upload incomplete: ${uploaded} of ${total} bytes received`);
+      throw new BadRequestException(coded('STORAGE_UPLOAD_INCOMPLETE', `Upload incomplete: ${uploaded} of ${total} bytes received`, { uploaded, total }));
     }
 
     const minioBucket = await this.storage.resolveProjectBucket(project, bucket);
@@ -386,12 +391,20 @@ export class UploadSessionService {
     try {
       await this.quota.assertCanUploadStorage(project.teamId, total);
       const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
-      await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
+      try {
+        await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
+      } catch (err: any) {
+        // An earlier complete of this session assembled the file and was cut off before it could say so.
+        const done = err?.code === 'NoSuchUpload' ? await this.assembled(row, minioBucket) : null;
+        if (!done) throw err;
+        await this.prisma.storageUploadSession.update({ where: { id: row.id }, data: { status: 'completed' } });
+        return done;
+      }
 
       stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
-      if (!stat) throw new InternalServerErrorException('The assembled object could not be read back');
+      if (!stat) throw new InternalServerErrorException(coded('STORAGE_UPLOAD_READ_BACK_FAILED', 'The assembled object could not be read back'));
       if (stat.size !== total) {
-        throw new InternalServerErrorException(`Assembled object is ${stat.size} bytes, expected ${total}`);
+        throw new InternalServerErrorException(coded('STORAGE_UPLOAD_ASSEMBLY_MISMATCH', `Assembled object is ${stat.size} bytes, expected ${total}`, { size: stat.size, expected: total }));
       }
 
       await this.storage.recordGrowth(project, stat.size, replaced?.size);
@@ -409,6 +422,25 @@ export class UploadSessionService {
       stat.metaData?.['content-type'] || row.contentType,
       row.ownerSub ? { 'x-amz-meta-owner': row.ownerSub } : undefined,
     );
+    return {
+      name: row.objectKey,
+      size: stat.size,
+      contentType: stat.metaData?.['content-type'] || row.contentType,
+      lastModified: stat.lastModified,
+      etag: stat.etag,
+      sessionId: row.id,
+    };
+  }
+
+  /**
+   * The file an earlier complete of this session made, or null when it is not there any more (or
+   * another file took its name). A client that lost the answer asks again and must get it, not an error.
+   */
+  private async assembled(row: StorageUploadSession, minioBucket: string): Promise<CompletedUpload | null> {
+    const stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
+    // The store keeps whole seconds.
+    const older = !!stat && stat.lastModified.getTime() + 1000 < row.createdAt.getTime();
+    if (!stat || older || stat.size !== Number(row.totalSize)) return null;
     return {
       name: row.objectKey,
       size: stat.size,
@@ -548,7 +580,7 @@ export class UploadSessionService {
     });
     if (open >= this.maxOpenPerProject) {
       throw new HttpException(
-        `This project already has ${open} open resumable uploads (limit ${this.maxOpenPerProject}); complete or abort one first`,
+        coded('STORAGE_UPLOAD_SESSIONS_LIMIT', `This project already has ${open} open resumable uploads (limit ${this.maxOpenPerProject}); complete or abort one first`, { open, max: this.maxOpenPerProject }),
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
@@ -590,10 +622,10 @@ export class UploadSessionService {
 
   private assertActive(row: StorageUploadSession): void {
     if (row.status !== 'active') {
-      throw new GoneException(`Upload session is ${row.status}`);
+      throw new GoneException(coded('STORAGE_UPLOAD_SESSION_CLOSED', `Upload session is ${row.status}`, { status: row.status }));
     }
     if (row.expiresAt.getTime() < Date.now()) {
-      throw new GoneException('Upload session has expired');
+      throw new GoneException(coded('STORAGE_UPLOAD_SESSION_EXPIRED', 'Upload session has expired'));
     }
   }
 
@@ -623,10 +655,10 @@ export class UploadSessionService {
   ): Promise<StorageUploadSession> {
     const row = await this.prisma.storageUploadSession.findUnique({ where: { id: sessionId } });
     if (!row || row.projectId !== projectId || row.bucket !== bucket) {
-      throw new NotFoundException('Upload session not found');
+      throw new NotFoundException(coded('STORAGE_UPLOAD_SESSION_NOT_FOUND', 'Upload session not found'));
     }
     if (isPrivileged(caller)) return row;
     if (caller.kind === 'authenticated' && row.ownerSub && row.ownerSub === caller.sub) return row;
-    throw new ForbiddenException('This upload session belongs to another user');
+    throw new ForbiddenException(coded('STORAGE_UPLOAD_SESSION_OTHER_USER', 'This upload session belongs to another user'));
   }
 }

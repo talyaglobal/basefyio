@@ -20,9 +20,11 @@ import { RedisService } from '../redis/redis.service';
 import {
   platformRevocationTtlSeconds,
   recordEndedPlatformSessions,
+  refusePlatformSession,
 } from '../../common/auth/platform-session-revocation';
 import { emitAuthUserEvent } from '../../common/events/function-event-hooks';
 import {
+  classifyKeycloakError,
   guardKeycloakAdminClient,
   installKeycloakGuard,
   isKeycloakCircuitClosed,
@@ -39,6 +41,7 @@ import {
   aal2HardeningMode,
 } from '../../common/auth/project-token-client';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
+import { coded } from '../../common/errors/coded';
 
 export interface ProjectClients {
   anonKey: string;
@@ -987,7 +990,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       const byEmail = await this.findPlatformUserByEmail(email);
       if (byEmail?.id) return byEmail.id;
     }
-    throw new InternalServerErrorException('Platform user not found in Keycloak');
+    throw new InternalServerErrorException(coded('KEYCLOAK_ACCOUNT_NOT_FOUND', 'Platform user not found in Keycloak'));
   }
 
   /**
@@ -1019,7 +1022,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       const url = this.config.get<string>('keycloak.url');
       this.logger.error(`Keycloak health check failed at ${url}: ${err.message || 'unknown error'}`);
       throw new ServiceUnavailableException(
-        'The authentication service is temporarily unavailable. Please try again in a few seconds.',
+        coded('AUTH_TEMPORARILY_UNAVAILABLE', 'The authentication service is temporarily unavailable. Please try again in a few seconds.'),
       );
     }
   }
@@ -1050,8 +1053,12 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.ensureAuth();
     // If a disabled (archived) realm with this name exists, remove it first
     // so we can create a fresh one without conflict.
-    const exists = await this.realmExists(realmName);
-    if (exists) {
+    const state = await this.getRealmState(realmName);
+    // A leftover of an unfinished creation has no users. A realm in use is never replaced from here.
+    if (state === 'enabled' && Number(await this.client.users.count({ realm: realmName })) > 0) {
+      throw new ConflictException(coded('AUTH_REALM_IN_USE', `The authentication realm "${realmName}" is in use and was not replaced.`, { realm: realmName }));
+    }
+    if (state !== 'missing') {
       this.logger.warn(`Realm "${realmName}" already exists, deleting before recreate`);
       await withLongKeycloakTimeout(() => this.client.realms.del({ realm: realmName }));
       // Re-authenticate after delete to ensure a fresh token for the create call
@@ -1098,7 +1105,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   async setRealmRegistrationAllowed(realmName: string, allowed: boolean): Promise<boolean> {
     await this.ensureAuth();
     const realm = await this.client.realms.findOne({ realm: realmName });
-    if (!realm) throw new NotFoundException(`Realm "${realmName}" not found`);
+    if (!realm) throw new NotFoundException(coded('AUTH_REALM_NOT_FOUND', `Realm "${realmName}" not found`, { realm: realmName }));
     if (realm.registrationAllowed === allowed) return false;
     await this.client.realms.update({ realm: realmName }, { registrationAllowed: allowed });
     this.logger.log(`Realm "${realmName}": registrationAllowed=${allowed}`);
@@ -1355,7 +1362,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       [c] = await this.client.clients.find({ realm: realmName, clientId });
     }
     if (!c?.id) {
-      throw new BadRequestException(`Client "${clientId}" does not exist in realm "${realmName}"`);
+      throw new BadRequestException(coded('AUTH_REALM_CLIENT_MISSING', `Client "${clientId}" does not exist in realm "${realmName}"`, { client: clientId, realm: realmName }));
     }
     const present = new Set(
       (await this.client.clients.listProtocolMappers({ realm: realmName, id: c.id })).map((m) => m.name),
@@ -1467,10 +1474,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Tells "the realm is gone" apart from "Keycloak could not be asked".
-   * realmExists() answers false for both, which is fine for a probe but never
-   * for a decision that creates (and so replaces) a realm. This throws on any
-   * failure other than a clean not-found.
+   * Tells "the realm is gone" apart from "Keycloak could not be asked", which a
+   * decision that creates (and so replaces) a realm depends on. This throws on
+   * any failure other than a clean not-found.
    */
   async getRealmState(realmName: string): Promise<'enabled' | 'disabled' | 'missing'> {
     await this.ensureAuth();
@@ -1485,16 +1491,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** False only for a clean not-found; any other failure is thrown, as in getRealmState(). */
   async realmExists(realmName: string): Promise<boolean> {
-    await this.ensureAuth();
-    try {
-      const realm = await this.client.realms.findOne({ realm: realmName });
-      return !!realm;
-    } catch (err) {
-      // "Keycloak did not answer" is not "the realm is gone": a caller must not act on it.
-      rethrowIfKeycloakUnavailable(err);
-      return false;
-    }
+    return (await this.getRealmState(realmName)) !== 'missing';
   }
 
   async getRealmInfo(realmName: string) {
@@ -1503,7 +1502,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     if (!realm) {
       this.logger.error(`Realm "${realmName}" not found in Keycloak`);
       throw new InternalServerErrorException(
-        `Authentication realm "${realmName}" not found. The realm may need to be re-provisioned.`,
+        coded('AUTH_REALM_MISSING', `Authentication realm "${realmName}" not found. The realm may need to be re-provisioned.`, { realm: realmName }),
       );
     }
     const users = await this.client.users.count({ realm: realmName });
@@ -1525,11 +1524,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * Every user of a realm, page by page. For exports and backups: a single `listUsers`
    * call answers one page, and the sign-in server's default page is 100.
    */
-  async listAllUsers(realmName: string) {
+  async listAllUsers(realmName: string, opts: { withMetadata?: boolean } = {}) {
     const PAGE = 500;
     const all: Awaited<ReturnType<KeycloakAdminService['listUsers']>> = [];
     for (let first = 0; ; first += PAGE) {
-      const page = await this.listUsers(realmName, { first, max: PAGE });
+      const page = await this.listUsers(realmName, { first, max: PAGE, ...opts });
       all.push(...page);
       if (page.length < PAGE) return all;
     }
@@ -1540,7 +1539,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * (Keycloak's own search, over every user of the realm). Keycloak answers 100 users when
    * no `max` is sent, so a realm with more had the rest unreachable; the page is explicit now.
    */
-  async listUsers(realmName: string, opts: { search?: string; email?: string; first?: number; max?: number } = {}) {
+  async listUsers(
+    realmName: string,
+    /** `withMetadata` adds `app_metadata` and `user_metadata` (backups; the dashboard's list does without). */
+    opts: { search?: string; email?: string; first?: number; max?: number; withMetadata?: boolean } = {},
+  ) {
     await this.ensureAuth();
     const search = opts.search?.trim();
     // `email` is an exact, case-insensitive match; `search` stays a partial one.
@@ -1565,10 +1568,18 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       phoneVerified: (u.attributes as any)?.phoneVerified?.[0] === 'true',
       isAnonymous: this.isAnonymousUser(u),
       createdTimestamp: u.createdTimestamp,
+      ...(opts.withMetadata
+        ? {
+            app_metadata: { ...DEFAULT_APP_METADATA, ...KeycloakAdminService.readJsonAttribute(u, 'app_metadata') },
+            user_metadata: KeycloakAdminService.readJsonAttribute(u, 'user_metadata'),
+            // The end of a timed ban, so a restored user is let in again when it is over.
+            ...((u.attributes as any)?.banned_until?.[0] ? { bannedUntil: (u.attributes as any).banned_until[0] } : {}),
+          }
+        : {}),
     }));
   }
 
-  // ── Sessions / providers / lifecycle emails (Supabase-style auth dashboard) ──
+  // ── Sessions / providers / lifecycle emails (auth dashboard) ──
 
   /** Active sessions for a single realm user. */
   async listUserSessions(realmName: string, userId: string) {
@@ -1616,11 +1627,13 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    *
    * Every session ended here, also on a partial failure, is recorded in Redis so the API refuses
    * its access tokens at once (JwtStrategy). Failing to record is logged and changes nothing else.
+   *
+   * `ended`: the ids of the sessions this call ended, online and offline.
    */
   async endPlatformUserSessions(
     userId: string,
     opts: { email?: string; keepSessionId?: string } = {},
-  ): Promise<{ keptCurrent: boolean }> {
+  ): Promise<{ keptCurrent: boolean; ended: string[] }> {
     await this.ensureAuth();
     const realm = 'master';
     const id = await this.resolvePlatformUserId(userId, opts.email);
@@ -1661,7 +1674,64 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     } finally {
       await this.recordEndedPlatformSessions(id, ended, endedAll, lifespans);
     }
-    return { keptCurrent: !!keep };
+    return { keptCurrent: !!keep, ended: [...new Set(ended)] };
+  }
+
+  /**
+   * Ends one phone's session: an offline session of a dashboard account (master realm) whose id no browser shares
+   * (separatePlatformOfflineSession). Its access tokens are refused at once (JwtStrategy), also when Keycloak had
+   * ended the session before: that is recorded first. False: Keycloak had no such session of this user any more.
+   *
+   * When the ending fails, Keycloak is asked again: a session that is gone after all counts as ended. Otherwise it is
+   * an error, and the access tokens are accepted again only when Keycloak answered the request and still lists the
+   * session. After a timeout, or when it cannot be asked, it may end the session yet: they stay refused.
+   *
+   * Never call it with an id a browser uses: Keycloak ends the online session with the same id as well.
+   */
+  async endPlatformOfflineSession(keycloakUserId: string, sessionId: string): Promise<boolean> {
+    await this.ensureAuth();
+    const realm = 'master';
+    const account = await this.client.users.findOne({ realm, id: keycloakUserId });
+    const { ids, lifespans } = account ? await this.listPlatformOfflineSessions(keycloakUserId) : { ids: [], lifespans: [] };
+    const found = ids.includes(sessionId);
+    const acceptAgain = this.redis
+      ? await refusePlatformSession(this.redis.durable(), sessionId, await this.platformRevocationTtl(lifespans))
+      : async () => undefined;
+    if (!found) return false;
+    try {
+      await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: true }, { catchNotFound: true });
+    } catch (err) {
+      const lives = await this.listPlatformOfflineSessions(keycloakUserId).then(
+        (now) => now.ids.includes(sessionId),
+        () => undefined,
+      );
+      if (lives === false) return true;
+      const answered = classifyKeycloakError(err) === 'success';
+      const accepted = lives && answered && (await acceptAgain().then(() => true, () => false));
+      if (!accepted) {
+        this.logger.error(`A session of platform user ${keycloakUserId} may not have ended; its access tokens stay refused`);
+      }
+      throw err;
+    }
+    return true;
+  }
+
+  /**
+   * Makes a new offline session stand alone. Every grant with offline_access also makes an online session with the
+   * same id, which a later browser sign-in could join; it is ended and the offline one lives on.
+   *
+   * With `notBefore` (epoch ms): false, and nothing is ended, when the online session is older than that. The
+   * offline session was then made from a browser that was already signed in, and ending it would sign that browser out.
+   */
+  async separatePlatformOfflineSession(keycloakUserId: string, sessionId: string, notBefore?: number): Promise<boolean> {
+    await this.ensureAuth();
+    const realm = 'master';
+    const online = (await this.client.users.listSessions({ realm, id: keycloakUserId })) ?? [];
+    const twin = online.find((s) => s?.id === sessionId);
+    if (!twin) return true;
+    if (notBefore !== undefined && Number(twin.start ?? 0) < notBefore) return false;
+    await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: false }, { catchNotFound: true });
+    return true;
   }
 
   /** Never throws: the sessions are ended whether or not this record is written. */
@@ -1671,26 +1741,39 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     allOfUser: boolean,
     clientLifespans: number[],
   ): Promise<void> {
-    if (!this.redis || (!sids.length && !allOfUser)) return;
     try {
-      let realmLifespan: number | undefined;
-      try {
-        realmLifespan = (await this.client.realms.findOne({ realm: 'master' }))?.accessTokenLifespan;
-      } catch {
-        realmLifespan = undefined; // the fallback TTL applies
-      }
-      const ttl = realmLifespan ? platformRevocationTtlSeconds([realmLifespan, ...clientLifespans]) : platformRevocationTtlSeconds([]);
-      await recordEndedPlatformSessions(
-        this.redis.durable(),
-        sids,
-        ttl,
-        allOfUser ? { sub: keycloakUserId, nowSeconds: Math.floor(Date.now() / 1000) } : undefined,
-      );
+      await this.writeEndedPlatformSessions(keycloakUserId, sids, allOfUser, clientLifespans);
     } catch (err: any) {
       this.logger.error(
         `Could not record the ended sessions of platform user ${keycloakUserId}; their access tokens stay valid until they expire (${err?.name ?? 'error'})`,
       );
     }
+  }
+
+  private async writeEndedPlatformSessions(
+    keycloakUserId: string,
+    sids: string[],
+    allOfUser: boolean,
+    clientLifespans: number[],
+  ): Promise<void> {
+    if (!this.redis || (!sids.length && !allOfUser)) return;
+    const ttl = await this.platformRevocationTtl(clientLifespans);
+    await recordEndedPlatformSessions(
+      this.redis.durable(),
+      sids,
+      ttl,
+      allOfUser ? { sub: keycloakUserId, nowSeconds: Math.floor(Date.now() / 1000) } : undefined,
+    );
+  }
+
+  private async platformRevocationTtl(clientLifespans: number[]): Promise<number> {
+    let realmLifespan: number | undefined;
+    try {
+      realmLifespan = (await this.client.realms.findOne({ realm: 'master' }))?.accessTokenLifespan;
+    } catch {
+      realmLifespan = undefined; // the fallback TTL applies
+    }
+    return realmLifespan ? platformRevocationTtlSeconds([realmLifespan, ...clientLifespans]) : platformRevocationTtlSeconds([]);
   }
 
   /**
@@ -2122,12 +2205,10 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     data: { email: string; password: string; firstName?: string; lastName?: string; username?: string; id?: string },
   ) {
     await this.ensureAuth();
+    if (data.id) return this.createUserWithId(realmName, { ...data, id: data.id });
 
     const created = await this.client.users.create({
       realm: realmName,
-      // A given id is kept, so a user moved from another project keeps the id
-      // that rows elsewhere in the database point at.
-      ...(data.id ? { id: data.id } : {}),
       username: data.email,
       email: data.email,
       // Keycloak 24's User Profile requires firstName/lastName; empty values make
@@ -2147,10 +2228,56 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     });
 
     this.logger.log(`User "${data.email}" created in realm "${realmName}"`);
-    const createdId = (created as { id?: string } | undefined)?.id ?? data.id;
+    const createdId = (created as { id?: string } | undefined)?.id;
     this.realmUserChanged(realmName, createdId, 'upsert');
     if (createdId) emitAuthUserEvent({ realm: realmName, userId: createdId, event: 'user.created' });
     return { message: `User created in realm`, id: createdId };
+  }
+
+  /**
+   * A user under the id they had elsewhere, so rows that name it still match. The create endpoint
+   * ignores a given id and mints its own; the partial import keeps it. The password is set
+   * afterwards, because the import reports a refused one as a server error; when it is refused the
+   * half-made account goes away again.
+   */
+  private async createUserWithId(
+    realmName: string,
+    data: { id: string; email: string; password: string; firstName?: string; lastName?: string },
+  ) {
+    const local = data.email.split('@')[0] || 'user';
+    const id = data.id.toLowerCase();
+    let result: ImportedRealmUserResult | undefined;
+    try {
+      [result] = await this.importRealmUsers(realmName, [
+        {
+          id,
+          username: data.email,
+          email: data.email,
+          firstName: data.firstName?.trim() || local,
+          lastName: data.lastName?.trim() || local,
+          enabled: true,
+          emailVerified: true,
+        },
+      ]);
+    } catch (err: any) {
+      if ((err?.response?.status ?? err?.status) !== 409) throw err;
+      throw new ConflictException('This id is already used by another user. Leave the id out to create the user with a new one.');
+    }
+    if (result?.action !== 'ADDED' || result.id !== id) {
+      throw new ConflictException(coded('PROJECT_USER_EMAIL_TAKEN', 'A user with this email already exists in this project'));
+    }
+    try {
+      await this.resetUserPasswordInRealm(realmName, id, data.password);
+    } catch (err) {
+      await this.client.users.del({ realm: realmName, id }).catch((e: any) =>
+        this.logger.warn(`User ${id} left without a password in realm "${realmName}": ${e?.message ?? e}`),
+      );
+      throw err;
+    }
+    this.logger.log(`User "${data.email}" created in realm "${realmName}" with a given id`);
+    this.realmUserChanged(realmName, id, 'upsert');
+    emitAuthUserEvent({ realm: realmName, userId: id, event: 'user.created' });
+    return { message: `User created in realm`, id };
   }
 
   async createProjectUser(
@@ -2236,6 +2363,8 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * Keycloak 24+ (User Profile) treats a user update without email/firstName/lastName as
    * clearing them and adds VERIFY_PROFILE, after which a password grant answers
    * "Account is not fully set up". Every attribute-only update must carry these back.
+   * `enabled` is left out on purpose: Keycloak reports a user locked for a moment (too many wrong
+   * passwords) as disabled, and writing that back would disable the account for good.
    */
   private static profileFields(current: {
     username?: string;
@@ -2243,10 +2372,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     firstName?: string;
     lastName?: string;
     emailVerified?: boolean;
-    enabled?: boolean;
   }): Record<string, unknown> {
     const out: Record<string, unknown> = {};
-    for (const k of ['username', 'email', 'firstName', 'lastName', 'emailVerified', 'enabled'] as const) {
+    for (const k of ['username', 'email', 'firstName', 'lastName', 'emailVerified'] as const) {
       if (current[k] !== undefined) out[k] = current[k];
     }
     return out;
@@ -2260,7 +2388,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.ensureAuth();
     await this.ensureUnmanagedAttributes(realmName);
     const current = await this.client.users.findOne({ realm: realmName, id: userId });
-    if (!current?.id) throw new BadRequestException('User not found');
+    if (!current?.id) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     const merged: Record<string, unknown> = { ...(current.attributes || {}) };
     for (const [k, v] of Object.entries(attributes)) {
       if (v.length === 0) delete merged[k];
@@ -2305,7 +2433,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.ensureAuth();
     await this.ensureUnmanagedAttributes(realmName);
     const current = await this.client.users.findOne({ realm: realmName, id: userId });
-    if (!current?.id) throw new BadRequestException('User not found');
+    if (!current?.id) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
 
     const merge = (stored: Record<string, unknown>, patch?: Record<string, unknown>) => {
       if (!patch) return stored;
@@ -2711,6 +2839,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       if (data.phoneVerified !== undefined) attrs.phoneVerified = [String(!!data.phoneVerified)];
       update.attributes = attrs;
     }
+    // Enabling or disabling by hand replaces a timed ban, so its end changes nothing any more.
+    if (data.enabled !== undefined && (existing?.attributes as any)?.banned_until) {
+      const { banned_until: _ended, ...rest } = (update.attributes ?? existing!.attributes) as Record<string, any>;
+      update.attributes = rest;
+    }
     try {
       await this.client.users.update({ realm: realmName, id: userId }, update);
     } catch (err: any) {
@@ -2724,7 +2857,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         }`,
       );
       if (status === 409) {
-        throw new ConflictException('That email or username is already in use');
+        throw new ConflictException(coded('PROJECT_USER_LOGIN_TAKEN', 'That email or username is already in use'));
       }
       if (status === 400) {
         throw new BadRequestException(message);
@@ -2791,7 +2924,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const clients = await this.client.clients.find({ realm: realmName, clientId });
     const c = clients[0];
     if (!c?.id) {
-      throw new BadRequestException(`Client "${clientId}" does not exist in realm "${realmName}"`);
+      throw new BadRequestException(coded('AUTH_REALM_CLIENT_MISSING', `Client "${clientId}" does not exist in realm "${realmName}"`, { client: clientId, realm: realmName }));
     }
     const mappers = await this.client.clients.listProtocolMappers({ realm: realmName, id: c.id });
     const mapper = KeycloakAdminService.ANONYMOUS_CLAIM_MAPPER;
@@ -3131,7 +3264,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const requiredActions = forceChangeOnFirstLogin ? [...others, 'UPDATE_PASSWORD'] : others;
     await this.client.users.update(
       { realm: 'master', id: keycloakUserId },
-      { attributes, requiredActions },
+      { ...(existing ? KeycloakAdminService.profileFields(existing) : {}), attributes, requiredActions },
     );
     await this.client.users.resetPassword({
       realm: 'master',
@@ -3196,7 +3329,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     );
     await this.client.users.update(
       { realm: 'master', id: resolvedId },
-      { attributes, requiredActions },
+      { ...(existing ? KeycloakAdminService.profileFields(existing) : {}), attributes, requiredActions },
     );
   }
 
@@ -3411,7 +3544,10 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         ...(existing?.attributes || {}),
         kb_auth_provider_override: [provider],
       };
-      await this.client.users.update({ realm: 'master', id: resolvedId }, { attributes });
+      await this.client.users.update(
+        { realm: 'master', id: resolvedId },
+        { ...(existing ? KeycloakAdminService.profileFields(existing) : {}), attributes },
+      );
     } finally {
       this.invalidatePlatformUserSnapshot(userId);
     }

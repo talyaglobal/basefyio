@@ -1,0 +1,96 @@
+# Portuguese, Brazil (pt-BR)
+
+- Register: "você" ("Crie seu projeto"). Brazilian vocabulary: "arquivo", "tela", "usuário", "senha", "excluir".
+- Buttons: infinitive ("Salvar", "Excluir tabela"). Instructions in text: imperative ("Digite um nome").
+- Sentence case. Gerund for progress: "Salvando…".
+- Quotation marks: “…”. No space before punctuation or the percent sign (`20%`).
+- Numbers `1.234,5`. Dates `5 de jan. de 2027`, months in lower case, 24-hour time.
+
+## Terms
+
+Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. basefyio takes the masculine article ("o basefyio", "no basefyio"). The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Autenticação, Armazenamento, Tempo real, Recomendações, Fluxos, Funções.
+
+- project → projeto
+- table, row, column → tabela, linha, coluna
+- database → banco de dados
+- schema → schema (what developers say; "esquema" reads as translated)
+- query → consulta; to query → consultar
+- backup, restore → backup, restauração / restaurar
+- branch → branch, feminine ("branches de preview")
+- deploy → deploy ("fazer deploy"; "implantação" is not used by developers)
+- release, changelog → versão, Changelog
+- dashboard → painel
+- team, organization → equipe, organização (never swap them); company → empresa
+- team member → membro da equipe
+- plan, limit, usage → plano, limite, uso
+- "Free plan" → plano Free
+- billing, invoice, quote → faturamento (the charge itself: cobrança), fatura, orçamento ("we quote it" → "fazemos o orçamento")
+- price, pricing → preço, "Preços"
+- launch price, regular price → preço de lançamento, preço normal
+- sign in, sign up → entrar ("Entrar"), criar conta; sign-in as a feature → login
+- authentication → autenticação (also where English writes "auth")
+- session → sessão
+- OAuth provider → provedor OAuth
+- magic link, passkey → link mágico, passkey
+- API key, anon key, token → chave de API, chave anon, token
+- free tier → camada gratuita
+- function, edge function → função, edge function
+- vector search, embeddings → busca vetorial, embeddings
+- realtime (generic) → tempo real
+- broadcast, presence → broadcast, presença
+- storage (generic), file storage → armazenamento, armazenamento de arquivos; as the limit label (pricing card and tables) → "Espaço para arquivos"
+- storage bucket → bucket
+- signed URL → URL assinada
+- row level security → segurança em nível de linha (RLS stays)
+- document store, JSON document → repositório de documentos, documento JSON
+- REST API → API REST
+- docs, documentation → Docs (short label), documentação
+- self-hosting, self-hosted → self-hosting (label), "nos seus próprios servidores" (running text), self-hosted (adjective)
+- hosted → hospedado
+- open source → open source (more common among developers than "código aberto")
+- backend, SDK, CLI, webhook, endpoint, upload, log, migration (schema) → unchanged; moving data from another system → migração
+- uptime, availability → uptime, disponibilidade
+- incident → incidente
+- outage, disruption → indisponibilidade, interrupção
+- degraded → degradado
+- impact minor / major / critical → impacto baixo / alto / crítico
+- maintenance → manutenção
+- status, status page → status, página de status
+- probe, vantage point → verificação automática, ponto de observação
+- bandwidth, egress → banda, tráfego de saída
+- careers, role, apply, application (job) → carreiras, vaga, candidatar-se, candidatura
+- application (software), app → aplicação, app
+- use case → caso de uso
+- integration, guide, glossary → integração, guia, glossário
+- AI, coding agent → IA, agente de código
+- e-mail, link → e-mail, link
+- min, h, s (time) → min, h, s
+- Learn (section name) → Aprender
+- GDPR → GDPR (not the European Portuguese "RGPD")
+- "being opened project by project" → "Liberação gradual, projeto por projeto"
+- sign out → sair; the "Sign out of all devices" button → “Sair de todos os dispositivos”
+- sign-up (the process) → cadastro; to sign up (running text) → cadastrar-se / fazer o cadastro
+- password reset → redefinição de senha; reset (verb) → redefinir
+- verification code → código de verificação
+- two-factor authentication → autenticação em duas etapas
+- authenticator app → app autenticador
+- human check → verificação humana
+- invitation, invite → convite, convidar
+- unsubscribe, subscribe → cancelar inscrição, inscrever-se
+- product news → novidades do produto
+- welcome → "Boas-vindas" (gender-neutral; "Welcome back" → "Que bom ver você de novo")
+- e-mail greeting → "Olá, {name}." / "Olá!"; footer reason → "Você está recebendo este e-mail porque…"
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Termos de Uso, Política de Privacidade, Aviso de Dados (KVKK)
+- owner → proprietário
+- deactivate, activate (project) → desativar, ativar; frozen (organization) → congelada; trash → lixeira
+- support → suporte
+- punctuation character → caractere de pontuação
+- upgrade (a plan) → subir de plano; monthly active users → usuários ativos por mês
+- the plural branch `many` reads like `other` with "de" ("# de dias")
+- feedback statuses → Aberto, Em andamento, Aguardando resposta, Concluído, Fechado; Issue, Idea → Problema, Ideia
+- dashboard page names → Visão geral, Projetos, Configurações, Uso, Administração, Novidades, Backup e exportação, Editor SQL, Explorador de API; roles → Proprietário, Admin, Membro
+- log, audit log → logs, log de auditoria; folder, tag, trash → pasta, tag, lixeira
+- page guide, tour → guia da página, tour
+- database role (PostgreSQL) → role; role of a person → função
+- live (database, project) → em produção
+- dashboard labels: all dashboard screens are translated, so buttons, tabs, fields, menu entries and permissions named in a text take their translated label, exactly as in `apps/admin-ui/messages/pt-BR/`

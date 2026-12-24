@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "프로젝트",
+    "description": "{total, plural, other {전체 프로젝트 {total}개 중 {shown}개 · 고객 가격 대비 원가, 월말까지 예상 · 버킷 {ago} 측정}}",
+    "descriptionEmpty": "플랫폼의 모든 프로젝트",
+    "loadFailed": "프로젝트를 불러올 수 없습니다",
+    "csv": "CSV",
+    "refresh": "새로고침",
+    "searchPlaceholder": "프로젝트, 조직 또는 소유자",
+    "filter": {
+      "ALL": "전체",
+      "ACTIVE": "활성",
+      "PAUSED": "비활성화됨",
+      "DELETED": "삭제됨"
+    },
+    "columns": {
+      "project": "프로젝트",
+      "teamOwner": "조직 · 소유자",
+      "plan": "플랜",
+      "database": "데이터베이스",
+      "files": "파일",
+      "total": "합계",
+      "buckets": "버킷",
+      "apiRequests": "API 요청",
+      "egress": "송신",
+      "costPrice": "원가 · 가격"
+    },
+    "loadingDeleted": "삭제된 프로젝트 불러오는 중…",
+    "deletedFailed": "삭제된 프로젝트를 불러올 수 없습니다.",
+    "noMatch": "일치하는 프로젝트가 없습니다.",
+    "totalRow": "{count, plural, other {합계 · 프로젝트 {count}개}}"
+  },
+  "detail": {
+    "loadFailed": "프로젝트를 불러올 수 없습니다",
+    "back": "프로젝트",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · {date} 생성} other {{slug} · {team} · {date} 생성}}",
+    "remeasure": "다시 측정",
+    "footprint": "디스크 점유",
+    "footprintHint": "데이터베이스 {database} · 파일 {files}",
+    "fileStorage": "파일 스토리지",
+    "fileStorageHint": "{buckets, plural, other {버킷 {buckets}개}} · {objectCount, plural, other {객체 {objects}개}}",
+    "ourCost": "이번 달 원가",
+    "costSoFar": "현재까지 {amount} · {tier}",
+    "notBillable": "이 상태에서는 청구 대상이 아닙니다",
+    "priced": "이번 달 적용가",
+    "teamPays": "조직이 {plan}에서 {amount} 결제",
+    "noSubscription": "구독 없음",
+    "breakdown": {
+      "title": "비용 내역",
+      "description": "해당 월 기준, 월말까지 선형 예상",
+      "line": "항목",
+      "usage": "사용량",
+      "soFar": "현재까지 원가",
+      "projected": "예상 원가",
+      "priced": "예상 적용가",
+      "total": "합계"
+    },
+    "buckets": {
+      "title": "버킷",
+      "live": "방금 실시간 측정",
+      "fromPass": "{ago} 스토리지 측정 기준",
+      "notMeasured": "아직 측정되지 않음",
+      "none": "이 프로젝트에는 버킷이 없습니다.",
+      "bucket": "버킷",
+      "objects": "객체",
+      "size": "크기",
+      "public": "공개",
+      "private": "비공개"
+    },
+    "tables": {
+      "title": "가장 큰 테이블",
+      "description": "데이터베이스 {name} · {size} · {ago} 측정",
+      "readFailed": "테이블 크기를 읽을 수 없습니다: {error}",
+      "none": "아직 테이블이 없습니다.",
+      "table": "표",
+      "rows": "행(추정)",
+      "indexes": "인덱스",
+      "total": "합계"
+    },
+    "team": {
+      "title": "조직",
+      "description": "{count, plural, other {{team} · 프로젝트 {count}개}}",
+      "plan": "플랜: {plan}",
+      "planRenews": "플랜: {plan} · {date} 갱신",
+      "noPlan": "없음"
+    },
+    "role": {
+      "owner": "소유자",
+      "admin": "관리자",
+      "member": "멤버"
+    },
+    "planStatus": {
+      "active": "활성",
+      "past_due": "연체",
+      "canceled": "해지됨",
+      "trialing": "체험 중"
+    },
+    "setup": {
+      "title": "설정 정보",
+      "dataModel": "데이터 모델",
+      "origin": "생성 방식",
+      "compute": "컴퓨트",
+      "shared": "공유",
+      "sharedTier": "공유 · {tier}",
+      "apiRequests": "API 요청",
+      "egress": "송신",
+      "thisMonth": "이번 달 {value}",
+      "deactivated": "비활성화됨",
+      "deleted": "삭제됨"
+    },
+    "databaseType": {
+      "relational": "관계형",
+      "nosql": "NoSQL"
+    },
+    "origin": {
+      "manual": "수동",
+      "branch": "브랜치"
+    },
+    "history": {
+      "title": "월별 기록",
+      "description": "사용량 원장의 마감된 달",
+      "none": "아직 마감된 달이 없습니다.",
+      "month": "월",
+      "database": "DB",
+      "files": "파일",
+      "api": "API"
+    },
+    "activity": {
+      "title": "활동",
+      "description": "누가 무엇을 했는지, 최신순(프로젝트가 휴지통에 있는 동안 보관됨)",
+      "none": "기록된 활동이 없습니다.",
+      "when": "시각",
+      "who": "누가",
+      "what": "내용"
+    }
+  }
+}

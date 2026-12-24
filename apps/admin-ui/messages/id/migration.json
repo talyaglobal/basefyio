@@ -1,0 +1,190 @@
+{
+  "connection": {
+    "connectWith": "Hubungkan dengan",
+    "connectionString": "Connection string",
+    "hostAndPort": "Host dan port",
+    "separateFields": "Isian terpisah",
+    "host": "Host",
+    "port": "Port",
+    "portInvalid": "Port harus berupa angka 1 hingga 65535.",
+    "database": "Database <optional>(opsional)</optional>",
+    "databaseHint": "Kosongkan untuk menampilkan database di server. Pilih satu atau beberapa database: masing-masing menjadi proyek barunya sendiri.",
+    "user": "Pengguna",
+    "password": "Kata sandi",
+    "trust": "Percayai sertifikat ini",
+    "trustSelfSigned": "Koneksi tetap terenkripsi tetapi sertifikat server tidak diperiksa. Gunakan hanya untuk server self-signed yang Anda kendalikan.",
+    "serverCa": "Sertifikat CA server (opsional)",
+    "caPem": "Sertifikat CA (PEM)",
+    "caHint": "Otoritas sertifikat yang menandatangani sertifikat server. Hingga 16 KB.",
+    "caHintCloud": "Otoritas sertifikat yang menandatangani sertifikat server, misalnya root penyedia cloud. Hingga 16 KB.",
+    "readOnlyUser": "Gunakan pengguna hanya-baca",
+    "readOnlyIntro": "basefyio hanya membaca sumber. Buat pengguna yang tidak bisa melakukan hal lain:"
+  },
+  "appwrite": {
+    "endpoint": "Endpoint API",
+    "endpointHint": "Ditampilkan di konsol Appwrite pada Settings proyek, misalnya {url}. Harus memakai https://.",
+    "projectId": "ID Proyek",
+    "databaseId": "ID Database (opsional)",
+    "everyDatabase": "Semua database",
+    "databaseHint": "Kosongkan untuk menyalin semua database proyek; setelah Uji koneksi Anda bisa memilih salah satunya saja.",
+    "apiKey": "API key",
+    "apiKeyHint": "Buat key dengan scope baca saja: databases.read, collections.read, attributes.read, dan documents.read. Dikirim sekali lewat TLS, hanya dipakai untuk membaca, dan tidak disimpan.",
+    "trustHint": "Koneksi tetap terenkripsi tetapi sertifikat server tidak diperiksa. Gunakan hanya untuk server self-hosted dengan sertifikat self-signed yang Anda kendalikan."
+  },
+  "couchbase": {
+    "stringHint": "String couchbases:// dengan satu atau beberapa host, seperti ditampilkan Capella atau cluster Anda. basefyio membaca lewat layanan Query cluster melalui TLS (port 18093), jadi port itu harus menerima alamat basefyio.",
+    "queryPort": "Port TLS Query",
+    "bucket": "Bucket <optional>(opsional)</optional>",
+    "bucketHint": "Kosongkan untuk menampilkan bucket di cluster. Pilih satu atau beberapa bucket: masing-masing menjadi proyek barunya sendiri. Semua scope dan koleksi bucket dicantumkan; scope sistem dilewati.",
+    "userName": "Nama pengguna",
+    "passwordHint": "Dikirim sekali lewat TLS dan tidak disimpan.",
+    "trustHint": "Koneksi tetap terenkripsi tetapi sertifikat cluster tidak diperiksa. Gunakan hanya untuk cluster self-signed yang Anda kendalikan; untuk Capella, tempel sertifikat CA-nya di bawah.",
+    "clusterCa": "Sertifikat CA cluster (opsional)",
+    "caHint": "Otoritas sertifikat yang menandatangani sertifikat cluster (Capella: Security Certificate cluster). Hingga 16 KB.",
+    "readOnlyIntro": "basefyio hanya membaca sumber: setiap pernyataan dikirim dengan flag read-only layanan Query. Pengguna dengan role berikut sudah cukup:",
+    "readOnlyRoles": "{dataReader} dan {querySelect} pada bucket",
+    "readOnlyIndex": "Koleksi dibaca menurut urutan key: pada Couchbase Server sebelum 7.6 perlu primary index (CREATE PRIMARY INDEX ON koleksi itu). Yang tanpa indeks dicantumkan di “Tidak dimigrasikan”."
+  },
+  "mssql": {
+    "stringHint": "String ADO.NET (Server=...;Database=...), string JDBC sqlserver://, atau URL mssql://. Tanpa nama database di dalamnya, Uji koneksi menampilkan database di server untuk dipilih satu atau beberapa (satu proyek baru masing-masing). String ini berisi kata sandi, jadi disamarkan, dikirim sekali lewat TLS, dan tidak disimpan. Enkripsi selalu aktif; hanya login SQL Server, dan berikan port, bukan nama instance.",
+    "readOnlyAfter": "Server harus menerima koneksi terenkripsi dari alamat basefyio. Jika SNAPSHOT isolation diizinkan pada database, semua tabel dibaca dari satu titik waktu."
+  },
+  "mysql": {
+    "stringHint": "String mysql:// atau mariadb://. Tanpa nama database di dalamnya, Uji koneksi menampilkan database di server untuk dipilih satu atau beberapa (satu proyek baru masing-masing). String ini berisi kata sandi, jadi disamarkan, dikirim sekali lewat TLS, dan tidak disimpan. Karakter khusus di kata sandi harus di-percent-encode.",
+    "readOnlyAfter": "Server harus menerima koneksi TLS dari alamat basefyio."
+  },
+  "pocketbase": {
+    "url": "URL PocketBase",
+    "urlHint": "Alamat tempat dashboard PocketBase berjalan, tanpa /_/. Harus memakai https://; basefyio hanya membaca.",
+    "signInWith": "Masuk dengan",
+    "modePassword": "Email dan kata sandi superuser",
+    "modeToken": "Token API",
+    "email": "Email superuser",
+    "token": "Token API",
+    "loginHint": "Membaca semua koleksi memerlukan superuser. Login dikirim sekali lewat TLS, hanya dipakai untuk membaca, dan tidak disimpan.",
+    "loginHintToken": "Membaca semua koleksi memerlukan superuser. Login dikirim sekali lewat TLS, hanya dipakai untuk membaca, dan tidak disimpan. Token harus berupa token auth superuser yang masih berlaku."
+  },
+  "batchSize": {
+    "copying": "{noun, select, bucket {{count, plural, other {{count} bucket}}, {size}, sekitar {time} penyalinan} other {{count, plural, other {{count} database}}, {size}, sekitar {time} penyalinan}}",
+    "known": "{noun, select, bucket {{count, plural, other {{count} bucket}}, {size}} other {{count, plural, other {{count} database}}, {size}}}",
+    "partlyKnown": "{noun, select, bucket {{count, plural, other {{count} bucket}}, {size} diketahui ({unknown, plural, other {{unknown} ukuran}} tidak diketahui)} other {{count, plural, other {{count} database}}, {size} diketahui ({unknown, plural, other {{unknown} ukuran}} tidak diketahui)}}",
+    "unknown": "{noun, select, bucket {{count, plural, other {{count} bucket}}, ukuran tidak diketahui} other {{count, plural, other {{count} database}}, ukuran tidak diketahui}}"
+  },
+  "batchPlan": {
+    "tables": "{noun, select, bucket {Semua tabel dari setiap bucket terpilih disalin} other {Semua tabel dari setiap database terpilih disalin}}",
+    "collections": "{noun, select, bucket {Semua koleksi dari setiap bucket terpilih disalin} other {Semua koleksi dari setiap database terpilih disalin}}",
+    "summary": "{noun, select, bucket {{size}. Setiap bucket menjadi proyek sendiri, jadi {count, plural, other {{count} proyek baru}} dibuat dan dimigrasikan satu per satu. Mulai menguji ulang setiap bucket tepat sebelum dijalankan.} other {{size}. Setiap database menjadi proyek sendiri, jadi {count, plural, other {{count} proyek baru}} dibuat dan dimigrasikan satu per satu. Mulai menguji ulang setiap database tepat sebelum dijalankan.}}",
+    "noReview": "{noun, select, bucket {Tata letak yang diusulkan dipakai untuk setiap koleksi di setiap bucket, tanpa tinjauan; pilih satu bucket saja untuk meninjaunya. Bucket yang perlu ditinjau (melebihi batas ukuran, atau berisi koleksi yang tidak bisa disalin apa adanya) tidak dijalankan, dan daftar menjelaskan alasannya.} other {Tata letak yang diusulkan dipakai untuk setiap koleksi di setiap database, tanpa tinjauan; pilih satu database saja untuk meninjaunya. Database yang perlu ditinjau (melebihi batas ukuran, atau berisi koleksi yang tidak bisa disalin apa adanya) tidak dijalankan, dan daftar menjelaskan alasannya.}}"
+  },
+  "batchProgress": {
+    "status": {
+      "waiting": "Menunggu",
+      "validating": "Menguji",
+      "running": "Berjalan",
+      "done": "Selesai",
+      "failed": "Gagal",
+      "cancelled": "Tidak dijalankan"
+    },
+    "done": "{done} dari {total} selesai",
+    "failed": "{count} gagal",
+    "notRun": "{count} tidak dijalankan",
+    "keepOpen": "{noun, select, bucket {Biarkan jendela ini terbuka sampai bucket terakhir selesai: bucket berikutnya dimulai dari sini, setelah yang sebelumnya.} other {Biarkan jendela ini terbuka sampai database terakhir selesai: database berikutnya dimulai dari sini, setelah yang sebelumnya.}}",
+    "messages": "{count, plural, other {{count} pesan di konsol}}"
+  },
+  "consoleLog": {
+    "title": "Konsol",
+    "lines": "{count, plural, other {{count} baris}}",
+    "linesLive": "{count, plural, other {{count} baris · langsung}}",
+    "paused": "Gulir otomatis dijeda",
+    "jumpToLatest": "Lompat ke terbaru",
+    "copy": "Salin log",
+    "clear": "Bersihkan",
+    "empty": "Validasi sumber untuk memulai. Setiap langkah migrasi ditulis di sini saat terjadi.",
+    "copied": "Log disalin",
+    "copyFailed": "Tidak dapat menyalin log"
+  },
+  "databaseList": {
+    "picked": "{noun, select, bucket {Bucket <name>{database}</name><rest> · satu dari {total} di {host}</rest>} other {Database <name>{database}</name><rest> · satu dari {total} di {host}</rest>}}",
+    "pickedLabelled": "{noun, select, bucket {Bucket <name>{database}</name> ({label})<rest> · satu dari {total} di {host}</rest>} other {Database <name>{database}</name> ({label})<rest> · satu dari {total} di {host}</rest>}}",
+    "change": "{noun, select, bucket {Ganti bucket} other {Ganti database}}",
+    "none": "{noun, select, bucket {Login ini tidak melihat bucket apa pun di server. Ketik nama bucket di formulir lalu uji lagi.} other {Login ini tidak melihat database apa pun di server. Ketik nama database di formulir lalu uji lagi.}}",
+    "legendAll": "Database yang disalin",
+    "legendMany": "{noun, select, bucket {Pilih bucket yang dimigrasikan} other {Pilih database yang dimigrasikan}}",
+    "legendOne": "{noun, select, bucket {Pilih bucket yang dimigrasikan} other {Pilih database yang dimigrasikan}}",
+    "introAll": "Salin semua database proyek, atau pilih satu. Memilih satu menguji ulang koneksi untuknya.",
+    "introManyTables": "{noun, select, bucket {{count, plural, other {{shown} bucket}} di {host}. Centang satu untuk memilih tabelnya, atau beberapa: masing-masing menjadi proyek barunya sendiri, dimigrasikan satu per satu dengan semua tabelnya.} other {{count, plural, other {{shown} database}} di {host}. Centang satu untuk memilih tabelnya, atau beberapa: masing-masing menjadi proyek barunya sendiri, dimigrasikan satu per satu dengan semua tabelnya.}}",
+    "introManyDocuments": "{noun, select, bucket {{count, plural, other {{shown} bucket}} di {host}. Centang satu untuk meninjau koleksi dan usulannya, atau beberapa: masing-masing menjadi proyek barunya sendiri, dimigrasikan satu per satu dengan semua koleksi dalam tata letak yang diusulkan.} other {{count, plural, other {{shown} database}} di {host}. Centang satu untuk meninjau koleksi dan usulannya, atau beberapa: masing-masing menjadi proyek barunya sendiri, dimigrasikan satu per satu dengan semua koleksi dalam tata letak yang diusulkan.}}",
+    "introOne": "{noun, select, bucket {{count, plural, other {{shown} bucket}} di {host}. Pilih satu bucket per migrasi; memilih satu menguji ulang koneksi untuknya.} other {{count, plural, other {{shown} database}} di {host}. Pilih satu database per migrasi; memilih satu menguji ulang koneksi untuknya.}}",
+    "filter": "{noun, select, bucket {Saring bucket} other {Saring database}}",
+    "selectAll": "Pilih semua",
+    "selectAllShown": "Pilih semua yang tampil",
+    "clear": "Bersihkan",
+    "noneSelected": "Belum ada yang dipilih",
+    "selected": "{count} dipilih: {size}",
+    "allDatabases": "Semua database",
+    "sizeUnknown": "ukuran tidak diketahui",
+    "noMatch": "{noun, select, bucket {Tidak ada bucket yang cocok dengan filter.} other {Tidak ada database yang cocok dengan filter.}}",
+    "continueWith": "Lanjutkan dengan {name}",
+    "more": "{noun, select, bucket {Server punya lebih banyak bucket daripada {limit} pertama yang dicantumkan di sini. Ketik nama yang lain di formulir untuk memakainya.} other {Server punya lebih banyak database daripada {limit} pertama yang dicantumkan di sini. Ketik nama yang lain di formulir untuk memakainya.}}"
+  },
+  "panes": {
+    "resizeColumns": "Ubah ukuran panel sumber dan tujuan",
+    "resizeConsole": "Ubah ukuran konsol"
+  },
+  "proposal": {
+    "title": "Usulan",
+    "collections": "{count, plural, other {{count} koleksi}}",
+    "documents": "sekitar {count, plural, other {# dokumen}}",
+    "size": "sekitar {size}",
+    "time": "kira-kira {time}",
+    "estimated": "{estimate} (diperkirakan dari sampel)",
+    "selectOne": "Pilih setidaknya satu koleksi di kiri.",
+    "becomes": " menjadi ",
+    "parent": " (path induk di {path})",
+    "noSample": "Tidak ada dokumen yang dijadikan sampel.",
+    "presence": ", pada {percent}% sampel",
+    "moreFields": "{count, plural, other {{count} field lagi}}",
+    "notMigrated": "Tidak akan dimigrasikan",
+    "approved": "Disetujui. Mulai menyalin persis koleksi ini.",
+    "approve": "Setujui usulan"
+  },
+  "schemaOptions": {
+    "legend": "Objek skema yang disalin",
+    "indexes": "Salin indeks",
+    "foreignKeys": "Salin foreign key (integritas referensial)",
+    "alwaysCopied": "Primary key dan constraint unik selalu disalin.",
+    "needsPassword": "Perlu kata sandi database: tanpanya, tabel dibangun ulang hanya dengan primary key."
+  },
+  "steps": {
+    "label": "Langkah migrasi",
+    "sourceType": "Jenis sumber",
+    "test": "Uji koneksi",
+    "choose": "Pilih data",
+    "review": "Tinjau dan mulai"
+  },
+  "tablePicker": {
+    "title": "{kind, select, collection {Koleksi} other {Tabel}}",
+    "empty": "Sumber tidak mencantumkan tabel. Pengguna dan penyimpanan tetap bisa dimigrasikan.",
+    "selected": "{selected} dari {total} dipilih",
+    "selectShown": "Pilih yang tampil",
+    "selectAll": "Pilih semua",
+    "clearShown": "Bersihkan yang tampil",
+    "clear": "Bersihkan",
+    "filter": "{kind, select, collection {Saring koleksi} other {Saring tabel}}",
+    "noMatch": "{kind, select, collection {Tidak ada koleksi yang cocok dengan filter.} other {Tidak ada tabel yang cocok dengan filter.}}",
+    "selectSchema": "{kind, select, collection {Pilih semua koleksi di {schema}} other {Pilih semua tabel di {schema}}}",
+    "selectSchemaFiltered": "{kind, select, collection {Pilih semua koleksi di {schema} yang cocok dengan filter} other {Pilih semua tabel di {schema} yang cocok dengan filter}}",
+    "aboutRows": "{unit, select, documents {sekitar {count, plural, other {# dokumen}}} other {sekitar {count, plural, other {# baris}}}}",
+    "indexes": "{count, plural, other {{count} indeks}}",
+    "unique": "{count} unik",
+    "hasPrimaryKey": "Punya primary key",
+    "primaryKey": "primary key",
+    "foreignKeysTo": "Foreign key ke {tables}",
+    "foreignKeys": "{count, plural, other {{count} foreign key ke {tables}}}"
+  },
+  "duration": {
+    "seconds": "{count} dtk",
+    "minutes": "{count} mnt",
+    "hours": "{hours} jam"
+  }
+}

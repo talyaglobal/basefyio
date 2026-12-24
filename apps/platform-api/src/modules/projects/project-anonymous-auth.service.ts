@@ -15,6 +15,7 @@ import { RedisService } from '../redis/redis.service';
 import { ProjectAuthConfigService } from './project-auth-config.service';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { personNameProblem } from './project-signup-validation';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Anonymous end users: a session for someone who has not signed up yet, that
@@ -102,7 +103,7 @@ export class ProjectAnonymousAuthService {
       throw new BadRequestException('This session is not anonymous, so there is nothing to upgrade.');
     }
     const userId = typeof claims?.sub === 'string' ? claims.sub : '';
-    if (!userId) throw new UnauthorizedException('Invalid or expired access token');
+    if (!userId) throw new UnauthorizedException(coded('ACCESS_TOKEN_INVALID', 'Invalid or expired access token'));
 
     const project = await this.sdkAuth.getProject(projectId);
     const cfg = await this.authConfig.getOrCreate(projectId);
@@ -172,8 +173,7 @@ export class ProjectAnonymousAuthService {
     const perIp = this.limit('ANON_SIGNIN_PER_IP_HOURLY', DEFAULT_PER_IP_HOURLY);
     if (clientIp && perIp > 0) {
       const key = `anon_signin_ip:${projectId}:${clientIp}`;
-      const n = await this.redis.incr(key);
-      if (n === 1) await this.redis.expire(key, 3600);
+      const n = await this.redis.hit(key, 3600);
       if (n > perIp) {
         throw new HttpException(
           { message: 'Too many anonymous sign-ins from this address. Try again later.', code: 'rate_limited' },
@@ -185,8 +185,7 @@ export class ProjectAnonymousAuthService {
     if (perDay > 0) {
       const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const key = `anon_signin_day:${projectId}:${day}`;
-      const n = await this.redis.incr(key);
-      if (n === 1) await this.redis.expire(key, 86400);
+      const n = await this.redis.hit(key, 86400);
       if (n > perDay) {
         throw new HttpException(
           { message: 'This project has reached its daily limit of anonymous sign-ins.', code: 'rate_limited' },

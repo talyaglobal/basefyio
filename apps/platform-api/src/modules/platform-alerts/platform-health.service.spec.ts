@@ -33,11 +33,15 @@ function setup(opts: {
   realms?: string[];
   activity?: ReturnType<typeof backupLog>;
   keycloakThrows?: boolean;
+  outcomesLastNight?: number;
 }) {
   const raised: any[] = [];
   const prisma = {
     project: { findMany: async () => opts.projects },
-    projectActivityLog: { findMany: async () => opts.activity ?? [] },
+    projectActivityLog: {
+      findMany: async () => opts.activity ?? [],
+      count: async () => opts.outcomesLastNight ?? 1,
+    },
   };
   const config = {
     get: (k: string) =>
@@ -74,6 +78,27 @@ function setup(opts: {
 const kinds = (raised: any[]) => raised.map((a) => a.kind).sort();
 
 describe('PlatformHealthService', () => {
+  describe('a night without any backup result', () => {
+    const older = { createdAt: new Date(Date.now() - 5 * DAY) };
+    const run = async (over: Record<string, unknown>, outcomesLastNight: number) => {
+      const r = setup({ projects: [project(over)], realms: ['kb-one'], outcomesLastNight });
+      await r.svc.runDailyCheck();
+      return r;
+    };
+
+    it('raises an alert, and closes it once a night has results again', async () => {
+      expect(kinds((await run({ createdAt: older.createdAt }, 0)).raised)).toEqual(['nightly_backup_not_run']);
+      const ok = await run({ createdAt: older.createdAt }, 1);
+      expect(ok.raised).toEqual([]);
+      expect(ok.resolved).toContain('nightly_backup_not_run');
+    });
+
+    it('says nothing when no project was due: created since, or paused', async () => {
+      expect((await run({ createdAt: new Date() }, 0)).raised).toEqual([]);
+      expect((await run({ createdAt: older.createdAt, status: 'PAUSED' }, 0)).raised).toEqual([]);
+    });
+  });
+
   it('says nothing when every project has its database, realm and backups', async () => {
     const { svc, raised, resolved } = setup({
       projects: [project({ slug: 'a', dbName: 'kb_a', keycloakRealm: 'kb-a' })],

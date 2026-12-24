@@ -41,6 +41,8 @@ export async function GET(request: NextRequest) {
       headers: {
         'content-type': 'application/json',
         ...(request.headers.get('x-forwarded-for') ? { 'x-forwarded-for': request.headers.get('x-forwarded-for')! } : {}),
+        // Behind Cloudflare the forwarded address is the edge's; the API reads the visitor from this one.
+        ...(request.headers.get('cf-connecting-ip') ? { 'cf-connecting-ip': request.headers.get('cf-connecting-ip')! } : {}),
       },
       body: JSON.stringify({ refreshToken }),
     });

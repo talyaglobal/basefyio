@@ -7,19 +7,19 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { randomBytes } from 'crypto';
-import { existsSync } from 'fs';
+import { createReadStream, existsSync } from 'fs';
 import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join, relative, resolve, sep } from 'path';
 import { promisify } from 'util';
 import { execFile } from 'child_process';
-import AdmZip = require('adm-zip');
+import { Readable } from 'stream';
 import { Client } from 'pg';
 import { ProjectsService } from './projects.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
-import { StorageService } from '../storage/storage.service';
+import { BucketNameInUseException, StorageService } from '../storage/storage.service';
+import { parseAllowedMimeTypes, parseFileSizeLimit } from '../storage/bucket-limits';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   renderDefaultGrantsSql,
@@ -35,10 +35,17 @@ import {
   renderRestorePreamble,
   scanDumpFile,
 } from './backups/archive-restore-sql';
+import { ArchiveTooLargeError, NotAnArchiveError, extractArchive, packDump, saveArchive } from './backups/archive-files';
+import { FILE_DETAILS, restoredFiles } from './backups/archive-storage';
+import { BackupDecryptError } from './backups/backup-crypto';
+import { authUserRestoreWarnings, restoreArchivedUsers } from './backups/restore-auth-users';
+import { AuthBanExpiryService } from './auth-ban-expiry.service';
+import { ProjectAuthUsersService } from './project-auth-users.service';
 import { replayDump } from './backups/dump-replay';
 import { installAllowedExtensions } from './project-extension-install';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
 import { platformPgChildEnv, platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 const execFileAsync = promisify(execFile);
 
@@ -80,18 +87,6 @@ export function skippedTableWarnings(failed: Array<{ table: string; reason: stri
   ];
 }
 
-/** One summary line per cause for auth users a restore left alone. */
-export function skippedAuthUserWarnings(alreadyExisted: number, failed: number): string[] {
-  const out: string[] = [];
-  if (alreadyExisted > 0) {
-    out.push(`${alreadyExisted} auth user(s) skipped because they already exist in the project.`);
-  }
-  if (failed > 0) {
-    out.push(`${failed} auth user(s) could not be restored; see the project activity log or create them again.`);
-  }
-  return out;
-}
-
 const NOT_AN_EXPORT =
   'This ZIP is not a basefyio project export: it has no manifest.json, project.json or database/dump.sql.';
 
@@ -106,6 +101,8 @@ export class ProjectArchiveImportService {
     private readonly activity: ProjectActivityService,
     private readonly prisma?: PrismaService,
     @Optional() private readonly walLifecycle?: WalLifecycleService,
+    @Optional() private readonly authUsers?: ProjectAuthUsersService,
+    @Optional() private readonly bans?: AuthBanExpiryService,
   ) {}
 
   async importArchive(
@@ -120,7 +117,7 @@ export class ProjectArchiveImportService {
     },
   ) {
     if (!file?.buffer?.length) {
-      throw new BadRequestException('ZIP file is required');
+      throw new BadRequestException(coded('ZIP_REQUIRED', 'ZIP file is required'));
     }
     // Overriding writes into a live project: the caller must type its exact name.
     const existingId = body.existingProjectId?.trim();
@@ -128,7 +125,7 @@ export class ProjectArchiveImportService {
       const target = await this.projectsService.getProjectForSupabaseImport(existingId, userId);
       if (body.confirmProjectName?.trim() !== target.name) {
         throw new BadRequestException(
-          'Type the exact project name to confirm overriding it with this ZIP.',
+          coded('ZIP_CONFIRM_NAME', 'Type the exact project name to confirm overriding it with this ZIP.'),
         );
       }
     }
@@ -146,9 +143,23 @@ export class ProjectArchiveImportService {
     },
   ) {
     if (!zipBuffer?.length) {
-      throw new BadRequestException('ZIP file is required');
+      throw new BadRequestException(coded('ZIP_REQUIRED', 'ZIP file is required'));
     }
-      if (!body.teamId?.trim() && !body.existingProjectId?.trim()) {
+    return this.importArchiveStream(Readable.from([zipBuffer]), userId, body);
+  }
+
+  /** Same as {@link importArchiveBuffer} for an archive of any size: it goes to disk, never into memory. */
+  async importArchiveStream(
+    source: Readable,
+    userId: string,
+    body: {
+      teamId?: string;
+      nameMode?: ZipImportMode;
+      newProjectName?: string;
+      existingProjectId?: string;
+    },
+  ) {
+    if (!body.teamId?.trim() && !body.existingProjectId?.trim()) {
       throw new BadRequestException('teamId is required');
     }
 
@@ -157,23 +168,25 @@ export class ProjectArchiveImportService {
     await mkdir(extractDir, { recursive: true });
 
     try {
-      let zip: AdmZip;
+      const archivePath = join(tmpRoot, 'archive.zip');
       try {
-        zip = new AdmZip(zipBuffer);
-      } catch {
-        throw new BadRequestException('The uploaded file is not a valid ZIP archive.');
+        await saveArchive(source, archivePath);
+        await extractArchive(archivePath, extractDir);
+      } catch (err) {
+        if (err instanceof BackupDecryptError) {
+          throw new BadRequestException(coded('ZIP_DECRYPT_FAILED', `This backup could not be decrypted: ${err.message}`, { reason: err.message, problem: err.reason.replace(/-/g, '_') }));
+        }
+        if (err instanceof ArchiveTooLargeError) throw new BadRequestException(coded('ZIP_TOO_LARGE', 'The archive is too large to import.'));
+        if (err instanceof NotAnArchiveError) {
+          throw new BadRequestException(coded('ZIP_INVALID', 'The uploaded file is not a valid ZIP archive.'));
+        }
+        throw err;
       }
-      // A small archive can inflate to gigabytes: refuse by the sizes its headers declare, before extracting.
-      const entries = zip.getEntries();
-      let declared = 0;
-      for (const e of entries) declared += e.header.size;
-      if (entries.length > 50_000 || declared > 4 * 1024 * 1024 * 1024) {
-        throw new BadRequestException('The archive is too large to import.');
-      }
-      zip.extractAllTo(extractDir, true);
+      // Unpacked: the disk space is needed for the copy an overwrite saves first.
+      await rm(archivePath, { force: true });
 
       if (!EXPORT_MARKERS.some((m) => existsSync(join(extractDir, m)))) {
-        throw new BadRequestException(NOT_AN_EXPORT);
+        throw new BadRequestException(coded('ZIP_NOT_AN_EXPORT', NOT_AN_EXPORT));
       }
 
       const metadataPath = join(extractDir, 'project.json');
@@ -205,7 +218,7 @@ export class ProjectArchiveImportService {
           ? body.newProjectName?.trim()
           : exportedName;
       if (!useExistingProject && !finalName) {
-        throw new BadRequestException('newProjectName is required when nameMode is "new"');
+        throw new BadRequestException(coded('ZIP_NEW_NAME_REQUIRED', 'newProjectName is required when nameMode is "new"'));
       }
 
       const project = useExistingProject
@@ -278,7 +291,7 @@ export class ProjectArchiveImportService {
         const restored = await this.restoreAuthUsers(project.keycloakRealm, authUsersPath, warnings);
         if (restored > 0) {
           warnings.push(
-            `${restored} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Send password reset).`,
+            `${restored} auth user(s) restored without their passwords: backups do not carry password hashes. Each user signs in again after a password reset (Authentication → Users → Reset password).`,
           );
         }
       }
@@ -314,7 +327,7 @@ export class ProjectArchiveImportService {
       // only an unexpected failure becomes a 500. Wrapping every non-400 hid the plan-limit 402 of a
       // restore into a full team behind "Internal server error" (#9).
       if (error instanceof HttpException) throw error;
-      throw new InternalServerErrorException(error?.message || 'ZIP import failed');
+      throw new InternalServerErrorException(error?.message ? error.message : coded('ZIP_IMPORT_FAILED', 'ZIP import failed'));
     } finally {
       await rm(tmpRoot, { recursive: true, force: true });
     }
@@ -410,26 +423,20 @@ export class ProjectArchiveImportService {
         maxBuffer: 16 * 1024 * 1024,
       });
     } catch (err: any) {
+      const reason = dumpFailureReason(err, [login.password, project.dbPassword]);
       throw new InternalServerErrorException(
-        `A copy of the current database could not be saved before the restore, so nothing was changed (${dumpFailureReason(err, [login.password, project.dbPassword])}).`,
+        coded('RESTORE_COPY_FAILED', `A copy of the current database could not be saved before the restore, so nothing was changed (${reason}).`, { reason }),
       );
     }
-    const zip = new AdmZip();
-    zip.addLocalFile(dumpOut, 'database');
-    zip.addFile(
-      'manifest.json',
-      Buffer.from(
-        JSON.stringify(
-          { formatVersion: 1, exportedAt: new Date().toISOString(), projectId: project.id, databaseAcl: true, rollbackCopy: true },
-          null,
-          2,
-        ),
-      ),
-    );
     const zipPath = join(dir, 'rollback.zip');
-    zip.writeZip(zipPath);
+    await packDump(
+      dumpOut,
+      { formatVersion: 1, exportedAt: new Date().toISOString(), projectId: project.id, databaseAcl: true, rollbackCopy: true },
+      zipPath,
+    );
     const key = `${project.id}/pre-restore-${project.slug || 'project'}-${stamp}.zip`;
     await this.storage.uploadPlatformFileFromPath(ROLLBACK_BUCKET, key, zipPath, 'application/zip');
+    await rm(dir, { recursive: true, force: true });
     return key;
   }
 
@@ -455,44 +462,34 @@ export class ProjectArchiveImportService {
     authUsersPath: string,
     warnings: string[],
   ): Promise<number> {
-    const raw = await readFile(authUsersPath, 'utf8');
-    const users = JSON.parse(raw) as Array<{
-      email?: string;
-      username?: string;
-      firstName?: string;
-      lastName?: string;
-      enabled?: boolean;
-    }>;
+    const users = JSON.parse(await readFile(authUsersPath, 'utf8'));
     if (!Array.isArray(users)) return 0;
 
-    let restored = 0;
-    const existing: string[] = [];
-    const failed: string[] = [];
-    for (const u of users) {
-      if (!u.email?.trim()) continue;
-      const tempPassword = `Bf-${randomBytes(8).toString('hex')}`;
-      try {
-        await this.keycloak.createUser(realmName, {
-          email: u.email.trim(),
-          username: u.username?.trim(),
-          firstName: u.firstName?.trim(),
-          lastName: u.lastName?.trim(),
-          password: tempPassword,
-        });
-        restored++;
-      } catch (err: any) {
-        const status = err?.response?.status ?? err?.responseData?.status ?? err?.status;
-        (status === 409 ? existing : failed).push(u.email);
-      }
-    }
-    // One line per cause, not one notice per user (#617); the emails go to the log.
-    warnings.push(...skippedAuthUserWarnings(existing.length, failed.length));
-    if (existing.length || failed.length) {
+    const result = await restoreArchivedUsers(users, {
+      importUsers: (batch) => this.keycloak.importRealmUsers(realmName, batch),
+      banEndsAt: async (userId, at) => {
+        await this.bans
+          ?.schedule(realmName, userId, at)
+          .catch((err: any) => this.logger.warn(`End of the ban of ${userId} not recorded: ${err?.message ?? err}`));
+      },
+    });
+    warnings.push(...authUserRestoreWarnings(result));
+    // The addresses go to the log, not into the answer.
+    if (result.existing.length || result.failed.length) {
       this.logger.log(
-        `Auth users skipped on restore: ${existing.length} already existed (${existing.join(', ')}); ${failed.length} failed (${failed.join(', ')})`,
+        `Auth users skipped on restore: ${result.existing.length} already existed (${result.existing.join(', ')}); ${result.failed.length} failed (${result.failed.join(', ')})`,
       );
     }
-    return restored;
+    if (result.restored > 0 && this.authUsers) {
+      // A project that keeps auth.users in its database gets the new accounts there now, not with the hourly pass.
+      try {
+        const projectId = await this.authUsers.projectForRealm(realmName);
+        if (projectId) await this.authUsers.backfill(projectId);
+      } catch (err: any) {
+        this.logger.warn(`auth.users not refreshed after a restore (realm ${realmName}): ${err?.message ?? err}`);
+      }
+    }
+    return result.restored;
   }
 
   private async restoreStorage(
@@ -502,16 +499,29 @@ export class ProjectArchiveImportService {
     warnings: string[],
   ) {
     const raw = await readFile(bucketsPath, 'utf8');
-    const buckets = JSON.parse(raw) as Array<{ name?: string; public?: boolean }>;
+    const buckets = JSON.parse(raw) as Array<{
+      name?: string;
+      public?: boolean;
+      fileSizeLimit?: unknown;
+      allowedMimeTypes?: unknown;
+    }>;
     if (!Array.isArray(buckets)) return;
+    const details = await readFile(join(storageRoot, FILE_DETAILS), 'utf8').then(JSON.parse).catch(() => null);
+    const restored = restoredFiles(details);
 
     for (const bucket of buckets) {
       const bucketName = bucket.name?.trim();
       if (!bucketName) continue;
+      let created = false;
       try {
         await this.storage.createBucket(projectId, undefined, bucketName, !!bucket.public);
-      } catch {
-        // Bucket may already exist.
+        created = true;
+      } catch (err: any) {
+        // Bucket may already exist; one of another name under the same storage name is not this one.
+        if (err instanceof BucketNameInUseException) {
+          warnings.push(`Storage bucket skipped: ${err.message}`);
+          continue;
+        }
       }
 
       // The name comes from the uploaded archive, and createBucket above is
@@ -526,22 +536,40 @@ export class ProjectArchiveImportService {
         warnings.push(`Storage bucket skipped: "${bucketName}" resolves outside the archive`);
         continue;
       }
-      if (!existsSync(bucketDir)) continue;
-      const files = await this.listFiles(bucketDir);
+      const files = existsSync(bucketDir) ? await this.listFiles(bucketDir) : [];
       for (const filePath of files) {
         const objectPath = relative(bucketDir, filePath).replace(/\\/g, '/');
+        const file = restored(bucketName, objectPath);
         try {
-          const fileBuffer = await readFile(filePath);
-          await this.storage.uploadObject(
+          const { size } = await stat(filePath);
+          await this.storage.uploadObjectStream(
             projectId,
             undefined,
             bucketName,
             objectPath,
-            fileBuffer,
-            'application/octet-stream',
+            createReadStream(filePath),
+            size,
+            file.contentType,
+            file.headers,
+            true,
+            file.userMetadata,
           );
+        } catch (err) {
+          // Only answers written for users are passed on (a limit, the plan), never an internal error.
+          const reason = err instanceof HttpException && err.getStatus() < 500 ? `: ${err.message}` : '';
+          warnings.push(`Storage object skipped: ${bucketName}/${objectPath}${reason}`);
+        }
+      }
+
+      // A new bucket gets its limits back; after its files, which were accepted under them or before them.
+      if (created) {
+        try {
+          await this.storage.setBucketLimits(projectId, bucketName, {
+            fileSizeLimit: parseFileSizeLimit(bucket.fileSizeLimit ?? null),
+            allowedMimeTypes: parseAllowedMimeTypes(bucket.allowedMimeTypes ?? null),
+          });
         } catch {
-          warnings.push(`Storage object skipped: ${bucketName}/${objectPath}`);
+          warnings.push(`The file size and type limits of bucket "${bucketName}" were not restored; set them again under Storage.`);
         }
       }
     }

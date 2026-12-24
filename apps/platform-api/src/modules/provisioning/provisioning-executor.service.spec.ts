@@ -150,6 +150,19 @@ describe('ProvisioningExecutorService — invalid transitions', () => {
   });
 });
 
+describe('ProvisioningExecutorService — two requests at once', () => {
+  it.each(['CREATE', 'ROLLBACK'])('the second one starts no %s and buys nothing', async (type) => {
+    const prisma = makePrisma();
+    prisma.provisioningOperation.findUnique.mockResolvedValue({ ...stubOp('PENDING'), type });
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf());
+    prisma.provisioningOperation.update.mockRejectedValue(Object.assign(new Error('not found'), { code: 'P2025' }));
+    const provider = makeProvider();
+    await expect(makeSvc(prisma, makeRegistry(provider)).executeOperation(USER_ID, OP_ID)).rejects.toMatchObject({ status: 409 });
+    expect(prisma.provisioningOperation.update.mock.calls[0][0].where).toEqual({ id: OP_ID, status: 'PENDING' });
+    expect(provider.apply).not.toHaveBeenCalled();
+  });
+});
+
 // ── Noop success ─────────────────────────────────────────────
 
 describe('ProvisioningExecutorService — noop success', () => {
@@ -648,6 +661,23 @@ describe('ProvisioningExecutorService — Phase 10c: ROLLBACK execution', () => 
     expect(result.status).toBe('FAILED');
   });
 
+  it('records what a rollback did before it failed, and ends as PARTIAL_FAILED', async () => {
+    const prisma = makePrismaWithRollback([stubResource(), stubResource({ name: 'web-2', rollbackSpec: null })]);
+    prisma.provisioningOperation.findUnique.mockResolvedValue(stubRollbackOp('PENDING'));
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf());
+    prisma.provisioningOperation.update.mockImplementation(async ({ data }: any) => ({ ...stubRollbackOp(), ...data }));
+    const provider = makeProvider();
+    (provider.apply as jest.Mock).mockRejectedValue(
+      new PartialApplyError([], ['ext-web-2'], [{ resourceType: 'SERVER', resourceName: 'web-1', action: 'UPDATE', error: 'boom' }]),
+    );
+    const projection = makeProjection();
+
+    const result = await makeSvc(prisma, makeRegistry(provider), projection).executeOperation(USER_ID, OP_ID);
+    expect(result.status).toBe('PARTIAL_FAILED');
+    expect(projection.project).toHaveBeenCalledWith(expect.objectContaining({ deletedExternalIds: ['ext-web-2'], resources: [] }));
+    expect(prisma.provisioningAuditEvent.create).toHaveBeenLastCalledWith({ data: expect.objectContaining({ toStatus: 'PARTIAL_FAILED' }) });
+  });
+
   it('does not re-throw when provider fails during rollback', async () => {
     const prisma = makePrismaWithRollback([]);
     prisma.provisioningOperation.findUnique.mockResolvedValue(stubRollbackOp('PENDING'));
@@ -926,6 +956,37 @@ describe('ProvisioningExecutorService — Phase 10d: PARTIAL_FAILED semantics', 
     const result = await makeSvc(prisma, makeRegistry(provider)).executeOperation(USER_ID, OP_ID);
     expect(result.status).toBe('FAILED');
   });
+
+  it('records deletions when they are all that succeeded', async () => {
+    const prisma = makePrisma();
+    prisma.provisioningOperation.findUnique.mockResolvedValue(stubOp('PENDING'));
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf());
+    prisma.provisioningOperation.update.mockImplementation(async ({ data }: any) => data);
+    const provider = makeProvider();
+    (provider.apply as jest.Mock).mockRejectedValue(
+      new PartialApplyError([], ['ext-1'], [{ resourceType: 'server', resourceName: 'web-2', action: 'DELETE', error: 'boom' }]),
+    );
+    const projection = makeProjection();
+    const result = await new ProvisioningExecutorService(prisma, makeRegistry(provider), projection as any).executeOperation(USER_ID, OP_ID);
+    expect(result.status).toBe('PARTIAL_FAILED');
+    expect(projection.project).toHaveBeenCalledWith(expect.objectContaining({ deletedExternalIds: ['ext-1'] }));
+  });
+
+  it.each([[{}], [{ resources: [] }], [{ resources: [{ type: 'server', name: 'web-1' }, { type: 'server' }] }]])(
+    'refuses an operation whose list %j would delete running servers',
+    async (input) => {
+      const prisma = makePrisma();
+      prisma.provisioningOperation.findUnique.mockResolvedValue(stubOp('PENDING', OP_ID, { type: 'UPDATE', input }));
+      prisma.teamMember.findUnique.mockResolvedValue(memberOf());
+      prisma.provisioningResource.findMany.mockResolvedValue([
+        { id: 'r1', kind: 'SERVER', name: 'web-1', status: 'ACTIVE', desiredSpec: {}, actualSpec: {}, externalId: 'ext-1' },
+      ]);
+      const provider = makeProvider();
+      await expect(makeSvc(prisma, makeRegistry(provider)).executeOperation(USER_ID, OP_ID)).rejects.toThrow('must list every resource');
+      expect(provider.apply).not.toHaveBeenCalled();
+      expect(prisma.provisioningOperation.update).not.toHaveBeenCalled();
+    },
+  );
 
   it('calls projection for successfully applied resources on partial failure', async () => {
     const { prisma, provider } = setupPartial(2, 1);

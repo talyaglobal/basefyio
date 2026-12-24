@@ -1,0 +1,5 @@
+{
+  "title": "Funciones",
+  "description": "Llamadas de este mes por proyecto. {calls, plural, one {Tu plan permite # llamada por proyecto al mes} many {Tu plan permite # de llamadas por proyecto al mes} other {Tu plan permite # llamadas por proyecto al mes}} y {functions, plural, one {# función por proyecto} many {# de funciones por proyecto} other {# funciones por proyecto}}. Al llegar al límite, las llamadas se rechazan (HTTP 429) hasta el día 1 del mes siguiente (UTC) o hasta que mejores de plan. Las funciones están incluidas en el plan; no se facturan y no hay cargo por exceso.",
+  "suspendedProject": "{name} (suspendido)"
+}

@@ -1,0 +1,269 @@
+{
+  "title": "Projets",
+  "cancel": "Annuler",
+  "save": "Enregistrer",
+  "saving": "Enregistrement…",
+  "create": "Créer",
+  "toolbar": {
+    "dashboard": "Tableau de bord",
+    "sidebar": "Dossiers, tags et corbeille",
+    "folders": "Dossiers",
+    "search": "Rechercher des projets",
+    "searchPlaceholder": "Rechercher des projets…",
+    "clearSearch": "Effacer la recherche",
+    "createdByMe": "Créés par moi",
+    "createdByMeHint": "Afficher uniquement les projets que j’ai créés",
+    "sort": "Trier les projets : {order}",
+    "sortBy": {
+      "newest": "Plus récents",
+      "oldest": "Plus anciens",
+      "name-asc": "Nom (A-Z)",
+      "name-desc": "Nom (Z-A)",
+      "size-desc": "Plus grosse base",
+      "size-asc": "Plus petite base"
+    },
+    "refresh": "Actualiser les projets",
+    "gridView": "Vue en grille",
+    "listView": "Vue en liste",
+    "sheetToApp": "Sheet to App",
+    "sheetToAppHint": "Transformez un fichier Excel ou CSV en tables de base de données pour un projet",
+    "newProject": "Nouveau projet"
+  },
+  "selection": {
+    "selectAll": "Sélectionner tous les projets",
+    "count": "{selected, number} sur {total, number} sélectionnés",
+    "deactivate": "{count, plural, one {Désactiver # projet} many {Désactiver # de projets} other {Désactiver # projets}}",
+    "delete": "{count, plural, one {Supprimer # projet} many {Supprimer # de projets} other {Supprimer # projets}}",
+    "clear": "Désélectionner",
+    "moveToFolder": "Déplacer dans un dossier",
+    "noFolder": "Aucun dossier (retirer)",
+    "createFolder": "Créer un dossier",
+    "addTag": "Ajouter un tag",
+    "noTags": "Aucun tag pour l’instant",
+    "createTag": "Créer un tag"
+  },
+  "filters": {
+    "status": {
+      "ACTIVE": "Statut : actif",
+      "PAUSED": "Statut : en pause",
+      "DEACTIVATED": "Statut : désactivé",
+      "DELETED": "Statut : supprimé",
+      "PROVISIONING": "Statut : en préparation",
+      "FAILED": "Statut : en échec",
+      "unknown": "Statut : {status}"
+    },
+    "removeStatus": "Retirer le filtre de statut",
+    "thisMonth": "Créés ce mois-ci",
+    "removeThisMonth": "Retirer le filtre « créés ce mois-ci »",
+    "removeTag": "Retirer le filtre de tag {name}",
+    "clearAll": "Tout effacer"
+  },
+  "sidebar": {
+    "folders": "Dossiers",
+    "newFolder": "Nouveau dossier",
+    "allProjects": "Tous les projets",
+    "folder": "{count, plural, one {Dossier {name}, # projet} many {Dossier {name}, # de projets} other {Dossier {name}, # projets}}",
+    "folderIn": "{count, plural, one {Dossier {name} dans {organization}, # projet} many {Dossier {name} dans {organization}, # de projets} other {Dossier {name} dans {organization}, # projets}}",
+    "editFolder": "Modifier le dossier {name}",
+    "deleteFolder": "Supprimer le dossier {name}",
+    "tags": "Tags",
+    "newTag": "Nouveau tag",
+    "noTags": "Aucun tag pour l’instant",
+    "filterByTag": "Filtrer par le tag {name}",
+    "clearTagFilter": "Retirer le filtre du tag {name}",
+    "tagHint": "Cliquez pour filtrer · Glissez sur un projet pour l’attribuer",
+    "dropTag": "+tag",
+    "editTag": "Modifier le tag {name}",
+    "deleteTag": "Supprimer le tag {name}",
+    "trash": "Corbeille",
+    "deactivated": "Désactivés",
+    "menu": {
+      "folder": {
+        "edit": "Modifier le dossier",
+        "delete": "Supprimer le dossier"
+      },
+      "tag": {
+        "edit": "Modifier le tag",
+        "delete": "Supprimer le tag"
+      }
+    }
+  },
+  "list": {
+    "count": "{count, plural, one {# projet} many {# de projets} other {# projets}}",
+    "showMore": "Afficher {count, number} de plus (reste : {left, number})",
+    "noMatch": "Aucun projet correspondant",
+    "noMatchHint": "Essayez d’ajuster vos filtres.",
+    "none": "Aucun projet pour l’instant",
+    "noneHint": "Créez votre premier projet pour commencer.",
+    "newProject": "Nouveau projet"
+  },
+  "card": {
+    "summary": "Créé par {name} - {date} - Taille : {size}",
+    "summaryUnknown": "Créé par un inconnu - {date} - Taille : {size}",
+    "createdBy": "Créé par {name}",
+    "createdByUnknown": "Créé par un inconnu",
+    "size": "Taille : {size}",
+    "sizeUnknown": "N/D",
+    "branch": "Branche",
+    "branchHint": "Branche de prévisualisation d’un autre projet",
+    "branchHintNamed": "Branche de prévisualisation « {branch} » d’un autre projet",
+    "databaseType": "Type de base de données",
+    "actions": "Actions pour {name}",
+    "moreActions": "Autres actions"
+  },
+  "menu": {
+    "details": "Voir les détails",
+    "edit": "Renommer / modifier",
+    "moveTo": "Déplacer vers",
+    "noFolder": "Aucun dossier",
+    "addTag": "Ajouter un tag",
+    "moveToTeam": "Changer d’équipe",
+    "activate": "Activer le projet",
+    "deactivate": "Désactiver",
+    "delete": "Supprimer le projet"
+  },
+  "trash": {
+    "title": "Projets supprimés",
+    "back": "Retour aux projets",
+    "policyLabel": "Durée de conservation dans la corbeille",
+    "policy": "Les projets restent dans la corbeille pendant <strong>24 heures</strong> après leur suppression. Ils sont ensuite <strong>définitivement supprimés</strong> (base de données, realm d’authentification et enregistrement). La purge s’exécute toutes les heures, ainsi qu’à l’ouverture de cette vue. Utilisez <strong>Restaurer</strong> ou <strong>Supprimer définitivement</strong> à tout moment avant ce délai.",
+    "none": "La corbeille est vide",
+    "noneHint": "Les projets supprimés apparaîtront ici",
+    "deleted": "Supprimé",
+    "retentionEnded": "Supprimé le {date} · Conservation terminée : suppression automatique sous 1 heure (ou en actualisant)",
+    "hoursLeft": "Supprimé le {date} · purge dans {hours} h {minutes} min",
+    "minutesLeft": "Supprimé le {date} · purge dans {minutes} min",
+    "viewActivity": "Voir l’activité",
+    "restore": "Restaurer",
+    "restoring": "Restauration...",
+    "deleteForever": "Supprimer définitivement",
+    "notAllowed": "Seuls le propriétaire de l’équipe, un admin ou le créateur du projet peuvent le restaurer ou le supprimer."
+  },
+  "activity": {
+    "title": "Activité de {name}",
+    "description": "Qui a fait quoi, du plus récent au plus ancien. Conservé tant que le projet est dans la corbeille.",
+    "loading": "Chargement…",
+    "none": "Aucune activité enregistrée.",
+    "system": "Système",
+    "failed": "Impossible de charger l’activité"
+  },
+  "deactivated": {
+    "title": "Projets désactivés",
+    "policyLabel": "Règle de désactivation",
+    "policy": "Les projets désactivés cessent de répondre aux requêtes et ferment la connexion des utilisateurs, avec <strong>toutes leurs données conservées</strong>. Ils ne sont <strong>jamais supprimés</strong> : activez-en un ici, depuis son badge de statut, ou envoyez-lui simplement une requête avec sa clé d’API.",
+    "none": "Aucun projet désactivé",
+    "noneHint": "Désactivez un projet pour le mettre en pause sans rien supprimer",
+    "badge": "Désactivé",
+    "since": "Désactivé le {date} · données conservées, réactivable à tout moment",
+    "sinceUnknown": "Désactivé · données conservées, réactivable à tout moment",
+    "activate": "Activer",
+    "activating": "Activation…",
+    "delete": "Supprimer",
+    "openHint": "Ouvrir les détails"
+  },
+  "folderDialog": {
+    "new": "Nouveau dossier",
+    "edit": "Modifier le dossier",
+    "name": "Nom du dossier",
+    "quickTitle": "Nouveau dossier"
+  },
+  "tagDialog": {
+    "new": "Nouveau tag",
+    "edit": "Modifier le tag",
+    "name": "Nom du tag",
+    "quickTitle": "Nouveau tag"
+  },
+  "color": {
+    "label": "Couleur",
+    "swatch": "Couleur {value}",
+    "custom": "Couleur personnalisée"
+  },
+  "editDialog": {
+    "title": "Modifier le projet",
+    "name": "Nom",
+    "namePlaceholder": "Nom du projet",
+    "description": "Description",
+    "descriptionPlaceholder": "Description du projet (facultatif)"
+  },
+  "groupDelete": {
+    "folder": {
+      "title": "Supprimer le dossier",
+      "text": "{count, plural, =0 {Ce dossier ne contient aucun projet.} one {# projet est dans ce dossier. Les projets sont conservés ; seul le dossier est supprimé.} many {# de projets sont dans ce dossier. Les projets sont conservés ; seul le dossier est supprimé.} other {# projets sont dans ce dossier. Les projets sont conservés ; seul le dossier est supprimé.}}",
+      "confirm": "Supprimer le dossier"
+    },
+    "tag": {
+      "title": "Supprimer le tag",
+      "text": "{count, plural, =0 {Ce tag n’est attribué à aucun projet.} one {# projet porte ce tag. Les projets sont conservés ; seul le tag est supprimé.} many {# de projets portent ce tag. Les projets sont conservés ; seul le tag est supprimé.} other {# projets portent ce tag. Les projets sont conservés ; seul le tag est supprimé.}}",
+      "confirm": "Supprimer le tag"
+    }
+  },
+  "permanentDelete": {
+    "title": "Supprimer définitivement le projet",
+    "text": "Le projet <strong>« {name} »</strong> sera détruit définitivement, avec sa base de données, ses utilisateurs et toutes ses données.",
+    "warning": "Cette action est irréversible.",
+    "confirm": "Supprimer définitivement",
+    "deleting": "Suppression..."
+  },
+  "deactivateDialog": {
+    "title": "Désactiver le projet",
+    "lead": "Désactiver :",
+    "text": "Le projet cesse de répondre aux requêtes (REST, connexion, stockage et temps réel répondent 423) et les connexions temps réel ouvertes se ferment, mais <strong>rien n’est supprimé, jamais</strong>. Activez-le à tout moment depuis cette liste ou son badge de statut ; les requêtes ne l’activent pas.",
+    "confirm": "Désactiver",
+    "deactivating": "Désactivation…"
+  },
+  "bulkDeactivate": {
+    "title": "{count, plural, one {Désactiver # projet} many {Désactiver # de projets} other {Désactiver # projets}}",
+    "lead": "{count, plural, one {Désactiver # projet sélectionné.} many {Désactiver # de projets sélectionnés.} other {Désactiver # projets sélectionnés.}}",
+    "text": "Ils cessent de répondre aux requêtes et ferment la connexion des utilisateurs, avec <strong>toutes leurs données conservées : rien n’est jamais supprimé</strong>. Activez-les plus tard depuis cette liste ou leur badge de statut.",
+    "confirm": "Désactiver {count, number}"
+  },
+  "bulkDelete": {
+    "title": "Placer dans la corbeille",
+    "lead": "{count, plural, one {Placer dans la corbeille # projet sélectionné.} many {Placer dans la corbeille # de projets sélectionnés.} other {Placer dans la corbeille # projets sélectionnés.}}",
+    "reason": "Motif de la suppression",
+    "details": "Précisions (facultatif)",
+    "detailsPlaceholder": "Dites-nous pourquoi ces projets sont supprimés...",
+    "retention": "Ces projets resteront dans la corbeille pendant <strong>24 heures</strong>. Le propriétaire de l’équipe peut les restaurer pendant ce délai. Après 24 heures, ils seront définitivement supprimés.",
+    "typeWord": "Saisissez <strong>{word}</strong> pour confirmer.",
+    "typeWordFirst": "Saisissez « {word} » pour confirmer",
+    "confirm": "Mettre {count, number} à la corbeille",
+    "moving": "Déplacement…"
+  },
+  "moveToTeam": {
+    "title": "Déplacer le projet vers une équipe",
+    "lead": "Déplacer <strong>« {name} »</strong> vers",
+    "note": "Le projet sera retiré de l’équipe actuelle et son affectation à un dossier sera effacée.",
+    "confirm": "Déplacer le projet",
+    "moving": "Déplacement…"
+  },
+  "toast": {
+    "folderNameMissing": "Saisissez un nom de dossier.",
+    "folderCreated": "Dossier créé",
+    "folderUpdated": "Dossier mis à jour",
+    "folderDeleted": "Dossier supprimé",
+    "folderCreateFailed": "Impossible de créer le dossier",
+    "tagNameMissing": "Saisissez un nom de tag.",
+    "tagCreated": "Tag créé",
+    "tagUpdated": "Tag mis à jour",
+    "tagDeleted": "Tag supprimé",
+    "tagCreateFailed": "Impossible de créer le tag",
+    "projectUpdated": "Projet mis à jour",
+    "movedToFolder": "{count, plural, one {# projet déplacé} many {# de projets déplacés} other {# projets déplacés}}",
+    "movedToTeam": "« {name} » déplacé vers « {team} »",
+    "moveToTeamFailed": "Impossible de déplacer le projet",
+    "restored": "Projet restauré",
+    "restoreFailed": "Impossible de restaurer le projet",
+    "permanentlyDeleted": "Projet définitivement supprimé",
+    "permanentDeleteFailed": "Impossible de supprimer le projet",
+    "deactivated": "Projet désactivé. Son API répond 423 jusqu’à ce qu’un membre de l’équipe l’active.",
+    "deactivateFailed": "Impossible de désactiver le projet",
+    "activated": "Projet activé",
+    "activateFailed": "Impossible de réactiver le projet",
+    "trashed": "{count, plural, one {# projet placé dans la corbeille} many {# de projets placés dans la corbeille} other {# projets placés dans la corbeille}}",
+    "trashFailed": "Impossible de placer dans la corbeille",
+    "trashPartlyFailed": "{count, plural, one {# projet n’a pas pu être placé dans la corbeille : {reason}} many {# de projets n’ont pas pu être placés dans la corbeille : {reason}} other {# projets n’ont pas pu être placés dans la corbeille : {reason}}}",
+    "bulkDeactivated": "{count, plural, one {# projet désactivé} many {# de projets désactivés} other {# projets désactivés}}",
+    "bulkDeactivatePartlyFailed": "{count, plural, one {# projet n’a pas pu être désactivé} many {# de projets n’ont pas pu être désactivés} other {# projets n’ont pas pu être désactivés}}",
+    "bulkDeactivateFailed": "Échec de la désactivation"
+  }
+}

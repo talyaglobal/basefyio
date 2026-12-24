@@ -4,6 +4,8 @@ export interface DataRegion {
   /** ISO 3166-1 alpha-2 code where known; null when not specified. */
   code: string | null;
   label: string;
+  /** Only for a self-hosted provider: on the platform's own server, or on one of the customer. */
+  site?: 'platform' | 'customer';
 }
 
 export interface ReembedState {

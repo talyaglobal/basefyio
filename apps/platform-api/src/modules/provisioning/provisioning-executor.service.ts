@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -23,6 +24,16 @@ type AuditEventKind =
   | 'DRY_RUN_COMPLETED'
   | 'ROLLBACK_INITIATED'
   | 'ROLLBACK_COMPLETED';
+
+/** A non-empty resource list in which every entry can be matched to a resource. */
+function namesItsResources(spec: unknown): boolean {
+  const list = (spec as { resources?: unknown } | null)?.resources;
+  return (
+    Array.isArray(list) &&
+    list.length > 0 &&
+    list.every((r) => !!r && typeof r === 'object' && typeof r.type === 'string' && typeof r.name === 'string')
+  );
+}
 
 @Injectable()
 export class ProvisioningExecutorService {
@@ -81,6 +92,15 @@ export class ProvisioningExecutorService {
       externalId: r.externalId,
     }));
 
+    // The plan deletes whatever the list does not name, so a list that is missing or has an entry
+    // without type and name would delete running servers. Only a DELETE operation may do that.
+    if (op.type !== 'DELETE' && currentResources.length > 0 && !namesItsResources(op.input)) {
+      throw new BadRequestException(
+        'desiredSpec.resources must list every resource to keep, each with a type and a name. ' +
+          'Resources left out are deleted; to remove all of them use an operation of type DELETE.',
+      );
+    }
+
     // Build the full provider input contract — openbao path only, no secret resolution here
     const isDryRun = op.dryRun ?? false;
     const input: ProvisioningExecuteInput = {
@@ -96,10 +116,7 @@ export class ProvisioningExecutorService {
     };
 
     // ── PENDING → RUNNING ──────────────────────────────────────
-    await this.prisma.provisioningOperation.update({
-      where: { id: op.id },
-      data: { status: 'RUNNING', startedAt: new Date() },
-    });
+    await this.takeOperation(op.id);
     await this.writeAuditEvent({
       provisioningProjectId: op.provisioningProjectId,
       operationId: op.id,
@@ -117,18 +134,17 @@ export class ProvisioningExecutorService {
     } catch (err) {
       // PartialApplyError: some actions succeeded, some failed.
       // Run projection for successfully applied resources, then set PARTIAL_FAILED.
-      if (err instanceof PartialApplyError && err.appliedResources.length > 0) {
-        if (err.appliedResources.length || err.deletedExternalIds.length) {
-          await this.projection.project({
-            operationId: op.id,
-            provisioningProjectId: op.provisioningProjectId,
-            region: op.provisioningProject.region,
-            datacenter: op.provisioningProject.datacenter ?? null,
-            resources: err.appliedResources,
-            deletedExternalIds: err.deletedExternalIds,
-            actorUserId: userId,
-          });
-        }
+      // A server that was deleted counts as well: left out, its row would stay active for good.
+      if (err instanceof PartialApplyError && (err.appliedResources.length > 0 || err.deletedExternalIds.length > 0)) {
+        await this.projection.project({
+          operationId: op.id,
+          provisioningProjectId: op.provisioningProjectId,
+          region: op.provisioningProject.region,
+          datacenter: op.provisioningProject.datacenter ?? null,
+          resources: err.appliedResources,
+          deletedExternalIds: err.deletedExternalIds,
+          actorUserId: userId,
+        });
         const failSummary = err.failures.map((f) => `${f.action} ${f.resourceType}:${f.resourceName}`).join('; ');
         const partial = await this.prisma.provisioningOperation.update({
           where: { id: op.id },
@@ -223,6 +239,19 @@ export class ProvisioningExecutorService {
 
   // ── ROLLBACK execution ────────────────────────────────────────────────────
 
+  /** One request takes a pending operation; a second one at the same time would create paid servers twice. */
+  private async takeOperation(id: string): Promise<void> {
+    try {
+      await this.prisma.provisioningOperation.update({
+        where: { id, status: 'PENDING' },
+        data: { status: 'RUNNING', startedAt: new Date() },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2025') throw new ConflictException('This operation is running already');
+      throw err;
+    }
+  }
+
   private async executeRollback(
     op: {
       id: string;
@@ -292,10 +321,7 @@ export class ProvisioningExecutorService {
     };
 
     // ── PENDING → RUNNING ──────────────────────────────────────
-    await this.prisma.provisioningOperation.update({
-      where: { id: op.id },
-      data: { status: 'RUNNING', startedAt: new Date() },
-    });
+    await this.takeOperation(op.id);
     await this.writeAuditEvent({
       provisioningProjectId: op.provisioningProjectId,
       operationId: op.id,
@@ -312,9 +338,24 @@ export class ProvisioningExecutorService {
       providerResult = await provider.apply(input);
     } catch (err) {
       const normalized = normalizeProviderError(err);
+      // Some servers were restored or deleted before the failure: their rows have to say so, as after
+      // any other operation, or the next plan works from resources that no longer exist.
+      const partial = err instanceof PartialApplyError && (err.appliedResources.length > 0 || err.deletedExternalIds.length > 0);
+      if (partial) {
+        await this.projection.project({
+          operationId: op.id,
+          provisioningProjectId: op.provisioningProjectId,
+          region: op.provisioningProject.region,
+          datacenter: op.provisioningProject.datacenter ?? null,
+          resources: err.appliedResources,
+          deletedExternalIds: err.deletedExternalIds,
+          actorUserId: userId,
+        });
+      }
+      const status = partial ? 'PARTIAL_FAILED' : 'FAILED';
       const failed = await this.prisma.provisioningOperation.update({
         where: { id: op.id },
-        data: { status: 'FAILED', errorMessage: normalized.message, completedAt: new Date() },
+        data: { status: status as any, errorMessage: partial ? err.message : normalized.message, completedAt: new Date() },
       });
       await this.writeAuditEvent({
         provisioningProjectId: op.provisioningProjectId,
@@ -322,7 +363,7 @@ export class ProvisioningExecutorService {
         kind: 'OPERATION_FAILED',
         actorUserId: userId,
         fromStatus: 'RUNNING',
-        toStatus: 'FAILED',
+        toStatus: status,
         detail: {
           providerType: input.providerType,
           region: input.region,

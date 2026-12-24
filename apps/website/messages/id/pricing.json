@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "Harga",
+    "description": "Paket dan batas basefyio, dibaca langsung dari endpoint paket: apa yang dihitung tiap batas, apa yang terjadi saat tercapai, tarif penggunaan, dan penagihan.",
+    "productDescription": "Platform backend: database SQL tersendiri per proyek, autentikasi, penyimpanan, waktu nyata, dan REST API.",
+    "enterpriseOffer": "Harga awal. Mencakup {maxProjects, plural, other {# proyek}}, database {databaseGb, number} GB, penyimpanan file {fileStorageGb, number} GB, bandwidth {egressGbPerMonth, number} GB per bulan, {apiRequestsPerMonth, plural, other {# request API}} per bulan; batas lebih tinggi diberikan lewat penawaran harga.",
+    "enterprisePriceName": "Harga awal per bulan"
+  },
+  "hero": {
+    "lead": "Harga bulanan yang jelas dan batas yang jelas untuk seluruh organisasi Anda. Mulai gratis, naik paket saat Anda berkembang. Pemakaian di atas batas tidak pernah ditambahkan ke tagihan."
+  },
+  "unavailable": {
+    "body": "Paket sedang tidak tersedia. Coba lagi sebentar lagi, atau baca batasnya di <link>dokumentasi</link>."
+  },
+  "cards": {
+    "price": "<amount>{price}</amount><regular></regular><unit>per bulan</unit>",
+    "enterprisePrice": "<from>Mulai dari</from><amount>{price}</amount><regular></regular><unit>/ bulan</unit>",
+    "regularPrice": "Harga normal",
+    "regularPriceTitle": "Harga normal setelah masa peluncuran",
+    "regularStartingPrice": "Harga awal normal",
+    "regularStartingPriceTitle": "Harga awal normal setelah masa peluncuran",
+    "launchBadge": "Harga spesial peluncuran",
+    "noCard": "Tanpa kartu kredit",
+    "startingLimits": "Dengan batas awal di bawah ini",
+    "flatPrice": "Harga bulanan tetap",
+    "start": "Mulai proyek",
+    "choose": "Pilih {plan}",
+    "audience": {
+      "free": "Untuk coba-coba dan proyek kecil.",
+      "pro": "Untuk aplikasi di produksi.",
+      "enterprise": "Untuk beban kerja yang butuh batas lebih tinggi."
+    },
+    "includes": {
+      "free": "Seluruh backend: database SQL, REST API, autentikasi, penyimpanan file, dan waktu nyata.",
+      "pro": "Semua yang ada di paket Free, plus asisten AI dan embedding dengan key milik platform.",
+      "enterprise": "Semua yang ada di paket Pro, plus dukungan prioritas."
+    },
+    "needMore": {
+      "free": "Butuh lebih dari batas ini? Naik ke Pro kapan pun Anda siap. Pemakaian di atas batas tidak pernah ditambahkan ke tagihan.",
+      "pro": "Butuh lebih dari batas ini? Pilih Enterprise, atau minta asesmen dan kami berikan penawaran harga untuk kebutuhan Anda. Pemakaian di atas batas tidak pernah ditambahkan ke tagihan.",
+      "enterprise": "Butuh lebih dari batas ini? Minta asesmen dan kami berikan penawaran harga untuk selisihnya. Pemakaian lebih tinggi bisa berarti harga lebih tinggi, tetapi tidak pernah secara otomatis."
+    }
+  },
+  "limitNames": {
+    "projects": "Proyek",
+    "databaseSize": "Ukuran database",
+    "fileStorage": "Penyimpanan file",
+    "bandwidth": "Bandwidth per bulan",
+    "apiRequests": "Request API per bulan",
+    "activeUsers": "Pengguna aktif bulanan"
+  },
+  "basics": {
+    "title": "Yang tersedia di setiap paket",
+    "backend": {
+      "title": "Seluruh backend",
+      "text": "Database SQL, REST API, autentikasi, penyimpanan file, dan waktu nyata di setiap proyek."
+    },
+    "functions": {
+      "title": "Fungsi",
+      "text": "Kode server buatan Anda, sampai batas paket. Sedang dibuka proyek demi proyek."
+    },
+    "backups": {
+      "title": "Backup harian",
+      "text": "Setiap proyek aktif di-backup tiap malam. Backup disimpan {days, plural, other {# hari}}."
+    },
+    "overage": {
+      "title": "Tanpa biaya kelebihan pemakaian",
+      "text": "Pemakaian di atas batas tidak pernah ditambahkan ke tagihan. Free tidak memerlukan kartu kredit."
+    }
+  },
+  "education": {
+    "line": "Diskon pendidikan: potongan {discount} dari harga bulanan paket Pro setelah Anda memverifikasi alamat <nowrap>email</nowrap> akademik."
+  },
+  "table": {
+    "title": "Paket dan batasnya",
+    "limitColumn": "Batas",
+    "notIncluded": "Tidak termasuk"
+  },
+  "counts": {
+    "title": "Yang dihitung",
+    "caption": "Cara tiap batas diukur",
+    "source": "Harga dan batas, di dokumentasi",
+    "limitColumn": "Batas",
+    "countsColumn": "Yang dihitung",
+    "projects": {
+      "limit": "Proyek",
+      "counts": "Proyek milik organisasi. Proyek di trash, proyek yang dinonaktifkan, dan branch preview tidak dihitung."
+    },
+    "databaseSize": {
+      "limit": "Ukuran database",
+      "counts": "Jumlah database semua proyek organisasi, diukur setiap jam."
+    },
+    "fileStorage": {
+      "limit": "Penyimpanan file",
+      "counts": "Jumlah file di semua bucket organisasi. Unggahan yang selesai langsung dihitung; totalnya diukur ulang setiap {hours, plural, other {# jam}}."
+    },
+    "apiRequests": {
+      "limit": "Request API",
+      "counts": "Request ke proyek-proyek organisasi, per bulan kalender."
+    },
+    "bandwidth": {
+      "limit": "Bandwidth",
+      "counts": "Trafik keluar: byte dari response yang dikirim API, per bulan kalender, termasuk unduhan file lewat API. Unggahan tidak dihitung."
+    },
+    "activeUsers": {
+      "limit": "Pengguna aktif bulanan",
+      "counts": "Pengguna akhir unik dari proyek organisasi yang login, me-refresh sesi, atau memanggil API dengan token mereka dalam satu bulan kalender. Dihitung dengan estimasi (galat sekitar {error}) yang dihitung ulang setiap jam."
+    },
+    "members": {
+      "limit": "Anggota tim",
+      "counts": "Anggota organisasi."
+    },
+    "reset": "Penghitung bulanan (request API, bandwidth, pengguna aktif bulanan) dimulai lagi pukul 00.00 UTC pada tanggal 1 setiap bulan."
+  },
+  "reach": {
+    "title": "Saat Anda mencapai batas",
+    "add": "Proyek, anggota tim, dan penyimpanan file diperiksa saat Anda menambahkannya. Proyek baru, undangan, atau unggahan yang akan melewati batas ditolak dengan HTTP <code>{status}</code> dan pesan yang menyebutkan batas serta paketnya.",
+    "addExample": "Proyek, anggota tim, dan penyimpanan file diperiksa saat Anda menambahkannya. Proyek baru, undangan, atau unggahan yang akan melewati batas ditolak dengan HTTP <code>{status}</code> dan pesan yang menyebutkan batas serta paketnya, misalnya: “{example}”",
+    "measured": "Request API, bandwidth, pengguna aktif bulanan, dan ukuran database diukur terus-menerus. Untuk masing-masing dari keempatnya, platform punya pengaturan penerapan batas. Selama diatur hanya untuk memberi peringatan, tidak ada yang ditolak dan pemakaian di atas batas tampil di Billing (Penagihan). Jika diatur untuk menerapkan batas, pemilik organisasi mendapat email pada {first} dan pada {second} dari batas, dan baru setelah melewati {third} ada yang ditolak: request dengan HTTP <code>{rateStatus}</code> sampai tanggal 1 bulan berikutnya (request API, bandwidth), pendaftaran baru dengan <code>{paymentStatus}</code> sementara pengguna yang sudah ada tetap bisa login (pengguna aktif bulanan), dan penulisan yang menambah data dengan <code>{paymentStatus}</code> sementara pembacaan dan penghapusan tetap berfungsi (ukuran database).",
+    "keep": "Tidak ada yang dihapus saat Anda melewati batas. Untuk pindah ke paket yang lebih kecil, proyek, anggota, penyimpanan file, dan ukuran database organisasi harus muat di paket itu dulu."
+  },
+  "rates": {
+    "title": "Tarif penggunaan",
+    "intro": "Tarif ini menjadi dasar estimasi biaya per proyek di Billing (Penagihan). Ini hanya estimasi dan tidak ditagihkan sebagai tambahan di atas paket.",
+    "usageCaption": "Penyimpanan, egress, dan request",
+    "itemColumn": "Item",
+    "rateColumn": "Tarif",
+    "storage": "Penyimpanan database dan file",
+    "egress": "Egress",
+    "apiRequests": "Request API",
+    "perGbMonth": "{rate} per GB-bulan",
+    "perGb": "{rate} per GB",
+    "perMillion": "{rate} per juta",
+    "included": "Termasuk",
+    "computeCaption": "Ukuran compute khusus yang direncanakan",
+    "sizeColumn": "Ukuran",
+    "memoryColumn": "Memori",
+    "perHourColumn": "Per jam",
+    "perMonthColumn": "Per bulan",
+    "shared": "Saat ini semua proyek berjalan di server database bersama, dan tidak ada CPU atau memori yang dicadangkan untuk satu proyek. Ukuran khusus di atas masih direncanakan dan belum dapat dipilih.",
+    "unavailable": "Tarif penggunaan sedang tidak tersedia."
+  },
+  "billing": {
+    "title": "Penagihan",
+    "advance": "Paket ditagih sesuai harga bulanannya, dalam dolar AS, di muka. Harga belum termasuk pajak yang berlaku. Batas Enterprise di atas batas awal ditagih sesuai kesepakatan dalam penawaran harga.",
+    "upgrade": "Pindah ke paket yang lebih tinggi langsung ditagih, dengan kredit untuk sisa periode berjalan yang belum terpakai (prorata).",
+    "cancel": "Batalkan kapan saja di Dashboard > Billing (Penagihan). Pembatalan, atau pindah ke paket yang lebih murah atau ke Free, berlaku pada akhir periode yang sudah dibayar. Pindah ke Free juga mengharuskan saldo terutang dilunasi lebih dulu.",
+    "card": "Paket berbayar menyimpan kartu untuk penagihan. Paket Free tidak memerlukan kartu.",
+    "trial": "Tidak ada uji coba gratis: paket Free adalah paket tanpa biaya.",
+    "failed": "Jika pembayaran perpanjangan gagal dan masih belum dibayar setelah {days, plural, other {# hari}}, akun organisasi dibekukan sampai pembayaran berhasil."
+  },
+  "faq": {
+    "title": "Pertanyaan",
+    "cost": {
+      "question": "Berapa biaya basefyio?",
+      "answer": "basefyio memiliki tiga paket: {free, select, listed {Free {freePrice} ({count, plural, other {{projects} proyek}}, database {database}, penyimpanan file {storage})} other {Free {freePrice}}}{pro, select, launch {; Pro {proPrice} per bulan, harga spesial peluncuran; harga normal {proRegular} per bulan berlaku saat masa peluncuran berakhir} regular {; Pro {proPrice} per bulan} other {}}; {launch, select, active {Enterprise mulai dari {enterprisePrice} per bulan, harga spesial peluncuran (harga awal normal {enterpriseRegular} per bulan)} other {Enterprise mulai dari {enterprisePrice} per bulan}}. Harga dalam dolar AS, belum termasuk pajak yang berlaku, dan ditagih bulanan; batas berlaku untuk seluruh organisasi."
+    },
+    "enterprise": {
+      "question": "Bagaimana harga Enterprise ditetapkan?",
+      "answer": "Enterprise mulai dari {price} per bulan{launch, select, active { (harga spesial peluncuran; harga awal normal {regular} per bulan)} other {}}. Itu mencakup {maxProjects, plural, other {# proyek}}, database {databaseGb, number} GB, penyimpanan file {fileStorageGb, number} GB, bandwidth {egressGbPerMonth, number} GB per bulan, {apiRequestsPerMonth, plural, other {# request API}} per bulan, dan Anda bisa langsung memilihnya. Jika pemakaian Anda melampaui batas ini, harga paketnya bisa lebih tinggi: Anda meminta asesmen, memberi tahu kami apa yang Anda jalankan, lalu kami berikan penawaran harga untuk selisihnya. Tidak ada yang ditambahkan ke tagihan secara otomatis."
+    },
+    "perProject": {
+      "question": "Apakah batas berlaku per proyek?",
+      "answer": "Tidak. Setiap batas berlaku untuk seluruh organisasi: ukuran database dan penyimpanan file adalah total dari semua proyeknya."
+    },
+    "overage": {
+      "question": "Apakah pemakaian di atas paket ditambahkan ke tagihan?",
+      "answer": "Tidak. Setiap paket ditagih sesuai harga bulanannya, dan Enterprise sesuai harga awalnya kecuali kami menyepakati penawaran harga untuk batas yang lebih tinggi. Ukuran database, penyimpanan file, bandwidth, dan request API tidak pernah ditambahkan ke tagihan."
+    },
+    "trial": {
+      "question": "Apakah ada uji coba gratis?",
+      "answer": "Tidak. Paket Free adalah paket tanpa biaya, dan tidak memerlukan kartu. Paket berbayar ditagih sejak hari Anda memilihnya."
+    },
+    "education": {
+      "question": "Apakah ada diskon untuk pendidikan?",
+      "answer": "Ada. Organisasi mendapat potongan {discount} dari harga bulanan paket Pro setelah pemiliknya memverifikasi alamat email akademik dengan kode yang dikirim ke alamat tersebut."
+    }
+  },
+  "planRows": {
+    "price": "Harga per bulan",
+    "members": "Anggota tim",
+    "functionsPerProject": "Fungsi per proyek",
+    "functionCalls": "Panggilan fungsi per bulan",
+    "functionDuration": "Durasi maksimal panggilan",
+    "functionMemory": "Memori fungsi",
+    "functionConcurrency": "Panggilan fungsi paralel",
+    "cronInterval": "Interval cron tersingkat",
+    "embeddings": "Embedding dengan key platform",
+    "support": "Dukungan"
+  },
+  "planValues": {
+    "noLimit": "Tanpa batas",
+    "included": "Termasuk",
+    "priority": "Prioritas"
+  }
+}

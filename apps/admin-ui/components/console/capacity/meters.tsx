@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { formatFixed } from '@/lib/billing-format';
 import { cn } from '@/lib/utils';
 
 /** Severity by utilization against the target: good below 70 % of the target, warning up to the target, critical beyond. */
@@ -58,12 +60,13 @@ export function Sparkline({
   className?: string;
   label?: string;
 }) {
+  const t = useTranslations('consoleCapacity.utilization');
   const w = 160;
   const h = 28;
   const values = points.map((p) => p.value);
   const present = values.filter((v): v is number => v !== null);
   if (present.length < 2) {
-    return <div className={cn('h-7 w-40 text-[10px] text-muted-foreground', className)}>no history yet</div>;
+    return <div className={cn('h-7 w-40 text-[10px] text-muted-foreground', className)}>{t('noHistory')}</div>;
   }
   const top = max && max > 0 ? max : Math.max(...present) || 1;
   const n = values.length;
@@ -86,10 +89,14 @@ export function Sparkline({
   );
 }
 
-export function fmtUnit(value: number, unit: string): string {
-  if (unit === 'MB') return value >= 1024 ? `${(value / 1024).toFixed(1)} GB` : `${Math.round(value)} MB`;
-  if (unit === 'GB') return `${value.toFixed(value >= 100 ? 0 : 1)} GB`;
-  if (unit === 'cores') return `${value.toFixed(2)} cores`;
-  if (unit === 'req/s') return `${value.toFixed(value >= 10 ? 0 : 2)} req/s`;
-  return `${Math.round(value)} ${unit}`;
+/** A measured value with its unit. Unit symbols stay as they are; "cores" is a word and is translated. */
+export function useFmtUnit(): (value: number, unit: string) => string {
+  const t = useTranslations('consoleCapacity.units');
+  return (value, unit) => {
+    if (unit === 'MB') return value >= 1024 ? `${formatFixed(value / 1024, 1)} GB` : `${Math.round(value)} MB`;
+    if (unit === 'GB') return `${formatFixed(value, value >= 100 ? 0 : 1)} GB`;
+    if (unit === 'cores') return t('cores', { value: formatFixed(value, 2) });
+    if (unit === 'req/s') return `${formatFixed(value, value >= 10 ? 0 : 2)} req/s`;
+    return `${Math.round(value)} ${unit}`;
+  };
 }

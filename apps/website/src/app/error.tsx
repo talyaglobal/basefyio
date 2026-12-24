@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useErrorText } from "@/lib/i18n/use-error-text";
 import { useSkewRecovery } from "@/lib/use-skew-recovery";
 import { Button } from "@/ui/button";
 import { Container } from "@/ui/container";
@@ -19,6 +20,7 @@ export default function SiteError({
   reset: () => void;
 }) {
   const { reloading, retry } = useSkewRecovery(error, reset);
+  const { text } = useErrorText();
 
   useEffect(() => {
     console.error("[SiteError]", error);
@@ -27,7 +29,7 @@ export default function SiteError({
   if (reloading) {
     return (
       <div role="status" className="flex min-h-[50vh] items-center justify-center text-body text-muted-foreground">
-        Updating to the latest version…
+        {text.updating}
       </div>
     );
   }
@@ -35,11 +37,11 @@ export default function SiteError({
   return (
     <Container className="flex min-h-[50vh] flex-col items-start justify-center gap-4 py-16">
       <Heading level={1} size="doc-h1">
-        Something went wrong
+        {text.title}
       </Heading>
-      <p className="text-prose text-muted-foreground">The page could not be shown. Please try again.</p>
+      <p className="text-prose text-muted-foreground">{text.body}</p>
       <Button variant="primary" onClick={retry}>
-        Try again
+        {text.retry}
       </Button>
     </Container>
   );

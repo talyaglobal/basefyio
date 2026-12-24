@@ -1,0 +1,190 @@
+{
+  "connection": {
+    "connectWith": "Bağlanma yöntemi",
+    "connectionString": "Bağlantı dizesi",
+    "hostAndPort": "Ana makine ve port",
+    "separateFields": "Ayrı alanlar",
+    "host": "Ana makine",
+    "port": "Port",
+    "portInvalid": "Port 1 ile 65535 arasında bir sayı olmalıdır.",
+    "database": "Veritabanı <optional>(isteğe bağlı)</optional>",
+    "databaseHint": "Sunucudaki veritabanlarını listelemek için boş bırakın. Bir veya birkaç veritabanı seçin: her biri ayrı bir yeni proje olur.",
+    "user": "Kullanıcı",
+    "password": "Parola",
+    "trust": "Bu sertifikaya güven",
+    "trustSelfSigned": "Bağlantı şifreli kalır ancak sunucunun sertifikası denetlenmez. Bunu yalnızca sizin kontrolünüzdeki, kendinden imzalı sertifikalı bir sunucu için kullanın.",
+    "serverCa": "Sunucu CA sertifikası (isteğe bağlı)",
+    "caPem": "CA sertifikası (PEM)",
+    "caHint": "Sunucunun sertifikasını imzalayan sertifika yetkilisi. En fazla 16 KB.",
+    "caHintCloud": "Sunucunun sertifikasını imzalayan sertifika yetkilisi, örneğin bir bulut sağlayıcısının kök sertifikası. En fazla 16 KB.",
+    "readOnlyUser": "Salt okunur bir kullanıcı kullanın",
+    "readOnlyIntro": "basefyio kaynağı yalnızca okur. Başka hiçbir şey yapamayan bir kullanıcı oluşturun:"
+  },
+  "appwrite": {
+    "endpoint": "API uç noktası",
+    "endpointHint": "Appwrite konsolunda projenin Settings bölümünde gösterilir, örneğin {url}. https:// kullanmalıdır.",
+    "projectId": "Proje kimliği",
+    "databaseId": "Veritabanı kimliği (isteğe bağlı)",
+    "everyDatabase": "Tüm veritabanları",
+    "databaseHint": "Projenin tüm veritabanlarını kopyalamak için boş bırakın; Bağlantıyı test et işleminden sonra bunun yerine birini seçebilirsiniz.",
+    "apiKey": "API anahtarı",
+    "apiKeyHint": "Yalnızca okuma kapsamlarına sahip bir anahtar oluşturun: databases.read, collections.read, attributes.read ve documents.read. TLS üzerinden bir kez gönderilir, yalnızca okuma için kullanılır ve kaydedilmez.",
+    "trustHint": "Bağlantı şifreli kalır ancak sunucunun sertifikası denetlenmez. Bunu yalnızca sizin kontrolünüzdeki, kendinden imzalı sertifika kullanan, kendi barındırdığınız bir sunucu için kullanın."
+  },
+  "couchbase": {
+    "stringHint": "Capella’nın veya kümenizin gösterdiği biçimde, bir veya daha fazla ana makine içeren bir couchbases:// dizesi. basefyio okumayı kümenin Query hizmeti üzerinden TLS ile (port 18093) yapar; bu nedenle bu port basefyio’nun adreslerini kabul etmelidir.",
+    "queryPort": "Query TLS portu",
+    "bucket": "Bucket <optional>(isteğe bağlı)</optional>",
+    "bucketHint": "Kümedeki bucket’ları listelemek için boş bırakın. Bir veya birkaç bucket seçin: her biri ayrı bir yeni proje olur. Bucket’ın tüm scope ve koleksiyonları listelenir; system scope’u dışarıda bırakılır.",
+    "userName": "Kullanıcı adı",
+    "passwordHint": "TLS üzerinden bir kez gönderilir ve kaydedilmez.",
+    "trustHint": "Bağlantı şifreli kalır ancak kümenin sertifikası denetlenmez. Bunu yalnızca sizin kontrolünüzdeki, kendinden imzalı sertifikalı bir küme için kullanın; Capella için aşağıya CA sertifikasını yapıştırın.",
+    "clusterCa": "Küme CA sertifikası (isteğe bağlı)",
+    "caHint": "Kümenin sertifikasını imzalayan sertifika yetkilisi (Capella: kümenin Security Certificate’ı). En fazla 16 KB.",
+    "readOnlyIntro": "basefyio kaynağı yalnızca okur: her ifade Query hizmetinin salt okunur bayrağıyla gönderilir. Yalnızca şu rollere sahip bir kullanıcı yeterlidir:",
+    "readOnlyRoles": "Bucket üzerinde {dataReader} ve {querySelect}",
+    "readOnlyIndex": "Koleksiyon anahtar sırasıyla okunur: 7.6’dan eski Couchbase Server sürümlerinde birincil dizin gerekir (koleksiyonda CREATE PRIMARY INDEX ON). Dizini olmayanlar Taşınmayanlar altında listelenir."
+  },
+  "mssql": {
+    "stringHint": "Bir ADO.NET dizesi (Server=...;Database=...), JDBC sqlserver:// dizesi veya mssql:// URL’si. İçinde veritabanı adı yoksa Bağlantıyı test et, sunucudaki veritabanlarını listeler; bir veya birkaçını seçersiniz (her biri için bir yeni proje). Parola içerdiği için maskelenir, TLS üzerinden bir kez gönderilir ve kaydedilmez. Şifreleme her zaman açıktır; yalnızca SQL Server oturum açma bilgileri desteklenir ve örnek adı yerine portu yazın.",
+    "readOnlyAfter": "Sunucu, basefyio’nun adreslerinden şifreli bağlantıları kabul etmelidir. Veritabanında SNAPSHOT yalıtımına izin veriliyorsa her tablo aynı andaki durumdan okunur."
+  },
+  "mysql": {
+    "stringHint": "Bir mysql:// veya mariadb:// dizesi. İçinde veritabanı adı yoksa Bağlantıyı test et, sunucudaki veritabanlarını listeler; bir veya birkaçını seçersiniz (her biri için bir yeni proje). Parola içerdiği için maskelenir, TLS üzerinden bir kez gönderilir ve kaydedilmez. Paroladaki özel karakterleri yüzde kodlamasıyla yazın.",
+    "readOnlyAfter": "Sunucu, basefyio’nun adreslerinden TLS bağlantılarını kabul etmelidir."
+  },
+  "pocketbase": {
+    "url": "PocketBase URL’si",
+    "urlHint": "PocketBase panelinin çalıştığı adres, /_/ olmadan. https:// kullanmalıdır; basefyio yalnızca okur.",
+    "signInWith": "Oturum açma yöntemi",
+    "modePassword": "Süper kullanıcı e-postası ve parolası",
+    "modeToken": "API token’ı",
+    "email": "Süper kullanıcı e-postası",
+    "token": "API token’ı",
+    "loginHint": "Tüm koleksiyonları okumak için süper kullanıcı gerekir. Oturum bilgisi TLS üzerinden bir kez gönderilir, yalnızca okuma için kullanılır ve kaydedilmez.",
+    "loginHintToken": "Tüm koleksiyonları okumak için süper kullanıcı gerekir. Oturum bilgisi TLS üzerinden bir kez gönderilir, yalnızca okuma için kullanılır ve kaydedilmez. Token, hâlâ geçerli bir süper kullanıcı kimlik doğrulama token’ı olmalıdır."
+  },
+  "batchSize": {
+    "copying": "{noun, select, bucket {{count, plural, one {{count} bucket} other {{count} bucket}}, {size}, yaklaşık {time} kopyalama} other {{count, plural, one {{count} veritabanı} other {{count} veritabanı}}, {size}, yaklaşık {time} kopyalama}}",
+    "known": "{noun, select, bucket {{count, plural, one {{count} bucket} other {{count} bucket}}, {size}} other {{count, plural, one {{count} veritabanı} other {{count} veritabanı}}, {size}}}",
+    "partlyKnown": "{noun, select, bucket {{count, plural, one {{count} bucket} other {{count} bucket}}, bilinen {size} ({unknown, plural, one {{unknown} boyut} other {{unknown} boyut}} bilinmiyor)} other {{count, plural, one {{count} veritabanı} other {{count} veritabanı}}, bilinen {size} ({unknown, plural, one {{unknown} boyut} other {{unknown} boyut}} bilinmiyor)}}",
+    "unknown": "{noun, select, bucket {{count, plural, one {{count} bucket} other {{count} bucket}}, boyut bilinmiyor} other {{count, plural, one {{count} veritabanı} other {{count} veritabanı}}, boyut bilinmiyor}}"
+  },
+  "batchPlan": {
+    "tables": "{noun, select, bucket {Seçilen her bucket’ın tüm tabloları kopyalanır} other {Seçilen her veritabanının tüm tabloları kopyalanır}}",
+    "collections": "{noun, select, bucket {Seçilen her bucket’ın tüm koleksiyonları kopyalanır} other {Seçilen her veritabanının tüm koleksiyonları kopyalanır}}",
+    "summary": "{noun, select, bucket {{size}. Her bucket ayrı bir proje olur; yani {count, plural, one {{count} yeni proje} other {{count} yeni proje}} art arda oluşturulup taşınır. Başlat, her bucket’ı kendi başlamasından hemen önce yeniden test eder.} other {{size}. Her veritabanı ayrı bir proje olur; yani {count, plural, one {{count} yeni proje} other {{count} yeni proje}} art arda oluşturulup taşınır. Başlat, her veritabanını kendi başlamasından hemen önce yeniden test eder.}}",
+    "noReview": "{noun, select, bucket {Her bucket’ın her koleksiyonu için önerilen düzen, inceleme yapılmadan kullanılır; incelemek için bir bucket’ı tek başına seçin. İnceleme gerektiren bir bucket (boyut sınırını aşan veya olduğu gibi kopyalanamayan koleksiyonları olan) başlatılmaz ve listede nedeni yazar.} other {Her veritabanının her koleksiyonu için önerilen düzen, inceleme yapılmadan kullanılır; incelemek için bir veritabanını tek başına seçin. İnceleme gerektiren bir veritabanı (boyut sınırını aşan veya olduğu gibi kopyalanamayan koleksiyonları olan) başlatılmaz ve listede nedeni yazar.}}"
+  },
+  "batchProgress": {
+    "status": {
+      "waiting": "Bekliyor",
+      "validating": "Test ediliyor",
+      "running": "Çalışıyor",
+      "done": "Tamam",
+      "failed": "Başarısız",
+      "cancelled": "Çalıştırılmadı"
+    },
+    "done": "{done} / {total} tamamlandı",
+    "failed": "{count} başarısız",
+    "notRun": "{count} çalıştırılmadı",
+    "keepOpen": "{noun, select, bucket {Son bucket bitene kadar bu pencereyi açık tutun: sıradaki bucket, öncekinin ardından buradan başlatılır.} other {Son veritabanı bitene kadar bu pencereyi açık tutun: sıradaki veritabanı, öncekinin ardından buradan başlatılır.}}",
+    "messages": "{count, plural, one {Konsolda {count} mesaj} other {Konsolda {count} mesaj}}"
+  },
+  "consoleLog": {
+    "title": "Konsol",
+    "lines": "{count, plural, one {{count} satır} other {{count} satır}}",
+    "linesLive": "{count, plural, one {{count} satır · canlı} other {{count} satır · canlı}}",
+    "paused": "Otomatik kaydırma duraklatıldı",
+    "jumpToLatest": "En sona git",
+    "copy": "Günlüğü kopyala",
+    "clear": "Temizle",
+    "empty": "Başlamak için kaynağı doğrulayın. Taşımanın her adımı gerçekleştikçe buraya yazılır.",
+    "copied": "Günlük kopyalandı",
+    "copyFailed": "Günlük kopyalanamadı"
+  },
+  "databaseList": {
+    "picked": "{noun, select, bucket {Bucket <name>{database}</name><rest> · {host} üzerindeki {total} bucket’tan biri</rest>} other {Veritabanı <name>{database}</name><rest> · {host} üzerindeki {total} veritabanından biri</rest>}}",
+    "pickedLabelled": "{noun, select, bucket {Bucket <name>{database}</name> ({label})<rest> · {host} üzerindeki {total} bucket’tan biri</rest>} other {Veritabanı <name>{database}</name> ({label})<rest> · {host} üzerindeki {total} veritabanından biri</rest>}}",
+    "change": "{noun, select, bucket {Bucket’ı değiştir} other {Veritabanını değiştir}}",
+    "none": "{noun, select, bucket {Bu oturum bilgisi sunucuda hiçbir bucket göremiyor. Bucket adını forma yazıp yeniden test edin.} other {Bu oturum bilgisi sunucuda hiçbir veritabanı göremiyor. Veritabanı adını forma yazıp yeniden test edin.}}",
+    "legendAll": "Kopyalanacak veritabanları",
+    "legendMany": "{noun, select, bucket {Taşınacak bucket’ları seçin} other {Taşınacak veritabanlarını seçin}}",
+    "legendOne": "{noun, select, bucket {Taşınacak bucket’ı seçin} other {Taşınacak veritabanını seçin}}",
+    "introAll": "Projenin tüm veritabanlarını kopyalayın veya birini seçin. Birini seçtiğinizde bağlantı onun için yeniden test edilir.",
+    "introManyTables": "{noun, select, bucket {{host} üzerinde {count, plural, one {{shown} bucket} other {{shown} bucket}}. Tablolarını seçmek için birini işaretleyin veya birkaçını işaretleyin: her biri ayrı bir yeni proje olur ve tüm tablolarıyla art arda taşınır.} other {{host} üzerinde {count, plural, one {{shown} veritabanı} other {{shown} veritabanı}}. Tablolarını seçmek için birini işaretleyin veya birkaçını işaretleyin: her biri ayrı bir yeni proje olur ve tüm tablolarıyla art arda taşınır.}}",
+    "introManyDocuments": "{noun, select, bucket {{host} üzerinde {count, plural, one {{shown} bucket} other {{shown} bucket}}. Koleksiyonlarını ve öneriyi incelemek için birini işaretleyin veya birkaçını işaretleyin: her biri ayrı bir yeni proje olur ve tüm koleksiyonlarıyla önerilen düzende art arda taşınır.} other {{host} üzerinde {count, plural, one {{shown} veritabanı} other {{shown} veritabanı}}. Koleksiyonlarını ve öneriyi incelemek için birini işaretleyin veya birkaçını işaretleyin: her biri ayrı bir yeni proje olur ve tüm koleksiyonlarıyla önerilen düzende art arda taşınır.}}",
+    "introOne": "{noun, select, bucket {{host} üzerinde {count, plural, one {{shown} bucket} other {{shown} bucket}}. Her taşımada bir bucket seçin; birini seçtiğinizde bağlantı onun için yeniden test edilir.} other {{host} üzerinde {count, plural, one {{shown} veritabanı} other {{shown} veritabanı}}. Her taşımada bir veritabanı seçin; birini seçtiğinizde bağlantı onun için yeniden test edilir.}}",
+    "filter": "{noun, select, bucket {Bucket’ları filtrele} other {Veritabanlarını filtrele}}",
+    "selectAll": "Tümünü seç",
+    "selectAllShown": "Gösterilenlerin tümünü seç",
+    "clear": "Temizle",
+    "noneSelected": "Seçim yok",
+    "selected": "{count} seçili: {size}",
+    "allDatabases": "Tüm veritabanları",
+    "sizeUnknown": "boyut bilinmiyor",
+    "noMatch": "{noun, select, bucket {Filtreyle eşleşen bucket yok.} other {Filtreyle eşleşen veritabanı yok.}}",
+    "continueWith": "{name} ile devam et",
+    "more": "{noun, select, bucket {Sunucuda burada listelenen ilk {limit} bucket’tan fazlası var. Başka birini kullanmak için adını forma yazın.} other {Sunucuda burada listelenen ilk {limit} veritabanından fazlası var. Başka birini kullanmak için adını forma yazın.}}"
+  },
+  "panes": {
+    "resizeColumns": "Kaynak ve hedef bölmelerini yeniden boyutlandır",
+    "resizeConsole": "Konsolu yeniden boyutlandır"
+  },
+  "proposal": {
+    "title": "Öneri",
+    "collections": "{count, plural, one {{count} koleksiyon} other {{count} koleksiyon}}",
+    "documents": "yaklaşık {count, plural, one {# belge} other {# belge}}",
+    "size": "yaklaşık {size}",
+    "time": "aşağı yukarı {time}",
+    "estimated": "{estimate} (bir örneklemden tahmin edildi)",
+    "selectOne": "Soldan en az bir koleksiyon seçin.",
+    "becomes": " şu olur: ",
+    "parent": " (üst yol: {path})",
+    "noSample": "Hiç belge örneklenmedi.",
+    "presence": ", örneklemin %{percent} kadarında",
+    "moreFields": "{count, plural, one {{count} alan daha} other {{count} alan daha}}",
+    "notMigrated": "Taşınmayacaklar",
+    "approved": "Onaylandı. Başlat tam olarak bu koleksiyonları kopyalar.",
+    "approve": "Öneriyi onayla"
+  },
+  "schemaOptions": {
+    "legend": "Kopyalanacak şema nesneleri",
+    "indexes": "Dizinleri kopyala",
+    "foreignKeys": "Yabancı anahtarları kopyala (başvuru bütünlüğü)",
+    "alwaysCopied": "Birincil anahtarlar ve benzersizlik kısıtlamaları her zaman kopyalanır.",
+    "needsPassword": "Veritabanı parolası gerekir: parola olmadan tablolar yalnızca birincil anahtarlarıyla yeniden oluşturulur."
+  },
+  "steps": {
+    "label": "Taşıma adımları",
+    "sourceType": "Kaynak türü",
+    "test": "Bağlantıyı test et",
+    "choose": "Verileri seç",
+    "review": "İncele ve başlat"
+  },
+  "tablePicker": {
+    "title": "{kind, select, collection {Koleksiyonlar} other {Tablolar}}",
+    "empty": "Kaynakta listelenen tablo yok. Kullanıcılar ve depolama yine de taşınabilir.",
+    "selected": "{total} içinden {selected} seçili",
+    "selectShown": "Gösterilenleri seç",
+    "selectAll": "Tümünü seç",
+    "clearShown": "Gösterilenleri temizle",
+    "clear": "Temizle",
+    "filter": "{kind, select, collection {Koleksiyonları filtrele} other {Tabloları filtrele}}",
+    "noMatch": "{kind, select, collection {Filtreyle eşleşen koleksiyon yok.} other {Filtreyle eşleşen tablo yok.}}",
+    "selectSchema": "{kind, select, collection {{schema} içindeki tüm koleksiyonları seç} other {{schema} içindeki tüm tabloları seç}}",
+    "selectSchemaFiltered": "{kind, select, collection {{schema} içinde filtreyle eşleşen tüm koleksiyonları seç} other {{schema} içinde filtreyle eşleşen tüm tabloları seç}}",
+    "aboutRows": "{unit, select, documents {yaklaşık {count, plural, one {# belge} other {# belge}}} other {yaklaşık {count, plural, one {# satır} other {# satır}}}}",
+    "indexes": "{count, plural, one {{count} dizin} other {{count} dizin}}",
+    "unique": "{count} benzersiz",
+    "hasPrimaryKey": "Birincil anahtarı var",
+    "primaryKey": "birincil anahtar",
+    "foreignKeysTo": "Yabancı anahtarlar: {tables}",
+    "foreignKeys": "{count, plural, one {{tables} için {count} yabancı anahtar} other {{tables} için {count} yabancı anahtar}}"
+  },
+  "duration": {
+    "seconds": "{count} sn",
+    "minutes": "{count} dk",
+    "hours": "{hours} sa"
+  }
+}

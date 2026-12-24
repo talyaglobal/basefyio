@@ -1,0 +1,57 @@
+{
+  "title": "프로젝트 비용",
+  "intro": "이번 결제 기간에 각 프로젝트의 컴퓨트, 스토리지, 트래픽을 합산한 금액입니다.",
+  "daysLeft": "{days, plural, other {#일 남음}}",
+  "updating": "금액은 표준 사용 요금으로 산정되며 {date}에 기간이 끝날 때까지 계속 갱신됩니다.",
+  "planNote": "<plan>{planName}</plan> 플랜은 월 정액으로 청구됩니다. 이 내역은 참고용 예상치이며 청구서에 추가되지 않습니다(데이터베이스 및 파일 스토리지 포함).{free, select, yes { Free 플랜은 $0이므로 이 금액은 청구되지 않습니다.} other {}}",
+  "currentPlan": "현재",
+  "storageNote": "파일 스토리지는 6시간마다 측정됩니다. 새 프로젝트는 표시되기까지 최대 6시간이 걸릴 수 있습니다.",
+  "storagePending": " 일부 프로젝트는 아직 파일 스토리지가 측정되지 않았습니다.",
+  "hideRates": "사용 요금 숨기기",
+  "showRates": "사용 요금 보기",
+  "compute": "컴퓨트",
+  "tierSize": "{vcpu} vCPU · {memory} GB",
+  "sharedNote": "공유 인프라의 프로젝트는 데이터베이스 사용 규모에 따라 크기가 정해집니다.",
+  "storage": "데이터베이스 및 파일 스토리지",
+  "egress": "송신 트래픽",
+  "apiRequests": "API 요청",
+  "rate": {
+    "included": "포함",
+    "hour": "{price}/시간",
+    "gbMonth": "{price}/GB·월",
+    "gb": "{price}/GB",
+    "million": "{price}/100만 건"
+  },
+  "noProjects": "이번 결제 기간에 활성 프로젝트가 없습니다.",
+  "sortBy": "정렬 기준",
+  "sort": {
+    "cost": "현재까지 비용 높은 순",
+    "projected": "예상 비용 높은 순",
+    "name": "이름"
+  },
+  "columns": {
+    "project": "프로젝트",
+    "soFar": "현재까지",
+    "projected": "예상"
+  },
+  "inactive": "휴지통에 있거나 비활성화된 프로젝트({count})",
+  "requests": "{count, plural, other {요청 #건}}",
+  "traffic": "트래픽 {size}",
+  "otherUsage": "기타 사용량",
+  "totalSoFar": "현재까지 사용 금액",
+  "totalProjected": "예상 사용 금액",
+  "footnote": "{other, select, yes {위 행의 합계는 조직의 사용량 카드와 일치합니다. 휴지통에 있거나 비활성화된 프로젝트, 그리고 이후 영구 삭제되었거나 다른 조직으로 이동한 프로젝트(기타 사용량)의 이번 기간 요청과 트래픽은 플랜 한도에 포함되지만 이 표에서는 금액에 반영되지 않습니다. 해당 프로젝트의 파일 스토리지와 데이터베이스 크기는 포함되지 않으며, 목록의 프로젝트만 이 수치에 반영됩니다.} other {위 행의 합계는 조직의 사용량 카드와 일치합니다. 휴지통에 있거나 비활성화된 프로젝트의 이번 기간 요청과 트래픽은 플랜 한도에 포함되지만 이 표에서는 금액에 반영되지 않습니다. 해당 프로젝트의 파일 스토리지와 데이터베이스 크기는 포함되지 않으며, 목록의 프로젝트만 이 수치에 반영됩니다.}}",
+  "row": {
+    "show": "{name}의 비용 상세 보기",
+    "hide": "{name}의 비용 상세 숨기기",
+    "compute": "{tier} 컴퓨트",
+    "line": {
+      "compute": "컴퓨트",
+      "database": "데이터베이스 스토리지",
+      "storage": "파일 스토리지",
+      "egress": "송신 트래픽",
+      "api_requests": "API 요청"
+    },
+    "computeHours": "{tier} · {hours, number}시간"
+  }
+}

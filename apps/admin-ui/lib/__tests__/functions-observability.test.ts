@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTranslator } from 'next-intl';
+import functions from '../../messages/en/functions.json';
 import { api } from '../api';
 import {
   LOG_SEARCH_MAX,
@@ -23,6 +25,10 @@ import {
   type FunctionMetrics,
   type MetricsPoint,
 } from '../functions';
+
+const schedules = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.schedules' });
+const problems = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.problems' });
+const summary = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.metrics.summary' });
 
 const point = (t: string, calls: number): MetricsPoint => ({
   t, calls, errors: 0, rejected: 0, coldStarts: 0, p50Ms: 10, p95Ms: 20, avgCpuMs: 5,
@@ -88,7 +94,7 @@ describe('metrics helpers', () => {
     const m = {
       totals: { calls: 1200, errors: 12, serverErrors: 3, rejected: 2, coldStarts: 4, p50Ms: 40, p95Ms: 1500, avgCpuMs: 8 },
     } as FunctionMetrics;
-    const s = metricsSummaryText(m);
+    const s = metricsSummaryText(m, summary);
     expect(s.calls).toContain('1,200 calls');
     expect(s.calls).toContain('(1%)');
     expect(s.duration).toContain('40 ms');
@@ -162,9 +168,9 @@ describe('schedule helpers', () => {
 
   it('describes a pending retry', () => {
     const fmt = (iso: string) => `<${iso}>`;
-    expect(retryNote({ retryAt: null, attempt: 0, maxRetries: 2 }, fmt)).toBeNull();
-    expect(retryNote({ retryAt: 'T', attempt: 1, maxRetries: 3 }, fmt)).toBe('retry at <T> (attempt 2 of 4)');
-    expect(retryNote({ retryAt: 'T', attempt: 9, maxRetries: 3 }, fmt)).toBe('retry at <T> (attempt 4 of 4)');
+    expect(retryNote({ retryAt: null, attempt: 0, maxRetries: 2 }, fmt, schedules)).toBeNull();
+    expect(retryNote({ retryAt: 'T', attempt: 1, maxRetries: 3 }, fmt, schedules)).toBe('retry at <T> (attempt 2 of 4)');
+    expect(retryNote({ retryAt: 'T', attempt: 9, maxRetries: 3 }, fmt, schedules)).toBe('retry at <T> (attempt 4 of 4)');
   });
 
   it('shortens long error text', () => {
@@ -181,32 +187,32 @@ describe('schedule helpers', () => {
 
 describe('alert form validation', () => {
   it('parses an email list', () => {
-    expect(parseEmailList('')).toEqual({ emails: [], problem: null });
-    expect(parseEmailList('A@x.com, b@x.com;a@x.com\nc@x.com')).toEqual({ emails: ['a@x.com', 'b@x.com', 'c@x.com'], problem: null });
-    expect(parseEmailList('nope').problem).toMatch(/not a valid/);
-    expect(parseEmailList('a@x.com b@x.com c@x.com d@x.com e@x.com f@x.com').problem).toMatch(/at most 5/);
-    expect(parseEmailList('a@x.com b@x.com c@x.com d@x.com e@x.com').problem).toBeNull();
+    expect(parseEmailList('', problems)).toEqual({ emails: [], problem: null });
+    expect(parseEmailList('A@x.com, b@x.com;a@x.com\nc@x.com', problems)).toEqual({ emails: ['a@x.com', 'b@x.com', 'c@x.com'], problem: null });
+    expect(parseEmailList('nope', problems).problem).toMatch(/not a valid/);
+    expect(parseEmailList('a@x.com b@x.com c@x.com d@x.com e@x.com f@x.com', problems).problem).toMatch(/at most 5/);
+    expect(parseEmailList('a@x.com b@x.com c@x.com d@x.com e@x.com', problems).problem).toBeNull();
   });
 
   it('accepts only https webhook URLs', () => {
-    expect(webhookUrlProblem('')).toBeNull();
-    expect(webhookUrlProblem('https://example.com/hook')).toBeNull();
-    expect(webhookUrlProblem('http://example.com/hook')).toMatch(/https/);
-    expect(webhookUrlProblem('example.com')).toMatch(/full URL/);
-    expect(webhookUrlProblem('https://user:pw@example.com/')).toMatch(/user name/);
+    expect(webhookUrlProblem('', problems)).toBeNull();
+    expect(webhookUrlProblem('https://example.com/hook', problems)).toBeNull();
+    expect(webhookUrlProblem('http://example.com/hook', problems)).toMatch(/https/);
+    expect(webhookUrlProblem('example.com', problems)).toMatch(/full URL/);
+    expect(webhookUrlProblem('https://user:pw@example.com/', problems)).toMatch(/user name/);
   });
 
   it('bounds the threshold and the minimum calls', () => {
-    expect(thresholdProblem(1)).toBeNull();
-    expect(thresholdProblem(100)).toBeNull();
-    expect(thresholdProblem(0)).not.toBeNull();
-    expect(thresholdProblem(101)).not.toBeNull();
-    expect(thresholdProblem(2.5)).not.toBeNull();
-    expect(thresholdProblem(Number.NaN)).not.toBeNull();
-    expect(minCallsProblem(1)).toBeNull();
-    expect(minCallsProblem(10000)).toBeNull();
-    expect(minCallsProblem(10001)).not.toBeNull();
-    expect(minCallsProblem(0)).not.toBeNull();
+    expect(thresholdProblem(1, problems)).toBeNull();
+    expect(thresholdProblem(100, problems)).toBeNull();
+    expect(thresholdProblem(0, problems)).not.toBeNull();
+    expect(thresholdProblem(101, problems)).not.toBeNull();
+    expect(thresholdProblem(2.5, problems)).not.toBeNull();
+    expect(thresholdProblem(Number.NaN, problems)).not.toBeNull();
+    expect(minCallsProblem(1, problems)).toBeNull();
+    expect(minCallsProblem(10000, problems)).toBeNull();
+    expect(minCallsProblem(10001, problems)).not.toBeNull();
+    expect(minCallsProblem(0, problems)).not.toBeNull();
   });
 });
 

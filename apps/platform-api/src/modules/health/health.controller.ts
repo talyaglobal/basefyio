@@ -5,8 +5,7 @@ import { CronLeaderService } from '../cluster/cron-leader.service';
 import { EmailService } from '../email/email.service';
 import { drainState } from '../../common/utils/drain-state';
 import { releaseStage } from '../../common/utils/release-stage';
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const PLATFORM_VERSION: string = require('../../../package.json').version;
+import { PLATFORM_VERSION, runningTag } from '../../common/utils/running-release';
 import { HealthService } from './health.service';
 
 type ReadinessBody =
@@ -36,7 +35,7 @@ export async function buildHealthReport(email: EmailService, health: HealthServi
     instance: {
       id: leader.getInstanceId(),
       role: leader.getRole(),
-      imageTag: process.env.IMAGE_TAG || 'unknown',
+      imageTag: runningTag() ?? 'unknown',
     },
   };
 }

@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "{name} in den Papierkorb verschieben",
+    "description": "{hours, plural, one {Das Projekt funktioniert sofort nicht mehr und bleibt # Stunde im Papierkorb. Bis dahin kann der Team-Eigentümer es unter Projekte → Papierkorb wiederherstellen; danach wird es mit allen Daten endgültig gelöscht.} other {Das Projekt funktioniert sofort nicht mehr und bleibt # Stunden im Papierkorb. Bis dahin kann der Team-Eigentümer es unter Projekte → Papierkorb wiederherstellen; danach wird es mit allen Daten endgültig gelöscht.}}",
+    "warning": "{hours, plural, one {Nach # Stunde im Papierkorb können Datenbank, Dateien, Nutzer und Einstellungen von {name} nicht wiederhergestellt werden.} other {Nach # Stunden im Papierkorb können Datenbank, Dateien, Nutzer und Einstellungen von {name} nicht wiederhergestellt werden.}}",
+    "branches": "{count, plural, one {# Preview-Branch wird mit in den Papierkorb verschoben:} other {# Preview-Branches werden mit in den Papierkorb verschoben:}}",
+    "branchesNote": "Wird das Projekt später wiederhergestellt, kommen sie nicht mit zurück; jeder Branch wird einzeln wiederhergestellt.",
+    "why": "Warum löschen Sie es? (optional)",
+    "details": "Was möchten Sie uns noch sagen?",
+    "detailsPlaceholder": "Was möchten Sie uns noch sagen? (optional)",
+    "typeName": "Geben Sie zur Bestätigung <strong>{name}</strong> ein.",
+    "namePlaceholder": "Projektname",
+    "cancel": "Abbrechen",
+    "confirm": "In den Papierkorb",
+    "moving": "Wird verschoben …",
+    "moved": "„{name}“ in den Papierkorb verschoben",
+    "failed": "Das Projekt konnte nicht in den Papierkorb verschoben werden"
+  },
+  "reasons": {
+    "performance": "Leistung oder Zuverlässigkeit unzureichend.",
+    "trust": "Ich habe das Vertrauen in das Unternehmen oder seine weitere Richtung verloren.",
+    "exploring": "Ich habe nur ausprobiert, oder es war ein Hobby-/Studienprojekt.",
+    "cancelled": "Mein Projekt wurde abgebrochen oder zurückgestellt.",
+    "support": "Ich war mit dem Kundensupport nicht zufrieden.",
+    "pricing_unpredictable": "Die Preise sind unberechenbar und schwer zu budgetieren.",
+    "too_expensive": "Zu teuer",
+    "missing_feature": "basefyio fehlt eine bestimmte Funktion, die ich brauche.",
+    "company_closed": "Mein Unternehmen hat den Betrieb eingestellt oder wurde übernommen.",
+    "difficult": "Ich fand es schwierig zu benutzen oder damit zu entwickeln.",
+    "none": "Nichts davon"
+  }
+}

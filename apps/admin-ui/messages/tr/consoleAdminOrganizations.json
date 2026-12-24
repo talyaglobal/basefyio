@@ -1,0 +1,117 @@
+{
+  "flags": {
+    "onDescription": "Bu değişiklik yalnızca sizin hesabınızı değil, panelin TÜM kullanıcılarını yaklaşık 30 saniye içinde etkiler. İstediğiniz zaman yeniden kapatabilirsiniz.",
+    "offDescription": "Bu değişiklik yalnızca sizin hesabınızı değil, panelin TÜM kullanıcılarını yaklaşık 30 saniye içinde etkiler. İstediğiniz zaman yeniden açabilirsiniz.",
+    "onConfirm": "Herkes için aç",
+    "offConfirm": "Herkes için kapat",
+    "failed": "Bayrak değiştirilemedi",
+    "organizations_ui": {
+      "switch": "Organizasyon arayüzü",
+      "label": "Paneldeki organizasyon sayfaları",
+      "hint": "Organizasyon sayfalarını, oluşturma sihirbazını ve üst bardaki değiştiriciyi 30 saniye içinde tüm panel kullanıcıları için açar. API yolları her zaman açıktır.",
+      "onTitle": "Organizasyon sayfaları açılsın mı?",
+      "offTitle": "Organizasyon sayfaları kapatılsın mı?",
+      "onDone": "Organizasyon sayfaları açıldı",
+      "offDone": "Organizasyon sayfaları kapatıldı"
+    },
+    "nav_v2": {
+      "switch": "Yeni gezinme",
+      "label": "Herkes için yeni gezinme (nav_v2)",
+      "hint": "Sadeleştirmenin 1. aşaması: tek kenar çubuğu, gruplanmış proje menüsü, Bağlan düğmesi, ⌘K. 30 saniye içinde herkes için açılır; kapatmak mevcut gezinmeyi geri getirir.",
+      "onTitle": "Yeni gezinme açılsın mı?",
+      "offTitle": "Yeni gezinme kapatılsın mı?",
+      "onDone": "Yeni gezinme herkes için açıldı",
+      "offDone": "Yeni gezinme kapatıldı"
+    },
+    "guided_tours": {
+      "switch": "Rehberli turlar",
+      "label": "Herkes için rehberli turlar",
+      "hint": "Otomatik sayfa turları, üst bardaki Tur düğmesi ve Hesap kartı. 30 saniye içinde herkes için açılır; kapatmak bunları yeniden gizler.",
+      "onTitle": "Rehberli turlar açılsın mı?",
+      "offTitle": "Rehberli turlar kapatılsın mı?",
+      "onDone": "Rehberli turlar herkes için açıldı",
+      "offDone": "Rehberli turlar kapatıldı"
+    }
+  },
+  "title": "Organizasyonlar",
+  "search": "Ad, sahip, kimlik ara…",
+  "searchLabel": "Organizasyonlarda ara",
+  "sort": {
+    "label": "Sırala",
+    "newest": "En yeni",
+    "projects": "En çok proje",
+    "members": "En çok üye",
+    "name": "Ad"
+  },
+  "kind": {
+    "label": "Tür",
+    "all": "Tümü"
+  },
+  "mine": {
+    "nav_v2": {
+      "hint": "Yeni gezinmeyi herkesten önce yalnızca bu hesapta deneyin. Ardından paneli yenileyin.",
+      "offDone": "Yeni gezinme hesabınız için kapatıldı",
+      "onDone": "Yeni gezinme hesabınız için açıldı (paneli yenileyin)",
+      "on": "Yeni gezinme: bende açık",
+      "try": "Yeni gezinme: hesabımda dene"
+    },
+    "guided_tours": {
+      "hint": "Rehberli turları herkesten önce yalnızca bu hesapta deneyin. Ardından paneli yenileyin.",
+      "offDone": "Rehberli turlar hesabınız için kapatıldı",
+      "onDone": "Rehberli turlar hesabınız için açıldı (paneli yenileyin)",
+      "on": "Rehberli turlar: bende açık",
+      "try": "Rehberli turlar: hesabımda dene"
+    },
+    "ai_panel_v2": {
+      "hint": "Yeni yapay zekâ asistanı panelini herkesten önce yalnızca bu hesapta deneyin. Ardından paneli yenileyin.",
+      "offDone": "Yeni yapay zekâ paneli hesabınız için kapatıldı",
+      "onDone": "Yeni yapay zekâ paneli hesabınız için açıldı (paneli yenileyin)",
+      "on": "Yeni yapay zekâ paneli: bende açık",
+      "try": "Yeni yapay zekâ paneli: hesabımda dene"
+    },
+    "enrolled": "{count, plural, one {(# hesapta açık)} other {(# hesapta açık)}}"
+  },
+  "column": {
+    "organization": "Organizasyon",
+    "kind": "Tür",
+    "plan": "Plan",
+    "owner": "Sahip",
+    "members": "Üyeler",
+    "projects": "Projeler",
+    "publicId": "Açık kimlik",
+    "created": "Oluşturulma",
+    "action": "İşlem"
+  },
+  "noMatch": "Eşleşen organizasyon yok.",
+  "internal": {
+    "badgeHint": "İç organizasyon: müşteri göstergelerine (MRR, ödeme yapan organizasyonlar, müşteri sayıları, kapasite profili) dahil edilmez",
+    "badge": "İç",
+    "markTitle": "Organizasyonu iç olarak işaretle",
+    "unmarkTitle": "Organizasyonu müşteri olarak işaretle",
+    "markDescription": "“{name}” iç organizasyon olarak işaretlensin mi? Müşteri göstergelerinden çıkarılır: sözleşmeli MRR, ödeme yapan organizasyonlar, müşteri sayıları ve kapasite profili artık onu (projeleri ve abonelikleri dahil) içermez. “İç (göstergelere dahil değil)” ile başlayan satırda sayılarak görünür kalır; faturalandırmasında ve üyelerinde hiçbir şey değişmez.",
+    "unmarkDescription": "“{name}” yeniden müşteri organizasyonu olarak işaretlensin mi? Bundan sonra müşteri göstergelerinde (sözleşmeli MRR, ödeme yapan organizasyonlar, müşteri sayıları ve kapasite profili) sayılır.",
+    "markConfirm": "İç olarak işaretle",
+    "unmarkConfirm": "Müşteri olarak işaretle",
+    "marked": "“{name}” artık iç organizasyon (müşteri göstergelerine dahil değil)",
+    "unmarked": "“{name}” artık müşteri olarak sayılıyor",
+    "failed": "Organizasyon değiştirilemedi",
+    "unmark": "Müşteri olarak işaretle",
+    "mark": "İç olarak işaretle"
+  },
+  "projects": {
+    "hint": "Etkin · Devre dışı",
+    "counts": "{deactivated, plural, one {({active} · {deactivated} devre dışı)} other {({active} · {deactivated} devre dışı)}}"
+  },
+  "migrated": "{date} tarihinde taşındı",
+  "notMigrated": "Henüz taşınmadı",
+  "delete": {
+    "hasProjects": "Bu organizasyonu kaldırmak için önce projeleri silin",
+    "title": "Organizasyonu sil",
+    "confirm": "Organizasyonu sil",
+    "description": "“{name}” silinsin mi? Bu işlem geri alınamaz.",
+    "done": "“{name}” organizasyonu silindi",
+    "failed": "Organizasyon silinemedi",
+    "busy": "Siliniyor...",
+    "button": "Sil"
+  }
+}

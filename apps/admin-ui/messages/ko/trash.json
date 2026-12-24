@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "{name} 프로젝트를 휴지통으로 이동",
+    "description": "{hours, plural, other {프로젝트는 즉시 작동을 멈추고 #시간 동안 휴지통에 남습니다. 그때까지는 팀 소유자가 ‘프로젝트 → 휴지통’에서 복원할 수 있으며, 이후에는 모든 데이터와 함께 영구적으로 삭제됩니다.}}",
+    "warning": "{hours, plural, other {휴지통에서 #시간이 지나면 {name}의 데이터베이스, 파일, 사용자, 설정은 복구할 수 없습니다.}}",
+    "branches": "{count, plural, other {프리뷰 브랜치 #개도 함께 휴지통으로 이동합니다:}}",
+    "branchesNote": "나중에 프로젝트를 복원해도 브랜치는 돌아오지 않으며, 브랜치는 각각 복원해야 합니다.",
+    "why": "삭제하는 이유는 무엇인가요? (선택 사항)",
+    "details": "그 밖에 알려 주실 내용",
+    "detailsPlaceholder": "그 밖에 알려 주실 내용(선택 사항)",
+    "typeName": "확인하려면 다음을 입력하세요: <strong>{name}</strong>",
+    "namePlaceholder": "프로젝트 이름",
+    "cancel": "취소",
+    "confirm": "휴지통으로 이동",
+    "moving": "이동 중…",
+    "moved": "‘{name}’ 프로젝트를 휴지통으로 이동했습니다",
+    "failed": "프로젝트를 휴지통으로 이동하지 못했습니다"
+  },
+  "reasons": {
+    "performance": "성능이나 안정성이 부족했습니다.",
+    "trust": "회사나 향후 방향에 대한 신뢰를 잃었습니다.",
+    "exploring": "그냥 둘러보는 중이었거나 취미/학생 프로젝트였습니다.",
+    "cancelled": "프로젝트가 취소되었거나 보류되었습니다.",
+    "support": "받은 고객 지원에 만족하지 못했습니다.",
+    "pricing_unpredictable": "요금을 예측하기 어려워 예산을 세우기 힘듭니다.",
+    "too_expensive": "너무 비쌈",
+    "missing_feature": "basefyio에 필요한 특정 기능이 없습니다.",
+    "company_closed": "회사가 폐업했거나 인수되었습니다.",
+    "difficult": "사용하거나 개발하기가 어려웠습니다.",
+    "none": "위에 해당 없음"
+  }
+}

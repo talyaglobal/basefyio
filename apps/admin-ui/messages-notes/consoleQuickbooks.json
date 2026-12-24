@@ -1,0 +1,18 @@
+{
+  "disconnectDialog.confirm": "Button (verb).",
+  "disconnected": "Short confirmation after disconnecting.",
+  "intro": "\"Sales Receipt\" is the name of a document type in QuickBooks.",
+  "since": "Follows the connection environment: connected since this date and time.",
+  "stats.inQuickbooks": "Number of sales that are recorded in QuickBooks.",
+  "stats.deleted": "Number of receipts that were deleted in QuickBooks. QB is short for QuickBooks.",
+  "stats.failed": "Number of syncs that failed.",
+  "shown": "How many receipts the table shows.",
+  "columns.docNumber": "Column: document number of the receipt.",
+  "columns.note": "Noun: the private note on a receipt.",
+  "columns.when": "Column: date and time of the sync.",
+  "columns.receipt": "Noun: link to the receipt.",
+  "status": "State of one sync, shown as a small badge in lower case.",
+  "suspect.title": "Heading: {count} syncs and their total {amount}.",
+  "retry": "Button (verb).",
+  "suspect.latest": "Only the newest {count} of the syncs are in the table."
+}

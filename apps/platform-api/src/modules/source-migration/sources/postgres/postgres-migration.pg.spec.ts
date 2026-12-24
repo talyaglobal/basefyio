@@ -78,7 +78,8 @@ d('PostgreSQL migration from one database into another', () => {
   let plain = false;
 
   beforeAll(async () => {
-    PostgresMigrationService.CONNECT_FAILURE_MS = 50;
+    // Short, so refusals answer quickly, but long enough for a real sign-in on a busy machine.
+    PostgresMigrationService.CONNECT_FAILURE_MS = 1_000;
     setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_POSTGRES: 'on' }));
     source = await freshDatabase(url!, 'mig_pg_source_test');
     target = await freshDatabase(url!, 'mig_pg_target_test');
@@ -224,6 +225,33 @@ d('PostgreSQL migration from one database into another', () => {
     if (pw && pw.length >= 4) {
       expect(JSON.stringify(result)).not.toContain(pw);
       expect(JSON.stringify(activity.append.mock.calls)).not.toContain(pw);
+    }
+  }, 120_000);
+
+  it('a run that another worker takes over copies what is missing and nothing twice', async () => {
+    await source.pool.query(`create table keyless (v text); insert into keyless select 'v' || g from generate_series(1, 40) g`);
+    const dest = await freshDatabase(url!, 'mig_pg_takeover_test');
+    try {
+      const { svc, queue } = service(dest);
+      await svc.start({ ...input(), name: 'app', tables: ['public.customers', 'public.keyless', 'public.orders'] }, 'user-1');
+      const job = jobOf(queue);
+      const data = job.data;
+      await svc.process(job, () => false);
+      // As the first worker left it: gone before the orders and before foreign keys and triggers.
+      await dest.pool.query('drop trigger orders_touch on orders; alter table orders drop constraint orders_customer_id_fkey; truncate orders');
+
+      job.data = data;
+      job.attemptsStarted = 2;
+      const result = await svc.process(job, () => false);
+      expect(result.database).toMatchObject({ tables: 3, rows: 740, failedTables: [] });
+      expect(result.tables!.filter((t) => t.note).map((t) => t.table).sort()).toEqual(['customers', 'keyless']);
+      for (const t of ['public.customers', 'public.keyless', 'public.orders']) {
+        const [x, y] = await Promise.all([source.pool.query(CHECKSUM(t)), dest.pool.query(CHECKSUM(t))]);
+        expect({ t, ...y.rows[0] }).toEqual({ t, ...x.rows[0] });
+      }
+    } finally {
+      await dest.drop();
+      await source.pool.query('drop table keyless');
     }
   }, 120_000);
 

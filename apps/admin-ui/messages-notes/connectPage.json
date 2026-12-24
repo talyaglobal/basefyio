@@ -1,0 +1,11 @@
+{
+  "title": "The page with the addresses and keys of the project. Where the word also means signing in, say what is connected to.",
+  "secret": "Buttons that show or hide a password or key. Verbs. {label} is the name of the field, e.g. Password.",
+  "mode.label": "{mode} is Pooler or Direct; a short bold lead before an explanation.",
+  "copiedValues": "{format} is ENV or JSON.",
+  "tabs": "Two tab buttons; little room. “Raw Editor” is the name of a view.",
+  "roles.namePart": "Placeholder shown inside an example role name.",
+  "roles.name": "{role} is an example of the full role name.",
+  "apiKeys": "The API keys block of the same page. “anon key” and “service key” are names of the keys.",
+  "apiKeys.lastUsed": "{when} is a date with a time."
+}

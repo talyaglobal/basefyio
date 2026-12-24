@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Optional, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Post, Query, UseGuards, UseInterceptors } from '@nestjs/common';
 import { JwtOrPlatformTokenGuard } from '../../../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../../../api-tokens/scopes.guard';
 import { Scopes } from '../../../api-tokens/scopes.decorator';
@@ -13,6 +13,7 @@ import { CouchbaseMigrationService } from '../couchbase/couchbase-migration.serv
 import { MssqlMigrationService } from '../mssql/mssql-migration.service';
 import { PocketbaseMigrationService } from '../pocketbase/pocketbase-migration.service';
 import { AppwriteMigrationService } from '../appwrite/appwrite-migration.service';
+import { TextCodesInterceptor } from '../../../../common/text-codes/text-codes.interceptor';
 
 /**
  * Migration sources beyond the Supabase import (plan: migration-sources, section 1). Guards and scopes are those of
@@ -21,6 +22,7 @@ import { AppwriteMigrationService } from '../appwrite/appwrite-migration.service
  */
 @Controller('projects/migrate')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+@UseInterceptors(TextCodesInterceptor)
 export class FirestoreMigrationController {
   constructor(
     private readonly firestore: FirestoreMigrationService,

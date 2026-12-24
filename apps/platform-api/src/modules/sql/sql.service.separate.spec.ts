@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 jest.mock('../projects/projects.service', () => ({ ProjectsService: class {} }));
 
 import { SqlService } from './sql.service';
+import { exactValueTypes } from '../../common/pg/exact-values';
 
 /** "Run statements separately" in the SQL editor (#325). */
 function harness() {
@@ -50,7 +51,7 @@ describe('SqlService.execute separateStatements (#325)', () => {
       'create table qa_a(id int)',
       'select * from no_such_tbl',
       'select 1 as x',
-      'ROLLBACK',
+      'ROLLBACK; SET SESSION AUTHORIZATION DEFAULT; RESET ALL; DISCARD TEMP; SELECT pg_advisory_unlock_all()',
     ]);
     expect(res.mode).toBe('separate');
     expect(res.succeeded).toBe(2);
@@ -59,6 +60,18 @@ describe('SqlService.execute separateStatements (#325)', () => {
     expect(res.statements[1]).toMatchObject({ index: 2, line: 2, error: expect.stringContaining('does not exist') });
     expect(res.rows).toEqual([{ x: 1 }]);
     expect(prisma.sqlAuditLog.create.mock.calls[0][0].data.error).toBe('1 of 3 statements failed');
+  });
+
+  it('reads exact values in both modes, only when asked', async () => {
+    const { svc, client } = harness();
+    const typed = () => client.query.mock.calls.filter((c) => c[0]?.types === exactValueTypes).length;
+    await svc.execute('p1', 'select 1', 'u1', { separateStatements: true });
+    await svc.execute('p1', 'select 1', 'u1');
+    expect(typed()).toBe(0);
+    await svc.execute('p1', 'select 1', 'u1', { separateStatements: true, exactValues: true });
+    expect(typed()).toBe(1);
+    await svc.execute('p1', 'select 1', 'u1', { exactValues: true });
+    expect(typed()).toBeGreaterThan(1);
   });
 
   it('keeps dollar-quoted bodies in one statement', async () => {
@@ -112,7 +125,11 @@ describe('SqlService.execute separateStatements skips what the SQL guard refuses
     const { svc, client, prisma, activity } = harness();
     const res: any = await svc.execute('p1', bundle, 'u1', { separateStatements: true });
     // Nothing refused reaches the database.
-    expect(texts(client)).toEqual(['create table qa_g(id int)', 'select 1 as x', 'ROLLBACK']);
+    expect(texts(client)).toEqual([
+      'create table qa_g(id int)',
+      'select 1 as x',
+      'ROLLBACK; SET SESSION AUTHORIZATION DEFAULT; RESET ALL; DISCARD TEMP; SELECT pg_advisory_unlock_all()',
+    ]);
     expect(res.succeeded).toBe(2);
     expect(res.failed).toBe(0);
     expect(res.skipped).toBe(4);

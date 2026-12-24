@@ -181,3 +181,32 @@ export function classifyKeycloakUserError(
   }
   return null;
 }
+
+/** The realm calls {@link setRealmPassword} needs. */
+interface PasswordRealm {
+  resetRealmUserPassword(realm: string, userId: string, password: string): Promise<void>;
+  getRealmPolicies(realm: string): Promise<{ passwordPolicy?: string }>;
+}
+
+/**
+ * Sets a user's password. A password the realm's policy refuses is reported through `refuse` with the
+ * rule it misses; Keycloak's own answer to it would reach the caller as a 500.
+ */
+export async function setRealmPassword(
+  keycloak: PasswordRealm,
+  realm: string,
+  userId: string,
+  password: string,
+  refuse: (message: string) => Error,
+): Promise<void> {
+  try {
+    await keycloak.resetRealmUserPassword(realm, userId, password);
+  } catch (err) {
+    const policies = await Promise.resolve()
+      .then(() => keycloak.getRealmPolicies(realm))
+      .catch(() => null);
+    const known = classifyKeycloakUserError(err, { password, passwordPolicy: policies?.passwordPolicy });
+    if (known?.code === 'weak_password') throw refuse(known.message);
+    throw err;
+  }
+}

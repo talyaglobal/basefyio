@@ -2,12 +2,16 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Terminal, CheckCircle, XCircle, Loader2, RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
 import { classifyCliStateError } from '@/lib/cli-authorize-error';
 import { getAccessToken, getRefreshToken, clearTokens } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { CliPasswordConfirm } from './cli-password-confirm';
+
+/** What the CLI may do, as messages of `auth.cli.permissions`. */
+const PERMISSIONS = ['projects', 'migrations', 'secrets'] as const;
 
 /** An https (or local http) OpenID Connect authorization URL, nothing else. */
 function isKeycloakAuthUrl(raw: string): boolean {
@@ -21,6 +25,7 @@ function isKeycloakAuthUrl(raw: string): boolean {
 }
 
 function CliAuthorizeContent() {
+  const t = useTranslations('auth.cli');
   const searchParams = useSearchParams();
   const cliState = searchParams.get('cli_state');
 
@@ -120,9 +125,9 @@ function CliAuthorizeContent() {
       <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
         <div className="max-w-sm w-full text-center space-y-4 rounded-lg border bg-card p-8">
           <XCircle className="mx-auto h-10 w-10 text-destructive" />
-          <h1 className="text-lg font-semibold">Could not reach basefyio</h1>
+          <h1 className="text-lg font-semibold">{t('unreachableTitle')}</h1>
           <p className="text-sm text-muted-foreground">
-            The connection failed for a moment. You are still signed in; try again.
+            {t('unreachableText')}
           </p>
           <Button
             className="w-full"
@@ -132,7 +137,7 @@ function CliAuthorizeContent() {
             }}
           >
             <RefreshCw className="mr-2 h-4 w-4" />
-            Try again
+            {t('retry')}
           </Button>
         </div>
       </div>
@@ -144,10 +149,12 @@ function CliAuthorizeContent() {
       <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
         <div className="max-w-sm w-full text-center space-y-4 rounded-lg border bg-card p-8">
           <XCircle className="mx-auto h-10 w-10 text-destructive" />
-          <h1 className="text-lg font-semibold">Session expired or invalid</h1>
+          <h1 className="text-lg font-semibold">{t('invalidTitle')}</h1>
           <p className="text-sm text-muted-foreground">
-            This CLI session has expired or is invalid. Run{' '}
-            <code className="font-mono bg-muted px-1 rounded text-xs">basefyio login</code> again to start a new session.
+            {t.rich('invalidText', {
+              command: 'basefyio login',
+              code: (words) => <code className="font-mono bg-muted px-1 rounded text-xs">{words}</code>,
+            })}
           </p>
         </div>
       </div>
@@ -163,16 +170,16 @@ function CliAuthorizeContent() {
             <Terminal className="h-6 w-6" />
           </div>
           <div className="text-center">
-            <h1 className="text-xl font-semibold">Connect CLI to your account</h1>
+            <h1 className="text-xl font-semibold">{t('title')}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              The basefyio CLI is requesting access to your account.
+              {t('intro')}
             </p>
           </div>
         </div>
 
         {email && (
           <p className="text-center text-sm">
-            Signed in as <span className="font-medium">{email}</span>
+            {t.rich('signedInAs', { email, strong: (words) => <span className="font-medium">{words}</span> })}
             <br />
             <button
               type="button"
@@ -180,21 +187,17 @@ function CliAuthorizeContent() {
               disabled={actionLoading}
               className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
             >
-              Not you? Switch account
+              {t('switchAccount')}
             </button>
           </p>
         )}
 
         {/* Permissions list */}
         <ul className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
-          {[
-            'Read and manage your projects',
-            'Run database migrations',
-            'Access secrets and environment variables',
-          ].map((item) => (
+          {PERMISSIONS.map((item) => (
             <li key={item} className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 shrink-0 text-primary" />
-              <span>{item}</span>
+              <span>{t(`permissions.${item}`)}</span>
             </li>
           ))}
         </ul>
@@ -207,7 +210,7 @@ function CliAuthorizeContent() {
             disabled={actionLoading}
           >
             {actionLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Allow access
+            {t('allow')}
           </Button>
           <Button
             variant="ghost"
@@ -215,7 +218,7 @@ function CliAuthorizeContent() {
             onClick={handleDeny}
             disabled={actionLoading}
           >
-            Cancel
+            {t('cancel')}
           </Button>
         </div>
       </div>

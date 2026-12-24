@@ -1,0 +1,70 @@
+{
+  "label": "Projet",
+  "sections": "Sections du projet",
+  "nav": {
+    "overview": "Vue d’ensemble",
+    "data": "Données",
+    "sqlEditor": "Éditeur SQL",
+    "query": "Requête",
+    "database": "Base de données",
+    "advisors": "Conseils",
+    "storage": "Stockage",
+    "auth": "Authentification",
+    "restApi": "API REST",
+    "realtime": "Temps réel",
+    "connection": "Connexion au projet",
+    "backup": "Sauvegarde et export",
+    "branches": "Branches",
+    "integrations": "Intégrations",
+    "flows": "Flux",
+    "functions": "Fonctions",
+    "embeddings": "IA / Embeddings",
+    "settings": "Paramètres",
+    "logs": "Journaux du projet",
+    "documentation": "Documentation"
+  },
+  "heading": "{page} · {project}",
+  "headingFallback": "Projet",
+  "apiKeys": {
+    "title": "Clés d’API",
+    "copy": "Copier la clé anon",
+    "copied": "Clé anon copiée",
+    "copyFailed": "Impossible de copier dans le presse-papiers"
+  },
+  "menu": {
+    "open": "Ouvrir le menu du projet",
+    "button": "Menu",
+    "resize": "Redimensionner la barre latérale"
+  },
+  "refreshFailed": "Impossible d’actualiser le projet",
+  "movedToTrash": "Ce projet a été placé dans la corbeille",
+  "missing": {
+    "title": "Projet introuvable",
+    "description": "Ce projet n’existe pas, ou vous n’y avez pas accès."
+  },
+  "loadFailed": {
+    "title": "Impossible de charger le projet",
+    "description": "Un problème est survenu pendant le chargement de ce projet. Réessayez dans un instant."
+  },
+  "allProjects": "Tous les projets",
+  "wake": {
+    "title": "Ce projet est désactivé",
+    "byMember": "Un membre de l’équipe a désactivé « {name} ». Son API, sa connexion utilisateur, son stockage et son temps réel ne répondent plus tant qu’il n’est pas activé. Rien n’a été supprimé. Voulez-vous l’activer maintenant ?",
+    "idle": "« {name} » n’ayant reçu aucune requête depuis un moment, il a été désactivé. Rien n’a été supprimé. Voulez-vous l’activer maintenant ?",
+    "confirm": "Oui, l’activer",
+    "cancel": "Non, pas maintenant",
+    "done": "Le projet est de nouveau actif",
+    "failed": "Impossible d’activer le projet"
+  },
+  "paused": {
+    "notice": "<strong>Ce projet est désactivé.</strong> Son API, sa connexion utilisateur, son stockage et son temps réel ne répondent pas. Les membres de l’équipe peuvent toujours l’ouvrir ici et exécuter du SQL depuis le tableau de bord.",
+    "activate": "Activer",
+    "activating": "Activation…"
+  },
+  "crashed": "Un problème est survenu pendant le chargement de ce projet.",
+  "dbTlsNotice": {
+    "title": "Activez TLS pour la connexion à votre base.",
+    "text": "Les connexions à la base sur db.basefyio.com exigent désormais TLS. Les applications qui se connectent sans chiffrement sont refusées. Ajoutez <code>sslmode=require</code> à votre chaîne de connexion ; l’hôte, le port, l’utilisateur et le mot de passe ne changent pas.",
+    "guide": "Guide de connexion"
+  }
+}

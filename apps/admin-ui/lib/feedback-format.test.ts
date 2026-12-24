@@ -1,7 +1,16 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
-import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, rootAttentionCount, unreadByStatus, newCommentIds, feedbackIsNew, typeCountsNote } from './feedback-format';
+import feedbacks from '../messages/en/feedbacks.json';
+import shell from '../messages/en/shell.json';
+import { activityActionLabel, activityDetailLabel, feedbackBadgeCounts, feedbackBadgeKind, rootAttentionCount, unreadByStatus, newCommentIds, feedbackIsNew, typeCountsNote } from './feedback-format';
 
-describe('feedbackBadgeTitle', () => {
+const t = createTranslator({ locale: 'en', messages: { shell }, namespace: 'shell.nav.feedbackBadge' });
+const feedbackBadgeTitle = (changed: number, awaiting = 0) => t(feedbackBadgeKind(changed, awaiting), { changed, awaiting });
+
+const tCounts = createTranslator({ locale: 'en', messages: { feedbacks }, namespace: 'feedbacks.typeCounts' });
+const tActivity = createTranslator({ locale: 'en', messages: { feedbacks }, namespace: 'feedbacks.activity' });
+
+describe('feedbackBadgeKind and its message', () => {
   it('says the badge counts changes, not Open items', () => {
     expect(feedbackBadgeTitle(3)).toBe(
       '3 of your feedbacks have a new status or reply since you last looked. This is not the number of Open feedbacks.',
@@ -15,12 +24,12 @@ describe('feedbackBadgeTitle', () => {
 
 describe('typeCountsNote', () => {
   it('names the selected status', () => {
-    expect(typeCountsNote('IN_PROGRESS')).toBe('Issues and Ideas count only feedbacks with the status In progress.');
-    expect(typeCountsNote('OPEN')).toContain('status Open');
+    expect(typeCountsNote('IN_PROGRESS', tCounts)).toBe('Issues and Ideas count only feedbacks with the status In progress.');
+    expect(typeCountsNote('OPEN', tCounts)).toContain('status Open');
   });
 
   it('says every status when none is selected', () => {
-    expect(typeCountsNote(null)).toBe('Issues and Ideas count feedbacks of every status.');
+    expect(typeCountsNote(null, tCounts)).toBe('Issues and Ideas count feedbacks of every status.');
   });
 });
 
@@ -67,7 +76,14 @@ describe('feedbackBadgeCounts', () => {
 
 describe('activityDetailLabel', () => {
   it('names the new status', () => {
-    expect(activityDetailLabel('IN_PROGRESS -> AWAITING_REPLY')).toBe('In progress -> Awaiting reply');
+    expect(activityDetailLabel('IN_PROGRESS -> AWAITING_REPLY', tActivity)).toBe('In progress -> Awaiting reply');
+  });
+});
+
+describe('activityActionLabel', () => {
+  it('names a known action and writes an unknown one from its code', () => {
+    expect(activityActionLabel('STATUS_CHANGED', tActivity)).toBe('Status changed');
+    expect(activityActionLabel('SOMETHING_ELSE', tActivity)).toBe('Something else');
   });
 });
 

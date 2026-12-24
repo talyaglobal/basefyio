@@ -10,6 +10,7 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { isLocale } from '@basefyio/i18n';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
@@ -24,8 +25,23 @@ interface ChatBody {
   context?: AiContext;
 }
 
-/** Longest message the streaming route accepts; the prompt is capped by the model anyway. */
-const MAX_STREAM_MESSAGE = 20_000;
+/** Longest message a chat accepts; the prompt is capped by the model anyway. */
+const MAX_MESSAGE = 20_000;
+
+/** The parts of a chat request that may reach the prompt; both chat routes read the body here. */
+function readChatBody(body: ChatBody | undefined): { message: string; history: ChatMessage[]; context: AiContext } {
+  const message = body?.message;
+  if (typeof message !== 'string' || !message.trim()) throw new BadRequestException('message is required');
+  if (message.length > MAX_MESSAGE) throw new BadRequestException('message is too long');
+  const history = Array.isArray(body?.history)
+    ? body.history.filter(
+        (m): m is ChatMessage => !!m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string',
+      )
+    : [];
+  const { locale, ...context }: AiContext = body?.context && typeof body.context === 'object' ? body.context : {};
+  // Only a language of the interface reaches the prompt; anything else is as if nothing was sent.
+  return { message, history, context: isLocale(locale) ? { ...context, locale } : context };
+}
 
 @Controller('ai')
 @UseGuards(JwtAuthGuard)
@@ -46,28 +62,9 @@ export class AiController {
   }
 
   @Post('chat')
-  chat(
-    @CurrentUser() user: JwtPayload,
-    @Body()
-    body: {
-      message: string;
-      history?: { role: 'user' | 'assistant'; content: string }[];
-      context?: {
-        projectId?: string;
-        projectName?: string;
-        tables?: string[];
-        page?: string;
-        allProjects?: { id: string; name: string }[];
-        mode?: 'ask' | 'plan' | 'agent';
-      };
-    },
-  ) {
-    return this.aiService.chat(
-      user.sub,
-      body.message,
-      body.history ?? [],
-      body.context ?? {},
-    );
+  chat(@CurrentUser() user: JwtPayload, @Body() body: ChatBody) {
+    const { message, history, context } = readChatBody(body);
+    return this.aiService.chat(user.sub, message, history, context);
   }
 
   /**
@@ -89,17 +86,7 @@ export class AiController {
     if (!this.flags || !(await this.flags.isEnabled('ai_panel_v2', user.sub))) {
       throw new NotFoundException('Cannot POST /api/ai/chat/stream');
     }
-    const message = body?.message;
-    if (typeof message !== 'string' || !message.trim()) throw new BadRequestException('message is required');
-    if (message.length > MAX_STREAM_MESSAGE) throw new BadRequestException('message is too long');
-    const history = Array.isArray(body.history)
-      ? body.history.filter(
-          (m): m is ChatMessage =>
-            !!m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string',
-        )
-      : [];
-    const context = body.context && typeof body.context === 'object' ? body.context : {};
-
+    const { message, history, context } = readChatBody(body);
     const prepared = await this.aiService.prepareChat(user.sub, message, history, context);
 
     const abort = new AbortController();

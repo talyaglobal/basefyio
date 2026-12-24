@@ -3,18 +3,19 @@
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
+import type { Translator } from '@/lib/i18n/translator';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { parseJwt, getAccessToken } from '@/lib/auth';
 import {
-  CONNECT_GITHUB_ASK_NOTE,
   GITHUB_INTEGRATION_ANCHOR,
   INTEGRATIONS_ANCHOR,
-  RECONNECT_GITHUB_ASK_NOTE,
   canManageIntegrations,
 } from '@/lib/integration-access';
-import { orgPath, useActiveTeam } from '@/app/dashboard/layout';
+import { orgPath, useActiveTeam } from '@/lib/dashboard-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -120,15 +121,18 @@ function safeHostname(url: string) {
   }
 }
 
-function timeAgo(dateStr: string) {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+function useTimeAgo() {
+  const t = useTranslations('integrations.time');
+  return (dateStr: string) => {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return t('justNow');
+    if (mins < 60) return t('minutes', { count: mins, shown: String(mins) });
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return t('hours', { count: hrs, shown: String(hrs) });
+    const days = Math.floor(hrs / 24);
+    return t('days', { count: days, shown: String(days) });
+  };
 }
 
 /**
@@ -148,6 +152,16 @@ function useOpenTeamIntegrations(teamId: string | null) {
 
 // ── GitHub Card ──────────────────────────────────
 
+/** The connection could not be read: say so, or "not connected" would invite to connect it a second time. */
+function statusUnread(
+  service: string,
+  setStatus: (status: { connected: false }) => void,
+  t: Translator<'integrations.card'>,
+) {
+  setStatus({ connected: false });
+  toast.error(t('unread', { service }));
+}
+
 function GitHubCard({
   projectId,
   teamId,
@@ -159,6 +173,10 @@ function GitHubCard({
   teamGitHub: TeamGitHubStatus | null;
   canManage: boolean;
 }) {
+  const t = useTranslations('integrations.github');
+  const tCard = useTranslations('integrations.card');
+  const tErrors = useTranslations('errors');
+  const timeAgo = useTimeAgo();
   const openTeamIntegrations = useOpenTeamIntegrations(teamId);
   const [status, setStatus] = useState<GitHubIntegration | null>(null);
   const [commits, setCommits] = useState<GitHubCommit[]>([]);
@@ -177,7 +195,7 @@ function GitHubCard({
 
   const useTeamToken = !!(teamGitHub?.connected) && !teamGitHub?.expired;
   const tokenExpired = !!(teamGitHub?.connected && teamGitHub.expired);
-  const [repoError, setRepoError] = useState('');
+  const [repoError, setRepoError] = useState<unknown>(null);
 
   useEffect(() => {
     loadStatus();
@@ -228,15 +246,16 @@ function GitHubCard({
       const s = await api.integrations.getGitHub(projectId);
       setStatus(s);
       if (s.connected) {
-        const [c, b] = await Promise.all([
+        // GitHub may refuse a list (a rate limit, for example) while the connection itself is fine.
+        const [c, b] = await Promise.allSettled([
           api.integrations.getGitHubCommits(projectId),
           api.integrations.getGitHubBranches(projectId),
         ]);
-        setCommits(c);
-        setBranches(b);
+        if (c.status === 'fulfilled') setCommits(c.value);
+        if (b.status === 'fulfilled') setBranches(b.value);
       }
     } catch {
-      setStatus({ connected: false });
+      if (!silent) statusUnread('GitHub', setStatus, tCard);
     } finally {
       setLoading(false);
     }
@@ -245,16 +264,16 @@ function GitHubCard({
   async function loadTeamRepos(opts?: { silent?: boolean }) {
     if (!teamGitHub?.connected) return;
     setFetchingRepos(true);
-    setRepoError('');
+    setRepoError(null);
     try {
       const r = await api.teamIntegrations.listGitHubRepos(teamId);
       setRepos(r);
     } catch (err: any) {
       // Auto-load (page mount) must not spam a toast; the message stays
       // visible in the card instead. A toast only on an explicit user action.
-      setRepoError(err?.message || 'Failed to load repositories');
+      setRepoError(err ?? {});
       if (!opts?.silent) {
-        toast.error(err.message || 'Failed to load repositories');
+        toast.error(errorText(err, tErrors, { fallback: t('loadReposFailed') }));
       }
     } finally {
       setFetchingRepos(false);
@@ -275,13 +294,13 @@ function GitHubCard({
         useTeamToken: true,
         teamId,
       });
-      toast.success(`Connected to ${repo.full_name}`);
+      toast.success(tCard('connectedTo', { name: repo.full_name }));
       setRepos([]);
       setSelectedRepo('');
       setChanging(false);
       await loadStatus();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setConnecting(false);
     }
@@ -303,9 +322,9 @@ function GitHubCard({
       setStatus({ connected: false });
       setCommits([]);
       setBranches([]);
-      toast.success('GitHub disconnected');
+      toast.success(tCard('disconnected', { service: 'GitHub' }));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setDisconnecting(false);
     }
@@ -330,7 +349,7 @@ function GitHubCard({
       <div className="flex items-center justify-between p-6 pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-subtle">
-            <Github className="h-5 w-5 text-white" />
+            <Github className="h-5 w-5 text-foreground" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -338,12 +357,12 @@ function GitHubCard({
               {useTeamToken && (
                 <Badge variant="outline" className="text-xs h-4 border-success text-success-text">
                   <Link2 className="h-2.5 w-2.5 mr-1" />
-                  Team
+                  {tCard('team')}
                 </Badge>
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              {status?.connected ? `${status.owner}/${status.repo}` : 'Not connected'}
+              {status?.connected ? `${status.owner}/${status.repo}` : tCard('notConnected')}
             </p>
           </div>
         </div>
@@ -356,7 +375,7 @@ function GitHubCard({
               className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               <ExternalLink className="h-3 w-3" />
-              View
+              {tCard('view')}
             </a>
             {useTeamToken && (
               <Button
@@ -366,7 +385,7 @@ function GitHubCard({
                 className="h-8"
               >
                 <RefreshCw className="h-3.5 w-3.5 mr-1" />
-                Change
+                {tCard('change')}
               </Button>
             )}
             <Button
@@ -377,7 +396,7 @@ function GitHubCard({
               className="text-danger-text hover:text-danger-text hover:bg-danger-subtle h-8"
             >
               <Unplug className="h-3.5 w-3.5 mr-1" />
-              {disconnecting ? 'Disconnecting...' : 'Disconnect'}
+              {disconnecting ? tCard('disconnecting') : tCard('disconnect')}
             </Button>
           </div>
         )}
@@ -389,7 +408,7 @@ function GitHubCard({
             className="h-8"
           >
             <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-            Cancel
+            {tCard('cancel')}
           </Button>
         )}
       </div>
@@ -405,7 +424,7 @@ function GitHubCard({
             </div>
             {branches.length > 0 && (
               <span className="text-xs text-muted-foreground">
-                {branches.length} branches
+                {t('branches', { count: branches.length, shown: String(branches.length) })}
               </span>
             )}
           </div>
@@ -413,7 +432,7 @@ function GitHubCard({
           {commits.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">
-                Recent Commits
+                {t('recentCommits')}
               </p>
               <div className="space-y-1">
                 {commits.slice(0, 5).map((c) => (
@@ -459,65 +478,65 @@ function GitHubCard({
             <>
               <div className="rounded-lg border border-success-border bg-success-subtle/50 px-3 py-2 flex items-center gap-2 text-xs text-success-text">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                <span>Using team GitHub connection (<strong>{teamGitHub?.login}</strong>)</span>
+                <span>{t.rich('usingTeam', { strong: (chunks) => <strong>{chunks}</strong>, login: teamGitHub?.login ?? '' })}</span>
               </div>
 
-              {repoError && (
-                <p className="text-xs text-danger-text">{repoError}</p>
+              {repoError !== null && (
+                <p className="text-xs text-danger-text">{errorText(repoError, tErrors, { fallback: t('loadReposFailed') })}</p>
               )}
 
               {fetchingRepos && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading repositories...
+                  {t('loadingRepos')}
                 </div>
               )}
 
               {repos.length > 0 && (
                 <>
                   <div className="space-y-2">
-                    <Label>Repository</Label>
+                    <Label>{t('repositoryLabel')}</Label>
                     <Combobox
                       options={repos.map((r): ComboboxOption => ({
                         value: r.full_name,
                         label: r.full_name,
-                        description: r.private ? 'Private' : 'Public',
+                        description: r.private ? t('private') : t('public'),
                       }))}
                       value={selectedRepo}
                       onValueChange={setSelectedRepo}
-                      placeholder="Select a repository"
-                      searchPlaceholder="Search repositories..."
-                      emptyText="No repositories found."
+                      placeholder={t('repositoryPlaceholder')}
+                      searchPlaceholder={t('repositorySearch')}
+                      emptyText={t('repositoryEmpty')}
                     />
                   </div>
 
                   {selectedRepo && (
                     <>
                       <div className="space-y-2">
-                        <Label>Branch</Label>
+                        <Label>{t('branchLabel')}</Label>
                         {fetchingBranches ? (
                           <div className="flex h-10 items-center gap-2 rounded-md border border-input px-3 text-sm text-muted-foreground">
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            Loading branches...
+                            {t('loadingBranches')}
                           </div>
                         ) : repoBranches.length > 0 ? (
                           <Combobox
                             options={repoBranches.map((b): ComboboxOption => ({
                               value: b.name,
                               label: b.name,
-                              description: b.protected ? 'Protected' : undefined,
+                              description: b.protected ? t('protected') : undefined,
                             }))}
                             value={selectedBranch}
                             onValueChange={setSelectedBranch}
-                            placeholder="Select a branch"
-                            searchPlaceholder="Search branches..."
-                            emptyText="No branches found."
+                            placeholder={t('branchPlaceholder')}
+                            searchPlaceholder={t('branchSearch')}
+                            emptyText={t('branchEmpty')}
                           />
                         ) : (
                           <Input
                             value={selectedBranch}
                             onChange={(e) => setSelectedBranch(e.target.value)}
-                            placeholder="main"
+                            placeholder="main" // i18n-lint-disable-line -- a branch name
                           />
                         )}
                       </div>
@@ -528,9 +547,9 @@ function GitHubCard({
                         className="w-full"
                       >
                         {connecting ? (
-                          <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? 'Switching...' : 'Connecting...'}</>
+                          <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? tCard('switching') : tCard('connecting')}</>
                         ) : (
-                          <><Github className="h-4 w-4 mr-2" />{changing ? 'Switch Repository' : 'Connect Repository'}</>
+                          <><Github className="h-4 w-4 mr-2" />{changing ? t('switchRepository') : t('connectRepository')}</>
                         )}
                       </Button>
                     </>
@@ -540,7 +559,10 @@ function GitHubCard({
 
               {changing && (
                 <p className="text-xs text-muted-foreground text-center">
-                  Currently connected to <span className="font-medium">{status?.owner}/{status?.repo}</span>. Select a new repository to switch.
+                  {t.rich('currentRepository', {
+                    strong: (chunks) => <span className="font-medium">{chunks}</span>,
+                    name: `${status?.owner}/${status?.repo}`,
+                  })}
                 </p>
               )}
             </>
@@ -551,25 +573,26 @@ function GitHubCard({
               </div>
               <div>
                 <p className="text-sm font-medium">
-                  {tokenExpired ? 'GitHub connection expired' : 'GitHub not connected'}
+                  {tokenExpired ? t('expiredTitle') : t('notConnectedTitle')}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {tokenExpired
-                    ? 'GitHub rejected the organization connection. It has to be reconnected before repositories can be linked.'
-                    : 'Connect GitHub at the team level to link repositories to this project.'}
+                    ? t('expiredText')
+                    : t('notConnectedText')}
                 </p>
               </div>
               {canManage ? (
                 <Button
                   variant="outline"
                   size="sm"
+                  className="h-auto min-h-8 max-w-full whitespace-normal"
                   onClick={() => openTeamIntegrations(GITHUB_INTEGRATION_ANCHOR)}
                 >
                   <Settings className="h-3.5 w-3.5 mr-1.5" />
-                  {tokenExpired ? 'Reconnect GitHub' : 'Connect GitHub in organization settings'}
+                  {tokenExpired ? t('reconnect') : t('connectInSettings')}
                 </Button>
               ) : (
-                <p className="text-xs text-muted-foreground max-w-xs">{tokenExpired ? RECONNECT_GITHUB_ASK_NOTE : CONNECT_GITHUB_ASK_NOTE}</p>
+                <p className="text-xs text-muted-foreground max-w-xs">{tokenExpired ? t('askReconnect') : t('askConnect')}</p>
               )}
             </div>
           )}
@@ -590,6 +613,11 @@ function VercelCard({
   teamId: string;
   teamVercel: TeamVercelStatus | null;
 }) {
+  const t = useTranslations('integrations.vercel');
+  const tCard = useTranslations('integrations.card');
+  const tEnv = useTranslations('integrations.env');
+  const tErrors = useTranslations('errors');
+  const timeAgo = useTimeAgo();
   const openTeamIntegrations = useOpenTeamIntegrations(teamId);
   const [status, setStatus] = useState<VercelIntegration | null>(null);
   const [deployments, setDeployments] = useState<VercelDeployment[]>([]);
@@ -626,11 +654,11 @@ function VercelCard({
       const s = await api.integrations.getVercel(projectId);
       setStatus(s);
       if (s.connected) {
-        const d = await api.integrations.getVercelDeployments(projectId);
-        setDeployments(d);
+        const d = await api.integrations.getVercelDeployments(projectId).catch(() => null);
+        if (d) setDeployments(d);
       }
     } catch {
-      setStatus({ connected: false });
+      if (!silent) statusUnread('Vercel', setStatus, tCard);
     } finally {
       setLoading(false);
     }
@@ -648,7 +676,7 @@ function VercelCard({
       if (opts?.silent) {
         console.warn('Vercel projects load failed:', err?.message);
       } else {
-        toast.error(err.message || 'Failed to load Vercel projects');
+        toast.error(errorText(err, tErrors, { fallback: t('loadProjectsFailed') }));
       }
     } finally {
       setFetchingProjects(false);
@@ -666,14 +694,14 @@ function VercelCard({
         sourceTeamId: teamId,
       });
       const proj = projects.find((p) => p.id === selectedProject);
-      toast.success(`Connected to ${proj?.name || selectedProject}`);
+      toast.success(tCard('connectedTo', { name: proj?.name || selectedProject }));
       setProjects([]);
       setSelectedProject('');
       setChanging(false);
       await loadStatus();
       setShowEnvModal(true);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setConnecting(false);
     }
@@ -684,12 +712,12 @@ function VercelCard({
     try {
       const result = await api.integrations.syncVercelEnv(projectId);
       toast.success(
-        `Environment variables synced: ${result.created} created, ${result.updated} updated`,
+        tEnv('synced', { created: String(result.created), updated: String(result.updated) }),
       );
       if (result.notice) toast.info(result.notice);
       setShowEnvModal(false);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to sync environment variables');
+      toast.error(errorText(err, tErrors, { fallback: tEnv('syncFailed') }));
     } finally {
       setSyncingEnv(false);
     }
@@ -708,9 +736,9 @@ function VercelCard({
       await api.integrations.disconnectVercel(projectId);
       setStatus({ connected: false });
       setDeployments([]);
-      toast.success('Vercel disconnected');
+      toast.success(tCard('disconnected', { service: 'Vercel' }));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setDisconnecting(false);
     }
@@ -721,7 +749,7 @@ function VercelCard({
       <div className="rounded-md border bg-card p-6">
         <div className="flex items-center gap-3">
           <Triangle className="h-5 w-5" />
-          <span className="font-semibold">Vercel</span>
+          <span className="font-semibold">Vercel{/* i18n-lint-disable-line -- a product name */}</span>
         </div>
         <div className="mt-4 flex justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -739,16 +767,16 @@ function VercelCard({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-semibold">Vercel</h2>
+              <h2 className="font-semibold">Vercel{/* i18n-lint-disable-line -- a product name */}</h2>
               {useTeamToken && (
                 <Badge variant="outline" className="text-xs h-4 border-success text-success-text">
                   <Link2 className="h-2.5 w-2.5 mr-1" />
-                  Team
+                  {tCard('team')}
                 </Badge>
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              {status?.connected ? (status.projectName || status.projectId) : 'Not connected'}
+              {status?.connected ? (status.projectName || status.projectId) : tCard('notConnected')}
             </p>
           </div>
         </div>
@@ -762,7 +790,7 @@ function VercelCard({
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ExternalLink className="h-3 w-3" />
-                View
+                {tCard('view')}
               </a>
             )}
             <Button
@@ -772,7 +800,7 @@ function VercelCard({
               className="h-8"
             >
               <Upload className="h-3.5 w-3.5 mr-1" />
-              Sync Env
+              {tCard('syncEnv')}
             </Button>
             {useTeamToken && (
               <Button
@@ -782,7 +810,7 @@ function VercelCard({
                 className="h-8"
               >
                 <RefreshCw className="h-3.5 w-3.5 mr-1" />
-                Change
+                {tCard('change')}
               </Button>
             )}
             <Button
@@ -793,7 +821,7 @@ function VercelCard({
               className="text-danger-text hover:text-danger-text hover:bg-danger-subtle h-8"
             >
               <Unplug className="h-3.5 w-3.5 mr-1" />
-              {disconnecting ? 'Disconnecting...' : 'Disconnect'}
+              {disconnecting ? tCard('disconnecting') : tCard('disconnect')}
             </Button>
           </div>
         )}
@@ -805,7 +833,7 @@ function VercelCard({
             className="h-8"
           >
             <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-            Cancel
+            {tCard('cancel')}
           </Button>
         )}
       </div>
@@ -817,7 +845,7 @@ function VercelCard({
           {deployments.length > 0 ? (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">
-                Recent Deployments
+                {tCard('recentDeployments')}
               </p>
               <div className="space-y-1">
                 {deployments.slice(0, 5).map((d) => (
@@ -832,7 +860,7 @@ function VercelCard({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="text-sm truncate">
-                          {d.commitMessage || 'No commit message'}
+                          {d.commitMessage || tCard('noCommitMessage')}
                         </p>
                         <Badge variant={deployStateBadge(d.state) as any} className="text-xs h-4 shrink-0">
                           {d.state}
@@ -857,7 +885,7 @@ function VercelCard({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">No deployments found</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{tCard('noDeployments')}</p>
           )}
         </div>
       ) : (
@@ -866,20 +894,20 @@ function VercelCard({
             <>
               <div className="rounded-lg border border-success-border bg-success-subtle/50 px-3 py-2 flex items-center gap-2 text-xs text-success-text">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                Using team Vercel connection (<strong>{teamVercel?.user}</strong>)
+                {t.rich('usingTeam', { strong: (chunks) => <strong>{chunks}</strong>, user: teamVercel?.user ?? '' })}
               </div>
 
               {fetchingProjects && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading projects...
+                  {tCard('loadingProjects')}
                 </div>
               )}
 
               {projects.length > 0 && (
                 <>
                   <div className="space-y-2">
-                    <Label>Project</Label>
+                    <Label>{tCard('projectLabel')}</Label>
                     <Combobox
                       options={projects.map((p): ComboboxOption => ({
                         value: p.id,
@@ -888,9 +916,9 @@ function VercelCard({
                       }))}
                       value={selectedProject}
                       onValueChange={setSelectedProject}
-                      placeholder="Select a project"
-                      searchPlaceholder="Search projects..."
-                      emptyText="No projects found."
+                      placeholder={tCard('projectPlaceholder')}
+                      searchPlaceholder={tCard('projectSearch')}
+                      emptyText={tCard('projectEmpty')}
                     />
                   </div>
 
@@ -900,9 +928,9 @@ function VercelCard({
                     className="w-full"
                   >
                     {connecting ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? 'Switching...' : 'Connecting...'}</>
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? tCard('switching') : tCard('connecting')}</>
                     ) : (
-                      <><VercelLogo className="h-3.5 w-3.5 mr-2" />{changing ? 'Switch Project' : 'Connect Project'}</>
+                      <><VercelLogo className="h-3.5 w-3.5 mr-2" />{changing ? tCard('switchProject') : tCard('connectProject')}</>
                     )}
                   </Button>
                 </>
@@ -910,7 +938,10 @@ function VercelCard({
 
               {changing && (
                 <p className="text-xs text-muted-foreground text-center">
-                  Currently connected to <span className="font-medium">{status?.projectName || status?.projectId}</span>. Select a new project to switch.
+                  {tCard.rich('currentProject', {
+                    strong: (chunks) => <span className="font-medium">{chunks}</span>,
+                    name: status?.projectName || status?.projectId || '',
+                  })}
                 </p>
               )}
             </>
@@ -920,18 +951,19 @@ function VercelCard({
                 <VercelLogo className="h-6 w-6 text-muted-foreground" />
               </div>
               <div>
-                <p className="text-sm font-medium">Vercel not connected</p>
+                <p className="text-sm font-medium">{t('notConnectedTitle')}</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Connect Vercel at the team level to link projects to deployments.
+                  {t('notConnectedText')}
                 </p>
               </div>
               <Button
                 variant="outline"
                 size="sm"
+                className="h-auto min-h-8 max-w-full whitespace-normal"
                 onClick={() => openTeamIntegrations(INTEGRATIONS_ANCHOR)}
               >
                 <Settings className="h-3.5 w-3.5 mr-1.5" />
-                Connect Vercel in organization settings
+                {t('connectInSettings')}
               </Button>
             </div>
           )}
@@ -941,11 +973,9 @@ function VercelCard({
       <Dialog open={showEnvModal} onOpenChange={setShowEnvModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Save Environment Variables</DialogTitle>
+            <DialogTitle>{tEnv('title')}</DialogTitle>
             <DialogDescription>
-              Would you like to sync your basefyio project&apos;s environment variables
-              to the connected Vercel project? This will create or update the following
-              variables for all environments (production, preview, development):
+              {tEnv('vercel')}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm font-mono space-y-1">
@@ -957,7 +987,7 @@ function VercelCard({
             <p>PROJECT_ID</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            Sensitive values (service key, database credentials) are stored as encrypted environment variables on Vercel.
+            {tEnv('vercelStorage')}
           </p>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button
@@ -965,13 +995,13 @@ function VercelCard({
               onClick={() => setShowEnvModal(false)}
               disabled={syncingEnv}
             >
-              Skip
+              {tEnv('skip')}
             </Button>
             <Button onClick={handleSyncEnv} disabled={syncingEnv}>
               {syncingEnv ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Syncing...</>
+                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{tEnv('syncing')}</>
               ) : (
-                <><Upload className="h-4 w-4 mr-2" />Sync Variables</>
+                <><Upload className="h-4 w-4 mr-2" />{tEnv('sync')}</>
               )}
             </Button>
           </DialogFooter>
@@ -993,6 +1023,11 @@ function BuildfyioCard({
   projectId: string;
   teamBuildfyio: TeamBuildfyioStatus | null;
 }) {
+  const t = useTranslations('integrations.buildfyio');
+  const tCard = useTranslations('integrations.card');
+  const tEnv = useTranslations('integrations.env');
+  const tErrors = useTranslations('errors');
+  const timeAgo = useTimeAgo();
   const [status, setStatus] = useState<BuildfyioIntegration | null>(null);
   const [deployments, setDeployments] = useState<BuildfyioDeployment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1006,7 +1041,7 @@ function BuildfyioCard({
   const [projects, setProjects] = useState<BuildfyioProject[]>([]);
   const [selectedProject, setSelectedProject] = useState('');
   const [fetchingProjects, setFetchingProjects] = useState(false);
-  const [listError, setListError] = useState('');
+  const [listError, setListError] = useState<{ error: unknown } | 'noWorkspace' | null>(null);
 
   const [showEnvModal, setShowEnvModal] = useState(false);
   const [syncingEnv, setSyncingEnv] = useState(false);
@@ -1031,11 +1066,11 @@ function BuildfyioCard({
       const s = await api.integrations.getBuildfyio(projectId);
       setStatus(s);
       if (s.connected) {
-        const d = await api.integrations.getBuildfyioDeployments(projectId);
-        setDeployments(d);
+        const d = await api.integrations.getBuildfyioDeployments(projectId).catch(() => null);
+        if (d) setDeployments(d);
       }
     } catch {
-      setStatus({ connected: false });
+      if (!silent) statusUnread('Buildfyio', setStatus, tCard);
     } finally {
       setLoading(false);
     }
@@ -1046,13 +1081,13 @@ function BuildfyioCard({
     setSelectedOrg('');
     setProjects([]);
     setSelectedProject('');
-    setListError('');
+    setListError(null);
   }
 
   /** Without a typed token the server uses the project's stored token, then the team's. */
   async function loadProjects(orgId?: string) {
     setFetchingProjects(true);
-    setListError('');
+    setListError(null);
     try {
       const res = await api.integrations.listBuildfyioProjects(projectId, {
         token: teamMode ? undefined : token.trim() || undefined,
@@ -1062,10 +1097,10 @@ function BuildfyioCard({
       setSelectedOrg(res.orgId || '');
       setProjects(res.projects);
       setSelectedProject('');
-      if (res.orgs.length === 0) setListError('This token has no Buildfyio workspace.');
+      if (res.orgs.length === 0) setListError('noWorkspace');
     } catch (err: any) {
       setProjects([]);
-      setListError(err?.message || 'Failed to load Buildfyio projects');
+      setListError({ error: err });
     } finally {
       setFetchingProjects(false);
     }
@@ -1081,14 +1116,14 @@ function BuildfyioCard({
         projectId: selectedProject,
       });
       const proj = projects.find((p) => p.id === selectedProject);
-      toast.success(`Connected to ${proj?.name || selectedProject}`);
+      toast.success(tCard('connectedTo', { name: proj?.name || selectedProject }));
       setToken('');
       resetPicker();
       setChanging(false);
       await loadStatus();
       setShowEnvModal(true);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setConnecting(false);
     }
@@ -1099,12 +1134,12 @@ function BuildfyioCard({
     try {
       const result = await api.integrations.syncBuildfyioEnv(projectId);
       toast.success(
-        `Environment variables synced: ${result.created} created, ${result.updated} updated`,
+        tEnv('synced', { created: String(result.created), updated: String(result.updated) }),
       );
       if (result.notice) toast.info(result.notice);
       setShowEnvModal(false);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to sync environment variables');
+      toast.error(errorText(err, tErrors, { fallback: tEnv('syncFailed') }));
     } finally {
       setSyncingEnv(false);
     }
@@ -1123,9 +1158,9 @@ function BuildfyioCard({
       await api.integrations.disconnectBuildfyio(projectId);
       setStatus({ connected: false });
       setDeployments([]);
-      toast.success('Buildfyio disconnected');
+      toast.success(tCard('disconnected', { service: 'Buildfyio' }));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setDisconnecting(false);
     }
@@ -1136,7 +1171,7 @@ function BuildfyioCard({
       <div className="rounded-md border bg-card p-6">
         <div className="flex items-center gap-3">
           <Rocket className="h-5 w-5" />
-          <span className="font-semibold">Buildfyio</span>
+          <span className="font-semibold">Buildfyio{/* i18n-lint-disable-line -- a product name */}</span>
         </div>
         <div className="mt-4 flex justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -1153,9 +1188,9 @@ function BuildfyioCard({
             <Rocket className="h-5 w-5 text-white" />
           </div>
           <div>
-            <h2 className="font-semibold">Buildfyio</h2>
+            <h2 className="font-semibold">Buildfyio{/* i18n-lint-disable-line -- a product name */}</h2>
             <p className="text-xs text-muted-foreground">
-              {status?.connected ? (status.projectName || status.projectId) : 'Not connected'}
+              {status?.connected ? (status.projectName || status.projectId) : tCard('notConnected')}
             </p>
           </div>
         </div>
@@ -1169,16 +1204,16 @@ function BuildfyioCard({
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ExternalLink className="h-3 w-3" />
-                View
+                {tCard('view')}
               </a>
             )}
             <Button variant="ghost" size="sm" onClick={() => setShowEnvModal(true)} className="h-8">
               <Upload className="h-3.5 w-3.5 mr-1" />
-              Sync Env
+              {tCard('syncEnv')}
             </Button>
             <Button variant="ghost" size="sm" onClick={handleStartChange} className="h-8">
               <RefreshCw className="h-3.5 w-3.5 mr-1" />
-              Change
+              {tCard('change')}
             </Button>
             <Button
               variant="ghost"
@@ -1188,14 +1223,14 @@ function BuildfyioCard({
               className="text-danger-text hover:text-danger-text hover:bg-danger-subtle h-8"
             >
               <Unplug className="h-3.5 w-3.5 mr-1" />
-              {disconnecting ? 'Disconnecting...' : 'Disconnect'}
+              {disconnecting ? tCard('disconnecting') : tCard('disconnect')}
             </Button>
           </div>
         )}
         {changing && (
           <Button variant="ghost" size="sm" onClick={() => setChanging(false)} className="h-8">
             <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-            Cancel
+            {tCard('cancel')}
           </Button>
         )}
       </div>
@@ -1208,8 +1243,9 @@ function BuildfyioCard({
             <div className="rounded-lg border border-success-border bg-success-subtle/50 px-3 py-2 flex items-center gap-2 text-xs text-success-text">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               <span>
-                Using your team&apos;s Buildfyio connection
-                {teamBuildfyio?.user && <> (<strong>{teamBuildfyio.user}</strong>)</>}
+                {teamBuildfyio?.user
+                  ? t.rich('usingTeamAs', { strong: (chunks) => <strong>{chunks}</strong>, user: teamBuildfyio.user })
+                  : t('usingTeam')}
               </span>
             </div>
           )}
@@ -1230,7 +1266,7 @@ function BuildfyioCard({
           {deployments.length > 0 ? (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">
-                Recent Deployments
+                {tCard('recentDeployments')}
               </p>
               <div className="space-y-1">
                 {deployments.slice(0, 5).map((d) => (
@@ -1244,7 +1280,7 @@ function BuildfyioCard({
                     <Circle className={`h-3 w-3 mt-1.5 shrink-0 fill-current ${buildfyioStatusColor(d.status)}`} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm truncate">{d.commitMessage || 'No commit message'}</p>
+                        <p className="text-sm truncate">{d.commitMessage || tCard('noCommitMessage')}</p>
                         <Badge variant={buildfyioStatusBadge(d.status) as any} className="text-xs h-4 shrink-0">
                           {d.status}
                         </Badge>
@@ -1267,7 +1303,7 @@ function BuildfyioCard({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">No deployments found</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{tCard('noDeployments')}</p>
           )}
         </div>
       ) : (
@@ -1277,14 +1313,15 @@ function BuildfyioCard({
               <div className="rounded-lg border border-success-border bg-success-subtle/50 px-3 py-2 flex items-center gap-2 text-xs text-success-text">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  Using your team&apos;s Buildfyio connection
-                  {teamBuildfyio?.user && <> (<strong>{teamBuildfyio.user}</strong>)</>}
+                  {teamBuildfyio?.user
+                    ? t.rich('usingTeamAs', { strong: (chunks) => <strong>{chunks}</strong>, user: teamBuildfyio.user })
+                    : t('usingTeam')}
                 </span>
               </div>
               {fetchingProjects && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading projects...
+                  {tCard('loadingProjects')}
                 </div>
               )}
               <button
@@ -1295,14 +1332,14 @@ function BuildfyioCard({
                   resetPicker();
                 }}
               >
-                Use a project API token instead
+                {t('useOwnToken')}
               </button>
             </div>
           )}
 
           {!changing && !teamMode && (
             <div className="space-y-2">
-              <Label htmlFor="buildfyio-token">Buildfyio API token</Label>
+              <Label htmlFor="buildfyio-token">{t('tokenLabel')}</Label>
               <div className="flex gap-2">
                 <Input
                   id="buildfyio-token"
@@ -1313,7 +1350,7 @@ function BuildfyioCard({
                     setToken(e.target.value);
                     resetPicker();
                   }}
-                  placeholder="bfy_..."
+                  placeholder="bfy_..." // i18n-lint-disable-line -- the shape of a token
                 />
                 <Button
                   variant="outline"
@@ -1322,12 +1359,15 @@ function BuildfyioCard({
                   className="shrink-0"
                 >
                   {fetchingProjects ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4 mr-1.5" />}
-                  {fetchingProjects ? '' : 'Load projects'}
+                  {fetchingProjects ? '' : t('loadProjects')}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Create a token in Buildfyio under Settings &rarr; API tokens with the <code>read</code> and{' '}
-                <code>env:write</code> permissions. It is stored encrypted and never shown again.
+                {t.rich('tokenHelp', {
+                  code: (chunks) => <code>{chunks}</code>,
+                  read: 'read',
+                  write: 'env:write',
+                })}
               </p>
               {teamBuildfyio?.connected && (
                 <button
@@ -1339,33 +1379,39 @@ function BuildfyioCard({
                     resetPicker();
                   }}
                 >
-                  Use your team&apos;s Buildfyio connection instead
+                  {t('useTeam')}
                 </button>
               )}
             </div>
           )}
 
-          {listError && <p className="text-xs text-danger-text">{listError}</p>}
+          {listError && (
+            <p className="text-xs text-danger-text">
+              {listError === 'noWorkspace'
+                ? t('noWorkspace')
+                : errorText(listError.error, tErrors, { fallback: t('loadProjectsFailed') })}
+            </p>
+          )}
 
           {changing && fetchingProjects && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading projects...
+              {tCard('loadingProjects')}
             </div>
           )}
 
           {orgs.length > 1 && (
             <div className="space-y-2">
-              <Label>Workspace</Label>
+              <Label>{t('workspaceLabel')}</Label>
               <Combobox
                 options={orgs.map((o): ComboboxOption => ({ value: o.id, label: o.name, description: o.slug }))}
                 value={selectedOrg}
                 onValueChange={(v) => {
                   if (v && v !== selectedOrg) loadProjects(v);
                 }}
-                placeholder="Select a workspace"
-                searchPlaceholder="Search workspaces..."
-                emptyText="No workspaces found."
+                placeholder={t('workspacePlaceholder')}
+                searchPlaceholder={t('workspaceSearch')}
+                emptyText={t('workspaceEmpty')}
               />
             </div>
           )}
@@ -1374,7 +1420,7 @@ function BuildfyioCard({
             projects.length > 0 ? (
               <>
                 <div className="space-y-2">
-                  <Label>Project</Label>
+                  <Label>{tCard('projectLabel')}</Label>
                   <Combobox
                     options={projects.map((p): ComboboxOption => ({
                       value: p.id,
@@ -1383,9 +1429,9 @@ function BuildfyioCard({
                     }))}
                     value={selectedProject}
                     onValueChange={setSelectedProject}
-                    placeholder="Select a project"
-                    searchPlaceholder="Search projects..."
-                    emptyText="No projects found."
+                    placeholder={tCard('projectPlaceholder')}
+                    searchPlaceholder={tCard('projectSearch')}
+                    emptyText={tCard('projectEmpty')}
                   />
                 </div>
                 <Button
@@ -1394,26 +1440,29 @@ function BuildfyioCard({
                   className="w-full"
                 >
                   {connecting ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? 'Switching...' : 'Connecting...'}</>
+                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{changing ? tCard('switching') : tCard('connecting')}</>
                   ) : (
-                    <><Rocket className="h-4 w-4 mr-2" />{changing ? 'Switch Project' : 'Connect Project'}</>
+                    <><Rocket className="h-4 w-4 mr-2" />{changing ? tCard('switchProject') : tCard('connectProject')}</>
                   )}
                 </Button>
               </>
             ) : (
-              <p className="text-xs text-muted-foreground">This workspace has no projects yet.</p>
+              <p className="text-xs text-muted-foreground">{t('noProjects')}</p>
             )
           )}
 
           {changing && (
             <p className="text-xs text-muted-foreground text-center">
-              Currently connected to <span className="font-medium">{status?.projectName || status?.projectId}</span>. Select a new project to switch.
+              {tCard.rich('currentProject', {
+                strong: (chunks) => <span className="font-medium">{chunks}</span>,
+                name: status?.projectName || status?.projectId || '',
+              })}
             </p>
           )}
 
           {!changing && orgs.length === 0 && !listError && (
             <p className="text-xs text-muted-foreground">
-              Link a Buildfyio project to see its deployments and push this project&apos;s environment variables to it.
+              {t('hint')}
             </p>
           )}
         </div>
@@ -1422,11 +1471,9 @@ function BuildfyioCard({
       <Dialog open={showEnvModal} onOpenChange={setShowEnvModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Save Environment Variables</DialogTitle>
+            <DialogTitle>{tEnv('title')}</DialogTitle>
             <DialogDescription>
-              Would you like to sync your basefyio project&apos;s environment variables
-              to the connected Buildfyio project? This will create or update the following
-              variables for all environments (production, preview, development):
+              {tEnv('buildfyio')}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm font-mono space-y-1">
@@ -1438,17 +1485,17 @@ function BuildfyioCard({
             <p>PROJECT_ID</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            The service key and the database URLs are saved as secret variables on Buildfyio.
+            {tEnv('buildfyioStorage')}
           </p>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="ghost" onClick={() => setShowEnvModal(false)} disabled={syncingEnv}>
-              Skip
+              {tEnv('skip')}
             </Button>
             <Button onClick={handleSyncEnv} disabled={syncingEnv}>
               {syncingEnv ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Syncing...</>
+                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{tEnv('syncing')}</>
               ) : (
-                <><Upload className="h-4 w-4 mr-2" />Sync Variables</>
+                <><Upload className="h-4 w-4 mr-2" />{tEnv('sync')}</>
               )}
             </Button>
           </DialogFooter>
@@ -1462,6 +1509,7 @@ function BuildfyioCard({
 
 export default function IntegrationsPage() {
   const { id } = useParams<{ id: string }>();
+  const t = useTranslations('integrations.page');
   const { activeTeamId } = useActiveTeam();
   // The team connection belongs to the project's own team, which can differ
   // from the team currently selected in the dashboard switcher.
@@ -1531,29 +1579,29 @@ export default function IntegrationsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Integrations" description="Connect your project to external services." />
+      <PageHeader title={t('title')} description={t('description')} />
 
       {/* Team integration status banner */}
       {!loadingTeam && activeTeamId && (
-        <div className="rounded-lg border bg-muted/30 px-4 py-3 flex items-center justify-between gap-3" data-tour="project-integrations-status">
+        <div className="rounded-lg border bg-muted/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-tour="project-integrations-status">
           <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-sm font-medium text-muted-foreground">Team connections:</span>
-            <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-muted-foreground">{t('teamConnections')}</span>
+            <div className="flex flex-wrap items-center gap-2">
               <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-xs border ${teamGitHub?.connected && teamGitHub.expired ? 'border-warning text-warning-text' : teamGitHub?.connected ? 'border-success text-success-text bg-success-subtle' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <Github className="h-3 w-3" />
-                {teamGitHub?.connected ? (teamGitHub.expired ? `${teamGitHub.login} (expired)` : teamGitHub.login) : 'GitHub not connected'}
+                {teamGitHub?.connected ? (teamGitHub.expired ? t('expired', { login: teamGitHub.login ?? '' }) : teamGitHub.login) : t('githubNotConnected')}
               </div>
               <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-xs border ${teamVercel?.connected ? 'border-success text-success-text bg-success-subtle' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <VercelLogo className="h-3 w-3" />
-                {teamVercel?.connected ? teamVercel.user : 'Vercel not connected'}
+                {teamVercel?.connected ? teamVercel.user : t('vercelNotConnected')}
               </div>
               <div className={`flex items-center gap-1.5 text-xs px-2 py-1 rounded-xs border ${teamBuildfyio?.connected ? 'border-success text-success-text bg-success-subtle' : 'border-muted-foreground/30 text-muted-foreground'}`}>
                 <Rocket className="h-3 w-3" />
                 {teamBuildfyio?.connected
-                  ? teamBuildfyio.user || 'Buildfyio connected'
+                  ? teamBuildfyio.user || t('buildfyioConnected')
                   : teamBuildfyio?.reason === 'reconnect_required'
-                    ? 'Buildfyio needs a reconnect'
-                    : 'Buildfyio not connected'}
+                    ? t('buildfyioReconnect')
+                    : t('buildfyioNotConnected')}
               </div>
             </div>
           </div>
@@ -1565,7 +1613,7 @@ export default function IntegrationsPage() {
             data-tour="project-integrations-manage"
           >
             <Settings className="h-3 w-3 mr-1" />
-            Manage
+            {t('manage')}
           </Button>
         </div>
       )}

@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "Projeler",
+    "description": "{total, plural, one {{total} projeden {shown} tanesi · ay sonuna öngörülen maliyetimiz / müşteri fiyatı · bucket ölçümü {ago}} other {{total} projeden {shown} tanesi · ay sonuna öngörülen maliyetimiz / müşteri fiyatı · bucket ölçümü {ago}}}",
+    "descriptionEmpty": "Platformdaki tüm projeler",
+    "loadFailed": "Projeler yüklenemedi",
+    "csv": "CSV",
+    "refresh": "Yenile",
+    "searchPlaceholder": "Proje, organizasyon veya sahip",
+    "filter": {
+      "ALL": "Tümü",
+      "ACTIVE": "Etkin",
+      "PAUSED": "Devre dışı",
+      "DELETED": "Silinen"
+    },
+    "columns": {
+      "project": "Proje",
+      "teamOwner": "Organizasyon · sahip",
+      "plan": "Plan",
+      "database": "Veritabanı",
+      "files": "Dosyalar",
+      "total": "Toplam",
+      "buckets": "Bucket’lar",
+      "apiRequests": "API isteği",
+      "egress": "Giden",
+      "costPrice": "Maliyet · fiyat"
+    },
+    "loadingDeleted": "Silinen projeler yükleniyor…",
+    "deletedFailed": "Silinen projeler yüklenemedi.",
+    "noMatch": "Eşleşen proje yok.",
+    "totalRow": "{count, plural, one {Toplam · {count} proje} other {Toplam · {count} proje}}"
+  },
+  "detail": {
+    "loadFailed": "Proje yüklenemedi",
+    "back": "Projeler",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · oluşturulma {date}} other {{slug} · {team} · oluşturulma {date}}}",
+    "remeasure": "Yeniden ölç",
+    "footprint": "Disk alanı",
+    "footprintHint": "{database} veritabanı · {files} dosya",
+    "fileStorage": "Dosya depolama",
+    "fileStorageHint": "{buckets, plural, one {{buckets} bucket} other {{buckets} bucket}} · {objectCount, plural, one {{objects} nesne} other {{objects} nesne}}",
+    "ourCost": "Maliyetimiz, ay",
+    "costSoFar": "Şu ana dek {amount} · {tier}",
+    "notBillable": "Bu durumda faturalandırılmaz",
+    "priced": "Fiyatlanan, ay",
+    "teamPays": "Organizasyon {plan} planında {amount} ödüyor",
+    "noSubscription": "Abonelik yok",
+    "breakdown": {
+      "title": "Maliyet dökümü",
+      "description": "Takvim ayı, ay sonuna doğrusal öngörü",
+      "line": "Kalem",
+      "usage": "Kullanım",
+      "soFar": "Şu ana dek maliyet",
+      "projected": "Öngörülen maliyet",
+      "priced": "Öngörülen fiyat",
+      "total": "Toplam"
+    },
+    "buckets": {
+      "title": "Bucket’lar",
+      "live": "Az önce canlı ölçüldü",
+      "fromPass": "Depolama taramasından, {ago}",
+      "notMeasured": "Henüz ölçülmedi",
+      "none": "Bu projede bucket yok.",
+      "bucket": "Bucket",
+      "objects": "Nesne",
+      "size": "Boyut",
+      "public": "Herkese açık",
+      "private": "Özel"
+    },
+    "tables": {
+      "title": "En büyük tablolar",
+      "description": "{name} veritabanı · {size} · ölçüm {ago}",
+      "readFailed": "Tablo boyutları okunamadı: {error}",
+      "none": "Henüz tablo yok.",
+      "table": "Tablo",
+      "rows": "Satır (tah.)",
+      "indexes": "Dizinler",
+      "total": "Toplam"
+    },
+    "team": {
+      "title": "Organizasyon",
+      "description": "{count, plural, one {{team} · {count} proje} other {{team} · {count} proje}}",
+      "plan": "Plan: {plan}",
+      "planRenews": "Plan: {plan} · yenilenme {date}",
+      "noPlan": "yok"
+    },
+    "role": {
+      "owner": "sahip",
+      "admin": "yönetici",
+      "member": "üye"
+    },
+    "planStatus": {
+      "active": "etkin",
+      "past_due": "gecikmiş",
+      "canceled": "iptal edildi",
+      "trialing": "deneme"
+    },
+    "setup": {
+      "title": "Kurulum",
+      "dataModel": "Veri modeli",
+      "origin": "Köken",
+      "compute": "Compute",
+      "shared": "Paylaşımlı",
+      "sharedTier": "Paylaşımlı · {tier}",
+      "apiRequests": "API istekleri",
+      "egress": "Giden trafik",
+      "thisMonth": "Bu ay {value}",
+      "deactivated": "Devre dışı bırakılma",
+      "deleted": "Silinme"
+    },
+    "databaseType": {
+      "relational": "ilişkisel",
+      "nosql": "nosql"
+    },
+    "origin": {
+      "manual": "elle",
+      "branch": "branch"
+    },
+    "history": {
+      "title": "Aylık geçmiş",
+      "description": "Kullanım defterindeki kapanmış aylar",
+      "none": "Henüz kapanmış ay yok.",
+      "month": "Ay",
+      "database": "DB",
+      "files": "Dosyalar",
+      "api": "API"
+    },
+    "activity": {
+      "title": "Etkinlik",
+      "description": "Kim ne yaptı, en yeni önce (proje çöp kutusundayken saklanır)",
+      "none": "Kayıtlı etkinlik yok.",
+      "when": "Zaman",
+      "who": "Kim",
+      "what": "Ne"
+    }
+  }
+}

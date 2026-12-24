@@ -94,3 +94,25 @@ describe('tokenizeSql', () => {
     expect(toks.find((t) => t.kind === 'dollar')?.text).toBe('$fn$ a; b $fn$');
   });
 });
+
+describe('literals the layout must not split or join', () => {
+  it('keeps digit groups and based integers in one piece', () => {
+    expect(formatSql('select 1_000, 0x1F, 0b1_01, 0o17, 1.5e3')).toBe('SELECT 1_000,\n  0x1F,\n  0b1_01,\n  0o17,\n  1.5e3');
+  });
+
+  it('keeps the prefix of a Unicode text or name against its quote', () => {
+    expect(formatSql(`select U&'\\0041', u&"d\\0061t"`)).toBe(`SELECT U&'\\0041',\n  u&"d\\0061t"`);
+    expect(formatSql('select u & 1')).toBe('SELECT u & 1');
+  });
+
+  it('keeps the line break that joins two texts', () => {
+    expect(formatSql("select 'a'\n'b'")).toBe("SELECT 'a'\n  'b'");
+  });
+
+  it('formats a script of megabytes without holding up the page', () => {
+    const rows = Array.from({ length: 60_000 }, (_, i) => `(${i}, 'n', null)`).join(',');
+    const started = Date.now();
+    formatSql(`insert into t (a, b, c) values ${rows}`);
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+});

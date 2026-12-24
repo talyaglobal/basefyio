@@ -1,0 +1,62 @@
+{
+  "ownerReason": "basefyio에서 이 프로젝트가 속한 조직의 소유자이므로 이 메일을 받으셨습니다.",
+  "sleepWarning": {
+    "subject": "{days, plural, other {{project} 프로젝트가 #일 후에 비활성화됩니다}}",
+    "title": "{project} 프로젝트가 곧 비활성화됩니다",
+    "intro": "{days, plural, other {#일 동안 API 요청이 없었습니다.}} 계속 사용되지 않는 프로젝트는 아무도 호출하지 않는 데이터베이스를 실행하지 않도록 비활성화합니다. 이렇게 하면 모두에게 플랫폼이 빠르게 유지되고 요금도 줄어듭니다.",
+    "deadline": "변동이 없으면 비활성화까지",
+    "daysLeft": "{days, plural, other {#일}}",
+    "safe": "<b>아무것도 삭제되지 않습니다.</b> 테이블, 행, 파일, 사용자는 모두 그대로 유지됩니다. 비활성화된 프로젝트는 다시 활성화할 때까지 요청에 응답하지 않을 뿐이며, 대시보드에서 클릭 한 번이면 활성화됩니다.",
+    "keep": "활성 상태를 유지하려면 사용하기만 하면 됩니다. API 호출 한 번이면 충분합니다.",
+    "open": "프로젝트 열기"
+  },
+  "asleep": {
+    "subject": "{project} 프로젝트가 비활성화되었습니다. 언제든지 활성화할 수 있습니다",
+    "title": "{project} 프로젝트가 비활성화되었습니다",
+    "intro": "{days, plural, other {#일 동안 API 요청이 없어 비활성화했습니다.}} 지금은 API가 응답하지 않으며, 다시 활성화할 때까지 이 API를 호출하는 모든 곳에서 오류가 발생합니다.",
+    "safe": "<b>삭제된 것은 없으며 앞으로도 삭제되지 않습니다.</b> 데이터베이스, 파일, 사용자는 모두 온전하게 보관되어 있습니다. 프로젝트를 활성화하면 마지막 상태 그대로 복원됩니다.",
+    "activate": "프로젝트 활성화"
+  },
+  "purge": {
+    "subject": "{hours, plural, other {{project} 프로젝트가 약 #시간 후에 영구 삭제됩니다}}",
+    "title": "{project} 프로젝트가 영구 삭제됩니다",
+    "intro": "이 프로젝트는 휴지통에 있습니다. 휴지통 보관 기간이 끝나면 데이터베이스, 파일, 사용자, 키가 삭제되며 복구할 수 없습니다.",
+    "deadline": "영구 삭제까지 약",
+    "hoursLeft": "{hours, plural, other {#시간}}",
+    "keep": "프로젝트를 유지하려면 그 전에 휴지통을 열고 프로젝트를 복원하세요. 의도적으로 삭제했다면 아무것도 하지 않아도 됩니다.",
+    "open": "휴지통 열기",
+    "reason": "basefyio에서 이 프로젝트를 만들었거나 프로젝트가 속한 조직의 소유자이므로 이 메일을 받으셨습니다."
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "프로젝트: {project}",
+    "open": "대시보드에서 함수 열기",
+    "reason": "프로젝트의 Functions 페이지에 있는 알림 설정에 따라 이 메일을 받으셨습니다.",
+    "errorRate": {
+      "title": "{function} 함수 실패 중: 오류율 {rate}",
+      "figure": "{minutes, plural, other {최근 #분 동안 {function} 함수 호출 {calls, number, ::group-off}건 중 {failed, number, ::group-off}건이 실패했습니다({rate}, 알림 기준치 {threshold}).}}",
+      "meaning": "실패에는 5xx 응답, 시간 초과, 비정상 종료가 포함됩니다. 함수 페이지에서 로그, 호출, 지표를 확인할 수 있습니다.",
+      "next": "오류율이 다시 낮아지면 메일을 한 번 더 보내 드립니다."
+    },
+    "recovered": {
+      "title": "{function} 함수가 복구되었습니다",
+      "figure": "{minutes, plural, other {최근 #분 동안 {function} 함수의 오류율이 다시 {threshold} 아래로 내려왔습니다(호출 {calls, number, ::group-off}건 중 {failed, number, ::group-off}건 실패).}}"
+    },
+    "scheduleFailed": {
+      "title": "{function} 함수의 예약 실행에 실패했습니다",
+      "figure": "{attempts, plural, other {{function} 함수의 {schedule} 예약이 #회 시도 후 실패했습니다: {error}.}}",
+      "next": "이 예약에서 한 시간 안에 다시 실패해도 메일을 또 보내지 않습니다. 예약은 다음 실행 시각에 계속 실행됩니다."
+    },
+    "quota": {
+      "title80": "함수 호출이 월 한도의 80%에 도달했습니다",
+      "title100": "함수 호출 중단: 월 한도 도달",
+      "figure": "이 프로젝트는 이번 달 함수 호출 한도 {limit, number}회 중 {used, number}회를 사용했습니다({rate}).",
+      "next80": "아직 달라지는 것은 없습니다. 100%에 도달하면 다음 달 1일(UTC)에 카운터가 초기화될 때까지 호출이 거부됩니다.",
+      "next100": "다음 달 1일(UTC)에 카운터가 초기화되거나 플랜이 업그레이드될 때까지 호출이 거부됩니다(HTTP 429, quota_exceeded). Functions에는 요금이 청구되지 않습니다."
+    },
+    "test": {
+      "title": "basefyio Functions 테스트 알림",
+      "text": "이 프로젝트의 알림 설정 테스트입니다. 아무 문제도 없습니다."
+    }
+  }
+}

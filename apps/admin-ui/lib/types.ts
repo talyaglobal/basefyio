@@ -194,6 +194,8 @@ export interface ProjectProvisioning {
 export interface Project {
   /** Single-project read: whether this user may deactivate or delete it (absent on older API). */
   canManage?: boolean;
+  /** Single-project read: whether this user may rename, describe or export it (absent on older API). */
+  canAdminister?: boolean;
   id: string;
   name: string;
   slug: string;
@@ -565,6 +567,8 @@ export interface UserProfile {
   hasPassword?: boolean;
   /** Two-factor authentication is on: a password change also asks for the authenticator code. */
   mfaEnrolled?: boolean;
+  /** Interface language the user chose; null when never chosen, absent when the API is older than this dashboard. */
+  locale?: string | null;
   /** Guided-tour preferences; absent when the API is older than this dashboard (then no automatic tours). */
   tours?: TourPreferences;
 }
@@ -1452,6 +1456,7 @@ export interface ProjectArchiveImportResponse {
   importedName: string;
   appliedName: string;
   warnings: string[];
+  textCodes?: TextCodes;
   /** Overwrite only: the Cloud Backups key of the copy saved before the restore (#299). */
   rollbackCopy?: string | null;
 }
@@ -1494,6 +1499,7 @@ export interface BackupVerification {
     psqlErrors?: string[];
   } | null;
   error: string | null;
+  errorCode?: TextCode | null;
   /** No restore-drill role is set up on the server, so nothing was checked (shown as "Not configured"). */
   notConfigured?: boolean;
   requestedBy: string | null;
@@ -1509,6 +1515,7 @@ export interface BackupHealth {
     encrypted: boolean;
     misconfigured: boolean;
     reason: string | null;
+    reasonCode?: TextCode | null;
     endpoint: string | null;
     bucket: string | null;
     /** Keyed by the local object key of a backup. */
@@ -1619,6 +1626,20 @@ export interface TableReconciliation {
   note?: string;
 }
 
+/**
+ * What an English line of the API says in machine-readable form: the dashboard shows the text of `code` from
+ * messages/<locale>/serverTexts.json (lib/i18n/server-texts.ts).
+ */
+export interface TextCode {
+  code: string;
+  params?: Record<string, string | number>;
+  /** The params that are such a line themselves. */
+  nested?: Record<string, TextCode>;
+}
+
+/** The codes of the lines of a report, by line. A line without one, and an older server, show the line. */
+export type TextCodes = Record<string, TextCode>;
+
 export interface ImportProgressData {
   database: { tables: number; rows: number; failedTables: string[] };
   auth: {
@@ -1654,6 +1675,8 @@ export interface ImportProgressData {
   tables?: TableReconciliation[];
   /** What the source holds that the run did not bring (document sources; absent on older reports). */
   notMigrated?: NotMigratedEntry[];
+  /** Codes of the lines above (warnings, table notes, reasons). */
+  textCodes?: TextCodes;
 }
 
 /** Something a migration did not bring, by kind ('document', 'field', 'security rules', ...). */
@@ -1717,6 +1740,7 @@ export function normalizeImportProgressData(
     verification: raw?.verification,
     tables: normalizeReconciliation(raw?.tables),
     ...(normalizeNotMigrated(raw?.notMigrated) ? { notMigrated: normalizeNotMigrated(raw?.notMigrated) } : {}),
+    ...(raw?.textCodes && typeof raw.textCodes === 'object' ? { textCodes: raw.textCodes } : {}),
   };
 }
 
@@ -1756,6 +1780,7 @@ export function parseProjectSupabaseImportLog(
 export interface ImportJobProgressEvent {
   step: 'database' | 'auth' | 'storage' | 'verify' | 'completed' | 'failed';
   detail: string;
+  detailCode?: TextCode;
   percent: number;
   progress?: ImportProgressData;
   error?: string;
@@ -1769,7 +1794,7 @@ export interface ExportJobResult {
   filename: string;
   size: number;
   /** What the Storage part of the archive holds; absent when Storage was not exported. */
-  storage?: { buckets: number; objects: number; bytes: number; skipped?: string };
+  storage?: { buckets: number; objects: number; bytes: number; skipped?: string; missing?: number };
 }
 
 export interface ExportJobProgressEvent {
@@ -1782,6 +1807,7 @@ export interface ExportJobProgressEvent {
     | 'completed'
     | 'failed';
   detail: string;
+  detailCode?: TextCode;
   percent: number;
   error?: string;
 }
@@ -1911,6 +1937,7 @@ export interface DatabaseListResult {
   /** The server holds more databases than the list shows. */
   moreDatabases: boolean;
   warnings: string[];
+  textCodes?: TextCodes;
   tls: { verified: boolean };
 }
 
@@ -1958,6 +1985,7 @@ export interface PostgresValidateResult {
   /** Present when the account can write to the source: shown as a warning, it does not block Start. */
   writeWarning?: string;
   warnings: string[];
+  textCodes?: TextCodes;
   tls: { verified: boolean };
 }
 
@@ -2108,6 +2136,7 @@ export interface MongoValidateResult {
   canWrite: boolean;
   writeWarning?: string;
   warnings: string[];
+  textCodes?: TextCodes;
   tls: { verified: boolean };
 }
 
@@ -2155,6 +2184,7 @@ export interface CouchbaseValidateResult {
   canWrite: boolean;
   writeWarning?: string;
   warnings: string[];
+  textCodes?: TextCodes;
   tls: { verified: boolean };
 }
 
@@ -2221,6 +2251,7 @@ export interface DataImportInspectResult {
   detectedFormat?: { decimalSeparator: '.' | ','; dateOrder: 'DMY' | 'MDY' };
   /** Plain-language notes: encoding guesses, files without data rows, … */
   warnings?: string[];
+  textCodes?: TextCodes;
   headers: string[];
   inferredColumns: DataImportInferredColumn[];
   sampleRows: unknown[][];
@@ -2258,6 +2289,7 @@ export interface DataImportPlan {
 export interface DataImportProgress {
   step: 'parse' | 'insert' | 'done';
   detail: string;
+  detailCode?: TextCode;
   rowsRead?: number;
   rowsInserted?: number;
   rowsUpdated?: number;
@@ -2278,6 +2310,7 @@ export interface DataImportResult {
   /** The first failed rows (file index, data-row number, reason). */
   badRowsSample?: Array<{ file: number; row: number; reason: string }>;
   warnings?: string[];
+  textCodes?: TextCodes;
 }
 
 export interface DataImportJobStatus {
@@ -2286,6 +2319,7 @@ export interface DataImportJobStatus {
   progress: DataImportProgress | Record<string, unknown> | number | null;
   result?: DataImportResult;
   failedReason?: string;
+  failedCode?: TextCode;
 }
 
 
@@ -2848,6 +2882,7 @@ export interface CustomDomain {
   lastCheck: { txt: boolean; route: boolean; detail?: string } | null;
   lastCheckedAt: string | null;
   lastError: string | null;
+  lastErrorCode?: TextCode | null;
   verifiedAt: string | null;
   activatedAt: string | null;
   createdAt: string;
@@ -2922,3 +2957,6 @@ export interface QuickbooksRetryResult {
   salesReceiptId: string;
   url: string;
 }
+
+/** The human check a password needs after repeated failed sign-ins (mobile sign-in). */
+export type LoginChallenge = { provider: 'turnstile'; siteKey: string } | { provider: 'question'; question: string };

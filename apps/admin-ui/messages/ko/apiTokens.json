@@ -1,0 +1,246 @@
+{
+  "form": {
+    "notFound": "토큰을 찾을 수 없습니다",
+    "loadFailed": "토큰을 불러오지 못했습니다",
+    "nameRequired": "이름을 입력하세요",
+    "scopeRequired": "범위를 하나 이상 켜세요",
+    "expiryPast": "미래의 만료일을 선택하거나 비워 두세요.",
+    "updated": "토큰이 업데이트되었습니다",
+    "updateFailed": "업데이트 실패",
+    "createFailed": "생성 실패",
+    "breadcrumb": "API 토큰",
+    "editTitle": "API 토큰 편집",
+    "createTitle": "API 토큰 만들기",
+    "editDescription": "이름, 권한 또는 만료일을 바꿉니다. 토큰 시크릿은 그대로입니다.",
+    "createDescription": "이 토큰에 필요한 권한만 켜세요.",
+    "name": "토큰 이름",
+    "organization": "조직",
+    "allOrganizations": "내 모든 조직",
+    "reachAll": "이 토큰은 소속된 모든 조직의 프로젝트에 접근할 수 있습니다.",
+    "reachOne": "이 토큰은 이 조직의 프로젝트와 설정에만 접근할 수 있습니다.",
+    "loading": "권한을 불러오는 중…",
+    "preset": {
+      "title": "MCP(읽기 전용)",
+      "text": "MCP 서버의 AI 에이전트용입니다. 팀, 프로젝트, 테이블, 행, 스토리지 목록, 인증 사용자, 함수, 로그를 읽고 읽기 전용 SQL을 실행합니다. 데이터를 바꿀 수 있는 권한은 없습니다.",
+      "applied": "프리셋 적용됨",
+      "use": "프리셋 사용",
+      "clear": "지우기"
+    },
+    "all": "모든 권한",
+    "enabled": "{total}개 중 {count}개 사용 중",
+    "disableAll": "모두 끄기",
+    "enableRest": "나머지 켜기",
+    "enableAll": "모두 켜기",
+    "groupAll": "전체",
+    "groupAllLabel": "{group} 권한 전체",
+    "mcpOnly": "MCP 전용",
+    "mcpOnlyHint": "MCP 서버에서만 작동합니다. SQL과 스토리지 REST 경로는 프로젝트 키를 사용하며 API 토큰을 거부합니다.",
+    "expiry": "만료(선택)",
+    "expiryHint": "비워 두면 만료되지 않는 토큰이 됩니다.",
+    "selected": "{count, plural, other {범위 #개 선택}}",
+    "cancel": "취소",
+    "save": "변경 사항 저장",
+    "create": "토큰 만들기"
+  },
+  "created": {
+    "title": "토큰이 생성되었습니다",
+    "warning": "토큰은 지금 한 번만 표시됩니다. 복사해 안전하게 보관하세요. 다시 볼 수 없습니다.",
+    "token": "토큰 ‘{name}’",
+    "copy": "토큰 복사",
+    "copyFailed": "복사하지 못했습니다. 토큰을 선택해 직접 복사하세요.",
+    "done": "완료"
+  },
+  "list": {
+    "loadFailed": "API 토큰을 불러오지 못했습니다",
+    "revokeTitle": "토큰 폐기",
+    "revokeText": "‘{name}’을(를) 폐기하시겠습니까? 이 토큰을 쓰는 에이전트는 즉시 작동을 멈춥니다. 폐기는 되돌릴 수 없습니다.",
+    "revoke": "폐기",
+    "removeTitle": "토큰 제거",
+    "removeText": "폐기된 토큰 ‘{name}’을(를) 목록에서 제거하시겠습니까?",
+    "remove": "제거",
+    "revoked": "토큰이 폐기되었습니다",
+    "removed": "토큰이 제거되었습니다",
+    "revokeFailed": "폐기 실패",
+    "rollTitle": "토큰 교체",
+    "rollText": "‘{name}’의 새 시크릿을 생성하시겠습니까? 현재 시크릿은 즉시 작동하지 않습니다.",
+    "roll": "교체",
+    "rollFailed": "교체 실패",
+    "title": "API 토큰",
+    "description": "범위가 지정된 토큰으로 에이전트와 스크립트가 API를 통해 계정과 프로젝트를 다룰 수 있습니다.",
+    "create": "토큰 만들기",
+    "search": "토큰 검색…",
+    "filter": {
+      "all": "전체",
+      "active": "활성",
+      "revoked": "폐기 또는 만료"
+    },
+    "column": {
+      "token": "토큰",
+      "permissions": "권한",
+      "lastUsed": "마지막 사용",
+      "created": "생성일",
+      "expires": "만료일",
+      "status": "상태",
+      "actions": "작업"
+    },
+    "empty": "아직 API 토큰이 없습니다. 하나 만들면 에이전트가 계정을 사용할 수 있습니다.",
+    "noMatch": "필터에 일치하는 토큰이 없습니다.",
+    "expired": "만료됨",
+    "never": "없음",
+    "edit": "편집",
+    "rollSecret": "시크릿 교체",
+    "removeFromList": "목록에서 제거",
+    "ago": {
+      "justNow": "방금 전",
+      "minutes": "{count}분 전",
+      "hours": "{count}시간 전",
+      "days": "{count}일 전",
+      "months": "{count}개월 전",
+      "years": "{count}년 전"
+    },
+    "state": {
+      "active": "활성",
+      "expired": "만료됨",
+      "revoked": "폐기됨"
+    }
+  },
+  "secret": {
+    "title": "API 토큰 복사",
+    "warning": "토큰은 지금 한 번만 표시됩니다. 안전하게 보관하세요. 다시 볼 수 없습니다.",
+    "copy": "토큰 복사",
+    "copyFailed": "복사하지 못했습니다. 토큰을 선택해 직접 복사하세요.",
+    "mcp": "이 토큰을 AI 에이전트에 사용하나요? <link>MCP 페이지</link>에서 설정 방법과 바로 쓸 수 있는 프롬프트를 확인하세요.",
+    "done": "완료"
+  },
+  "permissions": {
+    "category": {
+      "account": "계정",
+      "projects": "프로젝트",
+      "database": "데이터베이스",
+      "storageAuth": "스토리지 및 인증",
+      "realtimeAutomation": "실시간 및 자동화",
+      "platform": "플랫폼"
+    },
+    "group": {
+      "account": {
+        "label": "계정",
+        "description": "프로필, 보안, 환경설정",
+        "read": "프로필과 팀 읽기",
+        "write": "프로필과 알림 설정 변경"
+      },
+      "team": {
+        "label": "팀 및 멤버",
+        "description": "팀 구성원, 역할, 초대",
+        "read": "팀, 멤버, 초대 목록 보기",
+        "write": "멤버 초대, 제거, 역할 변경"
+      },
+      "billing": {
+        "label": "결제",
+        "description": "플랜, 구독, 청구서, 사용량",
+        "read": "플랜, 구독, 사용량, 청구서 읽기",
+        "write": "예약됨: 플랜과 결제 변경에는 대시보드 세션이 필요하며, 토큰을 받는 경로가 없습니다"
+      },
+      "projects": {
+        "label": "프로젝트",
+        "description": "프로젝트 자체와 수명 주기",
+        "read": "프로젝트 목록과 세부 정보 보기",
+        "write": "프로젝트 생성, 이름 변경, 비활성화, 복원, 삭제"
+      },
+      "settings": {
+        "label": "프로젝트 설정",
+        "description": "구성, 폴더, 태그",
+        "read": "프로젝트 설정, 폴더, 태그 읽기",
+        "write": "프로젝트 설정, 폴더, 태그 변경"
+      },
+      "data": {
+        "label": "데이터(행 및 문서)",
+        "description": "테이블과 컬렉션의 내용",
+        "read": "행과 문서 읽기",
+        "write": "행과 문서 추가, 수정, 삭제"
+      },
+      "schema": {
+        "label": "스키마(테이블 및 컬렉션)",
+        "description": "테이블, 컬렉션, 인덱스, 트리거, 함수",
+        "read": "테이블, 컬렉션, 데이터베이스 객체 보기",
+        "write": "테이블, 컬렉션, 객체 생성, 변경, 삭제"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "프로젝트 데이터베이스에 대한 직접 SQL 접근",
+        "read": "읽기 전용 SQL 실행: 커밋되지 않는 읽기 전용 트랜잭션에서 SELECT 형식의 문 하나",
+        "run": "쓰기와 DROP 같은 파괴적인 문을 포함해 모든 SQL을 데이터베이스 소유자로 실행"
+      },
+      "embeddings": {
+        "label": "임베딩 및 벡터",
+        "description": "시맨틱 검색과 벡터 인덱스",
+        "read": "임베딩과 벡터 검색 조회",
+        "write": "임베딩 인덱스 생성 및 업데이트"
+      },
+      "storage": {
+        "label": "스토리지",
+        "description": "버킷과 객체",
+        "read": "버킷과 객체 목록 보기 및 다운로드",
+        "write": "버킷과 객체 업로드 및 삭제"
+      },
+      "auth": {
+        "label": "인증",
+        "description": "최종 사용자 인증 realm, 사용자, 세션",
+        "read": "realm 사용자와 세션 목록 보기",
+        "write": "사용자 생성, 수정, 재설정 및 realm 복구"
+      },
+      "realtime": {
+        "label": "실시간",
+        "description": "변경 사항 실시간 전송",
+        "read": "실시간 바인딩 목록 보기",
+        "write": "실시간 전송 켜기 및 끄기"
+      },
+      "flows": {
+        "label": "플로우",
+        "description": "자동화 플로우와 실행",
+        "read": "플로우와 실행 기록 보기",
+        "write": "플로우 생성, 편집, 실행"
+      },
+      "functions": {
+        "label": "엣지 함수",
+        "description": "서버리스 함수와 호출",
+        "read": "함수와 로그 목록 보기",
+        "write": "함수 배포, 업데이트, 호출"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "스프레드시트를 백엔드로 바꾸는 블루프린트",
+        "read": "블루프린트 목록 보기",
+        "write": "분석, 승인, 앱 생성"
+      },
+      "integrations": {
+        "label": "연동",
+        "description": "GitHub, Vercel 및 기타 연결",
+        "read": "연결된 연동 목록 보기",
+        "write": "연동 연결 및 해제"
+      },
+      "backups": {
+        "label": "백업 및 내보내기",
+        "description": "프로젝트 백업, 내보내기, 복원",
+        "read": "백업과 내보내기 작업 목록 보기",
+        "write": "백업 생성, 프로젝트 내보내기 및 복원"
+      },
+      "secrets": {
+        "label": "API 키 및 시크릿",
+        "description": "프로젝트 API 키와 연결 자격 증명",
+        "read": "프로젝트 API 키와 연결 정보 읽기",
+        "write": "프로젝트 API 키와 자격 증명 교체"
+      },
+      "logs": {
+        "label": "로그 및 활동",
+        "description": "활동 기록과 요청 로그",
+        "read": "활동 기록과 로그 읽기"
+      },
+      "feedback": {
+        "label": "피드백",
+        "description": "제품 피드백: 내가 보낸 피드백, root 관리자는 모든 피드백",
+        "read": "피드백 목록을 댓글, 기록과 함께 보기",
+        "write": "피드백에 댓글을 달고 상태 변경"
+      }
+    }
+  }
+}

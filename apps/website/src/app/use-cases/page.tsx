@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { HubIntro } from "@/components/seo/hub-intro";
@@ -6,32 +7,31 @@ import { IndexList } from "@/components/page/parts";
 import { HubHeader } from "@/components/page/hub-header";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { itemListSchema } from "@/lib/seo/json-ld";
+import { recordLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { USE_CASES, USE_CAPABILITY_LABEL } from "@/lib/content/use-cases";
 import { Glyph } from "@/ui/glyph";
 import { Container } from "@/ui/container";
 
-const TITLE = "Use Cases";
-const DESCRIPTION =
-  "See what teams build on basefyio — SaaS platforms, mobile app backends, internal tools, and more. Database, auth, storage, and a REST API for every kind of product.";
-
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("content.useCases.meta");
   return buildMetadata({
     path: "/use-cases",
-    title: TITLE,
-    description: DESCRIPTION,
+    title: t("title"),
+    description: t("description"),
     keywords: USE_CASES.map((u) => `backend for ${u.label}`),
   });
 }
 
 export default async function UseCasesIndex() {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
+  const [t, language] = await Promise.all([getTranslations("content.useCases"), recordLanguage()]);
 
   return (
     <SiteShell>
       <JsonLd
         data={itemListSchema(
-          "basefyio Use Cases",
+          t("meta.name"),
           USE_CASES.map((u) => ({
             name: u.title,
             url: `${base}/use-cases/${u.slug}`,
@@ -40,14 +40,14 @@ export default async function UseCasesIndex() {
         )}
       />
       <Container className="py-10 md:py-14">
-        <HubHeader title={TITLE} lead={DESCRIPTION} shot="tables" windowTitle="Table editor · sample project" shotAlt="The table editor of a sample project in the dashboard" />
+        <HubHeader title={t("meta.title")} lead={t("meta.description")} shot="tables" windowTitle={t("windowTitle")} shotAlt={t("shotAlt")} />
 
         <HubIntro
           base={base}
           path="/use-cases"
-          name="Use Cases"
-          description={DESCRIPTION}
-          paragraphs={["These pages describe what teams build on basefyio, grouped by type of application, and which features each one relies on.", "Every project gets its own SQL database, authentication realm, file storage and REST API, so the same building blocks cover most use cases.", "Start with the use case closest to your product, then follow its links to the docs."]}
+          name={t("meta.title")}
+          description={t("meta.description")}
+          paragraphs={[t("intro.scope"), t("intro.blocks"), t("intro.start")]}
           items={USE_CASES.map((u) => ({ name: u.title, url: `${base}/use-cases/${u.slug}` }))}
         />
 
@@ -56,11 +56,12 @@ export default async function UseCasesIndex() {
             href: `/use-cases/${u.slug}`,
             title: u.label,
             description: u.intro,
+            language: language(`/use-cases/${u.slug}`),
             extra: (
-              <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-body-sm text-muted-foreground" aria-label="Uses">
-                <li aria-hidden="true">Uses:</li>
+              <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-body-sm text-muted-foreground" aria-label={t("usesLabel")}>
+                <li aria-hidden="true">{t("uses")}</li>
                 {u.uses.map((c) => (
-                  <li key={c} className="inline-flex items-center gap-1.5 text-foreground">
+                  <li key={c} className="inline-flex items-center gap-1.5 text-foreground" {...language(`/use-cases/${u.slug}`)}>
                     <Glyph name={c} size={16} className="text-brand-text" />
                     {USE_CAPABILITY_LABEL[c]}
                   </li>

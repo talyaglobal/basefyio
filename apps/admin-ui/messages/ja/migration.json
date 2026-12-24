@@ -1,0 +1,190 @@
+{
+  "connection": {
+    "connectWith": "接続方法",
+    "connectionString": "接続文字列",
+    "hostAndPort": "ホストとポート",
+    "separateFields": "項目ごとに入力",
+    "host": "ホスト",
+    "port": "ポート",
+    "portInvalid": "ポートは1〜65535の数値にしてください。",
+    "database": "データベース <optional>（任意）</optional>",
+    "databaseHint": "空欄にするとサーバー上のデータベースを一覧表示します。1つまたは複数選べます。それぞれが新しいプロジェクトになります。",
+    "user": "ユーザー",
+    "password": "パスワード",
+    "trust": "この証明書を信頼する",
+    "trustSelfSigned": "接続は暗号化されたままですが、サーバー証明書は検証されません。ご自身で管理する自己署名サーバーにのみ使ってください。",
+    "serverCa": "サーバーCA証明書（任意）",
+    "caPem": "CA証明書（PEM）",
+    "caHint": "サーバー証明書に署名した認証局です。最大16 KB。",
+    "caHintCloud": "サーバー証明書に署名した認証局です（クラウドプロバイダーのルート証明書など）。最大16 KB。",
+    "readOnlyUser": "読み取り専用ユーザーを使う",
+    "readOnlyIntro": "basefyioはソースを読み取るだけです。他に何もできないユーザーを作成してください："
+  },
+  "appwrite": {
+    "endpoint": "APIエンドポイント",
+    "endpointHint": "AppwriteコンソールのプロジェクトのSettingsに表示されます（例：{url}）。https://を使う必要があります。",
+    "projectId": "プロジェクトID",
+    "databaseId": "データベースID（任意）",
+    "everyDatabase": "すべてのデータベース",
+    "databaseHint": "空欄にするとプロジェクトのすべてのデータベースをコピーします。「接続をテスト」の後で1つを選ぶこともできます。",
+    "apiKey": "APIキー",
+    "apiKeyHint": "読み取りスコープ（databases.read、collections.read、attributes.read、documents.read）だけのキーを作成してください。TLSで一度だけ送信し、読み取りにのみ使い、保存しません。",
+    "trustHint": "接続は暗号化されたままですが、サーバー証明書は検証されません。ご自身で管理する、自己署名証明書のセルフホスト版サーバーにのみ使ってください。"
+  },
+  "couchbase": {
+    "stringHint": "Capellaやクラスターに表示される、1つ以上のホストを含むcouchbases://の文字列です。basefyioはクラスターのQueryサービスをTLS（ポート18093）経由で読み取るため、そのポートはbasefyioのアドレスを受け付ける必要があります。",
+    "queryPort": "Query TLSポート",
+    "bucket": "バケット <optional>（任意）</optional>",
+    "bucketHint": "空欄にするとクラスターのバケットを一覧表示します。1つまたは複数選べます。それぞれが新しいプロジェクトになります。バケットのすべてのスコープとコレクションを一覧表示します（システムスコープは除く）。",
+    "userName": "ユーザー名",
+    "passwordHint": "TLSで一度だけ送信し、保存しません。",
+    "trustHint": "接続は暗号化されたままですが、クラスター証明書は検証されません。ご自身で管理する自己署名クラスターにのみ使ってください。Capellaの場合は、代わりに下にCA証明書を貼り付けてください。",
+    "clusterCa": "クラスターCA証明書（任意）",
+    "caHint": "クラスター証明書に署名した認証局です（Capellaの場合はクラスターのSecurity Certificate）。最大16 KB。",
+    "readOnlyIntro": "basefyioはソースを読み取るだけです。すべての文はQueryサービスの読み取り専用フラグを付けて送信します。次のロールだけを持つユーザーで十分です：",
+    "readOnlyRoles": "バケットに対する{dataReader}と{querySelect}",
+    "readOnlyIndex": "コレクションはキー順に読み取ります。Couchbase Server 7.6より前ではプライマリインデックス（そのコレクションに対するCREATE PRIMARY INDEX ON）が必要です。ないものは「移行されないもの」に表示されます。"
+  },
+  "mssql": {
+    "stringHint": "ADO.NET文字列（Server=...;Database=...）、JDBCのsqlserver://文字列、またはmssql:// URLです。データベース名がない場合、「接続をテスト」でサーバー上のデータベースを一覧表示し、1つまたは複数を選べます（それぞれ新しいプロジェクト）。パスワードを含むため非表示にし、TLSで一度だけ送信して保存しません。暗号化は常に有効です。SQL Serverログインのみ対応し、インスタンス名ではなくポートを指定してください。",
+    "readOnlyAfter": "サーバーはbasefyioのアドレスからの暗号化接続を受け付ける必要があります。データベースでSNAPSHOT分離が許可されていれば、すべてのテーブルを同じ時点で読み取ります。"
+  },
+  "mysql": {
+    "stringHint": "mysql://またはmariadb://の文字列です。データベース名がない場合、「接続をテスト」でサーバー上のデータベースを一覧表示し、1つまたは複数を選べます（それぞれ新しいプロジェクト）。パスワードを含むため非表示にし、TLSで一度だけ送信して保存しません。パスワード内の特殊文字はパーセントエンコードしてください。",
+    "readOnlyAfter": "サーバーはbasefyioのアドレスからのTLS接続を受け付ける必要があります。"
+  },
+  "pocketbase": {
+    "url": "PocketBaseのURL",
+    "urlHint": "PocketBaseダッシュボードが動作しているアドレスです（/_/なし）。https://を使う必要があります。basefyioは読み取るだけです。",
+    "signInWith": "ログイン方法",
+    "modePassword": "スーパーユーザーのメールとパスワード",
+    "modeToken": "APIトークン",
+    "email": "スーパーユーザーのメールアドレス",
+    "token": "APIトークン",
+    "loginHint": "すべてのコレクションを読むにはスーパーユーザーが必要です。ログイン情報はTLSで一度だけ送信し、読み取りにのみ使い、保存しません。",
+    "loginHintToken": "すべてのコレクションを読むにはスーパーユーザーが必要です。ログイン情報はTLSで一度だけ送信し、読み取りにのみ使い、保存しません。トークンは有効期限内のスーパーユーザー認証トークンにしてください。"
+  },
+  "batchSize": {
+    "copying": "{noun, select, bucket {{count, plural, other {バケット{count}件}}、{size}、コピー約{time}} other {{count, plural, other {データベース{count}件}}、{size}、コピー約{time}}}",
+    "known": "{noun, select, bucket {{count, plural, other {バケット{count}件}}、{size}} other {{count, plural, other {データベース{count}件}}、{size}}}",
+    "partlyKnown": "{noun, select, bucket {{count, plural, other {バケット{count}件}}、判明分{size}（{unknown, plural, other {サイズ{unknown}件}}が不明）} other {{count, plural, other {データベース{count}件}}、判明分{size}（{unknown, plural, other {サイズ{unknown}件}}が不明）}}",
+    "unknown": "{noun, select, bucket {{count, plural, other {バケット{count}件}}、サイズ不明} other {{count, plural, other {データベース{count}件}}、サイズ不明}}"
+  },
+  "batchPlan": {
+    "tables": "{noun, select, bucket {選んだ各バケットのすべてのテーブルをコピーします} other {選んだ各データベースのすべてのテーブルをコピーします}}",
+    "collections": "{noun, select, bucket {選んだ各バケットのすべてのコレクションをコピーします} other {選んだ各データベースのすべてのコレクションをコピーします}}",
+    "summary": "{noun, select, bucket {{size}。各バケットがそれぞれのプロジェクトになるため、{count, plural, other {{count}件の新しいプロジェクト}}を順に作成して移行します。開始の直前に各バケットを再度テストします。} other {{size}。各データベースがそれぞれのプロジェクトになるため、{count, plural, other {{count}件の新しいプロジェクト}}を順に作成して移行します。開始の直前に各データベースを再度テストします。}}",
+    "noReview": "{noun, select, bucket {すべてのバケットのすべてのコレクションに、確認なしで提案レイアウトを使います。確認するにはバケットを単独で選んでください。確認が必要なバケット（サイズ上限超過や、そのままコピーできないコレクションがあるもの）は開始されず、理由が一覧に表示されます。} other {すべてのデータベースのすべてのコレクションに、確認なしで提案レイアウトを使います。確認するにはデータベースを単独で選んでください。確認が必要なデータベース（サイズ上限超過や、そのままコピーできないコレクションがあるもの）は開始されず、理由が一覧に表示されます。}}"
+  },
+  "batchProgress": {
+    "status": {
+      "waiting": "待機中",
+      "validating": "テスト中",
+      "running": "実行中",
+      "done": "完了",
+      "failed": "失敗",
+      "cancelled": "未実行"
+    },
+    "done": "{total}件中{done}件完了",
+    "failed": "{count}件失敗",
+    "notRun": "{count}件未実行",
+    "keepOpen": "{noun, select, bucket {最後のバケットが終わるまでこのウィンドウを開いたままにしてください。次のバケットは、前のものの後にここから開始されます。} other {最後のデータベースが終わるまでこのウィンドウを開いたままにしてください。次のデータベースは、前のものの後にここから開始されます。}}",
+    "messages": "{count, plural, other {コンソールにメッセージ{count}件}}"
+  },
+  "consoleLog": {
+    "title": "コンソール",
+    "lines": "{count, plural, other {{count}行}}",
+    "linesLive": "{count, plural, other {{count}行 · ライブ}}",
+    "paused": "自動スクロール一時停止中",
+    "jumpToLatest": "最新へ移動",
+    "copy": "ログをコピー",
+    "clear": "消去",
+    "empty": "開始するにはソースを検証してください。移行の各ステップは、実行されるたびにここに記録されます。",
+    "copied": "ログをコピーしました",
+    "copyFailed": "ログをコピーできませんでした"
+  },
+  "databaseList": {
+    "picked": "{noun, select, bucket {バケット <name>{database}</name><rest> · {host}の{total}件の1つ</rest>} other {データベース <name>{database}</name><rest> · {host}の{total}件の1つ</rest>}}",
+    "pickedLabelled": "{noun, select, bucket {バケット <name>{database}</name>（{label}）<rest> · {host}の{total}件の1つ</rest>} other {データベース <name>{database}</name>（{label}）<rest> · {host}の{total}件の1つ</rest>}}",
+    "change": "{noun, select, bucket {バケットを変更} other {データベースを変更}}",
+    "none": "{noun, select, bucket {このログインではサーバー上のバケットが1つも見えません。フォームにバケット名を入力して再テストしてください。} other {このログインではサーバー上のデータベースが1つも見えません。フォームにデータベース名を入力して再テストしてください。}}",
+    "legendAll": "コピーするデータベース",
+    "legendMany": "{noun, select, bucket {移行するバケットを選択} other {移行するデータベースを選択}}",
+    "legendOne": "{noun, select, bucket {移行するバケットを選択} other {移行するデータベースを選択}}",
+    "introAll": "プロジェクトのすべてのデータベースをコピーするか、1つを選びます。1つ選ぶと、そのデータベースで接続を再テストします。",
+    "introManyTables": "{noun, select, bucket {{host}に{count, plural, other {バケットが{shown}件}}あります。1つにチェックを入れるとテーブルを選べます。複数選ぶと、それぞれが新しいプロジェクトになり、すべてのテーブルを順に移行します。} other {{host}に{count, plural, other {データベースが{shown}件}}あります。1つにチェックを入れるとテーブルを選べます。複数選ぶと、それぞれが新しいプロジェクトになり、すべてのテーブルを順に移行します。}}",
+    "introManyDocuments": "{noun, select, bucket {{host}に{count, plural, other {バケットが{shown}件}}あります。1つにチェックを入れるとコレクションと提案を確認できます。複数選ぶと、それぞれが新しいプロジェクトになり、提案レイアウトですべてのコレクションを順に移行します。} other {{host}に{count, plural, other {データベースが{shown}件}}あります。1つにチェックを入れるとコレクションと提案を確認できます。複数選ぶと、それぞれが新しいプロジェクトになり、提案レイアウトですべてのコレクションを順に移行します。}}",
+    "introOne": "{noun, select, bucket {{host}に{count, plural, other {バケットが{shown}件}}あります。1回の移行で1つのバケットを選びます。選ぶと、そのバケットで接続を再テストします。} other {{host}に{count, plural, other {データベースが{shown}件}}あります。1回の移行で1つのデータベースを選びます。選ぶと、そのデータベースで接続を再テストします。}}",
+    "filter": "{noun, select, bucket {バケットを絞り込み} other {データベースを絞り込み}}",
+    "selectAll": "すべて選択",
+    "selectAllShown": "表示中をすべて選択",
+    "clear": "消去",
+    "noneSelected": "未選択",
+    "selected": "{count}件選択：{size}",
+    "allDatabases": "すべてのデータベース",
+    "sizeUnknown": "サイズ不明",
+    "noMatch": "{noun, select, bucket {条件に一致するバケットはありません。} other {条件に一致するデータベースはありません。}}",
+    "continueWith": "{name}で続行",
+    "more": "{noun, select, bucket {サーバーには、ここに表示した先頭{limit}件より多くのバケットがあります。他のものを使うにはフォームに名前を入力してください。} other {サーバーには、ここに表示した先頭{limit}件より多くのデータベースがあります。他のものを使うにはフォームに名前を入力してください。}}"
+  },
+  "panes": {
+    "resizeColumns": "ソースとターゲットのパネルの幅を変更",
+    "resizeConsole": "コンソールのサイズを変更"
+  },
+  "proposal": {
+    "title": "提案",
+    "collections": "{count, plural, other {コレクション{count}件}}",
+    "documents": "約{count, plural, other {#件のドキュメント}}",
+    "size": "約{size}",
+    "time": "およそ{time}",
+    "estimated": "{estimate}（サンプルからの推定）",
+    "selectOne": "左側でコレクションを1つ以上選択してください。",
+    "becomes": " → ",
+    "parent": "（{path}内の親パス）",
+    "noSample": "サンプリングしたドキュメントはありません。",
+    "presence": "、サンプルの{percent}%に存在",
+    "moreFields": "{count, plural, other {他{count}項目}}",
+    "notMigrated": "移行されないもの",
+    "approved": "承認しました。「開始」でこのコレクションだけをそのままコピーします。",
+    "approve": "提案を承認"
+  },
+  "schemaOptions": {
+    "legend": "コピーするスキーマオブジェクト",
+    "indexes": "インデックスをコピー",
+    "foreignKeys": "外部キーをコピー（参照整合性）",
+    "alwaysCopied": "主キーと一意制約は常にコピーされます。",
+    "needsPassword": "データベースパスワードが必要です。ない場合、テーブルは主キーのみで再作成されます。"
+  },
+  "steps": {
+    "label": "移行の手順",
+    "sourceType": "ソースの種類",
+    "test": "接続をテスト",
+    "choose": "データを選択",
+    "review": "確認して開始"
+  },
+  "tablePicker": {
+    "title": "{kind, select, collection {コレクション} other {テーブル}}",
+    "empty": "ソースにテーブルがありません。ユーザーとストレージは移行できます。",
+    "selected": "{total}件中{selected}件を選択",
+    "selectShown": "表示中を選択",
+    "selectAll": "すべて選択",
+    "clearShown": "表示中を解除",
+    "clear": "消去",
+    "filter": "{kind, select, collection {コレクションを絞り込み} other {テーブルを絞り込み}}",
+    "noMatch": "{kind, select, collection {条件に一致するコレクションはありません。} other {条件に一致するテーブルはありません。}}",
+    "selectSchema": "{kind, select, collection {{schema}のすべてのコレクションを選択} other {{schema}のすべてのテーブルを選択}}",
+    "selectSchemaFiltered": "{kind, select, collection {{schema}の条件に一致するすべてのコレクションを選択} other {{schema}の条件に一致するすべてのテーブルを選択}}",
+    "aboutRows": "{unit, select, documents {約{count, plural, other {#件のドキュメント}}} other {約{count, plural, other {#行}}}}",
+    "indexes": "{count, plural, other {インデックス{count}件}}",
+    "unique": "一意{count}件",
+    "hasPrimaryKey": "主キーあり",
+    "primaryKey": "主キー",
+    "foreignKeysTo": "{tables}への外部キー",
+    "foreignKeys": "{count, plural, other {{tables}への外部キー{count}件}}"
+  },
+  "duration": {
+    "seconds": "{count}秒",
+    "minutes": "{count}分",
+    "hours": "{hours}時間"
+  }
+}

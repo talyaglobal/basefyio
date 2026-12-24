@@ -133,3 +133,22 @@ describe('DataEngineClient.renameEntity', () => {
     expect(error).toBeTruthy();
   });
 });
+
+describe('EntityClient record ids', () => {
+  it('encodes an id and refuses an empty one without a request', async () => {
+    const articles = data().collection('articles');
+    await articles.delete('a/b');
+    expect(calls[0].url).toBe(`${BASE}/v1/projects/p1/data/articles/a%2Fb`);
+    for (const run of [
+      () => articles.get(''),
+      () => articles.update('', {}),
+      () => articles.replace('', {}),
+      () => articles.delete(''),
+      () => articles.restore(''),
+      () => articles.deleteVector(''),
+    ]) {
+      expect((await run()).error).toEqual({ message: 'A record id is required', status: 400 });
+    }
+    expect(calls).toHaveLength(1);
+  });
+});

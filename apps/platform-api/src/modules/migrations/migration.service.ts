@@ -1,5 +1,7 @@
+import { isDeepStrictEqual } from 'util';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -10,6 +12,7 @@ import { BlueprintService } from '../blueprint/blueprint.service';
 import { CollectionService } from '../projects/collection.service';
 import { DataModel } from '../blueprint/blueprint.types';
 import { diffDataModels, MigrationPlan } from './migration-diff';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Schema migrations for a Blueprint's generated tables: diff the last-generated
@@ -30,7 +33,7 @@ export class MigrationService {
     const blueprint = await this.blueprints.get(blueprintId, userId); // access check
     const projectId = blueprint.projectId;
     if (!projectId) {
-      throw new BadRequestException('Blueprint has no target project; generate it first');
+      throw new BadRequestException(coded('BLUEPRINT_NO_TARGET_PROJECT', 'This blueprint has no target project yet; generate the blueprint into a project first'));
     }
     const from = (blueprint.generatedDataModel as unknown as DataModel) ?? { tables: [] };
     const to = blueprint.dataModel as unknown as DataModel;
@@ -57,7 +60,7 @@ export class MigrationService {
 
   async get(runId: string, userId?: string) {
     const run = await this.prisma.migrationRun.findUnique({ where: { id: runId } });
-    if (!run) throw new NotFoundException('Migration run not found');
+    if (!run) throw new NotFoundException(coded('MIGRATION_RUN_NOT_FOUND', 'Migration run not found'));
     await this.blueprints.get(run.blueprintId, userId); // access check
     return run;
   }
@@ -66,14 +69,29 @@ export class MigrationService {
   async apply(runId: string, force: boolean, userId?: string) {
     const run = await this.get(runId, userId);
     if (run.status !== 'PENDING') {
-      throw new BadRequestException(`Migration is already ${run.status.toLowerCase()}`);
+      throw new BadRequestException(coded('MIGRATION_RUN_FINISHED', `Migration is already ${run.status.toLowerCase()}`, { status: run.status.toLowerCase() }));
     }
     const plan = run.plan as unknown as MigrationPlan;
     if (plan.hasDestructive && !force) {
       throw new ForbiddenException(
-        'This migration contains destructive changes; re-run with force=true to apply',
+        coded('MIGRATION_DESTRUCTIVE', 'This migration contains destructive changes; re-run with force=true to apply'),
       );
     }
+
+    // The plan is applied only to the models it was made from: a model edited since then would be
+    // recorded as applied although its later changes never ran.
+    const blueprint = await this.blueprints.get(run.blueprintId, userId);
+    const model = blueprint.dataModel as unknown as DataModel;
+    const current = diffDataModels((blueprint.generatedDataModel as unknown as DataModel) ?? { tables: [] }, model);
+    if (!sameWork(plan, current)) {
+      throw new ConflictException(coded('MIGRATION_PLAN_STALE', 'The data model changed after this plan was made. Make a new plan and apply that one.'));
+    }
+    // One request takes the run; appliedAt on a pending run means "being applied".
+    const claimed = await this.prisma.migrationRun.updateMany({
+      where: { id: run.id, status: 'PENDING', appliedAt: null },
+      data: { appliedAt: new Date() },
+    });
+    if (claimed.count === 0) throw new ConflictException(coded('MIGRATION_RUN_RUNNING', 'This migration is being applied already'));
 
     try {
       let applied = 0;
@@ -102,11 +120,10 @@ export class MigrationService {
       );
       applied += stmtApplied;
 
-      // Advance the generated snapshot to the current model.
-      const blueprint = await this.blueprints.get(run.blueprintId, userId);
+      // Advance the generated snapshot to the model that was applied.
       await this.prisma.blueprint.update({
         where: { id: run.blueprintId },
-        data: { generatedDataModel: blueprint.dataModel as Prisma.InputJsonValue },
+        data: { generatedDataModel: model as unknown as Prisma.InputJsonValue },
       });
 
       return this.prisma.migrationRun.update({
@@ -118,12 +135,20 @@ export class MigrationService {
         where: { id: run.id },
         data: {
           status: 'FAILED',
+          appliedAt: null,
           error: (e instanceof Error ? e.message : String(e)).slice(0, 500),
         },
       });
       throw e;
     }
   }
+}
+
+/** Whether two plans do the same to the database. Stored JSON has lost its key order and undefined values. */
+function sameWork(stored: MigrationPlan, current: MigrationPlan): boolean {
+  const work = (p: MigrationPlan) =>
+    JSON.parse(JSON.stringify({ statements: p.statements ?? [], newTables: p.newTables ?? [] }));
+  return isDeepStrictEqual(work(stored), work(current));
 }
 
 const PG_TYPE: Record<string, string> = {

@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "basefyio hakkında",
+    "description": "basefyio, Talya Smart'ın açık kaynak backend platformudur: her projeye SQL veritabanı, kimlik doğrulama, depolama ve REST API. Kimler için, nasıl ulaşılır."
+  },
+  "page": {
+    "breadcrumbHome": "Ana sayfa",
+    "breadcrumbAbout": "Hakkımızda",
+    "lead": "basefyio, geliştiriciler için bir backend-as-a-service platformudur. Her projeye kendi SQL veritabanı, yalıtılmış bir kimlik doğrulama alanı, S3 uyumlu nesne depolama ve otomatik oluşturulan bir REST API verilir; platformun tamamı kendi altyapınızda da çalışabilir.",
+    "domain": "Ürünün web sitesi basefyio.com'dur. {other} gibi benzer adlı sitelerle bir ilgisi yoktur."
+  },
+  "facts": {
+    "title": "Bir bakışta bilgiler",
+    "caption": "Bir bakışta basefyio",
+    "source": "Fiyatlar",
+    "labels": {
+      "name": "Ad",
+      "madeBy": "Geliştiren",
+      "licenses": "Lisanslar",
+      "hosting": "Barındırma",
+      "freePlan": "Free plan",
+      "paidPlans": "Ücretli planlar",
+      "status": "Durum"
+    },
+    "values": {
+      "name": "basefyio (web sitesi: basefyio.com)",
+      "licenses": "Sunucu ve panel AGPL-3.0-or-later, SDK ve CLI MIT",
+      "hosting": "basefyio tarafından barındırılan veya kendi sunucularınızda",
+      "freePlan": "{price}, {projects, plural, one {# proje} other {# proje}}, {databaseGb, number} GB veritabanı, {storageGb, number} GB dosya depolama (limitler organizasyon başınadır)",
+      "paidPlans": "Pro aylık {proPrice} (lansman fiyatı; lansman fiyatlandırması bittiğinde aylık {proRegular} olan normal fiyat uygulanır); Enterprise için başlangıç fiyatı aylık {enterprisePrice} (lansman fiyatı; normal başlangıç fiyatı aylık {enterpriseRegular})",
+      "status": "Genel kullanıma açık"
+    }
+  },
+  "what": {
+    "title": "Nedir",
+    "body": "basefyio çok kiracılı (multi-tenant) bir platformdur: tek bir kurulum, birbirinden yalıtılmış birçok projeyi yönetir. Veritabanı, kimlik doğrulama, depolama ve REST API'nin yanında gerçek zamanlı değişiklik olayları, otomasyon akışları, yapay zekâ araması (embedding ve RAG sorguları), bir hesap tablosunu tablolara dönüştüren App Builder, SQL editörlü bir panel, JavaScript/TypeScript SDK'sı ve bir komut satırı aracı içerir. Ürün genel kullanıma açıktır."
+  },
+  "audience": {
+    "title": "Kimler için",
+    "body": "Kimlik doğrulama, depolama ve API'yi kendisi geliştirmeden bir backend isteyen ve verisinin nerede çalışacağına kendisi karar vermeyi önemseyen geliştiriciler ve küçük ekipler için. <useCases>Kullanım alanlarına</useCases> ve <guide>girişimler için backend seçme rehberine</guide> göz atın ya da basefyio'yu <compare>diğer platformlarla</compare> karşılaştırın."
+  },
+  "builder": {
+    "title": "Kim geliştiriyor",
+    "body": "basefyio, Talya Smart tarafından geliştirilir ve işletilir. Sunucu ve panel AGPL-3.0-or-later lisanslı açık kaynaktır; istemci SDK'sı ve CLI MIT lisanslıdır. Kaynak kod <github>GitHub'da</github>."
+  },
+  "contact": {
+    "title": "İletişim",
+    "body": "<mail>{email}</mail> adresine e-posta gönderin. Dokümantasyon için <docs>dokümanlara</docs>, hizmetin durumu için <status>durum sayfasına</status> bakın. Yasal: <privacy>gizlilik</privacy> ve <terms>koşullar</terms>."
+  }
+}

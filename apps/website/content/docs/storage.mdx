@@ -54,7 +54,7 @@ await bf.storage.deleteBucket('avatars')
 await bf.storage.deleteBucket('avatars', { force: true })
 ```
 
-Bucket names are 3–63 characters, lowercase letters, numbers and hyphens, and can't start or end with a hyphen.
+Bucket names are 1–63 characters: lowercase letters, numbers, hyphens, underscores, dots and spaces, starting and ending with a letter or number. Names that differ only in those separators, such as `user_files` and `user-files`, count as the same name.
 
 ### Upload limits
 
@@ -79,7 +79,7 @@ const { data, error } = await bucket.upload(
 // Uploading to the same path overwrites the existing object.
 ```
 
-> A single upload request accepts files up to 500 MB by default (a self-hosted install can change this with `STORAGE_MAX_UPLOAD_MB`); a larger file is refused with 413. For bigger files, use` uploadResumable()`, which sends them in chunks and continues from the last chunk the server stored after a dropped connection. For folders, see the dashboard's**Upload folder** action below.
+> A single upload request accepts files up to 500 MB by default (a self-hosted install can change this with `STORAGE_MAX_UPLOAD_MB`); a larger file is refused with 413. For bigger files, use `uploadResumable()`, which sends them in chunks and continues from the last chunk the server stored after a dropped connection. For folders, see the dashboard's **Upload folder** action below.
 
 The TUS protocol endpoint (`/storage/v1/upload/resumable`) and the S3 path under `/storage/v1/s3` are not offered: use `uploadResumable()` for resumable uploads, or an [S3 access key](#s3-access-keys) against the storage host, which accepts S3 multipart uploads.
 
@@ -93,7 +93,7 @@ const bucket = bf.storage.from('videos')
 const { data, error } = await bucket.uploadResumable('clips/intro.mp4', file, {
   contentType: 'video/mp4',
   chunkSize: 8 * 1024 * 1024,   // bytes; the server keeps it between 5 and 64 MiB
-  maxRetries: 3,                // failed chunks in a row before giving up (default 3)
+  maxRetries: 3,                // failed attempts in a row before giving up (default 3)
   signal: controller.signal,    // aborting ends the session on the server
   onProgress: ({ uploaded, total, percent }) => setProgress(percent),
 })

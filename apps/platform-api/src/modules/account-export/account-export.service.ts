@@ -15,6 +15,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { Job, Queue } from 'bullmq';
 import { firstValueFrom } from 'rxjs';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'crypto';
+import { rateLimited, windowLeft } from '../../common/errors/auth-errors';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { StorageService } from '../storage/storage.service';
@@ -23,6 +24,7 @@ import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { ACCOUNT_EXPORT_QUEUE } from '../queue/queue.module';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { rethrowIfKeycloakDown } from '../../common/auth/keycloak-resilience';
+import { coded } from '../../common/errors/coded';
 
 export const ACCOUNT_EXPORT_BUCKET = 'bf-platform-account-exports';
 /** One export per user per 24 hours. */
@@ -118,7 +120,7 @@ export class AccountExportService {
 
   async overview(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, mfaEnrolledAt: true } });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
     const [reauth, nextAllowedAt, latestId] = await Promise.all([
       this.reauthMethod(userId, user.email),
       this.nextAllowedAt(userId),
@@ -130,9 +132,9 @@ export class AccountExportService {
 
   /** The job, only when it belongs to `userId`; anything else is the same 404. */
   private async ownedJob(userId: string, id: string): Promise<Job<AccountExportJobData, AccountExportJobResult>> {
-    if (typeof id !== 'string' || !EXPORT_ID.test(id)) throw new NotFoundException('Export not found');
+    if (typeof id !== 'string' || !EXPORT_ID.test(id)) throw new NotFoundException(coded('ACCOUNT_EXPORT_NOT_FOUND', 'Export not found'));
     const job = (await this.queue.getJob(id)) as Job<AccountExportJobData, AccountExportJobResult> | undefined;
-    if (!job || job.data?.userId !== userId) throw new NotFoundException('Export not found');
+    if (!job || job.data?.userId !== userId) throw new NotFoundException(coded('ACCOUNT_EXPORT_NOT_FOUND', 'Export not found'));
     return job;
   }
 
@@ -157,17 +159,17 @@ export class AccountExportService {
     }
     const r = job.returnvalue;
     if (now >= Date.parse(r.expiresAt)) {
-      throw new GoneException('This export has expired. Exports are kept for 7 days; start a new one.');
+      throw new GoneException(coded('ACCOUNT_EXPORT_EXPIRED', 'This export has expired. Exports are kept for 7 days; start a new one.'));
     }
     let file: Awaited<ReturnType<StorageService['getPlatformObject']>>;
     try {
       file = await this.storage.getPlatformObject(r.bucket, r.objectKey);
     } catch (err: any) {
       if (err?.code === 'NotFound' || err?.code === 'NoSuchKey' || err?.statusCode === 404) {
-        throw new GoneException('This export has expired. Exports are kept for 7 days; start a new one.');
+        throw new GoneException(coded('ACCOUNT_EXPORT_EXPIRED', 'This export has expired. Exports are kept for 7 days; start a new one.'));
       }
       this.logger.error(`Account export download failed for ${id}: ${err?.message ?? err}`);
-      throw new ServiceUnavailableException('The export file cannot be read right now. Please try again shortly.');
+      throw new ServiceUnavailableException(coded('ACCOUNT_EXPORT_UNREADABLE', 'The export file cannot be read right now. Please try again shortly.'));
     }
     await this.audit(userId, 'account.export.downloaded', id, traceId, { size: r.size });
     return { ...file, filename: r.filename };
@@ -180,7 +182,7 @@ export class AccountExportService {
       where: { id: userId },
       select: { email: true, mfaEnrolledAt: true },
     });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
 
     // Cheap check first, so a refused request costs no sign-in at the identity server.
     await this.assertNotLimited(userId);
@@ -248,7 +250,7 @@ export class AccountExportService {
       await this.redis.getClient().eval(COUNT_HIT, 1, keys.reauthHits(userId), String(REAUTH_WINDOW_S)),
     );
     if (hits > REAUTH_MAX_ATTEMPTS) {
-      throw new HttpException('Too many attempts. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+      throw rateLimited('Too many attempts. Please try again later.', await windowLeft(this.redis.getClient(), keys.reauthHits(userId)));
     }
   }
 
@@ -256,8 +258,9 @@ export class AccountExportService {
    * 400 (never 401) on a wrong credential: the dashboard answers a 401 by refreshing its
    * session and sending the request again.
    */
-  private reauthFailed(message = 'Wrong password or authenticator code.'): BadRequestException {
-    return new BadRequestException({ code: 'REAUTH_FAILED', message });
+  private reauthFailed(method: ReauthMethod): BadRequestException {
+    const message = method === 'email_code' ? 'The code is wrong or has expired.' : 'Wrong password or authenticator code.';
+    return new BadRequestException({ code: 'REAUTH_FAILED', message, details: { method } });
   }
 
   private async reauthenticate(userId: string, email: string, twoFactor: boolean, creds: ExportRequestCredentials) {
@@ -273,7 +276,7 @@ export class AccountExportService {
       const a = sha256(given);
       const b = Buffer.from(stored ?? '', 'hex');
       const ok = b.length === a.length && timingSafeEqual(a, b);
-      if (!ok) throw this.reauthFailed('The code is wrong or has expired.');
+      if (!ok) throw this.reauthFailed('email_code');
       await this.kv().del(keys.emailCode(userId)); // one use
       return;
     }
@@ -284,7 +287,7 @@ export class AccountExportService {
     if (twoFactor && !creds.code) {
       throw new BadRequestException({ code: 'REAUTH_CODE_REQUIRED', message: 'Enter the code from your authenticator app.' });
     }
-    if (!(await this.passwordGrant(email, creds.password, creds.code))) throw this.reauthFailed();
+    if (!(await this.passwordGrant(email, creds.password, creds.code))) throw this.reauthFailed('password');
   }
 
   /**
@@ -324,22 +327,22 @@ export class AccountExportService {
   async sendEmailCode(userId: string): Promise<{ sent: true; expiresInSeconds: number }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, firstName: true },
+      select: { email: true, firstName: true, locale: true },
     });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
     if ((await this.reauthMethod(userId, user.email)) !== 'email_code') {
-      throw new BadRequestException({ code: 'REAUTH_USE_PASSWORD', message: 'Confirm with your password instead.' });
+      throw new BadRequestException({ code: 'REAUTH_USE_PASSWORD', message: 'This account has a password: confirm with it, not with an e-mailed code.' });
     }
     await this.assertNotLimited(userId);
     const sends = Number(
       await this.redis.getClient().eval(COUNT_HIT, 1, keys.emailCodeSends(userId), String(EMAIL_CODE_TTL_S)),
     );
     if (sends > EMAIL_CODE_MAX_SENDS) {
-      throw new HttpException('Too many codes requested. Please wait a few minutes.', HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(coded('REAUTH_TOO_MANY_CODES', 'Too many codes requested. Please wait a few minutes.'), HttpStatus.TOO_MANY_REQUESTS);
     }
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await this.kv().set(keys.emailCode(userId), sha256(code).toString('hex'), 'EX', EMAIL_CODE_TTL_S);
-    await this.email.sendAccountExportCode(user.email, user.firstName || user.email, code);
+    await this.email.sendAccountExportCode(user.email, user.firstName || user.email, code, { userLocale: user.locale });
     return { sent: true, expiresInSeconds: EMAIL_CODE_TTL_S };
   }
 

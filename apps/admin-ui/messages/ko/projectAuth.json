@@ -1,0 +1,459 @@
+{
+  "shared": {
+    "refresh": "새로 고침",
+    "saving": "저장 중…",
+    "cancel": "취소",
+    "delete": "사용자 삭제",
+    "deleteConfirm": "사용자 ‘{email}’을(를) 삭제하시겠습니까?",
+    "deleted": "사용자가 삭제되었습니다",
+    "active": "활성",
+    "disabled": "비활성",
+    "anonymous": "익명",
+    "saved": "••••••••  (저장됨)",
+    "noSessions": "활성 세션 없음",
+    "revoke": "폐기",
+    "revokeTitle": "세션 폐기",
+    "revokeConfirm": "‘{name}’을(를) 이 세션에서 로그아웃하시겠습니까? 리프레시 토큰이 즉시 작동을 멈춥니다.",
+    "revokeConfirmUnnamed": "이 사용자를 이 세션에서 로그아웃하시겠습니까? 리프레시 토큰이 즉시 작동을 멈춥니다.",
+    "revoked": "세션을 폐기했습니다",
+    "firstName": "이름",
+    "lastName": "성",
+    "emailRequired": "이메일 *",
+    "showPassword": "비밀번호 표시",
+    "hidePassword": "비밀번호 숨기기",
+    "passwordTooShort": "비밀번호는 6자 이상이어야 합니다"
+  },
+  "page": {
+    "title": "인증",
+    "loadingUsers": "사용자를 불러오는 중…",
+    "unavailable": {
+      "title": "인증 서비스를 사용할 수 없습니다",
+      "text": "이 프로젝트의 인증을 불러오지 못했습니다. 일시적인 경우가 많으니 먼저 다시 시도하세요. 계속되면 복구하세요. 사용자는 유지되며 무엇이든 삭제하기 전에 확인합니다.",
+      "retry": "다시 시도",
+      "repair": "인증 복구",
+      "repairing": "복구 중…"
+    },
+    "repair": {
+      "title": "인증 realm을 교체하시겠습니까?",
+      "description": "realm은 있지만 작동하지 않습니다. 교체하면 이 프로젝트의 모든 사용자가 삭제되어 다시 가입해야 합니다. 되돌릴 수 없습니다. API 키는 그대로입니다.",
+      "confirm": "교체하고 사용자 삭제",
+      "done": "인증을 복구했습니다",
+      "failed": "복구 실패",
+      "withProblems": "인증을 복구했지만 일부 검사가 아직 실패합니다: {problems}",
+      "replaced": "인증을 교체했습니다. 사용자는 다시 가입해야 합니다."
+    },
+    "purge": {
+      "button": "익명 사용자 정리",
+      "busy": "정리 중…",
+      "hint": "생성된 지 30일이 넘은 익명 사용자 삭제",
+      "none": "30일이 넘은 익명 사용자가 없습니다",
+      "title": "익명 사용자 정리",
+      "confirm": "{count, plural, other {생성된 지 30일이 넘은 익명 사용자 #명을 삭제하시겠습니까? 세션은 이미 만료되었습니다. 되돌릴 수 없습니다.}}",
+      "done": "{count, plural, other {익명 사용자 #명을 삭제했습니다}}",
+      "failed": "정리 실패"
+    },
+    "addUser": "사용자 추가",
+    "stats": {
+      "realm": "realm",
+      "enabled": "사용 중",
+      "disabled": "비활성",
+      "users": "사용자",
+      "endpoints": "SDK 인증 엔드포인트",
+      "signup": "가입: <endpoint>{path}</endpoint>",
+      "signin": "로그인: <endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "사용자",
+      "sessions": "세션",
+      "mfa": "MFA",
+      "policies": "정책",
+      "settings": "설정",
+      "providers": "로그인 제공업체",
+      "email": "이메일"
+    }
+  },
+  "users": {
+    "searchFailed": "검색 실패",
+    "moreFailed": "사용자를 더 불러올 수 없습니다",
+    "emptyTitle": "아직 사용자가 없습니다",
+    "emptyText": "사용자는 SDK로 가입하거나 위에서 직접 추가할 수 있습니다.",
+    "searchPlaceholder": "이메일, 이름, 사용자 이름으로 검색",
+    "searchLabel": "사용자 검색",
+    "anonymousOnly": "익명만",
+    "searching": "검색 중…",
+    "matching": "{count, plural, other {#명 일치}}",
+    "matchingMore": "{count, plural, other {#명 이상 일치}}",
+    "showing": "{total}명 중 {shown}명 표시",
+    "count": "{count, plural, other {사용자 #명}}",
+    "noMatch": "‘{term}’에 일치하는 사용자가 없습니다.",
+    "column": {
+      "user": "사용자",
+      "uid": "UID",
+      "phone": "전화번호",
+      "confirmed": "확인됨",
+      "created": "생성일",
+      "status": "상태",
+      "actions": "작업"
+    },
+    "anonymousHint": "익명 로그인으로 생성됨. 실제 이메일 없음",
+    "copyId": "사용자 ID 복사",
+    "confirmed": "확인됨",
+    "unconfirmed": "미확인",
+    "view": "상세 보기",
+    "edit": "사용자 편집",
+    "resetPassword": "비밀번호 재설정",
+    "loading": "불러오는 중…",
+    "more": "더 보기"
+  },
+  "detail": {
+    "loadFailed": "사용자를 불러오지 못했습니다",
+    "close": "닫기",
+    "copied": "복사됨",
+    "yes": "예",
+    "no": "아니요",
+    "uid": "사용자 UID",
+    "emailConfirmed": "이메일 확인됨",
+    "phone": "전화번호",
+    "phoneVerified": "전화번호 확인됨",
+    "status": "상태",
+    "created": "생성일",
+    "lastSignIn": "마지막 로그인",
+    "activeSessions": "활성 세션",
+    "providers": "로그인 방법",
+    "passwordProvider": "비밀번호",
+    "edit": "편집",
+    "anonymousNote": "익명 사용자: 실제 이메일이나 비밀번호가 없습니다. 정식 계정으로 전환하기 전에는 복구·확인 메일을 사용할 수 없습니다.",
+    "setPassword": "비밀번호 설정",
+    "sendRecovery": "복구 메일 보내기",
+    "recoverySent": "복구 메일을 보냈습니다",
+    "sendVerify": "확인 메일 보내기",
+    "verifySent": "확인 메일을 보냈습니다",
+    "mfa": {
+      "enrolled": "MFA: 설정됨",
+      "required": "MFA: 필수(미설정). 다음 로그인 때 설정을 요청합니다.",
+      "off": "MFA: 미설정, 필수 아님",
+      "remove": "MFA 요구 해제",
+      "removed": "MFA 요구를 해제했습니다",
+      "require": "MFA 등록 필수",
+      "requireDone": "사용자는 다음 로그인 때 MFA를 설정해야 합니다"
+    },
+    "sessions": "세션",
+    "signOutAll": "모두 로그아웃",
+    "signedOut": "모든 세션에서 로그아웃했습니다",
+    "unknownIp": "알 수 없는 IP",
+    "session": "{clients} · 마지막 {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, other {전체 사용자의 활성 세션 #개}}",
+    "column": {
+      "user": "사용자",
+      "ip": "IP",
+      "location": "위치",
+      "clients": "클라이언트",
+      "started": "시작",
+      "lastAccess": "마지막 접속",
+      "actions": "작업"
+    }
+  },
+  "mfa": {
+    "intro": "MFA 요소를 등록한 사용자입니다. SDK(client.auth.enrollMfa)로 등록한 인증 앱과 호스팅 로그인에서 설정한 요소(인증 앱/보안 키)가 포함됩니다. 요소를 제거하면 다음 로그인 때 다시 등록해야 합니다.",
+    "count": "{count, plural, other {MFA 사용자 #명}}",
+    "empty": "MFA를 등록한 사용자가 없습니다",
+    "sdk": "SDK",
+    "hosted": "호스팅 로그인",
+    "enrolled": "· {date} 등록",
+    "remove": "제거",
+    "resetTitle": "MFA 초기화",
+    "resetConfirm": "‘{email}’의 이 MFA 요소를 제거하시겠습니까? 다시 등록해야 합니다.",
+    "removed": "MFA 요소를 제거했습니다"
+  },
+  "policies": {
+    "saved": "정책을 저장했습니다",
+    "save": "정책 저장",
+    "saving": "저장 중…",
+    "bruteForce": "무차별 대입 방어",
+    "bruteForceHint": "로그인에 반복해서 실패하면 계정을 일시적으로 잠급니다.",
+    "maxFailures": "최대 로그인 실패 횟수",
+    "waitIncrement": "대기 증가 시간(초)",
+    "maxWait": "최대 대기 시간(초)",
+    "lockout": "영구 잠금",
+    "singleUse": "일회용 리프레시 토큰",
+    "singleUseHint": "리프레시 토큰은 한 번만 사용할 수 있습니다. 이미 사용한 토큰은 거부되므로 도난당한 토큰은 다음 갱신 후 작동하지 않습니다. 기본값은 끔입니다. 켜기 전에 앱이 한 번에 한 곳에서만 갱신하는지 확인하세요. 두 탭이나 요청이 같은 토큰으로 동시에 갱신하면 하나가 로그아웃됩니다.",
+    "password": "비밀번호 정책",
+    "passwordHint": "사용자가 비밀번호를 설정할 때 적용되는 복잡도 규칙입니다.",
+    "minLength": "최소 길이(6~128)",
+    "history": "비밀번호 이력(기억할 개수)",
+    "expiry": "만료(일, 0 = 만료 없음)",
+    "uppercase": "대문자 필수",
+    "lowercase": "소문자 필수",
+    "digit": "숫자 필수",
+    "special": "특수 문자 필수",
+    "number": "정수를 입력하세요.",
+    "numberBetween": "{min}~{max} 사이의 정수를 입력하세요."
+  },
+  "providers": {
+    "intro": "앱의 로그인 제공업체를 구성합니다. 사용자는 사용 설정한 제공업체로 basefyio Auth SDK를 통해 로그인할 수 있습니다.",
+    "redirect": {
+      "title": "리디렉션 URL",
+      "hint": "소셜 로그인이 브라우저를 돌려보낼 수 있는 곳입니다. 하나를 <code>redirect_to</code>로 전달하면 토큰이 해당 URL의 프래그먼트에 도착합니다.",
+      "empty": "아직 없습니다. 없으면 로그인은 API 호스트의 경로로만 돌아가며, 자체 도메인 앱에는 쓸모가 없습니다.",
+      "remove": "{url} 제거",
+      "add": "추가",
+      "scope": "URL은 하위 경로도 포함하므로 <code>https://app.example.com</code>은 해당 오리진의 모든 콜백을 허용합니다. 목록에 없으면 API 호스트로 돌아갑니다.",
+      "saved": "리디렉션 URL을 저장했습니다",
+      "needsHttps": "https를 사용하세요. 토큰이 URL에 담기므로 일반 http는 localhost에만 허용됩니다.",
+      "invalid": "https://app.example.com/auth/callback 같은 전체 http(s) URL을 입력하세요"
+    },
+    "card": {
+      "hint": "사용자가 {provider}(으)로 로그인할 수 있게 합니다",
+      "enable": "{provider} 로그인 사용",
+      "enabled": "{provider} 제공업체를 사용 설정했습니다",
+      "disabled": "{provider} 제공업체를 사용 중지했습니다",
+      "callback": "콜백 URL",
+      "copyCallback": "콜백 URL 복사",
+      "callbackHint": "이 URL을 {provider} OAuth 앱의 승인된 리디렉션 URI에 추가하세요.",
+      "clientId": "Client ID",
+      "clientIdPlaceholder": "{provider} Client ID",
+      "clientSecret": "Client Secret",
+      "clientSecretPlaceholder": "Client Secret 입력",
+      "trust": "{provider}의 이메일 주소 신뢰",
+      "trustHint": "{provider}(으)로 로그인한 사용자는 확인 메일 없이 <code>email_verified: true</code>가 됩니다. {provider}은(는) 확인된 주소만 공유합니다. 직접 확인을 요구하려면 끄세요.",
+      "save": "{provider} 설정 저장",
+      "disable": "{provider} 사용 중지"
+    }
+  },
+  "settings": {
+    "saved": "설정을 저장했습니다",
+    "save": "설정 저장",
+    "registration": "가입",
+    "signup": {
+      "label": "자체 가입 허용",
+      "description": "사용자가 SDK(client.auth.signUp)로 계정을 만들 수 있습니다"
+    },
+    "anonymous": {
+      "label": "익명 로그인 허용",
+      "description": "client.auth.signInAnonymously()는 임시 사용자를 만들며 토큰에 is_anonymous: true가 담깁니다(정책에서 auth.jwt()로 읽을 수 있음). 나중에 upgradeAnonymous()로 같은 사용자 ID를 유지한 채 정식 계정으로 전환할 수 있습니다. 기본값은 끔입니다."
+    },
+    "savedBelow": "이 페이지 하단의 ‘설정 저장’으로 저장됩니다.",
+    "mfa": {
+      "title": "다단계 인증",
+      "label": "로그인 시 MFA 등록 강제",
+      "description": "‘MFA 등록 필수’로 표시한 사용자는 SDK로 인증 앱을 등록하기 전까지 세션을 받지 못합니다(대신 등록 챌린지가 반환됨). 끄면 로그인할 수 있고 응답에 mfaEnrollmentRequired가 담겨 앱에서 안내할 수 있습니다."
+    },
+    "verification": {
+      "title": "이메일 확인",
+      "label": "가입 시 이메일 확인 코드 보내기",
+      "description": "SDK나 API로 가입하면 6자리 코드를 메일로 보냅니다. 로그인은 계속 가능하며 코드를 입력할 때까지 emailVerified는 false입니다. 호스팅 로그인 페이지의 가입자는 코드를 받지 않으니 verify-email/resend(SDK의 resendVerification)로 보내세요."
+    },
+    "password": {
+      "title": "비밀번호 정책",
+      "minLength": "최소 길이",
+      "minLengthError": "6~128 사이의 정수를 입력하세요.",
+      "expiry": "토큰 만료(초)",
+      "expiryPlaceholder": "비워 두기: 로그아웃까지",
+      "expiryError": "비워 두면 로그아웃할 때까지 유지되며, 입력하려면 최소 300초입니다.",
+      "expiryEmpty": "사용자는 로그아웃할 때까지 로그인 상태를 유지합니다. 액세스 토큰은 1시간마다 백그라운드에서 갱신됩니다."
+    },
+    "note": "설정은 프로젝트별로 저장되며 새 인증 요청에 즉시 적용됩니다.",
+    "bot": {
+      "title": "봇 방지",
+      "label": "CAPTCHA 필수",
+      "description": "켜면 가입, 로그인, 익명 로그인, 매직 링크, 비밀번호 재설정, 확인 메일 재전송 요청에 앱이 위젯에서 받은 captchaToken이 없으면 거부됩니다(SDK: captchaToken 옵션, supabase-js: options.captchaToken). 제공업체에 연결할 수 없어도 거부됩니다. 기본값은 끔입니다.",
+      "provider": "제공업체",
+      "siteKey": "사이트 키(공개)",
+      "siteKeyPlaceholder": "앱 위젯에서 사용",
+      "secretKey": "시크릿 키",
+      "secretKeep": "설정됨. 유지하려면 비워 두거나 새 키를 붙여 넣으세요",
+      "secretPaste": "제공업체의 시크릿 키를 붙여 넣으세요",
+      "secretStored": "시크릿 키가 암호화되어 저장되어 있습니다. 다시 표시되지 않습니다.",
+      "secretNote": "암호화해 저장하며 다시 표시하지 않습니다.",
+      "secretMissing": "켜려면 시크릿 키가 필요합니다.",
+      "saved": "봇 방지를 저장했습니다",
+      "save": "봇 방지 저장",
+      "removed": "시크릿 키를 제거하고 봇 방지를 껐습니다",
+      "remove": "시크릿 키 제거",
+      "saveNote": "위의 봇 방지 설정만 저장합니다."
+    },
+    "hosted": {
+      "title": "호스팅 로그인 페이지",
+      "intro": "소셜 로그인, 패스키, 인증 앱(MFA) 설정은 basefyio가 제공하는 이 프로젝트의 호스팅 로그인 페이지에서 이루어집니다.",
+      "introHost": "소셜 로그인, 패스키, 인증 앱(MFA) 설정은 basefyio가 <code>{host}</code>에서 제공하는 이 프로젝트의 호스팅 로그인 페이지에서 이루어집니다.",
+      "usage": "앱은 고정 페이지로 링크하지 않고 SDK(<code>bf.auth.signInWithPasskey()</code>, <code>registerPasskey()</code>, <code>{providerCall}</code>) 또는 <code>{request}</code>와 anon 키로 로그인을 시작합니다. 후자는 해당 시도용 페이지 주소를 반환합니다. 이후 브라우저는 <code>redirect_to</code>로 돌아오며, 이 주소는 ‘로그인 제공업체 → 리디렉션 URL’에 있어야 합니다. 패스키는 로그인 페이지의 호스트 이름에 속하므로 그곳에서만 작동하고 자체 도메인에서는 작동하지 않습니다.",
+      "requestUrl": "사용자 URL",
+      "failed": "주소를 불러오지 못했습니다. 페이지를 새로 고쳐 다시 시도하세요.",
+      "copyFailed": "복사하지 못했습니다. 텍스트를 선택해 복사하세요.",
+      "page": {
+        "label": "호스팅 로그인 페이지",
+        "copy": "호스팅 로그인 페이지 복사",
+        "copied": "호스팅 로그인 페이지를 복사했습니다"
+      },
+      "passkey": {
+        "label": "패스키 로그인 시작",
+        "copy": "패스키 로그인 시작 코드 복사",
+        "copied": "패스키 로그인 시작 코드를 복사했습니다"
+      }
+    },
+    "passkeys": {
+      "title": "패스키",
+      "label": "패스키 로그인 허용",
+      "description": "사용자는 자체 사이트의 로그인 양식이 아니라 이 프로젝트의 호스팅 로그인 페이지에서 패스키를 등록하고 사용합니다(SDK: signInWithPasskey, registerPasskey). 패스키는 해당 로그인 페이지의 호스트 이름(플랫폼 로그인 호스트 이름)에 속하므로 자체 도메인에서는 사용할 수 없습니다. 비밀번호와 소셜 로그인은 계속 작동합니다. 끄면 이전 로그인 흐름으로 돌아가며 등록된 패스키는 유지됩니다. 기본값은 끔입니다.",
+      "on": "패스키가 켜져 있습니다",
+      "off": "패스키가 꺼져 있습니다",
+      "save": "패스키 저장"
+    },
+    "usersTable": {
+      "title": "auth.users 테이블",
+      "failed": "이 설정을 불러오지 못했습니다. 페이지를 새로 고쳐 다시 시도하세요.",
+      "loading": "불러오는 중…",
+      "label": "데이터베이스에 사용자 사본 유지",
+      "description": "이 프로젝트의 데이터베이스에 auth.users를 만들고 사용자와 동기화해 이를 참조하는 외래 키와 가입 트리거가 작동합니다. 읽기 전용으로 취급하고 사용자는 여기 또는 SDK로 관리하세요. anon과 authenticated 역할은 읽을 수 없습니다. 끄면 업데이트가 멈추고 테이블과 행은 유지됩니다. 기본값은 끔입니다.",
+      "rows": "{count, plural, other {#행}}",
+      "rowsSynced": "{count, plural, other {#행, 마지막 전체 복사 {date}}}",
+      "on": "auth.users 테이블이 켜져 있습니다",
+      "off": "auth.users 테이블이 꺼져 있습니다",
+      "save": "users 테이블 저장"
+    }
+  },
+  "email": {
+    "title": "이메일 제공업체",
+    "optional": "선택",
+    "intro": "기본적으로 basefyio 내장 이메일 서비스로 메일을 보냅니다. 자체 도메인에서 보내려면 사용자 지정 제공업체를 설정하세요.",
+    "provider": "제공업체",
+    "providers": {
+      "default": "플랫폼 기본값(basefyio)",
+      "smtp": "사용자 지정 SMTP",
+      "tsmartsend": "Email API",
+      "resend": "Resend(현재)",
+      "none": "없음: 내 앱에서 메일 발송"
+    },
+    "noneNote": "이 프로젝트는 인증 메일을 보내지 않습니다. 확인, 비밀번호 재설정, 매직 링크, 초대, 이메일 변경, 환영 메일이 모두 생략됩니다. 서버에서 service 키로 링크와 코드를 만들고(<code>POST /api/auth/v1/admin/generate_link</code>) 자체 메일러로 보내세요.",
+    "smtp": {
+      "host": "SMTP 호스트",
+      "port": "SMTP 포트",
+      "user": "사용자 이름",
+      "pass": "비밀번호",
+      "passPlaceholder": "비밀번호 입력"
+    },
+    "error": {
+      "hostRequired": "호스트를 입력해야 합니다",
+      "hostInvalid": "smtp.example.com 같은 올바른 호스트 이름을 입력하세요",
+      "portRequired": "포트를 입력해야 합니다",
+      "portInvalid": "포트는 1~65535의 숫자여야 합니다",
+      "userRequired": "사용자 이름을 입력해야 합니다",
+      "passRequired": "비밀번호를 입력해야 합니다",
+      "senderInvalid": "noreply@yourapp.com 같은 올바른 이메일 주소를 입력하세요"
+    },
+    "emailApiKey": "Email API 키",
+    "emailApiHelp": "아직 메일 서비스 프로젝트가 없나요? <link>만들기</link> 후 API 키를 여기에 복사하고 발신 주소의 도메인을 거기서 인증하세요. 인증되지 않은 도메인의 메일은 거부됩니다.",
+    "resendKey": "Resend API 키",
+    "sendgridKey": "SendGrid API 키",
+    "keyFrom": "<link>{place}</link>에서 API 키를 받으세요",
+    "sendgridHelp": "<link>SendGrid Settings</link>에서 API 키를 받으세요",
+    "accessKey": "Access Key",
+    "secretKey": "Secret Key",
+    "secretKeyPlaceholder": "Secret Key 입력",
+    "region": "리전",
+    "regions": {
+      "us-east-1": "미국 동부(버지니아 북부)",
+      "us-east-2": "미국 동부(오하이오)",
+      "us-west-2": "미국 서부(오리건)",
+      "eu-west-1": "유럽(아일랜드)",
+      "eu-central-1": "유럽(프랑크푸르트)",
+      "ap-south-1": "아시아 태평양(뭄바이)",
+      "ap-southeast-1": "아시아 태평양(싱가포르)",
+      "ap-southeast-2": "아시아 태평양(시드니)",
+      "ap-northeast-1": "아시아 태평양(도쿄)"
+    },
+    "senderEmail": "발신 이메일",
+    "senderName": "발신자 이름",
+    "senderNamePlaceholder": "내 앱",
+    "saved": "이메일 제공업체 설정을 저장했습니다",
+    "save": "이메일 설정 저장",
+    "fixFields": "이메일 설정을 저장하려면 * 표시 항목을 채우고 강조된 항목을 수정하세요.",
+    "builtIn": "메일은 basefyio 내장 서비스로 발송됩니다. 자체 서비스를 쓰려면 위에서 제공업체를 선택하세요.",
+    "sdkUsage": "SDK 사용법",
+    "codeCopied": "복사됨",
+    "copyCode": "코드 복사"
+  },
+  "templates": {
+    "title": "이메일 템플릿",
+    "intro": "프로젝트 사용자에게 보내는 메일을 사용자 지정합니다. 사용 가능한 변수: <code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "사용자 지정됨",
+    "customize": "사용자 지정",
+    "item": {
+      "verify": {
+        "name": "가입 확인",
+        "description": "가입한 사용자의 이메일 주소를 확인하기 위해 보냅니다."
+      },
+      "invite": {
+        "name": "사용자 초대",
+        "description": "계정이 없는 사용자를 가입에 초대합니다."
+      },
+      "magic_link": {
+        "name": "매직 링크",
+        "description": "이메일로 보낸 일회용 링크로 로그인하게 합니다."
+      },
+      "change_email": {
+        "name": "이메일 주소 변경",
+        "description": "이메일을 바꾼 사용자에게 새 주소 확인을 요청합니다."
+      },
+      "reset": {
+        "name": "비밀번호 재설정",
+        "description": "비밀번호를 잊은 사용자가 재설정할 수 있게 합니다."
+      },
+      "reauth": {
+        "name": "재인증",
+        "description": "민감한 작업 전에 재인증을 요청합니다."
+      },
+      "welcome": {
+        "name": "환영 메일",
+        "description": "이메일 확인이 끝난 뒤 보냅니다."
+      }
+    },
+    "editor": {
+      "title": "‘{template}’ 템플릿 사용자 지정",
+      "saved": "{template} 템플릿을 저장했습니다",
+      "variables": "사용 가능한 변수:",
+      "subject": "제목",
+      "body": "본문(HTML)",
+      "edit": "편집",
+      "preview": "미리보기",
+      "previewSubject": "제목: {subject}",
+      "previewTitle": "이메일 미리보기",
+      "bodyPlaceholder": "여기에 HTML 템플릿을 입력하세요…",
+      "reset": "기본값으로 재설정",
+      "save": "템플릿 저장"
+    }
+  },
+  "editUser": {
+    "title": "사용자 편집",
+    "description": "<strong>{email}</strong>의 사용자 정보를 업데이트합니다",
+    "updated": "사용자가 업데이트되었습니다",
+    "phone": "전화번호",
+    "phoneVerified": "전화번호 확인됨",
+    "status": "계정 상태",
+    "statusHint": "이 사용자 계정을 사용하거나 중지합니다",
+    "enabled": "계정 사용 중",
+    "save": "변경 사항 저장"
+  },
+  "resetPassword": {
+    "title": "비밀번호 재설정",
+    "description": "<strong>{email}</strong>의 새 비밀번호를 설정합니다",
+    "done": "비밀번호를 재설정했습니다",
+    "new": "새 비밀번호 *",
+    "placeholder": "6자 이상",
+    "submit": "비밀번호 재설정",
+    "busy": "재설정 중…"
+  },
+  "createUser": {
+    "title": "사용자 만들기",
+    "description": "이 프로젝트의 인증 realm에 새 사용자를 추가합니다. 관리자가 만든 사용자이므로 emailVerified: true가 됩니다.",
+    "emailMissing": "이메일을 입력해야 합니다",
+    "emailInvalid": "올바른 이메일 주소를 입력하세요",
+    "password": "비밀번호 *",
+    "passwordMissing": "비밀번호를 입력해야 합니다",
+    "created": "사용자가 생성되었습니다",
+    "submit": "사용자 만들기",
+    "busy": "만드는 중…"
+  }
+}

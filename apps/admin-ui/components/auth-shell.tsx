@@ -1,18 +1,20 @@
 // components/auth-shell.tsx — the split screen of the sign-in, sign-up and password pages: the form
 // column on the left, the brand panel (navy surface, product illustration, three facts) on the right.
 // The panel is decorative context only; below lg it is hidden and the form takes the whole width.
+import { useTranslations } from 'next-intl';
 import { BookOpen, Database, History, KeyRound } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
 import { BetaBadge } from '@/components/beta-badge';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { cn } from '@/lib/utils';
 
 const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.basefyio.com';
 
 // Facts from the verified fact sheet (isolation.db.shared-default, isolation.auth.realm-per-project, backups.auto).
 const FEATURES = [
-  { icon: Database, text: 'Every project gets its own SQL database and its own login role.' },
-  { icon: KeyRound, text: 'Every project gets its own auth realm, with its own anon and service keys.' },
-  { icon: History, text: 'Every active project is backed up automatically each night and kept for 14 days.' },
+  { icon: Database, key: 'database' },
+  { icon: KeyRound, key: 'auth' },
+  { icon: History, key: 'backups' },
 ] as const;
 
 export function AuthShell({
@@ -27,12 +29,14 @@ export function AuthShell({
   wide?: boolean;
   children: React.ReactNode;
 }) {
+  const t = useTranslations('auth.shell');
   return (
     <div className="flex min-h-screen bg-background">
       <div className="flex w-full flex-col px-6 py-6 sm:px-10 lg:w-[46%] lg:max-w-[640px] lg:shrink-0 lg:border-r lg:px-14">
         <div className="flex items-center gap-2 text-foreground">
           <Logo height={22} title="basefyio" className="text-logo" />
           <BetaBadge />
+          <LanguageSwitcher className="ml-auto" />
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
           <div className={cn('w-full space-y-6', wide ? 'max-w-lg' : 'max-w-sm')}>
@@ -46,7 +50,7 @@ export function AuthShell({
       </div>
 
       <aside
-        aria-label="About basefyio"
+        aria-label={t('about')}
         className="relative hidden min-w-0 flex-1 flex-col overflow-hidden bg-surface-navy px-12 py-8 text-surface-navy-foreground lg:flex xl:px-20"
       >
         <div className="flex justify-end">
@@ -57,7 +61,7 @@ export function AuthShell({
             className="inline-flex h-control items-center gap-1.5 rounded-sm border border-surface-navy-border px-3 text-body-sm font-medium text-surface-navy-foreground transition-colors hover:bg-surface-navy-hover"
           >
             <BookOpen className="h-4 w-4" aria-hidden />
-            Documentation
+            {t('documentation')}
           </a>
         </div>
 
@@ -65,19 +69,18 @@ export function AuthShell({
           <BrandIllustration className="h-auto w-full max-w-[560px]" />
           <div className="max-w-[560px] space-y-5">
             <p className="text-title-lg text-surface-navy-foreground">
-              Database, auth, storage and realtime in{' '}
-              <span className="text-gold">every project</span>.
+              {t.rich('headline', { highlight: (words) => <span className="text-gold">{words}</span> })}
             </p>
             <ul className="space-y-3.5">
-              {FEATURES.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-start gap-3">
+              {FEATURES.map(({ icon: Icon, key }) => (
+                <li key={key} className="flex items-start gap-3">
                   <span
                     className="flex size-8 shrink-0 items-center justify-center rounded-sm border border-surface-navy-border bg-surface-navy-hover text-gold"
                     aria-hidden
                   >
                     <Icon className="size-4" />
                   </span>
-                  <span className="pt-1.5 text-body text-surface-navy-muted">{text}</span>
+                  <span className="pt-1.5 text-body text-surface-navy-muted">{t(`features.${key}`)}</span>
                 </li>
               ))}
             </ul>
@@ -100,8 +103,9 @@ const COL3 = [32, 40, 28, 36, 30];
  * brand tokens through currentColor, so it follows the theme without a single raw colour.
  */
 export function BrandIllustration({ className }: { className?: string }) {
+  const t = useTranslations('auth.shell');
   return (
-    <svg viewBox="0 0 520 400" className={className} role="img" aria-label="A data table, a padlock, a storage bucket and signal waves, joined together">
+    <svg viewBox="0 0 520 400" className={className} role="img" aria-label={t('illustration')}>
       <defs>
         <pattern id="bf-auth-dots" width="20" height="20" patternUnits="userSpaceOnUse">
           <circle cx="2" cy="2" r="1.1" fill="currentColor" />

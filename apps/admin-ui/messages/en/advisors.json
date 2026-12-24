@@ -1,0 +1,76 @@
+{
+  "title": "Advisors",
+  "intro": "Checks your database schema for security and performance problems. The scan only reads the catalog; each finding comes with SQL you can review and run yourself in the SQL editor.",
+  "lastScanned": "Last scanned {time}",
+  "refresh": "Refresh",
+  "findingsLabel": "Advisor findings",
+  "documentDatabase": "Advisors check relational databases. This project uses a document database.",
+  "scanning": "Scanning the database…",
+  "scanFailed": "Could not scan the database",
+  "tryAgain": "Try again",
+  "noIssues": "No issues found",
+  "noIssuesHint": "Your schema passes every security and performance check.",
+  "filterPlaceholder": "Filter findings by table, index or text",
+  "filterLabel": "Filter findings",
+  "noCategoryIssues": "{category, select, security {No security issues found.} other {No performance issues found.}}",
+  "skipped": "Some checks could not run: {checks}.",
+  "skippedCheck": "{code, select, TIMED_OUT {{check} (timed out)} other {{check} ({reason})}}",
+  "category": {
+    "security": "Security",
+    "performance": "Performance"
+  },
+  "severity": {
+    "error": "Error",
+    "warn": "Warning",
+    "info": "Info"
+  },
+  "storageRule": {
+    "owner-only": "Owner only",
+    "authenticated-read": "Signed-in users only",
+    "owner-write": "Signed-in read, owner write"
+  },
+  "finding": {
+    "applyTitle": "Apply this fix?",
+    "applyDescription": "Runs {sql} in the project database. Readers of the view then see only the rows the tables' policies allow them.",
+    "setRuleTitle": "Set \"{rule}\" on {bucket}?",
+    "ownerOnlyDescription": "Each file becomes readable, replaceable and deletable only by the signed-in user who uploaded it. Files uploaded with only a key have no owner and become reachable with the service key only.",
+    "sharedDescription": "Files stay shared between signed-in users; the public key alone is refused.",
+    "sqlCopied": "Fix SQL copied",
+    "setRule": "Set an access rule:",
+    "suggested": "Suggested fix (review before running)",
+    "apply": "Apply fix",
+    "copy": "Copy",
+    "ruleSet": "Access rule set on {bucket}",
+    "fixed": "Fixed {entity}",
+    "notRun": "The fix did not run"
+  },
+  "group": {
+    "copiedAll": "{count, plural, one {Copied fix SQL for # finding} other {Copied fix SQL for # findings}}",
+    "shownOf": "{shown} of {total}",
+    "capped": "Showing the first {limit} findings for this check; your database may have more. Fix these and refresh to see the rest.",
+    "copyAll": "Copy all fix SQL ({count})"
+  },
+  "slow": {
+    "title": "Slow queries",
+    "intro": "The statements with the highest average run time in this database, from pg_stat_statements.",
+    "read": "Read {time}",
+    "since": " · statistics collected since {time}",
+    "hidden": " · {count} platform statement(s) hidden",
+    "showPlatform": "Show platform statements (session setup, catalog reads by the dashboard and the API)",
+    "refresh": "Refresh",
+    "loading": "Reading query statistics…",
+    "loadFailed": "Could not read query statistics",
+    "runInEditor": "Run in the SQL editor",
+    "sqlCopied": "SQL copied",
+    "copy": "Copy",
+    "unavailable": "{reason, select, not_preloaded {The database server does not load pg_stat_statements. Add it to shared_preload_libraries and restart Postgres, then enable the extension.} not_installed {Enable pg_stat_statements under Database > Extensions (or run: {sql} as an admin), then reload.} other {{hint}}}",
+    "empty": "No statements recorded yet. Run some queries and refresh.",
+    "avg": "avg {time}",
+    "max": "max {time}",
+    "total": "total {time}",
+    "calls": "{count, plural, one {# calls} other {# calls}}",
+    "rows": "{count, plural, one {# rows} other {# rows}}",
+    "queryCopied": "Query copied",
+    "copyQuery": "Copy query"
+  }
+}

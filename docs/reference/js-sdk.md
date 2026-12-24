@@ -150,7 +150,7 @@ await bf.from('settings').upsert({ key: 'theme', value: 'dark' }, { onConflict: 
 | operation | `select(columns = '*')`, `insert(row \| rows)`, `update(patch)`, `delete()`, `upsert(rows, { onConflict })` |
 | filters | `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `like`, `ilike`, `is`, `in`, `not(column, operator, value)` |
 | boolean | `or((q) => q.eq('status', 'active').eq('role', 'admin'))`; `orRaw(sql)` exists but interpolates your string — prefer `or()` |
-| shape | `order(column, { ascending?, nullsFirst? })`, `limit(n)`, `offset(n)`, `range(from, to)`, `single()`, `maybeSingle()` |
+| shape | `order(column, { ascending?, nullsFirst? })`, `limit(n)`, `offset(n)`, `range(from, to)`, `single()`, `maybeSingle()`. `limit()`, `offset()` and `range()` are for reads: on `update()` or `delete()` they answer an error from 2.14.1 (older versions ignored them and changed every matching row) |
 | debugging | `toSQL()`, `toQuery()` → `{ text, params }` |
 
 Column and table names are quoted as identifiers; values are always bound. A refused statement
@@ -259,6 +259,8 @@ const { data: user } = await bf.db.users.findOne({ name: 'Batuhan' });          
 const { data: list } = await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, limit: 20, skip: 0, project: { name: 1 } });
 await bf.collections.create('posts');  await bf.collections.list();  await bf.collections.drop('posts'); // service key
 ```
+
+A filter field whose value is `undefined` is not sent, so `findOne({ email: undefined })` matches any document: check the value before you ask. From 2.14.1 an empty id is refused (`findById('')` used to answer with the whole list), and ids are encoded.
 
 ```ts
 // realtime (2.13.0): documents and tables, same call

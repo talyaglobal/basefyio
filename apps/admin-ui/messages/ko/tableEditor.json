@@ -1,0 +1,346 @@
+{
+  "cancel": "취소",
+  "adding": "추가 중…",
+  "columnNameRule": "열 이름: 문자, 숫자, 밑줄만 사용하고 숫자로 시작하지 마세요",
+  "column": {
+    "name": "이름",
+    "type": "유형",
+    "defaultValue": "기본값",
+    "nullable": "Null 허용",
+    "unique": "고유"
+  },
+  "addColumn": {
+    "title": "열 추가",
+    "description": "<table>{name}</table>에 새 열을 추가합니다",
+    "nameRequired": "열 이름을 입력해야 합니다",
+    "optional": "선택",
+    "submit": "열 추가",
+    "added": "‘{name}’ 열을 추가했습니다"
+  },
+  "columns": {
+    "title": "열",
+    "add": "열 추가",
+    "close": "닫기",
+    "editing": "열 편집 중",
+    "back": "뒤로",
+    "noDefault": "없음",
+    "primaryKey": "기본 키",
+    "saving": "저장 중…",
+    "save": "변경 사항 저장",
+    "confirmDelete": "삭제 확인",
+    "delete": "열 삭제",
+    "updated": "‘{name}’ 열을 업데이트했습니다",
+    "deleted": "‘{name}’ 열을 삭제했습니다",
+    "flags": {
+      "generated": "생성됨",
+      "nullable": "Null 허용",
+      "unique": "고유"
+    }
+  },
+  "relations": {
+    "title": "관계",
+    "add": "외래 키 추가",
+    "none": "외래 키 없음",
+    "remove": "외래 키 제거",
+    "removed": "외래 키를 제거했습니다"
+  },
+  "addForeignKey": {
+    "title": "외래 키 추가",
+    "description": "<table>{name}</table>에서 다른 테이블 또는 자기 자신(예: 상위 행)으로의 관계를 추가합니다.",
+    "columnsFailed": "‘{name}’의 열을 불러올 수 없습니다",
+    "required": "열, 참조 테이블, 참조 열이 필요합니다",
+    "added": "외래 키를 추가했습니다",
+    "column": "열",
+    "selectColumn": "열 선택",
+    "table": "참조 테이블",
+    "selectTable": "테이블 선택",
+    "thisTable": "{name}(이 테이블)",
+    "foreignColumn": "참조 열",
+    "submit": "외래 키 추가"
+  },
+  "list": {
+    "loadFailed": "테이블을 불러올 수 없습니다.",
+    "loadFailedHint": "테이블은 그대로 있으며 목록만 불러오지 못했습니다.",
+    "retry": "다시 시도",
+    "gone": "‘{name}’은(는) 더 이상 없습니다. 삭제되었거나 이름이 바뀌었습니다.",
+    "searchPlaceholder": "검색…",
+    "search": "이름으로 테이블과 컬렉션 검색",
+    "clearSearch": "테이블 검색 지우기",
+    "filter": "데이터 유형으로 필터",
+    "all": "전체",
+    "entities": "엔터티",
+    "noMatch": "‘{search}’에 일치하는 항목이 없습니다.",
+    "noneOfType": "이 유형의 항목이 아직 없습니다.",
+    "resize": "드래그해 크기 조절",
+    "sqlTable": "SQL 테이블",
+    "collection": "NoSQL 컬렉션",
+    "entity": "Data Engine 엔터티",
+    "entityBadge": "엔터티",
+    "select": "사이드바에서 항목을 선택하세요"
+  },
+  "menu": {
+    "table": "테이블 옵션",
+    "collection": "컬렉션 옵션",
+    "entity": "엔터티 옵션",
+    "optionsFor": "{name} 옵션",
+    "vectors": "벡터",
+    "renameEntity": "엔터티 이름 바꾸기",
+    "deleteEntity": "엔터티 삭제",
+    "useSqlEditor": "이 테이블은 SQL 편집기에서 변경하세요",
+    "editColumns": "열 편집",
+    "renameTable": "테이블 이름 바꾸기",
+    "policies": "보안 정책",
+    "deleteTable": "테이블 삭제",
+    "deleteCollection": "컬렉션 삭제"
+  },
+  "start": {
+    "title": "아직 데이터 객체가 없습니다",
+    "description": "SQL 테이블, NoSQL 컬렉션 또는 Data Engine 엔터티를 만들어 시작하세요.",
+    "create": "새로 만들기"
+  },
+  "tabs": {
+    "close": "{name} 닫기",
+    "refresh": "새로 고침",
+    "import": "데이터 가져오기",
+    "dedupe": "중복 정리",
+    "dedupeNoTable": "먼저 사이드바에서 테이블을 선택하세요",
+    "dedupeHint": "선택한 열이 일치하는 행을 제거합니다",
+    "new": "새로 만들기",
+    "help": "도움말 표시"
+  },
+  "toolbar": {
+    "rows": "{count, plural, other {#행}}",
+    "rowsMany": "{count, plural, other {#행 이상}}",
+    "rowsMatch": "{count, plural, other {#행 일치}}",
+    "rowsMatchMany": "{count, plural, other {#행 이상 일치}}",
+    "openPolicies": "행 수준 보안 정책 열기",
+    "rlsOn": "켜짐 · {count, plural, other {정책 {count}개}}",
+    "rlsOff": "꺼짐",
+    "filterPlaceholder": "행 필터…",
+    "filter": "행 필터",
+    "column": "열",
+    "export": "내보내기",
+    "exportCsv": "CSV로 내보내기",
+    "exportJson": "JSON으로 내보내기",
+    "row": "행",
+    "reload": "테이블 데이터 다시 불러오기"
+  },
+  "rls": {
+    "enable": "RLS 켜기",
+    "enabling": "켜는 중…",
+    "confirmTitle": "‘{name}’에 행 수준 보안 켜기"
+  },
+  "grid": {
+    "label": "{name}의 행",
+    "selected": "{count, plural, other {#행 선택됨}}",
+    "deleteSelected": "선택 삭제",
+    "clear": "선택 해제",
+    "selectAll": "모든 행 선택",
+    "selectRow": "{number}번 행 선택",
+    "sortNone": "클릭하면 A→Z 정렬",
+    "sortAsc": "A→Z 정렬됨. 클릭하면 뒤집습니다.",
+    "sortDesc": "Z→A 정렬됨. 클릭하면 해제합니다.",
+    "editColumns": "열 편집",
+    "actions": "작업",
+    "newRow": "새 행",
+    "auto": "자동",
+    "generated": "데이터베이스에서 생성",
+    "saveRow": "새 행 저장",
+    "cancelRow": "새 행 취소",
+    "editCell": "{name} 편집",
+    "readOnlyKey": "기본 키(읽기 전용)",
+    "readOnlyGenerated": "데이터베이스에서 생성(읽기 전용)",
+    "editHint": "두 번 클릭하거나 Enter로 편집",
+    "deleteRow": "행 삭제",
+    "noMatch": "필터에 일치하는 행이 없습니다",
+    "empty": "빈 테이블입니다",
+    "emptyHint": "CSV 파일에서 가져오거나 행을 직접 추가하세요",
+    "addRow": "행 추가",
+    "importCsv": "CSV에서 데이터 가져오기",
+    "template": "템플릿 다운로드",
+    "drop": "또는 CSV 파일을 여기에 끌어다 놓으세요"
+  },
+  "pages": {
+    "position": "{count, plural, other {#행}} — {pages, number}페이지 중 {page, number}페이지",
+    "positionMany": "{count, plural, other {#행 이상}} — {pages, number}+페이지 중 {page, number}페이지",
+    "matching": "‘{filter}’에 일치하는 {count, plural, other {#행}} — {pages, number}페이지 중 {page, number}페이지",
+    "matchingMany": "‘{filter}’에 일치하는 {count, plural, other {#행 이상}} — {pages, number}+페이지 중 {page, number}페이지",
+    "size": "페이지당 행 수",
+    "perPage": "페이지당 {count, number}",
+    "previous": "이전 페이지",
+    "next": "다음 페이지"
+  },
+  "cell": {
+    "generated": "‘{name}’ 열은 데이터베이스가 생성하므로 편집할 수 없습니다.",
+    "noPrimaryKey": "편집할 수 없습니다: 테이블에 기본 키가 없습니다",
+    "wholeNumber": "‘{name}’ 열({type})은 정수여야 합니다",
+    "number": "‘{name}’ 열({type})은 숫자여야 합니다",
+    "notNull": "‘{name}’ 열은 비울 수 없습니다(NOT NULL)",
+    "updated": "셀을 업데이트했습니다"
+  },
+  "insert": {
+    "missing": "필수(NOT NULL, 기본값 없음): {columns}",
+    "empty": "열 하나 이상에 값을 입력하세요",
+    "done": "행을 삽입했습니다"
+  },
+  "deleteRow": {
+    "unidentified": "삭제할 수 없습니다: 행을 식별할 열이 없습니다",
+    "title": "행 삭제",
+    "description": "‘{table}’에서 이 행을 삭제하시겠습니까?",
+    "descriptionWhere": "‘{table}’에서 {row}인 행을 삭제하시겠습니까?",
+    "descriptionNamed": "‘{table}’에서 {row}(‘{name}’)인 행을 삭제하시겠습니까?",
+    "confirm": "삭제",
+    "done": "행을 삭제했습니다"
+  },
+  "deleteRows": {
+    "title": "행 삭제",
+    "description": "{count, plural, other {#행을 삭제하시겠습니까?}}",
+    "failed": "{failed, plural, other {#행을 삭제할 수 없었습니다. {reason}}}",
+    "failedSome": "{failed, plural, other {#행을 삭제할 수 없었고 {deleted}행은 삭제되었습니다. {reason}}}",
+    "done": "{count, plural, other {#행을 삭제했습니다}}"
+  },
+  "dropTable": {
+    "title": "테이블 삭제",
+    "description": "‘{name}’ 테이블을 삭제하시겠습니까? 모든 데이터가 영구 삭제되며 되돌릴 수 없습니다.",
+    "descriptionRows": "‘{name}’ 테이블을 삭제하시겠습니까? 모든 데이터가 영구 삭제됩니다. {count, plural, other {#행이 있습니다.}} 되돌릴 수 없습니다.",
+    "done": "‘{name}’ 테이블을 삭제했습니다"
+  },
+  "dropCollection": {
+    "title": "컬렉션 삭제",
+    "description": "‘{name}’ 컬렉션을 삭제하시겠습니까? 모든 문서가 영구 삭제됩니다.",
+    "done": "‘{name}’ 컬렉션을 삭제했습니다"
+  },
+  "export": {
+    "running": "{name} 내보내는 중…",
+    "done": "{count, plural, other {{name}에서 #행을 내보냈습니다}}",
+    "truncated": "{count, plural, other {{name}의 처음 #행만 내보냈습니다. 더 많은 행이 있습니다}}"
+  },
+  "rename": {
+    "newName": "새 이름",
+    "submit": "이름 바꾸기",
+    "renaming": "이름 바꾸는 중…"
+  },
+  "renameTable": {
+    "title": "테이블 이름 바꾸기",
+    "description": "<table>{name}</table>의 이름을 바꿉니다. 정책, 인덱스, 외래 키는 테이블을 따라갑니다. 이전 이름을 쓰는 쿼리와 API 호출은 수정해야 합니다.",
+    "nameRule": "테이블 이름: 문자, 숫자, 밑줄만 사용하고 숫자로 시작하지 마세요",
+    "tooLong": "테이블 이름은 최대 {max}자입니다",
+    "taken": "‘{name}’ 테이블이 이미 있습니다",
+    "done": "‘{from}’ 테이블의 이름을 ‘{to}’(으)로 바꿨습니다"
+  },
+  "renameEntity": {
+    "title": "엔터티 이름 바꾸기",
+    "description": "<entity>{name}</entity>의 이름을 바꿉니다. 문서, 벡터, 필드가 함께 옮겨지고 API 경로가 새 이름으로 바뀌므로 이전 이름을 쓰는 호출은 수정해야 합니다.",
+    "required": "엔터티 이름을 입력해야 합니다",
+    "tooLong": "엔터티 이름은 최대 {max}자입니다",
+    "taken": "‘{name}’ 엔터티가 이미 있습니다",
+    "done": "‘{from}’ 엔터티의 이름을 ‘{to}’(으)로 바꿨습니다"
+  },
+  "dbError": {
+    "syntax": "{place, select, column {‘{value}’은(는) ‘{column}’에 올바르지 않습니다.} other {‘{value}’은(는) 올바르지 않습니다.}} {expected, select, timestamp {2026-12-31 14:30처럼 날짜와 시간을 입력하세요.} date {2026-12-31처럼 날짜를 입력하세요.} time {14:30처럼 시간을 입력하세요.} wholeNumber {정수를 입력하세요.} number {숫자를 입력하세요.} boolean {true 또는 false를 입력하세요.} uuid {123e4567-e89b-12d3-a456-426614174000 같은 UUID를 입력하세요.} json {{json}처럼 올바른 JSON을 입력하세요.} other {올바른 {type}을(를) 입력하세요.}}",
+    "syntaxNoValue": "{place, select, column {해당 값은 ‘{column}’에 올바르지 않습니다.} other {해당 값은 올바르지 않습니다.}} {expected, select, timestamp {2026-12-31 14:30처럼 날짜와 시간을 입력하세요.} date {2026-12-31처럼 날짜를 입력하세요.} time {14:30처럼 시간을 입력하세요.} wholeNumber {정수를 입력하세요.} number {숫자를 입력하세요.} boolean {true 또는 false를 입력하세요.} uuid {123e4567-e89b-12d3-a456-426614174000 같은 UUID를 입력하세요.} json {{json}처럼 올바른 JSON을 입력하세요.} other {올바른 {type}을(를) 입력하세요.}}",
+    "enum": "{place, select, column {‘{value}’은(는) ‘{column}’(타입 {type})에 허용된 값이 아닙니다.} other {‘{value}’은(는) 허용된 값이 아닙니다(타입 {type}).}}",
+    "notADate": "{place, select, column {‘{value}’은(는) ‘{column}’의 실제 날짜나 시간이 아닙니다. 2026-12-31처럼 연-월-일 형식으로 입력하세요.} other {‘{value}’은(는) 실제 날짜나 시간이 아닙니다. 2026-12-31처럼 연-월-일 형식으로 입력하세요.}}",
+    "outOfRange": "{place, select, column {‘{value}’은(는) ‘{column}’({type})에 너무 크거나 작습니다.} other {‘{value}’은(는) 너무 크거나 작습니다({type}).}}",
+    "tooManyDigits": "{place, select, column {해당 숫자는 ‘{column}’에 자릿수가 너무 많습니다.} other {해당 숫자는 자릿수가 너무 많습니다.}}",
+    "tooLong": "{place, select, column {‘{column}’의 텍스트가 너무 깁니다. 최대 {max}자입니다.} other {텍스트가 너무 깁니다. 최대 {max}자입니다.}}",
+    "duplicate": "이 값은 다른 행에 이미 있으며 고유해야 합니다(제약 조건 {constraint}).",
+    "empty": "‘{name}’ 열은 비울 수 없습니다.",
+    "noReferencedRow": "참조하는 행이 없습니다. 연결된 테이블에 있는 값을 입력하세요(제약 조건 {constraint}).",
+    "stillReferenced": "‘{table}’의 행이 아직 이 행을 가리킵니다. 먼저 해당 행을 바꾸거나 삭제하세요.",
+    "check": "이 값은 테이블 규칙 ‘{constraint}’을(를) 위반합니다."
+  },
+  "fieldTypes": {
+    "select": "타입 선택…",
+    "search": "타입 검색…",
+    "none": "타입을 찾을 수 없습니다.",
+    "list": "추천",
+    "category": {
+      "id": "ID 및 키",
+      "numbers": "숫자",
+      "text": "텍스트",
+      "dateTime": "날짜 및 시간",
+      "boolean": "불리언",
+      "json": "JSON",
+      "binary": "바이너리"
+    },
+    "type": {
+      "uuid": {
+        "label": "UUID",
+        "description": "자동 생성되는 고유 ID"
+      },
+      "serial": {
+        "label": "Serial",
+        "description": "자동 증가 정수(1, 2, 3…)"
+      },
+      "bigserial": {
+        "label": "Big Serial",
+        "description": "자동 증가하는 큰 정수"
+      },
+      "integer": {
+        "label": "정수",
+        "description": "정수(-21억~21억)"
+      },
+      "bigint": {
+        "label": "큰 정수",
+        "description": "큰 정수"
+      },
+      "smallint": {
+        "label": "작은 정수",
+        "description": "작은 정수(-32K~32K)"
+      },
+      "numeric": {
+        "label": "Numeric",
+        "description": "정확한 소수(금액, 정밀 계산)"
+      },
+      "real": {
+        "label": "Float",
+        "description": "근사 소수(6자리)"
+      },
+      "double": {
+        "label": "Double",
+        "description": "고정밀 소수(15자리)"
+      },
+      "text": {
+        "label": "텍스트",
+        "description": "길이 제한 없는 텍스트"
+      },
+      "varchar": {
+        "label": "Varchar(255)",
+        "description": "최대 255자 텍스트"
+      },
+      "timestamptz": {
+        "label": "Timestamp (TZ)",
+        "description": "시간대를 포함한 날짜와 시간"
+      },
+      "timestamp": {
+        "label": "Timestamp",
+        "description": "시간대 없는 날짜와 시간"
+      },
+      "date": {
+        "label": "날짜",
+        "description": "날짜만(연-월-일)"
+      },
+      "time": {
+        "label": "시간",
+        "description": "시간만(시:분:초)"
+      },
+      "boolean": {
+        "label": "불리언",
+        "description": "참 또는 거짓"
+      },
+      "jsonb": {
+        "label": "JSONB",
+        "description": "바이너리 JSON(검색·인덱싱 가능)"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "원시 JSON 텍스트"
+      },
+      "bytea": {
+        "label": "바이너리",
+        "description": "원시 바이너리 데이터"
+      }
+    }
+  }
+}

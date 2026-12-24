@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { coded } from '../../../common/errors/coded';
 
 /**
  * Body of `POST /api/teams/:id/invites`. The route takes `{ usernameOrEmail }`; a body with
@@ -8,8 +9,9 @@ import { BadRequestException } from '@nestjs/common';
  *
  * An accepted invite always joins as MEMBER (the team's roles are OWNER, ADMIN and MEMBER), so
  * `role` may only say MEMBER; an Owner changes the role after the invite is accepted.
+ * `locale`, the language of the mail, is checked by `optionalLocale`.
  */
-const ALLOWED = ['usernameOrEmail', 'email', 'role'];
+const ALLOWED = ['usernameOrEmail', 'email', 'role', 'locale'];
 
 export function parseSendInviteBody(body: unknown): string {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -43,6 +45,6 @@ export function parseSendInviteBody(body: unknown): string {
   if (typeof value !== 'string' || !value.trim()) {
     throw new BadRequestException('Field "usernameOrEmail" must be a non-empty string');
   }
-  if (value.length > 320) throw new BadRequestException('Field "usernameOrEmail" is too long (320 characters at most)');
+  if (value.length > 320) throw new BadRequestException(coded('INVITE_ADDRESS_TOO_LONG', 'Field "usernameOrEmail" is too long (320 characters at most)'));
   return value.trim();
 }

@@ -1,0 +1,77 @@
+{
+  "title": "ओवरव्यू",
+  "description": "आपकी टीम की गतिविधि एक नज़र में।",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "Excel या CSV फ़ाइल को प्रोजेक्ट की डेटाबेस टेबल में बदलें",
+  "newProject": "नया प्रोजेक्ट",
+  "teamSwitched": "दूसरी टीम पर स्विच किया गया — पिछली टीम तक पहुँच नहीं थी।",
+  "scope": {
+    "all": "{org, select, organization {सभी ऑर्गनाइज़ेशन} other {सभी टीमें}}",
+    "select": "{org, select, organization {ऑर्गनाइज़ेशन चुनें} other {टीम चुनें}}",
+    "none": "{org, select, organization {कोई ऑर्गनाइज़ेशन नहीं मिला।} other {कोई टीम नहीं मिली।}}"
+  },
+  "search": {
+    "placeholder": "अपनी सभी टीमों के प्रोजेक्ट खोजें...",
+    "clear": "खोज साफ़ करें",
+    "loading": "प्रोजेक्ट लोड हो रहे हैं…",
+    "noMatch": "उस नाम से कोई प्रोजेक्ट नहीं मिला।",
+    "none": "आपकी टीमों में अभी कोई प्रोजेक्ट नहीं है।"
+  },
+  "loading": "प्रोजेक्ट लोड हो रहे हैं",
+  "stats": {
+    "total": "कुल प्रोजेक्ट",
+    "byStatus": {
+      "ACTIVE": "{count, plural, one {# ऐक्टिव} other {# ऐक्टिव}}",
+      "PAUSED": "{count, plural, one {# डीऐक्टिवेटेड} other {# डीऐक्टिवेटेड}}",
+      "DEACTIVATED": "{count, plural, one {# डीऐक्टिवेटेड} other {# डीऐक्टिवेटेड}}",
+      "DELETED": "{count, plural, one {# डिलीट हुआ} other {# डिलीट हुए}}",
+      "PROVISIONING": "{count, plural, one {# तैयार हो रहा} other {# तैयार हो रहे}}",
+      "FAILED": "{count, plural, one {# विफल} other {# विफल}}"
+    },
+    "active": "ऐक्टिव प्रोजेक्ट",
+    "activeShare": "कुल का {percent}%",
+    "members": "टीम सदस्य",
+    "owners": "{count, plural, one {# ओनर} other {# ओनर}} · सक्रिय टीम",
+    "activeTeam": "सक्रिय टीम",
+    "thisMonth": "इस महीने",
+    "trend": {
+      "more": "↑ पिछले महीने से ज़्यादा",
+      "less": "↓ पिछले महीने से कम",
+      "same": "पिछले महीने जितने",
+      "none": "पिछले महीने कोई प्रोजेक्ट नहीं"
+    }
+  },
+  "creation": {
+    "title": "प्रोजेक्ट निर्माण",
+    "description": "पिछले 6 महीने",
+    "projects": "प्रोजेक्ट",
+    "month": "{month}: {count, plural, one {# प्रोजेक्ट} other {# प्रोजेक्ट}}",
+    "createdIn": "{month} में बनाए गए",
+    "clear": "साफ़ करें",
+    "none": "{month} में कोई प्रोजेक्ट नहीं बना।"
+  },
+  "status": {
+    "title": "स्टेटस के अनुसार",
+    "description": "मौजूदा वितरण",
+    "none": "अभी कोई प्रोजेक्ट नहीं",
+    "projects": "प्रोजेक्ट",
+    "name": {
+      "ACTIVE": "ऐक्टिव",
+      "DEACTIVATED": "डीऐक्टिवेटेड",
+      "DELETED": "डिलीट किया गया"
+    },
+    "view": {
+      "ACTIVE": "ऐक्टिव प्रोजेक्ट देखें",
+      "DEACTIVATED": "डीऐक्टिवेटेड प्रोजेक्ट देखें",
+      "DELETED": "डिलीट किए गए प्रोजेक्ट देखें"
+    }
+  },
+  "recent": {
+    "title": "हाल के प्रोजेक्ट",
+    "description": "आखिरी अपडेट के अनुसार",
+    "viewAll": "सभी देखें",
+    "none": "अभी कोई प्रोजेक्ट नहीं",
+    "createFirst": "पहला प्रोजेक्ट बनाएँ",
+    "updated": "{date} को अपडेट हुआ"
+  }
+}

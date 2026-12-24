@@ -1,0 +1,136 @@
+{
+  "title": "Sheet to App",
+  "loading": "加载中…",
+  "retry": "重试",
+  "cancel": "取消",
+  "genericDomain": "通用",
+  "list": {
+    "description": "上传 Excel/CSV 文件，将其转换为项目中真正的数据库表。",
+    "template": "入门模板",
+    "new": "从 Excel 新建",
+    "name": "蓝图名称",
+    "analyze": "分析",
+    "loadFailed": "无法加载蓝图。",
+    "empty": "还没有蓝图。上传一个 Excel 文件开始使用。",
+    "untitled": "未命名"
+  },
+  "file": {
+    "wrongType": "只能导入 .xlsx、.xls 和 .csv 文件。",
+    "noSheetsHint": "未找到可用的工作表（需要表头行和数据）",
+    "noSheets": "未找到可用的工作表",
+    "overLimit": "每个工作表只能导入前 {limit, number} 行，因此有 {left, plural, other {{left, number} 行}}会被忽略。超出限额的工作表：{sheets}。",
+    "overLimitSheet": "{name}（{count, plural, other {{count, number} 行}}）"
+  },
+  "toast": {
+    "listFailed": "加载蓝图列表失败",
+    "loadFailed": "加载蓝图失败",
+    "analyzed": "分析了 {sheets, plural, other {{sheets} 个工作表}}，发现 {rows, plural, other {{rows, number} 行数据}}",
+    "analyzeFailed": "分析文件失败",
+    "synced": "数据模型已更新 — 现在可以规划迁移了",
+    "syncFailed": "同步失败",
+    "readFailed": "读取文件失败",
+    "noChanges": "未检测到 schema 变更",
+    "planFailed": "规划迁移失败",
+    "applied": "迁移已应用（{count, plural, other {{count} 项变更}}）",
+    "applyFailed": "应用迁移失败",
+    "saved": "数据模型已保存",
+    "saveFailed": "保存失败",
+    "approved": "已批准",
+    "approveFailed": "批准失败",
+    "chooseProject": "请先选择目标项目",
+    "generated": "生成完成：创建 {created} 个，跳过 {skipped} 个",
+    "generatedWithRows": "生成完成：创建 {created} 个，跳过 {skipped} 个，{rows, plural, other {导入 {rows} 行}}",
+    "noRows": "未导入任何行。下面的说明列出了每张表的原因。",
+    "pendingChanges": "模型与现有表不一致。请使用“Schema 迁移”下的“规划变更”来应用。",
+    "generateFailed": "生成失败",
+    "deleted": "蓝图已删除",
+    "deleteFailed": "删除失败"
+  },
+  "applyDialog": {
+    "title": "应用破坏性迁移",
+    "text": "此计划包含可能丢失数据的破坏性变更（删除表/列或更改类型）。仍要应用吗？",
+    "confirm": "应用（强制）"
+  },
+  "generateDialog": {
+    "title": "生成表",
+    "text": "要在“{project}”的数据库中创建 {count, plural, other {{count} 张表}}吗？同名的现有表会保持原样；如需更改它们，请使用“规划变更”。",
+    "textWithRows": "要在“{project}”的数据库中创建 {count, plural, other {{count} 张表}}并导入所选文件的行吗？同名的现有表会保持原样；如需更改它们，请使用“规划变更”。",
+    "selectedProject": "所选项目",
+    "confirm": "生成"
+  },
+  "deleteDialog": {
+    "title": "删除蓝图",
+    "text": "要删除此蓝图吗？已生成的表不会被移除。",
+    "confirm": "删除"
+  },
+  "detail": {
+    "loadFailed": "无法加载此蓝图。",
+    "back": "返回列表",
+    "editsFirst": "请先保存或取消你的编辑",
+    "sync": "从 Excel 同步",
+    "delete": "删除蓝图",
+    "dataModel": "数据模型（{count, plural, other {{count} 张表}}）",
+    "save": "保存更改",
+    "edit": "编辑",
+    "links": "关联：{links}"
+  },
+  "editor": {
+    "tableName": "表名",
+    "primaryKey": "主键",
+    "primaryKeyOf": "{table} 的主键",
+    "generatedKey": "id（自动生成）",
+    "columnName": "列名",
+    "columnType": "列类型",
+    "nullable": "可为空",
+    "linkOf": "{column} 的关联",
+    "noLink": "无关联",
+    "linkGenerated": "{column}（自动生成）",
+    "linkOtherType": "{column}（类型为 {type}）",
+    "removeColumnNamed": "移除列 {column}",
+    "removeColumn": "移除列",
+    "lastColumn": "表至少需要一列",
+    "example": "例如 {values}",
+    "addColumn": "添加列"
+  },
+  "column": {
+    "generatedId": "id：uuid（主键，自动生成）",
+    "primaryKey": "{name}：{type}（主键）",
+    "required": "{name}：{type}（必填）"
+  },
+  "generate": {
+    "approve": "批准",
+    "selectProject": "选择目标项目",
+    "searchProjects": "搜索项目…",
+    "again": "重新生成",
+    "first": "生成表",
+    "withRows": "同时导入行",
+    "chooseAgain": "分析只保留了部分行样本，因此请重新选择同一文件以导入全部行。",
+    "sheetsReady": "{count, plural, other {{count} 个工作表已就绪}}",
+    "chooseFile": "选择文件"
+  },
+  "migrations": {
+    "title": "Schema 迁移",
+    "plan": "规划变更",
+    "intro": "编辑模型或使用“从 Excel 同步”，然后规划迁移，将差异应用到已生成的表。重命名的列视为删除一列并新增一列，因此其值不会保留。",
+    "none": "没有变更 — 生成的表与当前模型一致。",
+    "apply": "应用迁移"
+  },
+  "status": {
+    "DRAFT": "草稿",
+    "APPROVED": "已批准",
+    "GENERATING": "生成中",
+    "GENERATED": "已生成",
+    "FAILED": "失败"
+  },
+  "safety": {
+    "safe": "安全",
+    "review": "需检查",
+    "destructive": "破坏性"
+  },
+  "domain": {
+    "crm": "CRM",
+    "inventory": "库存",
+    "orders": "订单",
+    "hr": "人力资源"
+  }
+}

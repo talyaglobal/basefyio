@@ -20,7 +20,7 @@ A project has two document stores, and they do not share data. **NoSQL collectio
 
 - **Schema-driven documents** — Define entities with typed fields. Documents are validated against your schema on every write.
 - **Nested data** — Objects inside objects, arrays of objects, repeatable sections. No flattening required.
-- **Document versioning** — Every document carries a `_version` and `_eventSequence`. Optimistic concurrency: send `If-Match: "<_version>"` on PATCH or PUT and a stale version answers `409`; reads and writes return the version as `ETag`.
+- **Document versioning** — Every document carries a `_version` and `_eventSequence`. Optimistic concurrency: send `If-Match: "<_version>"` on PATCH or PUT and a stale version answers `409`, and of several writers sending the same version only one succeeds; reads and writes return the version as `ETag`.
 - **Soft delete** — Deleted documents are kept. List them with `?includeSoftDeleted=true` and bring one back with `POST /v1/projects/:projectId/data/:entity/:id/restore`.
 - **Multi-tenant isolation** — Every query has `_projectId` injected server-side. Project A can never read Project B's data.
 - **Event system** — Every write produces an outbox event: `document.created`, `document.updated`, `document.deleted`.

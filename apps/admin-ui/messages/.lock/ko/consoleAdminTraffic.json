@@ -1,0 +1,286 @@
+{
+  "analytics.avgDuration": [
+    "a9c16b0ea8e5",
+    "6c50a2e0426e"
+  ],
+  "analytics.avgDurationSeconds": [
+    "909e15757203",
+    "86ae67554447"
+  ],
+  "analytics.bounceRatePercent": [
+    "0a63875f50ae",
+    "90e62a4f6d51"
+  ],
+  "analytics.byCountry": [
+    "bb2d755fa49c",
+    "3a3fe2263853"
+  ],
+  "analytics.byDevice": [
+    "7c045f073a1c",
+    "3a86e4c469c5"
+  ],
+  "analytics.engagement": [
+    "ea68771a3994",
+    "4cd581547544"
+  ],
+  "analytics.fetchFailed": [
+    "7b9006881663",
+    "f44c0569f644"
+  ],
+  "analytics.intro": [
+    "e68b31a291d5",
+    "a0c54067b834"
+  ],
+  "analytics.loading": [
+    "05f4427059d8",
+    "0261f871596e"
+  ],
+  "analytics.metric.activeUsers": [
+    "5639b9f1265e",
+    "316e29c8e8c3"
+  ],
+  "analytics.metric.averageSessionDuration": [
+    "9bbfe16ce796",
+    "b3cc36193667"
+  ],
+  "analytics.metric.bounceRate": [
+    "89cf5817dbd4",
+    "f5d9d02fdb9b"
+  ],
+  "analytics.metric.engagedSessions": [
+    "90cdd8542765",
+    "e0a669b799ba"
+  ],
+  "analytics.metric.newUsers": [
+    "d3ee48b0f286",
+    "3fe3904fe6e0"
+  ],
+  "analytics.metric.screenPageViews": [
+    "70b57c81dde0",
+    "61cd776462a5"
+  ],
+  "analytics.metric.sessions": [
+    "6fa3cbf451b2",
+    "e600d4f5926e"
+  ],
+  "analytics.minutes": [
+    "c4521614d0a2",
+    "a1c2ada4c836"
+  ],
+  "analytics.noData": [
+    "9209b38149cb",
+    "fe4c1846208c"
+  ],
+  "analytics.pageViews": [
+    "337a271983f1",
+    "c9a55b239336"
+  ],
+  "analytics.seconds": [
+    "5307d20dc7c4",
+    "6169c9364a76"
+  ],
+  "analytics.sessionsAndViews": [
+    "f34ecf1cf7e9",
+    "26e0634f8e00"
+  ],
+  "analytics.setup": [
+    "6400bc82be08",
+    "0b7f7363fc01"
+  ],
+  "analytics.sources": [
+    "a02077a984ce",
+    "a96e428f46dd"
+  ],
+  "analytics.title": [
+    "b814859f6e39",
+    "d901bcac2468"
+  ],
+  "analytics.users": [
+    "6b0cc904d081",
+    "1ac6e422b7dc"
+  ],
+  "analytics.views": [
+    "69c404591e99",
+    "ea2432a442fb"
+  ],
+  "distribution.clones": [
+    "aab445209f2a",
+    "b0c4eeaa5a88"
+  ],
+  "distribution.fetchFailed": [
+    "966207476231",
+    "fba0d3968b84"
+  ],
+  "distribution.forks": [
+    "3a6e416aaf68",
+    "3a6e416aaf68"
+  ],
+  "distribution.intro": [
+    "2a4031a139cb",
+    "fa4289709b41"
+  ],
+  "distribution.month": [
+    "f8f03fb441b8",
+    "ccee8060d2cf"
+  ],
+  "distribution.npm": [
+    "f72978659f6d",
+    "d557c8f2ff7a"
+  ],
+  "distribution.openIssues": [
+    "28aa0023dce4",
+    "f025bcafa814"
+  ],
+  "distribution.referrer": [
+    "81534ce8220f",
+    "c747edadea4a"
+  ],
+  "distribution.referrers": [
+    "47eafabd492e",
+    "f2169046ef0b"
+  ],
+  "distribution.stars": [
+    "4e44daeed574",
+    "4e44daeed574"
+  ],
+  "distribution.title": [
+    "d9a485c23b7c",
+    "079095d87518"
+  ],
+  "distribution.today": [
+    "2b065c7c9ce4",
+    "3bc6235e1d18"
+  ],
+  "distribution.views": [
+    "998bf869dca8",
+    "0740a7dc62b1"
+  ],
+  "distribution.watchers": [
+    "c1f83afe37bc",
+    "c1f83afe37bc"
+  ],
+  "distribution.week": [
+    "0603deca4fcb",
+    "4678be6aaf99"
+  ],
+  "notConfigured": [
+    "dd1841d29502",
+    "9182f8fe0e7c"
+  ],
+  "page": [
+    "0a30a815d67d",
+    "6c84a1b3b066"
+  ],
+  "searchConsole.avgCtr": [
+    "edcc596be55d",
+    "efd27a93abb5"
+  ],
+  "searchConsole.avgPosition": [
+    "b2d11818a404",
+    "efcf39ca0ffe"
+  ],
+  "searchConsole.byCountry": [
+    "98dafe92f131",
+    "47ad8a11d15a"
+  ],
+  "searchConsole.byDevice": [
+    "0499c700f79e",
+    "c98d70586a6a"
+  ],
+  "searchConsole.clicks": [
+    "921fc9804ed3",
+    "3303ee8a3525"
+  ],
+  "searchConsole.ctr": [
+    "07fce34d0e11",
+    "07fce34d0e11"
+  ],
+  "searchConsole.ctrAndPosition": [
+    "86001ab4162b",
+    "28b2bfd251f8"
+  ],
+  "searchConsole.ctrPercent": [
+    "2df882436758",
+    "ddc204d5f444"
+  ],
+  "searchConsole.errors": [
+    "cb702378f315",
+    "b49f20d86148"
+  ],
+  "searchConsole.failed": [
+    "a3a7ee7ec5cb",
+    "9a0057d280f6"
+  ],
+  "searchConsole.fetchFailed": [
+    "cbf1381f5da1",
+    "72e334feb058"
+  ],
+  "searchConsole.impressions": [
+    "c6310e909e40",
+    "664711dc017d"
+  ],
+  "searchConsole.intro": [
+    "66fb477f83c2",
+    "23c0ed7db934"
+  ],
+  "searchConsole.lastDownloaded": [
+    "d1b0c35f74d6",
+    "3a47e4f5e454"
+  ],
+  "searchConsole.noSitemaps": [
+    "6bdf4abe75f2",
+    "def2d6780bcf"
+  ],
+  "searchConsole.path": [
+    "62fa5a5b0d3c",
+    "976934e54b1b"
+  ],
+  "searchConsole.position": [
+    "6d031af10da7",
+    "ebaf0cb22bb6"
+  ],
+  "searchConsole.property": [
+    "fcbb360eef59",
+    "0bb19d824012"
+  ],
+  "searchConsole.query": [
+    "b80a37564fbb",
+    "bda397fc5b2a"
+  ],
+  "searchConsole.setup": [
+    "3831f6dd39f9",
+    "cb13a6618f73"
+  ],
+  "searchConsole.sitemapIssues": [
+    "77c5630c1646",
+    "86a32b744a53"
+  ],
+  "searchConsole.sitemapProblem": [
+    "664706931cf4",
+    "e23a3276baff"
+  ],
+  "searchConsole.sitemaps": [
+    "ac33718e4d21",
+    "0c082164cc9c"
+  ],
+  "searchConsole.title": [
+    "035db05dfc2b",
+    "035db05dfc2b"
+  ],
+  "searchConsole.topQueries": [
+    "1857d11942a7",
+    "a24738332422"
+  ],
+  "searchConsole.traffic": [
+    "4f310628e130",
+    "ff7631cfed5c"
+  ],
+  "searchConsole.warnings": [
+    "0e04cd10f9af",
+    "6c0f751064e5"
+  ],
+  "topPages": [
+    "c784754ddde6",
+    "2bd186e2db2c"
+  ]
+}

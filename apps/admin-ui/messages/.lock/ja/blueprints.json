@@ -1,0 +1,426 @@
+{
+  "applyDialog.confirm": [
+    "7a7512119e0c",
+    "d0acb0ec453b"
+  ],
+  "applyDialog.text": [
+    "a81dfaa1d647",
+    "832f48cb2b48"
+  ],
+  "applyDialog.title": [
+    "67b2392a9c43",
+    "8e31eeaf12f6"
+  ],
+  "cancel": [
+    "19766ed6ccb2",
+    "bca84ea5c65f"
+  ],
+  "column.generatedId": [
+    "218692c588c9",
+    "527f59b53f56"
+  ],
+  "column.primaryKey": [
+    "ebd747e1bdd9",
+    "3cfcaac87f67"
+  ],
+  "column.required": [
+    "7339ebb95d8a",
+    "1bd27d4740c4"
+  ],
+  "deleteDialog.confirm": [
+    "e2d0a54968ea",
+    "e9653dc3edcb"
+  ],
+  "deleteDialog.text": [
+    "82ccca5cc997",
+    "62d0b52ceaf2"
+  ],
+  "deleteDialog.title": [
+    "82606fcdd80b",
+    "c4194f0c77ba"
+  ],
+  "detail.back": [
+    "79b6c5ff87cf",
+    "7849d586b3ba"
+  ],
+  "detail.dataModel": [
+    "ed20391ed770",
+    "97baef17855a"
+  ],
+  "detail.delete": [
+    "82606fcdd80b",
+    "c4194f0c77ba"
+  ],
+  "detail.edit": [
+    "464c4ffd019e",
+    "11f9049ddab5"
+  ],
+  "detail.editsFirst": [
+    "55bc8779705f",
+    "642ececfc545"
+  ],
+  "detail.links": [
+    "1fda2eb5199d",
+    "e27701ec343c"
+  ],
+  "detail.loadFailed": [
+    "d27d6678d570",
+    "be6a2dca5342"
+  ],
+  "detail.save": [
+    "dd0ae7a5cbcf",
+    "0488c153e8e0"
+  ],
+  "detail.sync": [
+    "0b83066c4578",
+    "dd0b8fdbe318"
+  ],
+  "domain.crm": [
+    "130f70ae5b44",
+    "130f70ae5b44"
+  ],
+  "domain.hr": [
+    "15e68b1f4657",
+    "6ac380cbd716"
+  ],
+  "domain.inventory": [
+    "b11a85b296a9",
+    "ee34caad192a"
+  ],
+  "domain.orders": [
+    "1c168adb00d2",
+    "266125ddb97f"
+  ],
+  "editor.addColumn": [
+    "98be79c6ebd0",
+    "ad331c1fc767"
+  ],
+  "editor.columnName": [
+    "f9db5b899bd2",
+    "11b22752a959"
+  ],
+  "editor.columnType": [
+    "95a108eec2d6",
+    "e6e88f4302fe"
+  ],
+  "editor.example": [
+    "5e11f0cff987",
+    "8abfaaf86177"
+  ],
+  "editor.generatedKey": [
+    "3c8b9f8ece06",
+    "264340402c16"
+  ],
+  "editor.lastColumn": [
+    "8085bf469e11",
+    "67695fd09a3b"
+  ],
+  "editor.linkGenerated": [
+    "aa5ae72efa49",
+    "2c6bcdcb0b27"
+  ],
+  "editor.linkOf": [
+    "eaafd143b3ea",
+    "7d7ad3ae7fe8"
+  ],
+  "editor.linkOtherType": [
+    "1368931b78ef",
+    "eaa3f5f27fb6"
+  ],
+  "editor.noLink": [
+    "9563affc022e",
+    "9eee48b7c0d3"
+  ],
+  "editor.nullable": [
+    "e31de1ad1430",
+    "9542f3d4d54d"
+  ],
+  "editor.primaryKey": [
+    "033fc28f70ea",
+    "0f232bec3e05"
+  ],
+  "editor.primaryKeyOf": [
+    "1f34a5c81791",
+    "f8c8458ecdf4"
+  ],
+  "editor.removeColumn": [
+    "9807a23d19fd",
+    "eec0e96fe737"
+  ],
+  "editor.removeColumnNamed": [
+    "0b3e745ad81d",
+    "6201563a799f"
+  ],
+  "editor.tableName": [
+    "529667eb9a21",
+    "b7107cb151ec"
+  ],
+  "file.noSheets": [
+    "c7032dbdf0b1",
+    "aca6f0fa7272"
+  ],
+  "file.noSheetsHint": [
+    "987c10ee29d3",
+    "eadfae23207b"
+  ],
+  "file.overLimit": [
+    "216b21a8b1ca",
+    "9aca8a6d4615"
+  ],
+  "file.overLimitSheet": [
+    "bde4d2b13d91",
+    "ea8d259aa8ba"
+  ],
+  "file.wrongType": [
+    "ccc047e139a2",
+    "bc9db69a5782"
+  ],
+  "generate.again": [
+    "24d06ab0f4c5",
+    "4e6a4755da4d"
+  ],
+  "generate.approve": [
+    "6007acbe30b2",
+    "5d103c64a39b"
+  ],
+  "generate.chooseAgain": [
+    "02aa6d5b830c",
+    "fa482f5db8f3"
+  ],
+  "generate.chooseFile": [
+    "4a5dfb3736fc",
+    "282a22d88d05"
+  ],
+  "generate.first": [
+    "2a2effbfdb95",
+    "34bf44565959"
+  ],
+  "generate.searchProjects": [
+    "b0c5facf5217",
+    "26a60ca2d4f3"
+  ],
+  "generate.selectProject": [
+    "c00efe884ebb",
+    "3f9c7d14d206"
+  ],
+  "generate.sheetsReady": [
+    "680bed1f2b20",
+    "a28e37945dea"
+  ],
+  "generate.withRows": [
+    "7d667c81d32a",
+    "658ba777a225"
+  ],
+  "generateDialog.confirm": [
+    "49e49bb4401e",
+    "1ad1463fe16f"
+  ],
+  "generateDialog.selectedProject": [
+    "338c722920d9",
+    "e29b522419f4"
+  ],
+  "generateDialog.text": [
+    "836e62f3b548",
+    "ed104189fc78"
+  ],
+  "generateDialog.textWithRows": [
+    "13482586fef4",
+    "adc2fc4d91be"
+  ],
+  "generateDialog.title": [
+    "2a2effbfdb95",
+    "34bf44565959"
+  ],
+  "genericDomain": [
+    "3a2e8954befd",
+    "f0c6235ed232"
+  ],
+  "list.analyze": [
+    "cad5bf29c702",
+    "2af437d328db"
+  ],
+  "list.description": [
+    "9454e639085b",
+    "db44f2825f0a"
+  ],
+  "list.empty": [
+    "a10c5adf0d8d",
+    "c8ceb841c593"
+  ],
+  "list.loadFailed": [
+    "40c5797276a9",
+    "f6f7a337c5d1"
+  ],
+  "list.name": [
+    "3bcc535501a1",
+    "1d79e3b33e3e"
+  ],
+  "list.new": [
+    "7b28ae5a8b64",
+    "6ff920f70e2c"
+  ],
+  "list.template": [
+    "8eccefd51d73",
+    "d99ce4420815"
+  ],
+  "list.untitled": [
+    "f59ab8d1331b",
+    "6ada6dbdde3e"
+  ],
+  "loading": [
+    "ba3bbbe10d8b",
+    "6dc96d99ab72"
+  ],
+  "migrations.apply": [
+    "13c491b45dba",
+    "eb1258da1b87"
+  ],
+  "migrations.intro": [
+    "f64ed52689c3",
+    "9630fe88b45d"
+  ],
+  "migrations.none": [
+    "68140d81194c",
+    "e8ddc7f83ec4"
+  ],
+  "migrations.plan": [
+    "c01e4f9faca0",
+    "5c7dac28fc72"
+  ],
+  "migrations.title": [
+    "2be736b62f5d",
+    "17add64651df"
+  ],
+  "retry": [
+    "d8b8392e2c54",
+    "72bd873e9759"
+  ],
+  "safety.destructive": [
+    "c3e58a73609d",
+    "33cb9d9c045d"
+  ],
+  "safety.review": [
+    "aff0766a5290",
+    "df8456f20437"
+  ],
+  "safety.safe": [
+    "4f9f0dabcd26",
+    "afb63a620bdc"
+  ],
+  "status.APPROVED": [
+    "87b42e40c2a2",
+    "9dfb9cda9c92"
+  ],
+  "status.DRAFT": [
+    "ebf12ef47cf5",
+    "11082165a9e9"
+  ],
+  "status.FAILED": [
+    "031a8f0f659d",
+    "37d266e0ab12"
+  ],
+  "status.GENERATED": [
+    "827ec8d9f99d",
+    "3a45eeea532b"
+  ],
+  "status.GENERATING": [
+    "3607d4f487c6",
+    "969ef41f7e5b"
+  ],
+  "title": [
+    "130a64997406",
+    "130a64997406"
+  ],
+  "toast.analyzeFailed": [
+    "04952e47dd54",
+    "c96263d9560b"
+  ],
+  "toast.analyzed": [
+    "4274824973a8",
+    "d9f0c544d617"
+  ],
+  "toast.applied": [
+    "3e11d72dc8b2",
+    "c2287fe6c143"
+  ],
+  "toast.applyFailed": [
+    "1896bdc913ab",
+    "1c303758b904"
+  ],
+  "toast.approveFailed": [
+    "de0c2e40fd7a",
+    "2350a63bdb10"
+  ],
+  "toast.approved": [
+    "87b42e40c2a2",
+    "94950b182c75"
+  ],
+  "toast.chooseProject": [
+    "ea3d1025e00a",
+    "cceee9d35797"
+  ],
+  "toast.deleteFailed": [
+    "f625b14e1b2c",
+    "fd108095d2ac"
+  ],
+  "toast.deleted": [
+    "5565b62d4359",
+    "db1a0d5f4a65"
+  ],
+  "toast.generateFailed": [
+    "97a824806266",
+    "37acc7f9cf1c"
+  ],
+  "toast.generated": [
+    "bb51d4a696b0",
+    "2c5d5db235f0"
+  ],
+  "toast.generatedWithRows": [
+    "3084dcb796b2",
+    "4c1a87b82183"
+  ],
+  "toast.listFailed": [
+    "c387fa79507a",
+    "9c30c632b156"
+  ],
+  "toast.loadFailed": [
+    "4670099abd71",
+    "62aa1af413de"
+  ],
+  "toast.noChanges": [
+    "a0e63568f959",
+    "1ea64e33e259"
+  ],
+  "toast.noRows": [
+    "fa0047dabc51",
+    "04250e16c5d4"
+  ],
+  "toast.pendingChanges": [
+    "61be5107e7ce",
+    "3593b47e776e"
+  ],
+  "toast.planFailed": [
+    "ea5d0127fd74",
+    "e512d7b91979"
+  ],
+  "toast.readFailed": [
+    "ecd6ea56a6e7",
+    "00973cfd54c8"
+  ],
+  "toast.saveFailed": [
+    "2c07997249ab",
+    "8c8c179b95f1"
+  ],
+  "toast.saved": [
+    "f7121ff7c8d0",
+    "3f815e9da048"
+  ],
+  "toast.syncFailed": [
+    "15fb592225c7",
+    "7ea5a8c0f5fd"
+  ],
+  "toast.synced": [
+    "8dbfcf440464",
+    "141eac3646cc"
+  ]
+}

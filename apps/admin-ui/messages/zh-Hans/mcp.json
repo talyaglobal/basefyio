@@ -1,0 +1,28 @@
+{
+  "connect": {
+    "description": "让 AI 智能体（Claude Code、Cursor 等）操作你的 basefyio 项目。创建一个令牌，然后将提示词粘贴给你的智能体。",
+    "createHeading": "1. 创建智能体令牌",
+    "readOnly": "只读",
+    "readOnlyText": "智能体可以查看数据、schema 和设置，但不能做任何更改。",
+    "readWrite": "读写",
+    "readWriteText": "智能体还可以更改数据并运行写入类 SQL。",
+    "shownOnce": "仅显示一次。请将其以 {variable} 保存到项目的环境变量中。",
+    "copyToken": "复制令牌",
+    "createToken": "创建令牌",
+    "createFailed": "无法创建令牌",
+    "manage": "可随时在 <tokens>API 令牌</tokens> 中管理或撤销。",
+    "pasteHeading": "2. 粘贴给你的智能体",
+    "copied": "已复制",
+    "copyPrompt": "复制提示词",
+    "prompt": "连接到 basefyio MCP 服务器，以便操作我的 basefyio 项目。\n\n- 服务器 URL：{url}\n- 传输方式：HTTP\n- 认证请求头：{header}\n- 令牌在环境变量 {variable} 中。切勿打印它或将其写入文件。\n\n对于 Claude Code，请运行：\n{command}\n\n连接后，列出你可以使用的工具，并告诉我你能看到哪些项目。"
+  },
+  "setup": {
+    "title": "连接 AI 智能体（MCP）",
+    "intro": "将令牌以 {variable} 放入项目的环境变量。智能体只会获得此令牌权限允许的 basefyio 工具，仅此而已。",
+    "environment": "环境变量（.env）",
+    "clients": "使用 mcpServers 配置的客户端（.mcp.json，url + headers）",
+    "pasteToken": "在此粘贴令牌",
+    "copy": "复制",
+    "copied": "已复制"
+  }
+}

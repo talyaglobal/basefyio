@@ -9,10 +9,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, type EventStreamHandle } from '@/lib/api';
-import type { ExportJobProgressEvent, ExportJobResult } from '@/lib/types';
-
-const STORAGE_KEY = 'basefyio_active_exports';
+import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { api } from '@/lib/api';
+import { getAccessToken, hasSession } from '@/lib/auth';
+import { isPublicAuthPath, trackJob } from '@/lib/job-tracker';
+import { forgetExport, readSavedExports, saveExport, type SavedExport } from '@/lib/saved-exports';
+import type { ExportJobProgressEvent, ExportJobResult, TextCode } from '@/lib/types';
 
 export interface ActiveExport {
   jobId: string;
@@ -24,6 +27,7 @@ export interface ActiveExport {
   progress?: ExportJobProgressEvent;
   result?: ExportJobResult;
   error?: string;
+  errorCode?: TextCode;
 }
 
 interface ExportProgressContextValue {
@@ -55,46 +59,16 @@ export function useExportProgress() {
   return useContext(ExportProgressContext);
 }
 
-type PersistedExport = {
-  jobId: string;
-  projectId: string;
-  projectName: string;
-  startedAt: number;
-};
-
-function readPersisted(): PersistedExport[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (x): x is PersistedExport =>
-        !!x &&
-        typeof x.jobId === 'string' &&
-        typeof x.projectId === 'string' &&
-        typeof x.projectName === 'string',
-    );
-  } catch {
-    return [];
-  }
-}
-
-function writePersisted(items: PersistedExport[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  } catch {}
-}
-
 export function ExportProgressProvider({ children }: { children: ReactNode }) {
   const [activeExports, setActiveExports] = useState<ActiveExport[]>([]);
   const [modalShowingExport, setModalShowingExport] = useState(false);
   const [onReopenModal, setOnReopenModalState] = useState<(() => void) | null>(null);
-  const streamsRef = useRef<
-    Record<string, { es: EventStreamHandle | null; timer: ReturnType<typeof setInterval> | null }>
-  >({});
-  const callbacksRef = useRef<Record<string, (() => void) | undefined>>({});
+  const trackersRef = useRef<Record<string, { stop(): void }>>({});
   const resumedRef = useRef(false);
+  // Read through a ref: a change of language must not give startTracking a new identity.
+  const t = useTranslations('common.exportToast');
+  const text = useRef(t);
+  text.current = t;
 
   const setOnReopenModal = useCallback((fn: (() => void) | null) => {
     setOnReopenModalState(() => fn);
@@ -110,27 +84,53 @@ export function ExportProgressProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const persistRunning = useCallback((nextItems?: ActiveExport[]) => {
-    const src = nextItems ?? activeExports;
-    writePersisted(
-      src
-        .filter((x) => x.status === 'running')
-        .map((x) => ({
-          jobId: x.jobId,
-          projectId: x.projectId,
-          projectName: x.projectName,
-          startedAt: x.startedAt,
-        })),
-    );
-  }, [activeExports]);
-
   const stopTracking = useCallback((jobId: string) => {
-    const item = streamsRef.current[jobId];
-    if (!item) return;
-    item.es?.close();
-    if (item.timer) clearInterval(item.timer);
-    delete streamsRef.current[jobId];
+    trackersRef.current[jobId]?.stop();
+    delete trackersRef.current[jobId];
   }, []);
+
+  const follow = useCallback((job: SavedExport, resumed: boolean, onComplete?: () => void) => {
+    const { jobId, projectId } = job;
+    stopTracking(jobId);
+    saveExport(job);
+    setActiveExports((prev) =>
+      prev.some((x) => x.jobId === jobId)
+        ? prev
+        : [{ ...job, status: 'running' as const, state: 'waiting' }, ...prev],
+    );
+
+    const ended = (patch: Partial<ActiveExport>) => {
+      delete trackersRef.current[jobId];
+      forgetExport(jobId);
+      setExport(jobId, patch);
+    };
+
+    trackersRef.current[jobId] = trackJob({
+      openStream: (callbacks) => api.projects.streamExportProgress(projectId, jobId, callbacks),
+      readStatus: () => api.projects.getExportStatus(projectId, jobId),
+      pollMs: 2000,
+      mayPoll: hasSession,
+      failedFallback: 'Export failed',
+      onState: (state) => setExport(jobId, { state }),
+      onProgress: (progress) => setExport(jobId, { progress: progress as ExportJobProgressEvent }),
+      onCompleted: (result) => {
+        ended({
+          state: 'completed',
+          status: 'completed',
+          progress: { step: 'completed', detail: 'Export completed', detailCode: { code: 'EXPORT_DONE' }, percent: 100 },
+          result: (result as ExportJobResult | undefined) ?? undefined,
+          error: undefined,
+        });
+        onComplete?.();
+      },
+      onFailed: (error, errorCode) => ended({ state: 'failed', status: 'failed', error, errorCode }),
+      onGone: () => {
+        ended({ state: 'failed', status: 'failed', error: text.current('gone') });
+        // One picked up again after a reload simply ended meanwhile: nothing to report.
+        if (resumed) setActiveExports((prev) => prev.filter((x) => x.jobId !== jobId));
+      },
+    });
+  }, [setExport, stopTracking]);
 
   const startTracking = useCallback((
     jobId: string,
@@ -138,134 +138,37 @@ export function ExportProgressProvider({ children }: { children: ReactNode }) {
     projectName: string,
     onComplete?: () => void,
   ) => {
-    callbacksRef.current[jobId] = onComplete;
-    setActiveExports((prev) => {
-      if (prev.some((x) => x.jobId === jobId)) return prev;
-      const next = [
-        {
-          jobId,
-          projectId,
-          projectName,
-          startedAt: Date.now(),
-          status: 'running' as const,
-          state: 'waiting',
-        },
-        ...prev,
-      ];
-      writePersisted(
-        next
-          .filter((x) => x.status === 'running')
-          .map((x) => ({
-            jobId: x.jobId,
-            projectId: x.projectId,
-            projectName: x.projectName,
-            startedAt: x.startedAt,
-          })),
-      );
-      return next;
-    });
-
-    stopTracking(jobId);
-    const es = api.projects.streamExportProgress(projectId, jobId, {
-      onState: (state) => {
-        setExport(jobId, { state, status: state === 'failed' ? 'failed' : undefined });
-      },
-      onProgress: (progress) => {
-        setExport(jobId, { progress });
-      },
-      onCompleted: (result) => {
-        setExport(jobId, {
-          state: 'completed',
-          status: 'completed',
-          progress: { step: 'completed', detail: 'Export completed', percent: 100 },
-          result,
-          error: undefined,
-        });
-        callbacksRef.current[jobId]?.();
-        persistRunning();
-        stopTracking(jobId);
-      },
-      onFailed: (error) => {
-        setExport(jobId, { state: 'failed', status: 'failed', error });
-        persistRunning();
-        stopTracking(jobId);
-      },
-      onError: () => {},
-    });
-
-    const timer = setInterval(async () => {
-      try {
-        const status = await api.projects.getExportStatus(projectId, jobId);
-        if (!status) return;
-        setExport(jobId, {
-          state: status.state,
-          progress: status.progress,
-          ...(status.state === 'completed' && status.result
-            ? {
-                status: 'completed' as const,
-                result: status.result,
-                error: undefined,
-              }
-            : {}),
-          ...(status.state === 'failed'
-            ? {
-                status: 'failed' as const,
-                error: status.failedReason || 'Export failed',
-              }
-            : {}),
-        });
-        if (status.state === 'completed') {
-          callbacksRef.current[jobId]?.();
-          persistRunning();
-          stopTracking(jobId);
-        }
-        if (status.state === 'failed') {
-          persistRunning();
-          stopTracking(jobId);
-        }
-      } catch {}
-    }, 2000);
-
-    streamsRef.current[jobId] = { es, timer };
-  }, [persistRunning, setExport, stopTracking]);
+    follow({ jobId, projectId, projectName, startedAt: Date.now() }, false, onComplete);
+  }, [follow]);
 
   const dismiss = useCallback((jobId?: string) => {
-    setActiveExports((prev) => {
-      const next = jobId ? prev.filter((x) => x.jobId !== jobId) : prev.filter((x) => x.status === 'running');
-      writePersisted(
-        next
-          .filter((x) => x.status === 'running')
-          .map((x) => ({
-            jobId: x.jobId,
-            projectId: x.projectId,
-            projectName: x.projectName,
-            startedAt: x.startedAt,
-          })),
-      );
-      return next;
-    });
     if (jobId) {
       stopTracking(jobId);
-      delete callbacksRef.current[jobId];
+      forgetExport(jobId);
     }
+    setActiveExports((prev) => prev.filter((x) => (jobId ? x.jobId !== jobId : x.status === 'running')));
   }, [stopTracking]);
 
-  useEffect(() => {
-    if (resumedRef.current) return;
-    resumedRef.current = true;
-    const persisted = readPersisted();
-    persisted.forEach((x) => {
-      startTracking(x.jobId, x.projectId, x.projectName);
-    });
-  }, [startTracking]);
+  const pathname = usePathname();
 
   useEffect(() => {
+    // As for imports (#276): only for a signed-in user, away from the sign-in pages.
+    if (resumedRef.current || isPublicAuthPath(pathname) || !getAccessToken()) return;
+    resumedRef.current = true;
+    // Newest first in storage, and each one goes to the top of the list.
+    readSavedExports().reverse().forEach((x) => {
+      if (!trackersRef.current[x.jobId]) follow(x, true);
+    });
+  }, [follow, pathname]);
+
+  useEffect(() => {
+    const trackers = trackersRef.current;
     return () => {
-      Object.values(streamsRef.current).forEach((x) => {
-        x.es?.close();
-        if (x.timer) clearInterval(x.timer);
+      Object.keys(trackers).forEach((jobId) => {
+        trackers[jobId].stop();
+        delete trackers[jobId];
       });
-      streamsRef.current = {};
+      resumedRef.current = false;
     };
   }, []);
 

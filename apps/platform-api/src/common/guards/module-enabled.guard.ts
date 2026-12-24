@@ -7,6 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { MODULE_KEY } from '../decorators/require-module.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
+import { coded } from '../errors/coded';
 
 @Injectable()
 export class ModuleEnabledGuard implements CanActivate {
@@ -41,7 +42,7 @@ export class ModuleEnabledGuard implements CanActivate {
 
     const flags = (project.modules as Record<string, unknown>) ?? {};
     if (flags[module] === false) {
-      throw new ForbiddenException(`Module '${module}' is not enabled for this project`);
+      throw new ForbiddenException(coded('MODULE_NOT_ENABLED', `Module '${module}' is not enabled for this project`, { module }));
     }
     return true;
   }

@@ -11,6 +11,7 @@ import { join } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 /** Where and as whom to run administrative SQL against a project database. */
 export interface AdminTarget {
@@ -180,12 +181,12 @@ export class ProjectProvisioningService {
         infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } },
       },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (userId) {
       const member = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId: project.teamId, userId } },
       });
-      if (!member) throw new NotFoundException('Project not found');
+      if (!member) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     }
     const target = this.resolveAdminTarget(project);
     return this.installDefaultExtensions({ ...target, dbName: project.dbName }, { force: true });

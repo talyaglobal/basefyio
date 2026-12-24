@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "Mover {name} para a lixeira",
+    "description": "{hours, plural, one {O projeto para de funcionar na hora e fica na lixeira por # hora. Até lá, o proprietário da equipe pode restaurá-lo em Projetos → Lixeira; depois disso ele é excluído permanentemente, com todos os dados.} many {O projeto para de funcionar na hora e fica na lixeira por # de horas. Até lá, o proprietário da equipe pode restaurá-lo em Projetos → Lixeira; depois disso ele é excluído permanentemente, com todos os dados.} other {O projeto para de funcionar na hora e fica na lixeira por # horas. Até lá, o proprietário da equipe pode restaurá-lo em Projetos → Lixeira; depois disso ele é excluído permanentemente, com todos os dados.}}",
+    "warning": "{hours, plural, one {Depois de # hora na lixeira, o banco de dados, os arquivos, os usuários e as configurações de {name} não podem ser recuperados.} many {Depois de # de horas na lixeira, o banco de dados, os arquivos, os usuários e as configurações de {name} não podem ser recuperados.} other {Depois de # horas na lixeira, o banco de dados, os arquivos, os usuários e as configurações de {name} não podem ser recuperados.}}",
+    "branches": "{count, plural, one {# branch de preview vai para a lixeira junto:} many {# de branches de preview vão para a lixeira junto:} other {# branches de preview vão para a lixeira junto:}}",
+    "branchesNote": "Restaurar o projeto depois não as traz de volta; cada branch é restaurada separadamente.",
+    "why": "Por que você está excluindo? (opcional)",
+    "details": "Algo mais que você queira nos contar",
+    "detailsPlaceholder": "Algo mais que você queira nos contar (opcional)",
+    "typeName": "Digite <strong>{name}</strong> para confirmar.",
+    "namePlaceholder": "Nome do projeto",
+    "cancel": "Cancelar",
+    "confirm": "Mover para a lixeira",
+    "moving": "Movendo…",
+    "moved": "“{name}” foi movido para a lixeira",
+    "failed": "Não foi possível mover o projeto para a lixeira"
+  },
+  "reasons": {
+    "performance": "Desempenho ou confiabilidade insuficientes.",
+    "trust": "Perdi a confiança na empresa ou no rumo dela.",
+    "exploring": "Eu só estava explorando, ou era um projeto de hobby ou de estudante.",
+    "cancelled": "Meu projeto foi cancelado ou ficou em espera.",
+    "support": "O suporte que recebi não me agradou.",
+    "pricing_unpredictable": "O preço é imprevisível e difícil de orçar.",
+    "too_expensive": "Caro demais",
+    "missing_feature": "Falta no basefyio um recurso específico de que preciso.",
+    "company_closed": "Minha empresa fechou ou foi adquirida.",
+    "difficult": "Achei difícil de usar ou de desenvolver com ele.",
+    "none": "Nenhuma das anteriores"
+  }
+}

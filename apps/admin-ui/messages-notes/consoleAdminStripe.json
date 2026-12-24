@@ -1,0 +1,13 @@
+{
+  "intro": "MRR: monthly recurring revenue. “Overview” is a page of the console.",
+  "summary": "Labels of small cards. Short.",
+  "summary.active": "Active subscriptions.",
+  "summary.pastDue": "Number of subscriptions whose payment is late.",
+  "chart": "Bars of a chart. Gross and net revenue, and what Stripe keeps.",
+  "column.date": "A calendar date.",
+  "column.periodEnd": "The day the paid period ends.",
+  "subscriptions.perMonth": "{amount} is a price: $25.00/mo.",
+  "subscriptions.canceling": "After the status: the subscription ends with its period.",
+  "charges.refunded": "After the amount: {amount} was paid back.",
+  "invoices.view": "Link. Verb: opens the invoice."
+}

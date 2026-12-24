@@ -24,13 +24,17 @@ import { DataImportService } from './data-import.service';
 import { StartImportDto } from './dto/start-import.dto';
 import { isImportEncoding, type ImportEncoding } from './lib/text-decoding';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
+import { streamJobEvents } from '../../common/utils/job-event-stream';
+import { sendStream } from '../../common/utils/send-stream';
+import { coded } from '../../common/errors/coded';
+import { TextCodesInterceptor } from '../../common/text-codes/text-codes.interceptor';
 
 /** 'auto' unless the caller named a supported character set. */
 function parseEncoding(raw: string | undefined): ImportEncoding | 'auto' {
   if (!raw || raw === 'auto') return 'auto';
   if (isImportEncoding(raw)) return raw;
   throw new BadRequestException(
-    `Unsupported encoding "${raw}". Use auto, utf-8, utf-16le, utf-16be, windows-1254, windows-1252 or iso-8859-9.`,
+    coded('IMPORT_ENCODING_UNSUPPORTED', `Unsupported encoding "${raw}". Use auto, utf-8, utf-16le, utf-16be, windows-1254, windows-1252 or iso-8859-9.`, { encoding: raw }),
   );
 }
 
@@ -55,7 +59,7 @@ export class DataImportController {
 
   @Scopes('data:write')
   @Post('inspect')
-  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 100 * 1024 * 1024, files: 1 } }))
+  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 100 * 1024 * 1024, files: 1 } }), TextCodesInterceptor)
   async inspect(
     @Param('projectId') projectId: string,
     @UploadedFile() file: Express.Multer.File | undefined,
@@ -63,7 +67,7 @@ export class DataImportController {
     @Query('encoding') encoding: string | undefined,
     @CurrentUser() user: JwtPayload,
   ) {
-    if (!file) throw new BadRequestException('Missing file');
+    if (!file) throw new BadRequestException(coded('IMPORT_FILE_MISSING', 'Missing file'));
     // Default true; only explicit "false" / "0" turns it off so a stray
     // query param doesn't silently change behaviour.
     const hasHeader =
@@ -108,6 +112,7 @@ export class DataImportController {
    */
   @Scopes('data:write')
   @Post('inspect-staged')
+  @UseInterceptors(TextCodesInterceptor)
   async inspectStaged(
     @Param('projectId') projectId: string,
     @Body()
@@ -148,11 +153,7 @@ export class DataImportController {
     return this.service.getJobStatus(projectId, user.sub, jobId);
   }
 
-  /**
-   * Server-Sent Events stream for live progress. Mirrors the supabase-import
-   * SSE pattern in projects.controller.ts so the admin-ui can reuse the same
-   * EventSource handling code with minor adjustments.
-   */
+  /** Live progress of an import as Server-Sent Events. */
   @Scopes('data:read')
   @Get('jobs/:jobId/events')
   async events(
@@ -163,58 +164,10 @@ export class DataImportController {
   ) {
     // Authorize before opening the stream so a foreign job id is a plain 404.
     await this.service.getJobStatus(projectId, user.sub, jobId);
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
-
-    const send = (event: string, data: unknown) => {
-      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    };
-    send('connected', { jobId });
-
-    let finished = false;
-    let lastProgressJson = '';
-    let lastState = '';
-
-    const poll = async () => {
-      if (finished) return;
-      try {
-        const status = await this.service.pollJobStatus(projectId, jobId);
-        if (status.state !== lastState) {
-          lastState = status.state;
-          send('state', { state: status.state });
-        }
-        const progressJson = JSON.stringify(status.progress || {});
-        if (progressJson !== lastProgressJson && progressJson !== '{}') {
-          lastProgressJson = progressJson;
-          send('progress', status.progress);
-        }
-        if (status.state === 'completed') {
-          send('completed', status.result || {});
-          finished = true;
-          res.end();
-          return;
-        }
-        if (status.state === 'failed') {
-          send('failed', { error: status.failedReason || 'Import failed' });
-          finished = true;
-          res.end();
-          return;
-        }
-      } catch (err: any) {
-        send('failed', { error: err?.message || 'Stream error' });
-        finished = true;
-        res.end();
-        return;
-      }
-      if (!finished) setTimeout(poll, 500);
-    };
-    poll();
-
-    res.on('close', () => {
-      finished = true;
+    streamJobEvents(res, {
+      jobId,
+      read: () => this.service.pollJobStatus(projectId, jobId),
+      failedFallback: 'Import failed',
     });
   }
 
@@ -247,6 +200,6 @@ export class DataImportController {
       'Content-Disposition',
       `attachment; filename="import-${jobId}-errors.csv"`,
     );
-    stream.pipe(res);
+    sendStream(res, stream);
   }
 }

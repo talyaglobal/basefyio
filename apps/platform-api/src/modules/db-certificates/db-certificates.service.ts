@@ -10,6 +10,7 @@ import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 import { generateProjectCa, issueServerCertificate, OpensslOptions } from './db-cert-openssl';
 import { DB_TLS_ROOT_CERT_FILE, DbTlsSettings, projectDbHost, readDbTlsSettings } from './db-tls-settings';
+import { coded } from '../../common/errors/coded';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A server certificate is reissued this long before it ends, under the same CA. */
@@ -373,11 +374,11 @@ export class DbCertificatesService implements OnModuleInit, OnModuleDestroy {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { teamId: true, infrastructure: { select: { id: true } } },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = project.teamId
       ? await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } }, select: { role: true } })
       : null;
-    if (!member) throw new ForbiddenException("Not a member of this project's team");
+    if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
 
     const s = this.settings();
     const off: DatabaseTlsStatus = {

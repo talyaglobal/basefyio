@@ -8,13 +8,14 @@ import { MoveToTrashDialog, TRASH_RETENTION_HOURS } from '@/components/move-to-t
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { z } from '@/lib/zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import {
   baseFor,
   changedSettings,
-  describeFields,
   draftFromProject,
   keepMine,
   remoteChangedFields,
@@ -43,15 +44,17 @@ import {
 import { cn } from '@/lib/utils';
 import { ArrowLeft, ArrowRightLeft, Check, Download, Fingerprint, FolderTree, Loader2, Lock, Network, Power, Rows3, Settings2, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
-import { formatDateTime } from '@/lib/format';
+import { formatMoney } from '@/lib/billing-summary';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { AI_PLAN_REQUIRED } from '@/lib/ai-availability';
 import { planNeededFor, planRowCeiling } from '@/lib/page-size';
 
 const settingsFormSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(200, 'Name is too long'),
+  // The messages are keys of projectSettings.form.
+  name: z.string().trim().min(1, 'nameRequired').max(200, 'nameTooLong'),
   description: z
     .string()
-    .max(8000, 'Description is too long')
+    .max(8000, 'descriptionTooLong')
     .transform((s) => (s.trim() === '' ? null : s)),
 });
 
@@ -60,6 +63,8 @@ const NONE_FOLDER = '__none__';
 export function ProjectSettingsView() {
   const router = useRouter();
   const { project, loading, refreshProject } = useProject();
+  const t = useTranslations('projectSettings');
+  const tErrors = useTranslations('errors');
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [description, setDescription] = useState('');
@@ -109,17 +114,19 @@ export function ProjectSettingsView() {
     if (!project?.teamId) return;
     setLoadMeta(true);
     try {
-      const [f, t] = await Promise.all([
+      const [f, tags] = await Promise.all([
         api.folders.list(project.teamId),
         api.tags.list(project.teamId),
       ]);
       setFolders(f);
-      setAllTags(t);
+      setAllTags(tags);
     } catch {
-      toast.error('Could not load folders or tags');
+      toast.error(t('loadMetaFailed'));
     } finally {
       setLoadMeta(false);
     }
+    // `t` changes with the language: folders and tags are not fetched again for that.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.teamId]);
 
   useEffect(() => {
@@ -147,8 +154,9 @@ export function ProjectSettingsView() {
     const parsed = settingsFormSchema.safeParse({ name, description });
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      if (issue?.path[0] === 'name') setNameError(issue.message);
-      toast.error(issue?.message ?? 'Invalid form');
+      const message = t(`form.${(issue?.message as 'nameRequired' | 'nameTooLong' | 'descriptionTooLong' | undefined) ?? 'invalid'}`);
+      if (issue?.path[0] === 'name') setNameError(message);
+      toast.error(message);
       return;
     }
     setNameError(null);
@@ -163,15 +171,15 @@ export function ProjectSettingsView() {
         tagIds,
       });
       if (Object.keys(changes).length === 0) {
-        toast.success('Nothing to save');
+        toast.success(t('nothingToSave'));
         return;
       }
       await api.projects.update(project.id, { ...changes, base: baseFor(loaded, changes) });
       setConflict(null);
-      toast.success('Settings saved');
+      toast.success(t('saved'));
       await refreshProject?.();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to save';
+      const msg = errorText(err, tErrors, { fallback: t('saveFailed') });
       if ((err as { status?: number }).status === 409 && (err as { code?: string }).code === 'PROJECT_EDIT_CONFLICT') {
         setConflict(msg);
         // Fetch what the other side saved; the draft stays and the notice below offers the choice (#626).
@@ -198,8 +206,8 @@ export function ProjectSettingsView() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Project settings"
-        description="Everything about this project — details, organization, data limits, the team it belongs to, and its lifecycle. Connection strings and API keys stay on the Connection page."
+        title={t('title')}
+        description={t('description')}
       />
 
       <form onSubmit={handleSave} className="space-y-8">
@@ -220,7 +228,7 @@ export function ProjectSettingsView() {
                 await refreshProject?.();
               }}
             >
-              Refresh
+              {t('conflict.refresh')}
             </Button>
           </div>
         )}
@@ -232,7 +240,7 @@ export function ProjectSettingsView() {
           >
             <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
             <p className="min-w-0 flex-1">
-              Changed elsewhere: {describeFields(elsewhere)}. Your unsaved edit is kept.
+              {t('conflict.changed', { fields: elsewhere.map((f) => t(`field.${f}`)).join(', ') })}
             </p>
             <Button
               type="button"
@@ -243,7 +251,7 @@ export function ProjectSettingsView() {
                 setLoaded(keepMine(loaded, project, elsewhere));
               }}
             >
-              Keep mine
+              {t('conflict.keepMine')}
             </Button>
             <Button
               type="button"
@@ -256,17 +264,21 @@ export function ProjectSettingsView() {
                 applyDraft(next.draft);
               }}
             >
-              Use new
+              {t('conflict.useNew')}
             </Button>
           </div>
         )}
         <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-general">
-          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Settings2} tone="brand" size="sm" />General</h2>
+          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Settings2} tone="brand" size="sm" />{t('general.title')}</h2>
+          {project.canAdminister === false && (
+            <p className="text-sm text-muted-foreground">{t('general.needsRole')}</p>
+          )}
           <div className="space-y-2">
-            <Label htmlFor="project-name">Project name</Label>
+            <Label htmlFor="project-name">{t('general.name')}</Label>
             <Input
               id="project-name"
               value={name}
+              disabled={project.canAdminister === false}
               onChange={(e) => {
                 setName(e.target.value);
                 if (nameError) setNameError(null);
@@ -282,38 +294,39 @@ export function ProjectSettingsView() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="project-description">Description</Label>
+            <Label htmlFor="project-description">{t('general.description')}</Label>
             <Textarea
               id="project-description"
               value={description}
+              disabled={project.canAdminister === false}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              placeholder="Optional"
+              placeholder={t('general.optional')}
               className="resize-y min-h-[100px]"
             />
           </div>
         </section>
 
         <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-organization">
-          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={FolderTree} tone="gold" size="sm" />Organization</h2>
+          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={FolderTree} tone="gold" size="sm" />{t('organization.title')}</h2>
           {loadMeta ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading folders and tags…
+              {t('organization.loading')}
             </div>
           ) : (
             <>
               <div className="space-y-2">
-                <Label>Folder</Label>
+                <Label>{t('organization.folder')}</Label>
                 <Select
                   value={folderId ?? NONE_FOLDER}
                   onValueChange={(v) => setFolderId(v === NONE_FOLDER ? null : v)}
                 >
-                  <SelectTrigger aria-label="Folder">
-                    <SelectValue placeholder="No folder" />
+                  <SelectTrigger aria-label={t('organization.folder')}>
+                    <SelectValue placeholder={t('organization.noFolder')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE_FOLDER}>No folder</SelectItem>
+                    <SelectItem value={NONE_FOLDER}>{t('organization.noFolder')}</SelectItem>
                     {folders.map((f) => (
                       <SelectItem key={f.id} value={f.id}>
                         {f.name}
@@ -322,28 +335,28 @@ export function ProjectSettingsView() {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  <Link
-                    href="/dashboard/projects"
-                    className="text-link underline underline-offset-4"
-                  >
-                    Projects dashboard
-                  </Link>
-                  &nbsp;— create or rename folders and team tags.
+                  {t.rich('organization.manage', {
+                    link: (c) => (
+                      <Link href="/dashboard/projects" className="text-link underline underline-offset-4">
+                        {c}
+                      </Link>
+                    ),
+                  })}
                 </p>
               </div>
               <div className="space-y-2">
-                <Label>Tags</Label>
+                <Label>{t('organization.tags')}</Label>
                 {allTags.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No tags in this team yet.</p>
+                  <p className="text-sm text-muted-foreground">{t('organization.noTags')}</p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    {allTags.map((t) => {
-                      const on = tagIds.includes(t.id);
+                    {allTags.map((tag) => {
+                      const on = tagIds.includes(tag.id);
                       return (
                         <button
-                          key={t.id}
+                          key={tag.id}
                           type="button"
-                          onClick={() => toggleTag(t.id)}
+                          onClick={() => toggleTag(tag.id)}
                           className={cn(
                             'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors',
                             on
@@ -354,9 +367,9 @@ export function ProjectSettingsView() {
                           {on && <Check className="h-3.5 w-3.5 text-primary" />}
                           <span
                             className="h-1.5 w-1.5 rounded-full"
-                            style={{ background: t.color }}
+                            style={{ background: tag.color }}
                           />
-                          {t.name}
+                          {tag.name}
                         </button>
                       );
                     })}
@@ -368,16 +381,16 @@ export function ProjectSettingsView() {
         </section>
 
         <section className="rounded-md border bg-muted/30 p-6 space-y-3">
-          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Fingerprint} tone="info" size="sm" />Project identifiers</h2>
+          <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Fingerprint} tone="info" size="sm" />{t('identifiers.title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Read-only. Use these in support tickets or when configuring CI.
+            {t('identifiers.text')}
           </p>
           <dl className="grid gap-2 text-sm sm:grid-cols-[120px_1fr] sm:items-baseline">
-            <dt className="text-muted-foreground">Project ID</dt>
+            <dt className="text-muted-foreground">{t('identifiers.id')}</dt>
             <dd className="font-mono text-xs break-all">{project.id}</dd>
-            <dt className="text-muted-foreground">Slug</dt>
+            <dt className="text-muted-foreground">{t('identifiers.slug')}</dt>
             <dd className="font-mono text-xs break-all">{project.slug}</dd>
-            <dt className="text-muted-foreground">Created</dt>
+            <dt className="text-muted-foreground">{t('identifiers.created')}</dt>
             <dd>{formatDateTime(project.createdAt)}</dd>
           </dl>
         </section>
@@ -385,7 +398,7 @@ export function ProjectSettingsView() {
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={saving || !dirty} data-tour="project-settings-save">
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save changes
+            {t('save')}
           </Button>
         </div>
       </form>
@@ -451,6 +464,8 @@ function TransferTeamCard({
   currentTeamId: string;
   onMoved: () => void;
 }) {
+  const t = useTranslations('projectSettings.transfer');
+  const tErrors = useTranslations('errors');
   const [teams, setTeams] = useState<Team[]>([]);
   const [target, setTarget] = useState('');
   const [moving, setMoving] = useState(false);
@@ -459,25 +474,25 @@ function TransferTeamCard({
     api.teams.list().then(setTeams).catch(() => setTeams([]));
   }, []);
 
-  const others = teams.filter((t) => t.id !== currentTeamId);
+  const others = teams.filter((team) => team.id !== currentTeamId);
 
   async function move() {
     if (!target) return;
-    const dest = teams.find((t) => t.id === target);
+    const dest = teams.find((team) => team.id === target);
     const ok = await confirmDialog({
-      title: 'Move project to another team',
-      description: `Move this project to "${dest?.name ?? 'the selected team'}"? Team members there will get access; only the current team owner can do this.`,
-      confirmText: 'Move project',
+      title: t('confirmTitle'),
+      description: dest ? t('confirmText', { team: dest.name }) : t('confirmNoName'),
+      confirmText: t('confirm'),
     });
     if (!ok) return;
     setMoving(true);
     try {
       await api.projects.moveToTeam(projectId, target);
-      toast.success('Project moved to the new team');
+      toast.success(t('moved'));
       setTarget('');
       onMoved();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to move project');
+      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
     } finally {
       setMoving(false);
     }
@@ -487,31 +502,31 @@ function TransferTeamCard({
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-team">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <ArrowRightLeft className="h-4 w-4 text-muted-foreground" /> Team
+          <ArrowRightLeft className="h-4 w-4 text-muted-foreground" /> {t('title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Move this project to another team you belong to. Its data, auth and storage move with it, and it takes one of that team's project slots.
+          {t('text')}
         </p>
       </div>
       {others.length === 0 ? (
-        <p className="text-sm text-muted-foreground">You have no other team to move this project to.</p>
+        <p className="text-sm text-muted-foreground">{t('noOther')}</p>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           <Select value={target} onValueChange={setTarget} disabled={moving}>
-            <SelectTrigger aria-label="Move to team" className="w-64">
-              <SelectValue placeholder="Select a team…" />
+            <SelectTrigger aria-label={t('label')} className="w-64">
+              <SelectValue placeholder={t('select')} />
             </SelectTrigger>
             <SelectContent>
-              {others.map((t) => (
-                <SelectItem key={t.id} value={t.id}>
-                  {t.name}
+              {others.map((team) => (
+                <SelectItem key={team.id} value={team.id}>
+                  {team.name}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Button type="button" variant="outline" onClick={move} disabled={!target || moving}>
             {moving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Move
+            {t('move')}
           </Button>
         </div>
       )}
@@ -534,6 +549,9 @@ function DangerZone({
   onActivated: () => void | Promise<void>;
   onDone: () => void;
 }) {
+  const t = useTranslations('projectSettings.danger');
+  const tState = useTranslations('common.projectState');
+  const tErrors = useTranslations('errors');
   const [busy, setBusy] = useState<null | 'activate' | 'deactivate' | 'delete'>(null);
 
   async function activate() {
@@ -541,9 +559,9 @@ function DangerZone({
     try {
       const res = await api.projects.reactivate(projectId);
       await onActivated();
-      toast.success(res?.message || 'Project is active again');
+      toast.success(res?.authRecreated ? tState('authRecreated') : t('activeAgain'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to activate the project');
+      toast.error(errorText(err, tErrors, { fallback: t('activateFailed') }));
     } finally {
       setBusy(null);
     }
@@ -551,10 +569,9 @@ function DangerZone({
 
   async function deactivate() {
     const ok = await confirmDialog({
-      title: 'Deactivate project',
-      description:
-        'The project is frozen: it stops answering requests and its users cannot sign in. Nothing is deleted, however long it stays deactivated. It no longer counts toward your project limit; activating it again needs a free slot on your plan.',
-      confirmText: 'Deactivate',
+      title: t('deactivateTitle'),
+      description: t('deactivateText'),
+      confirmText: t('deactivate'),
       destructive: true,
       requireText: projectName,
     });
@@ -562,10 +579,10 @@ function DangerZone({
     setBusy('deactivate');
     try {
       await api.projects.deactivate(projectId);
-      toast.success('Project deactivated');
+      toast.success(t('deactivated'));
       onDone();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to deactivate project');
+      toast.error(errorText(err, tErrors, { fallback: t('deactivateFailed') }));
     } finally {
       setBusy(null);
     }
@@ -579,38 +596,38 @@ function DangerZone({
     <section className="space-y-4 rounded-md border border-destructive/30 bg-destructive/[0.03] p-6" data-tour="project-settings-danger">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold text-destructive">
-          <TriangleAlert className="h-4 w-4" /> Danger zone
+          <TriangleAlert className="h-4 w-4" /> {t('title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Freeze this project or delete it; either frees its plan slot.
+          {t('text')}
         </p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border bg-background p-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium">{paused ? 'Activate project' : 'Deactivate project'}</p>
+          <p className="text-sm font-medium">{paused ? t('activateTitle') : t('deactivateTitle')}</p>
           <p className="text-xs text-muted-foreground">
             {paused
-              ? 'This project is deactivated. Activate it to let it answer requests again.'
-              : 'Freeze it. Nothing is deleted and its plan slot is freed; activating it again needs a free slot.'}
+              ? t('pausedText')
+              : t('activeText')}
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={paused ? activate : deactivate} disabled={busy !== null || !canManage} title={canManage ? undefined : 'This action needs the Owner or Admin role, or being the project creator.'} className="shrink-0">
+        <Button type="button" variant="outline" onClick={paused ? activate : deactivate} disabled={busy !== null || !canManage} title={canManage ? undefined : t('needsRole')} className="shrink-0">
           {busy === 'deactivate' || busy === 'activate' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Power className="mr-2 h-4 w-4" />}
-          {paused ? 'Activate' : 'Deactivate'}
+          {paused ? t('activate') : t('deactivate')}
         </Button>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-destructive/40 bg-background p-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium">Delete project</p>
+          <p className="text-sm font-medium">{t('deleteTitle')}</p>
           <p className="text-xs text-muted-foreground">
-            Move to trash. Permanently removed after {TRASH_RETENTION_HOURS} hours.
+            {t('deleteText', { hours: String(TRASH_RETENTION_HOURS) })}
           </p>
         </div>
-        <Button type="button" variant="destructive" onClick={remove} disabled={busy !== null || !canManage} title={canManage ? undefined : 'This action needs the Owner or Admin role, or being the project creator.'} className="shrink-0">
+        <Button type="button" variant="destructive" onClick={remove} disabled={busy !== null || !canManage} title={canManage ? undefined : t('needsRole')} className="shrink-0">
           <Trash2 className="mr-2 h-4 w-4" />
-          Delete
+          {t('delete')}
         </Button>
       </div>
       <MoveToTrashDialog
@@ -639,6 +656,8 @@ function DataAccessCard({
   current: ProjectDataAccess;
   onSaved: () => void;
 }) {
+  const t = useTranslations('projectSettings.dataAccessCard');
+  const tErrors = useTranslations('errors');
   const [value, setValue] = useState<ProjectDataAccess>(current);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -652,10 +671,9 @@ function DataAccessCard({
   async function change(key: keyof ProjectDataAccess, checked: boolean) {
     if (key === 'dataApi' && !checked) {
       const ok = await confirmDialog({
-        title: 'Turn off the Data API?',
-        description:
-          'Apps that read or write this project over REST with its API keys will get 403 until you turn it back on.',
-        confirmText: 'Turn off',
+        title: t('offTitle'),
+        description: t('offText'),
+        confirmText: t('offConfirm'),
         destructive: true,
       });
       if (!ok) return;
@@ -667,12 +685,12 @@ function DataAccessCard({
     try {
       const saved = await api.projects.updateDataAccess(projectId, { [key]: checked });
       setValue(saved);
-      toast.success('Data access settings saved');
+      toast.success(t('saved'));
       onSaved();
     } catch (err: any) {
       setValue(previous);
       // Inline as well as a toast: the switch flips back, so the reason has to stay on screen.
-      const message = err.message || 'Failed to update data access settings';
+      const message = errorText(err, tErrors, { fallback: t('saveFailed') });
       setError(message);
       toast.error(message);
     } finally {
@@ -684,11 +702,11 @@ function DataAccessCard({
     <section className="space-y-4 rounded-md border bg-card p-6" data-tour="project-settings-data-access">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          Data access
+          {t('title')}
           {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         </h2>
         <p className="text-sm text-muted-foreground">
-          How the project API keys reach your tables. Changes apply to tables created from now on.
+          {t('text')}
         </p>
       </div>
       <DataAccessCheckboxes
@@ -702,14 +720,12 @@ function DataAccessCard({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          Tighten table grants: the anon and authenticated roles lose the table privileges row-level security does not
-          govern (emptying a table, references, triggers), on existing tables and new ones. Reading and writing rows
-          through the API keys keeps working.
+      <div className="flex flex-col items-start justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2 sm:flex-row sm:items-center">
+        <p className="min-w-0 text-xs text-muted-foreground">
+          {t('tightenText')}
         </p>
-        <Button size="sm" variant="outline" disabled={saving} onClick={() => void tighten()}>
-          Tighten table grants
+        <Button size="sm" variant="outline" className="shrink-0" disabled={saving} onClick={() => void tighten()}>
+          {t('tighten')}
         </Button>
       </div>
     </section>
@@ -717,20 +733,19 @@ function DataAccessCard({
 
   async function tighten() {
     const ok = await confirmDialog({
-      title: 'Tighten table grants?',
-      description:
-        'anon and authenticated keep SELECT, INSERT, UPDATE and DELETE on your tables (row-level security still applies) and lose the privileges it does not govern. The change applies to existing tables and new ones; you can grant them back with SQL.',
-      confirmText: 'Tighten',
+      title: t('tightenTitle'),
+      description: t('tightenConfirmText'),
+      confirmText: t('tightenConfirm'),
     });
     if (!ok) return;
     setSaving(true);
     setError(null);
     try {
       await api.projects.tightenDataAccess(projectId);
-      toast.success('Table grants tightened');
+      toast.success(t('tightened'));
       onSaved();
     } catch (err: any) {
-      const message = err.message || 'Failed to tighten table grants';
+      const message = errorText(err, tErrors, { fallback: t('tightenFailed') });
       setError(message);
       toast.error(message);
     } finally {
@@ -750,6 +765,8 @@ function MaxRowsCard({
   current: number;
   onSaved: () => void;
 }) {
+  const t = useTranslations('projectSettings.pageSize');
+  const tErrors = useTranslations('errors');
   const [value, setValue] = useState(String(current));
   const [saving, setSaving] = useState(false);
   // Sizes above the plan's ceiling are listed but locked, with the plan they need (feedback #588).
@@ -779,11 +796,11 @@ function MaxRowsCard({
     setSaving(true);
     try {
       await api.projects.setMaxRowsPerTable(projectId, n);
-      toast.success(`Page size set to ${n.toLocaleString('en-US')} rows per page`);
+      toast.success(t('saved', { rows: formatNumber(n) }));
       onSaved();
     } catch (err: any) {
       // Plan-gated failures come back as a clear "upgrade your plan" message.
-      toast.error(err.message || 'Failed to update the page size');
+      toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
       setValue(String(current));
     } finally {
       setSaving(false);
@@ -793,12 +810,9 @@ function MaxRowsCard({
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-rows">
       <div>
-        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Rows3} tone="brand" size="sm" />Data editor page size</h2>
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Rows3} tone="brand" size="sm" />{t('title')}</h2>
         <p className="text-sm text-muted-foreground">
-          The largest page the Data editor can load. The editor starts at 50 rows per page and lets
-          you pick any size up to this setting from the footer. It does not limit how many rows a table
-          can hold, and the REST API keeps its own ceiling of 1,000 rows per request. The plan sets
-          the largest page: Pro up to 10,000, Enterprise up to 100,000, every other plan 1,000.
+          {t('text')}
         </p>
       </div>
       <div className="flex items-center gap-3">
@@ -810,14 +824,13 @@ function MaxRowsCard({
           }}
           disabled={saving}
         >
-          <SelectTrigger aria-label="Data editor page size" className="w-56">
+          <SelectTrigger aria-label={t('title')} className="w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {ROW_LIMIT_OPTIONS.map((n) => (
               <SelectItem key={n} value={String(n)} disabled={ceiling !== null && n > ceiling}>
-                {n.toLocaleString('en-US')} rows per page
-                {ceiling !== null && n > ceiling ? ` (needs ${planNeededFor(n)})` : ''}
+                {ceiling !== null && n > ceiling ? t('optionLocked', { rows: formatNumber(n), plan: planNeededFor(n) }) : t('option', { rows: formatNumber(n) })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -829,20 +842,20 @@ function MaxRowsCard({
 }
 
 /** Why one allowed-address entry is invalid, or null when it is a valid IPv4/IPv6 address or CIDR range. */
-function cidrEntryProblem(entry: string): string | null {
+function cidrEntryProblem(entry: string): { key: 'slashes' | 'ipv4' | 'address' | 'prefix'; max?: string } | null {
   const [addr, prefix, extra] = entry.split('/');
-  if (extra !== undefined) return 'has more than one "/"';
+  if (extra !== undefined) return { key: 'slashes' };
   const isV4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(addr);
   const isV6 = !isV4 && addr.includes(':') && /^[0-9a-fA-F:.]+$/.test(addr);
   if (isV4) {
-    if (addr.split('.').some((o) => Number(o) > 255)) return 'is not a valid IPv4 address';
+    if (addr.split('.').some((o) => Number(o) > 255)) return { key: 'ipv4' };
   } else if (!isV6) {
-    return 'is not an IP address or range';
+    return { key: 'address' };
   }
   if (prefix !== undefined) {
     const n = Number(prefix);
     const max = isV4 ? 32 : 128;
-    if (!/^\d{1,3}$/.test(prefix) || n > max) return `has an invalid prefix (use 0 to ${max})`;
+    if (!/^\d{1,3}$/.test(prefix) || n > max) return { key: 'prefix', max: String(max) };
   }
   return null;
 }
@@ -850,6 +863,8 @@ function cidrEntryProblem(entry: string): string | null {
 /** Who may open a direct database connection to this project, and whether it must use TLS. */
 /** #442: numeric and date values in REST answers as PostgREST writes them. Off by default. */
 function RestValueFormatsCard({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectSettings.restFormats');
+  const tErrors = useTranslations('errors');
   const [on, setOn] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -862,19 +877,18 @@ function RestValueFormatsCard({ projectId }: { projectId: string }) {
 
   async function change(checked: boolean) {
     const ok = await confirmDialog({
-      title: checked ? 'Use PostgREST value formats?' : 'Go back to the default value formats?',
-      description:
-        'Every app that reads this project over the REST API receives the new format at once. Check the code that parses numeric and date columns first.',
-      confirmText: checked ? 'Turn on' : 'Turn off',
+      title: checked ? t('onTitle') : t('offTitle'),
+      description: t('confirmText'),
+      confirmText: checked ? t('turnOn') : t('turnOff'),
     });
     if (!ok) return;
     setSaving(true);
     try {
       const saved = await api.projects.updateRestValueFormats(projectId, checked);
       setOn(saved.postgrestTypes);
-      toast.success('REST value formats saved');
+      toast.success(t('saved'));
     } catch (err: any) {
-      toast.error(err?.message || 'Could not save REST value formats');
+      toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
     } finally {
       setSaving(false);
     }
@@ -886,23 +900,21 @@ function RestValueFormatsCard({ projectId }: { projectId: string }) {
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-rest-value-formats">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          REST value formats
+          {t('title')}
           {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         </h2>
         <p className="text-sm text-muted-foreground">
-          When on, the REST API returns <code>numeric</code> as a JSON number and <code>date</code>,{' '}
-          <code>timestamp</code> and <code>timestamptz</code> as the text PostgREST writes (for example{' '}
-          <code>2026-12-13</code> and <code>2026-12-13T10:00:00+00:00</code>). Off keeps the default output.
+          {t.rich('text', { code: (c) => <code>{c}</code> })}
         </p>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="rest-postgrest-types">PostgREST value formats</Label>
+        <Label htmlFor="rest-postgrest-types">{t('label')}</Label>
         <Switch
           id="rest-postgrest-types"
           checked={on}
           onCheckedChange={(v) => void change(v)}
           disabled={saving}
-          aria-label="PostgREST value formats"
+          aria-label={t('label')}
         />
       </div>
     </section>
@@ -911,6 +923,8 @@ function RestValueFormatsCard({ projectId }: { projectId: string }) {
 
 /** #622: spreadsheet formulas in REST `Accept: text/csv` answers. Off by default. */
 function RestCsvCard({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectSettings.restCsv');
+  const tErrors = useTranslations('errors');
   const [on, setOn] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -926,9 +940,9 @@ function RestCsvCard({ projectId }: { projectId: string }) {
     try {
       const saved = await api.projects.updateRestCsv(projectId, checked);
       setOn(saved.formulaGuard);
-      toast.success('CSV formula protection saved');
+      toast.success(t('saved'));
     } catch (err: any) {
-      toast.error(err?.message || 'Could not save CSV formula protection');
+      toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
     } finally {
       setSaving(false);
     }
@@ -940,24 +954,21 @@ function RestCsvCard({ projectId }: { projectId: string }) {
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-rest-csv">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          CSV formula protection
+          {t('title')}
           {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         </h2>
         <p className="text-sm text-muted-foreground">
-          A spreadsheet can run a value that starts with <code>=</code>, <code>+</code>, <code>-</code> or{' '}
-          <code>@</code> as a formula. When on, the REST API&apos;s <code>text/csv</code> answers put a{' '}
-          <code>&apos;</code> in front of such text values. Off returns values exactly as stored, which programs
-          that read the CSV usually expect.
+          {t.rich('text', { quote: "'", code: (c) => <code>{c}</code> })}
         </p>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="rest-csv-formula-guard">Neutralise formulas in REST CSV</Label>
+        <Label htmlFor="rest-csv-formula-guard">{t('label')}</Label>
         <Switch
           id="rest-csv-formula-guard"
           checked={on}
           onCheckedChange={(v) => void change(v)}
           disabled={saving}
-          aria-label="Neutralise formulas in REST CSV"
+          aria-label={t('label')}
         />
       </div>
     </section>
@@ -965,11 +976,14 @@ function RestCsvCard({ projectId }: { projectId: string }) {
 }
 
 function NetworkAccessCard({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectSettings.network');
+  const tErrors = useTranslations('errors');
   const [rule, setRule] = useState<NetworkRestriction | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [tlsRequired, setTlsRequired] = useState(false);
   const [ranges, setRanges] = useState('');
   const [saving, setSaving] = useState(false);
+  const [unread, setUnread] = useState(false);
 
   useEffect(() => {
     api.networkRestrictions
@@ -980,7 +994,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
         setTlsRequired(r.tlsRequired);
         setRanges(r.allowedCidrs.join('\n'));
       })
-      .catch(() => setRule(null));
+      .catch(() => setUnread(true));
   }, [projectId]);
 
   const list = () =>
@@ -995,7 +1009,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
 
   async function save(confirmLockout = false) {
     if (rangeProblems.length > 0) {
-      toast.error('Fix the highlighted addresses before saving');
+      toast.error(t('fixFirst'));
       return;
     }
     setSaving(true);
@@ -1009,26 +1023,36 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
       });
       setRule(saved);
       setRanges(saved.allowedCidrs.join('\n'));
-      toast.success('Network access saved');
+      toast.success(t('saved'));
     } catch (err: any) {
       if (!confirmLockout && /lock yourself out/i.test(err?.message ?? '')) {
         setSaving(false);
         const ok = await confirmDialog({
-          title: 'Lock yourself out?',
-          description: err.message,
-          confirmText: 'Save anyway',
+          title: t('lockoutTitle'),
+          description: errorText(err, tErrors),
+          confirmText: t('saveAnyway'),
           destructive: true,
         });
         if (ok) await save(true);
         return;
       }
-      toast.error(err?.message || 'Could not save network access');
+      toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
     } finally {
       setSaving(false);
     }
   }
 
-  if (!rule) return null;
+  if (!rule) {
+    if (!unread) return null;
+    return (
+      <section className="space-y-2 rounded-md border bg-card p-6">
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Network} tone="success" size="sm" />{t('title')}</h2>
+        <p role="alert" className="text-sm text-muted-foreground">
+          {t('loadFailed')}
+        </p>
+      </section>
+    );
+  }
   // The address list only blocks anyone once the platform sees each client's real address; until then it is
   // stored and validated but changes nothing. The switch stays usable so a saved setting can still be turned off.
   const addressListNotEnforced = !rule.enforced || !rule.clientAddressesVerified;
@@ -1036,38 +1060,36 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-network">
       <div>
-        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Network} tone="success" size="sm" />Network access</h2>
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Network} tone="success" size="sm" />{t('title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Two separate settings for direct database connections to this project: which addresses may connect, and
-          whether the connection must be encrypted. The dashboard, the API and the platform&apos;s own access are
-          never blocked by these rules.
+          {t('text')}
         </p>
       </div>
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Label htmlFor="net-enabled">Only allow listed addresses</Label>
-          {addressListNotEnforced && <Badge variant="warning">Not enforced yet</Badge>}
+          <Label htmlFor="net-enabled">{t('onlyListed')}</Label>
+          {addressListNotEnforced && <Badge variant="warning">{t('notEnforcedBadge')}</Badge>}
         </div>
-        <Switch id="net-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={saving} aria-label="Only allow listed addresses" />
+        <Switch id="net-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={saving} aria-label={t('onlyListed')} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="net-ranges">Allowed addresses</Label>
+        <Label htmlFor="net-ranges">{t('addresses')}</Label>
         <Textarea
           id="net-ranges"
           value={ranges}
           onChange={(e) => setRanges(e.target.value)}
           placeholder={'203.0.113.7\n198.51.100.0/24'}
           rows={4}
-          disabled={saving || !enabled}
+          disabled={saving || (!enabled && rangeProblems.length === 0)}
         />
         <p className="text-xs text-muted-foreground">
-          One IPv4 or IPv6 address or range (CIDR) per line, up to {rule.maxCidrs}. Leave empty to allow every address.
+          {t('addressHint', { max: String(rule.maxCidrs) })}
         </p>
         {rangeProblems.length > 0 && (
           <ul className="space-y-0.5 text-xs text-danger-text" role="alert">
             {rangeProblems.map((r) => (
               <li key={`${r.i}-${r.entry}`}>
-                Entry {r.i + 1} (&quot;{r.entry}&quot;) {r.problem}.
+                {t('entry', { number: String(r.i + 1), entry: r.entry, problem: t(`problem.${r.problem!.key}`, { max: r.problem!.max ?? '' }) })}
               </li>
             ))}
           </ul>
@@ -1077,35 +1099,33 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
         <div className="space-y-1" data-testid="net-tls-enforced">
           <p className="flex items-center gap-2 text-sm font-medium">
             <Lock className="h-4 w-4 text-success-text" aria-hidden="true" />
-            TLS: Enforced
+            {t('tlsEnforced')}
           </p>
           <p className="text-xs text-muted-foreground">
-            Unencrypted connections are refused for every project, and this cannot be switched off.
+            {t('tlsEnforcedText')}
           </p>
         </div>
       ) : (
         <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="net-tls">Require TLS</Label>
-          <Switch id="net-tls" checked={tlsRequired} onCheckedChange={setTlsRequired} disabled={saving} aria-label="Require TLS" />
+          <Label htmlFor="net-tls">{t('requireTls')}</Label>
+          <Switch id="net-tls" checked={tlsRequired} onCheckedChange={setTlsRequired} disabled={saving} aria-label={t('requireTls')} />
         </div>
       )}
       {!rule.enforced && (
         <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
           {rule.tlsEnforcedByPlatform
-            ? 'The address list is saved, but the database pooler is not applying it yet on this installation.'
-            : 'These settings are saved, but the database pooler is not applying them yet on this installation.'}
+            ? t('listSaved')
+            : t('settingsSaved')}
         </p>
       )}
       {rule.enforced && addressListNotEnforced && (
         <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="net-list-not-enforced">
-          The address list is not enforced yet: the pooler does not see the real address of each client, so it cannot
-          tell clients apart and blocks no one. You can save a list, but it has no effect until this is switched on.
-          {rule.tlsEnforcedByPlatform || tlsRequired ? ' The TLS requirement is enforced.' : ''}
+          {t('listNotEnforced', { tls: rule.tlsEnforcedByPlatform || tlsRequired ? 'yes' : 'no' })}
         </p>
       )}
       <Button onClick={() => void save()} disabled={saving}>
         {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        Save network access
+        {t('save')}
       </Button>
     </section>
   );
@@ -1116,6 +1136,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
  * says the project has its certificate; with the feature off, or the certificate not issued yet, nothing renders.
  */
 function DatabaseTlsCard({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectSettings.databaseTls');
   const [status, setStatus] = useState<DatabaseTlsStatus | null>(null);
 
   useEffect(() => {
@@ -1129,39 +1150,39 @@ function DatabaseTlsCard({ projectId }: { projectId: string }) {
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-testid="database-tls-card" aria-labelledby="database-tls-title">
       <div>
-        <h2 id="database-tls-title" className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={ShieldCheck} tone="success" size="sm" />Database TLS</h2>
+        <h2 id="database-tls-title" className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={ShieldCheck} tone="success" size="sm" />{t('title')}</h2>
         <p className="text-sm text-muted-foreground">
-          This project has its own certificate authority (CA). Download it and connect with{' '}
-          <code className="rounded bg-muted px-1 py-0.5 text-xs">sslmode=verify-full</code> so your client checks it
-          is talking to this project&apos;s database. Ready-to-use strings are on the{' '}
-          <Link href={`/dashboard/projects/${projectId}/connect`} className="underline underline-offset-2">Connection page</Link>.
+          {t.rich('text', {
+            code: (c) => <code className="rounded bg-muted px-1 py-0.5 text-xs">{c}</code>,
+            link: (c) => <Link href={`/dashboard/projects/${projectId}/connect`} className="underline underline-offset-2">{c}</Link>,
+          })}
         </p>
       </div>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[200px_1fr]">
         {status.host ? (
           <>
-            <dt className="text-muted-foreground">Database host</dt>
+            <dt className="text-muted-foreground">{t('host')}</dt>
             <dd className="min-w-0 break-all"><code className="text-xs sm:text-sm">{status.host}</code></dd>
           </>
         ) : null}
         {status.caFingerprintSha256 ? (
           <>
-            <dt className="text-muted-foreground">CA fingerprint (SHA-256)</dt>
+            <dt className="text-muted-foreground">{t('fingerprint')}</dt>
             <dd className="min-w-0 break-all" data-testid="settings-ca-fingerprint"><code className="text-xs">{status.caFingerprintSha256}</code></dd>
           </>
         ) : null}
         {status.caExpiresAt ? (
           <>
-            <dt className="text-muted-foreground">CA valid until</dt>
+            <dt className="text-muted-foreground">{t('caValid')}</dt>
             <dd>{formatDateTime(status.caExpiresAt)}</dd>
           </>
         ) : null}
         {status.serverCertificateExpiresAt ? (
           <>
-            <dt className="text-muted-foreground">Server certificate valid until</dt>
+            <dt className="text-muted-foreground">{t('certificateValid')}</dt>
             <dd>
               {formatDateTime(status.serverCertificateExpiresAt)}
-              <span className="block text-xs text-muted-foreground">It is renewed automatically under the same CA, so nothing changes for your clients.</span>
+              <span className="block text-xs text-muted-foreground">{t('renewed')}</span>
             </dd>
           </>
         ) : null}
@@ -1169,7 +1190,7 @@ function DatabaseTlsCard({ projectId }: { projectId: string }) {
       <Button asChild variant="outline" className="gap-2">
         <a href={status.caDownloadUrl} download={status.rootCertFile}>
           <Download className="h-4 w-4" aria-hidden="true" />
-          Download CA certificate
+          {t('download')}
         </a>
       </Button>
     </section>
@@ -1184,6 +1205,8 @@ const AI_PROVIDER_LABELS: Record<'openai' | 'gemini' | 'claude', string> = {
 
 /** Bring-your-own AI key: the project's assistant chats use this key and its bill instead of the platform's. */
 function AiProviderCard({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectSettings.ai');
+  const tErrors = useTranslations('errors');
   const [config, setConfig] = useState<AiProjectConfig | null>(null);
   const [provider, setProvider] = useState<'openai' | 'gemini' | 'claude'>('openai');
   const [apiKey, setApiKey] = useState('');
@@ -1191,6 +1214,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [usage, setUsage] = useState<AiUsageSummary | null>(null);
+  const edited = useRef(false);
   // The platform assistant (and its monthly quota) exists on Pro and above only (feedback #601).
   const [planBlocked, setPlanBlocked] = useState(false);
 
@@ -1207,10 +1231,12 @@ function AiProviderCard({ projectId }: { projectId: string }) {
     try {
       const c = await api.ai.getConfig(projectId);
       setConfig(c);
+      // A live update must not replace what is being typed.
+      if (edited.current) return;
       if (c.provider) setProvider(c.provider);
       setModel(c.model ?? '');
     } catch {
-      setConfig(null);
+      // Keep what is on screen: a failed refresh does not mean the key is gone.
     }
   }, [projectId]);
   useLiveArea({ project: projectId }, ['ai-config'], load);
@@ -1218,6 +1244,14 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** A key and a model belong to one provider: neither may be sent to the next one. */
+  function chooseProvider(next: 'openai' | 'gemini' | 'claude') {
+    edited.current = true;
+    setProvider(next);
+    setApiKey('');
+    setModel(config?.provider === next ? config.model ?? '' : '');
+  }
 
   async function save() {
     setSaving(true);
@@ -1227,11 +1261,12 @@ function AiProviderCard({ projectId }: { projectId: string }) {
         ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
         ...(model.trim() ? { model: model.trim() } : {}),
       });
+      edited.current = false;
       setConfig(c);
       setApiKey('');
-      toast.success(`${AI_PROVIDER_LABELS[provider]} key saved`);
+      toast.success(t('saved', { provider: AI_PROVIDER_LABELS[provider] }));
     } catch (err: any) {
-      toast.error(err.message || 'Could not save the key');
+      toast.error(errorText(err, tErrors, { fallback: t('saveFailed') }));
     } finally {
       setSaving(false);
     }
@@ -1245,9 +1280,9 @@ function AiProviderCard({ projectId }: { projectId: string }) {
         ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
         ...(model.trim() ? { model: model.trim() } : {}),
       });
-      toast.success(`${AI_PROVIDER_LABELS[provider]} accepted the key (model ${r.model})`);
+      toast.success(t('accepted', { provider: AI_PROVIDER_LABELS[provider], model: r.model }));
     } catch (err: any) {
-      toast.error(err.message || 'The key test failed');
+      toast.error(errorText(err, tErrors, { fallback: t('testFailed') }));
     } finally {
       setTesting(false);
     }
@@ -1255,19 +1290,21 @@ function AiProviderCard({ projectId }: { projectId: string }) {
 
   async function remove() {
     const ok = await confirmDialog({
-      title: 'Remove the AI key?',
-      description: "The assistant goes back to the platform's model and your plan's limits. Your provider account is not touched.",
-      confirmText: 'Remove key',
+      title: t('removeTitle'),
+      description: t('removeText'),
+      confirmText: t('removeKey'),
       destructive: true,
     });
     if (!ok) return;
     setSaving(true);
     try {
       setConfig(await api.ai.removeConfig(projectId));
+      edited.current = false;
       setApiKey('');
-      toast.success('AI key removed');
+      setModel('');
+      toast.success(t('removed'));
     } catch (err: any) {
-      toast.error(err.message || 'Could not remove the key');
+      toast.error(errorText(err, tErrors, { fallback: t('removeFailed') }));
     } finally {
       setSaving(false);
     }
@@ -1278,19 +1315,16 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-ai">
       <div>
-        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Sparkles} tone="gold" size="sm" />AI assistant provider</h2>
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Sparkles} tone="gold" size="sm" />{t('title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Use your own OpenAI, Google Gemini or Anthropic Claude key for this project&apos;s assistant. Requests go to
-          your provider account and are billed there; the key is stored encrypted and is never shown again. Without a
-          key the assistant uses the platform&apos;s model on Pro and above. This key is used for the assistant only; it does
-          not apply to embeddings.
+          {t('text')}
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor="ai-provider">Provider</Label>
-          <Select value={provider} onValueChange={(v) => setProvider(v as 'openai' | 'gemini' | 'claude')} disabled={saving}>
-            <SelectTrigger id="ai-provider" aria-label="AI provider">
+          <Label htmlFor="ai-provider">{t('provider')}</Label>
+          <Select value={provider} onValueChange={(v) => chooseProvider(v as 'openai' | 'gemini' | 'claude')} disabled={saving}>
+            <SelectTrigger id="ai-provider" aria-label={t('providerLabel')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1303,20 +1337,20 @@ function AiProviderCard({ projectId }: { projectId: string }) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ai-key">API key</Label>
+          <Label htmlFor="ai-key">{t('apiKey')}</Label>
           <Input
             id="ai-key"
             type="password"
             autoComplete="off"
             value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder={config?.configured && config.provider === provider ? `Saved (${config.keyHint}) — type to replace` : 'Paste your key'}
+            onChange={(e) => { edited.current = true; setApiKey(e.target.value); }}
+            placeholder={config?.configured && config.provider === provider ? t('savedPlaceholder', { hint: config.keyHint ?? '' }) : t('paste')}
             disabled={saving}
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ai-model">Model (optional)</Label>
-          <Input id="ai-model" list="ai-model-options" value={model} onChange={(e) => setModel(e.target.value)} placeholder={defaultModel} disabled={saving} />
+          <Label htmlFor="ai-model">{t('model')}</Label>
+          <Input id="ai-model" list="ai-model-options" value={model} onChange={(e) => { edited.current = true; setModel(e.target.value); }} placeholder={defaultModel} disabled={saving} />
           <datalist id="ai-model-options">
             {(config?.suggestedModels?.[provider] ?? []).map((m) => (
               <option key={m} value={m} />
@@ -1327,28 +1361,26 @@ function AiProviderCard({ projectId }: { projectId: string }) {
       <div className="flex items-center gap-2">
         <Button onClick={save} disabled={saving || testing || (!apiKey.trim() && !(config?.configured && config.provider === provider))}>
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          {config?.configured ? 'Update key' : 'Save key'}
+          {config?.configured ? t('update') : t('save')}
         </Button>
         <Button variant="outline" onClick={testKey} disabled={saving || testing || (!apiKey.trim() && !(config?.configured && config.provider === provider))}>
           {testing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          Test connection
+          {t('test')}
         </Button>
         {config?.configured && (
           <Button variant="outline" onClick={remove} disabled={saving}>
-            Remove key
+            {t('removeKey')}
           </Button>
         )}
         {config?.configured && (
           <span className="text-sm text-muted-foreground">
-            Using {config.provider ? AI_PROVIDER_LABELS[config.provider] : ''} ({config.keyHint})
+            {t('using', { provider: config.provider ? AI_PROVIDER_LABELS[config.provider] : '', hint: config.keyHint ?? '' })}
           </span>
         )}
       </div>
       {usage?.enabled && !config?.configured && !planBlocked && (
         <p className="text-sm text-muted-foreground" data-testid="ai-platform-usage">
-          Platform AI this month ({usage.month}): ${usage.billedUsd.toFixed(2)} of ${usage.capUsd.toFixed(2)} used across{' '}
-          {usage.calls} {usage.calls === 1 ? 'call' : 'calls'}. At the limit the assistant stops until next month; add your
-          own key above to continue without a limit.
+          {t('usage', { month: usage.month, used: formatMoney(usage.billedUsd * 100, 'usd'), cap: formatMoney(usage.capUsd * 100, 'usd'), count: String(usage.calls), calls: usage.calls })}
         </p>
       )}
     </section>
@@ -1371,6 +1403,8 @@ function InactivityPauseCard({
   current: boolean;
   onSaved: () => void;
 }) {
+  const t = useTranslations('projectSettings.inactivity');
+  const tErrors = useTranslations('errors');
   const [eligible, setEligible] = useState(false);
   const [value, setValue] = useState(current);
   const [saving, setSaving] = useState(false);
@@ -1397,11 +1431,11 @@ function InactivityPauseCard({
     setSaving(true);
     try {
       await api.projects.setAutoSleep(projectId, next);
-      toast.success('Saved');
+      toast.success(t('saved'));
       onSaved();
     } catch (err: any) {
       setValue(previous);
-      toast.error(err.message || 'Failed to save');
+      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
     } finally {
       setSaving(false);
     }
@@ -1409,12 +1443,12 @@ function InactivityPauseCard({
 
   return (
     <details className="rounded-lg border bg-card px-6 py-3 text-sm">
-      <summary className="cursor-pointer text-muted-foreground">Inactivity</summary>
+      <summary className="cursor-pointer text-muted-foreground">{t('title')}</summary>
       <label className="mt-3 flex items-center justify-between gap-4">
         <span className="min-w-0">
-          <span className="block font-medium">Pause when idle</span>
+          <span className="block font-medium">{t('pause')}</span>
           <span className="block text-xs text-muted-foreground">
-            A project with no requests for a while is paused; data is kept and one click wakes it.
+            {t('text')}
           </span>
         </span>
         <input

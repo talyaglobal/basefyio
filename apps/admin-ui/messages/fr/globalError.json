@@ -1,0 +1,8 @@
+{
+  "updating": "Mise à jour vers la dernière version…",
+  "title": "Un problème est survenu",
+  "description": "Une erreur inattendue s’est produite. Veuillez réessayer. Si elle persiste, contactez l’assistance.",
+  "descriptionWithReference": "Une erreur inattendue s’est produite. Veuillez réessayer. Si elle persiste, contactez l’assistance en indiquant la référence {reference}.",
+  "retry": "Réessayer",
+  "home": "Aller au tableau de bord"
+}

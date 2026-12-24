@@ -1,0 +1,69 @@
+{
+  "someone": "有人",
+  "unnamedFeedback": "某条反馈",
+  "unnamedProject": "某个项目",
+  "unnamedRole": "某个职位",
+  "projectField": {
+    "name": "名称",
+    "description": "描述",
+    "folder": "文件夹",
+    "tags": "标签"
+  },
+  "FEEDBACK_CREATED": {
+    "title": "收到新反馈",
+    "message": "{actor} 提交了“{title}”。",
+    "messageWithEmail": "{actor}（{email}）提交了“{title}”。"
+  },
+  "FEEDBACK_STATUS_CHANGED": {
+    "title": "反馈状态已更新",
+    "message": "{actor} 将“{title}”标记为{status, select, OPEN {待处理} IN_PROGRESS {处理中} AWAITING_REPLY {等待回复} DONE {已完成} CLOSED {已关闭} other {已更新}}。"
+  },
+  "FEEDBACK_UPDATED": {
+    "title": "反馈已更新",
+    "message": "{actor} 更新了“{title}”。"
+  },
+  "FEEDBACK_REPORTER_NOTIFIED": {
+    "title": "你的反馈有新进展",
+    "message": "“{title}”：{changes}",
+    "autoClosed": "此条反馈在标记为已完成 3 天后已自动关闭。回复即可重新打开。",
+    "commented": "{actor} 发表了评论。",
+    "statusChanged": "状态已从“{from, select, OPEN {待处理} IN_PROGRESS {处理中} AWAITING_REPLY {等待回复} DONE {已完成} CLOSED {已关闭} other {其他状态}}”变更为“{to, select, OPEN {待处理} IN_PROGRESS {处理中} AWAITING_REPLY {等待回复} DONE {已完成} CLOSED {已关闭} other {其他状态}}”。",
+    "replyNeeded": "需要你回复后我们才能继续。",
+    "edited": "{actor} 编辑了标题或描述。"
+  },
+  "FEEDBACK_DELETED": {
+    "title": "反馈已删除",
+    "message": "{actor} 删除了“{title}”。"
+  },
+  "FEEDBACK_COMMENT_ADDED": {
+    "title": "反馈有新评论",
+    "message": "{actor} 评论了“{title}”。",
+    "messageWithComment": "{actor} 评论“{title}”：{comment}"
+  },
+  "JOB_APPLICATION_CREATED": {
+    "title": "收到新的职位申请",
+    "message": "收到一份“{role}”的新申请。",
+    "messageWithReference": "收到一份“{role}”的新申请（{reference}）。"
+  },
+  "PROJECT_CREATED": {
+    "title": "已创建新项目",
+    "message": "{actor} 创建了“{name}”。"
+  },
+  "PROJECT_UPDATED": {
+    "title": "项目已更新",
+    "message": "{actor} 更新了“{name}”。",
+    "messageWithChanges": "{actor} 更新了“{name}”（{changes}）。"
+  },
+  "PROJECT_DELETED": {
+    "title": "项目已删除",
+    "message": "{actor} 将“{name}”移入了回收站。"
+  },
+  "PROJECT_RESTORED": {
+    "title": "项目已恢复",
+    "message": "{actor} 恢复了“{name}”。"
+  },
+  "PROJECT_PURGE_WARNING": {
+    "title": "回收站中的项目即将被删除",
+    "message": "“{name}”将在约 {hours, plural, other {# 小时}}后被永久删除。如需保留，请从回收站恢复。"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "choose.issue": "Large button with the line “with my project” under it.",
+  "choose.issueHint": "Second line of the button “Issue”.",
+  "choose.ideaHint": "Second line of the button “Idea”.",
+  "discard": "Asked when the dialog is closed with text in it. “confirm” is the button that throws the text away.",
+  "page": "Label of a field: the address of the page the feedback is about.",
+  "description": "Label of a required field; <required> is the red star.",
+  "screenshot": "Short messages after the button “Take Screenshot”. “Add image or video” is the button beside it: use the same words.",
+  "file.pasted": "Images or videos were added with Ctrl+V.",
+  "file.uploadFailed": "{name} is a file, {reason} a whole sentence from the server."
+}

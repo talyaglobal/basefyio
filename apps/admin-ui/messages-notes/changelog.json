@@ -1,0 +1,7 @@
+{
+  "meta": "Title and description of the public page for search engines and the browser tab.",
+  "kind": "What kind of change a release brings. Small label.",
+  "list.readMore": "Appears on a card under the pointer. The arrow points forward in the reading direction.",
+  "article.older": "Link to the release before this one.",
+  "article.newer": "Link to the release after this one."
+}

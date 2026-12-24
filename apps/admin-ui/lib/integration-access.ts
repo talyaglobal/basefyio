@@ -1,11 +1,3 @@
-/** Shown to members who cannot connect integrations, instead of a button that leads nowhere. */
-export const CONNECT_GITHUB_ASK_NOTE =
-  'Ask an organization owner, or an admin with the Manage integrations permission, to connect GitHub.';
-
-/** The same, once GitHub has rejected the stored connection. */
-export const RECONNECT_GITHUB_ASK_NOTE =
-  'Only an organization owner, or an admin with the Manage integrations permission, can reconnect GitHub. Ask one of them to do it.';
-
 /** Element ids on the members page that a link can land on. */
 export const INTEGRATIONS_ANCHOR = 'integrations';
 export const GITHUB_INTEGRATION_ANCHOR = 'integrations-github';

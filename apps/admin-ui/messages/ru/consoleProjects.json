@@ -1,0 +1,137 @@
+{
+  "list": {
+    "title": "Проекты",
+    "description": "{total, plural, one {{shown} из {total} проекта · наши расходы относительно цены для клиента, прогноз на конец месяца · бакеты измерены {ago}} few {{shown} из {total} проектов · наши расходы относительно цены для клиента, прогноз на конец месяца · бакеты измерены {ago}} many {{shown} из {total} проектов · наши расходы относительно цены для клиента, прогноз на конец месяца · бакеты измерены {ago}} other {{shown} из {total} проекта · наши расходы относительно цены для клиента, прогноз на конец месяца · бакеты измерены {ago}}}",
+    "descriptionEmpty": "Все проекты платформы",
+    "loadFailed": "Не удалось загрузить проекты",
+    "csv": "CSV",
+    "refresh": "Обновить",
+    "searchPlaceholder": "Проект, организация или владелец",
+    "filter": {
+      "ALL": "Все",
+      "ACTIVE": "Активные",
+      "PAUSED": "Деактивированные",
+      "DELETED": "Удалённые"
+    },
+    "columns": {
+      "project": "Проект",
+      "teamOwner": "Организация · владелец",
+      "plan": "Тариф",
+      "database": "База данных",
+      "files": "Файлы",
+      "total": "Всего",
+      "buckets": "Бакеты",
+      "apiRequests": "API-запр.",
+      "egress": "Исх. трафик",
+      "costPrice": "Расход · цена"
+    },
+    "loadingDeleted": "Загрузка удалённых проектов…",
+    "deletedFailed": "Не удалось загрузить удалённые проекты.",
+    "noMatch": "Подходящих проектов нет.",
+    "totalRow": "{count, plural, one {Всего · {count} проект} few {Всего · {count} проекта} many {Всего · {count} проектов} other {Всего · {count} проекта}}"
+  },
+  "detail": {
+    "loadFailed": "Не удалось загрузить проект",
+    "back": "Проекты",
+    "subtitle": "{hasOwner, select, yes {{slug} · {team} · {owner} · создан {date}} other {{slug} · {team} · создан {date}}}",
+    "remeasure": "Измерить заново",
+    "footprint": "Объём на диске",
+    "footprintHint": "База: {database} · файлы: {files}",
+    "fileStorage": "Файловое хранилище",
+    "fileStorageHint": "{buckets, plural, one {{buckets} бакет} few {{buckets} бакета} many {{buckets} бакетов} other {{buckets} бакета}} · {objectCount, plural, one {{objects} объект} few {{objects} объекта} many {{objects} объектов} other {{objects} объекта}}",
+    "ourCost": "Наши расходы, месяц",
+    "costSoFar": "{amount} на сейчас · {tier}",
+    "notBillable": "В этом состоянии не оплачивается",
+    "priced": "По цене, месяц",
+    "teamPays": "Организация платит {amount} на тарифе {plan}",
+    "noSubscription": "Нет подписки",
+    "breakdown": {
+      "title": "Структура расходов",
+      "description": "Календарный месяц, линейный прогноз на конец месяца",
+      "line": "Статья",
+      "usage": "Использование",
+      "soFar": "Наши расходы на сейчас",
+      "projected": "Наши расходы, прогноз",
+      "priced": "По цене, прогноз",
+      "total": "Всего"
+    },
+    "buckets": {
+      "title": "Бакеты",
+      "live": "Измерено только что напрямую",
+      "fromPass": "Из прохода по хранилищу {ago}",
+      "notMeasured": "Ещё не измерено",
+      "none": "В этом проекте нет бакетов.",
+      "bucket": "Бакет",
+      "objects": "Объекты",
+      "size": "Размер",
+      "public": "Публичный",
+      "private": "Приватный"
+    },
+    "tables": {
+      "title": "Крупнейшие таблицы",
+      "description": "База {name} · {size} · измерено {ago}",
+      "readFailed": "Не удалось прочитать размеры таблиц: {error}",
+      "none": "Таблиц пока нет.",
+      "table": "Таблица",
+      "rows": "Строк (оц.)",
+      "indexes": "Индексы",
+      "total": "Всего"
+    },
+    "team": {
+      "title": "Организация",
+      "description": "{count, plural, one {{team} · {count} проект} few {{team} · {count} проекта} many {{team} · {count} проектов} other {{team} · {count} проекта}}",
+      "plan": "Тариф: {plan}",
+      "planRenews": "Тариф: {plan} · продление {date}",
+      "noPlan": "нет"
+    },
+    "role": {
+      "owner": "владелец",
+      "admin": "админ",
+      "member": "участник"
+    },
+    "planStatus": {
+      "active": "активна",
+      "past_due": "просрочена",
+      "canceled": "отменена",
+      "trialing": "пробный период"
+    },
+    "setup": {
+      "title": "Настройки",
+      "dataModel": "Модель данных",
+      "origin": "Происхождение",
+      "compute": "Вычисления",
+      "shared": "Общие",
+      "sharedTier": "Общие · {tier}",
+      "apiRequests": "API-запросы",
+      "egress": "Исходящий трафик",
+      "thisMonth": "{value} в этом месяце",
+      "deactivated": "Деактивирован",
+      "deleted": "Удалён"
+    },
+    "databaseType": {
+      "relational": "реляционная",
+      "nosql": "nosql"
+    },
+    "origin": {
+      "manual": "вручную",
+      "branch": "ветка"
+    },
+    "history": {
+      "title": "История по месяцам",
+      "description": "Закрытые месяцы из журнала использования",
+      "none": "Закрытых месяцев пока нет.",
+      "month": "Месяц",
+      "database": "БД",
+      "files": "Файлы",
+      "api": "API"
+    },
+    "activity": {
+      "title": "Активность",
+      "description": "Кто что делал, сначала новое (хранится, пока проект в корзине)",
+      "none": "Действий не записано.",
+      "when": "Когда",
+      "who": "Кто",
+      "what": "Что"
+    }
+  }
+}

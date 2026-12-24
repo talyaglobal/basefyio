@@ -1,0 +1,31 @@
+{
+  "$comment": "Read by scripts/i18n-verify.mjs and by whoever translates. `error` terms must survive in every translation of a string that holds them; `warn` terms are also ordinary words, so a missing one is only reported.",
+  "brand": { "name": "basefyio", "rule": "Always lowercase, one word, never inflected with a capital or split. Suffixes follow an apostrophe where the language uses one (basefyio'da)." },
+  "neverTranslate": {
+    "error": [
+      "basefyio", "PostgreSQL", "Postgres", "SQL", "RLS", "JSON", "JSONB", "CSV", "JWT", "OAuth", "SMTP", "TLS", "URL",
+      "API", "SDK", "CLI", "MCP", "REST", "HTTP", "HTTPS", "TypeScript", "JavaScript", "GitHub", "Google", "Stripe",
+      "Docker", "Kubernetes", "MongoDB", "MySQL", "Supabase", "Firebase", "pgvector",
+      "SELECT", "INSERT", "UPDATE", "DELETE", "WHERE", "JOIN"
+    ],
+    "warn": [
+      "Free", "Pro", "Enterprise",
+      "Data Engine", "Blueprints", "webhook", "schema"
+    ]
+  },
+  "banned": [
+    {
+      "id": "x-style",
+      "pattern": "\\b(?:supabase|firebase|vercel|appwrite|planetscale|pocketbase|hasura|nhost|auth0|heroku|netlify|cockroach)[- ](?:style|like|clone)\\b|\\b(?:neon|convex|clerk|railway|render)-(?:style|like|clone)\\b",
+      "why": "basefyio is never described through another product."
+    },
+    {
+      "id": "alternative-to",
+      "pattern": "\\balternatives? to\\b|(?:supabase|firebase|vercel|appwrite|planetscale|pocketbase|hasura|nhost|heroku)[^.!?。]{0,24}(?:alternati[fv]|альтернатив|替代|代替|대안|대체|بديل|विकल्प)|(?:alternati[fv]|альтернатив|替代|代替|대안|대체|بديل|विकल्प)[^.!?。]{0,24}(?:supabase|firebase|vercel|appwrite|planetscale|pocketbase|hasura|nhost|heroku)",
+      "why": "basefyio is never positioned as an alternative to another product, in any language."
+    },
+    { "id": "next-gen", "pattern": "\\bnext[- ]gen(?:eration)?\\b", "why": "Empty claim; also banned on the English site." },
+    { "id": "blazing", "pattern": "\\bblazing\\b", "why": "Empty claim; also banned on the English site." },
+    { "id": "seamless", "pattern": "\\bseamless(?:ly)?\\b", "why": "Empty claim; also banned on the English site." }
+  ]
+}

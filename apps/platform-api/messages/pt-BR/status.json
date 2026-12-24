@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "Confirme as atualizações de status do basefyio",
+    "title": "Confirme as atualizações de status",
+    "intro": "Você pediu para receber avisos sobre incidentes na página de status do basefyio. Confirme este endereço para começar a recebê-los.",
+    "submit": "Confirmar inscrição",
+    "ignore": "Se você não pediu isso, ignore este e-mail: nada é enviado sem a confirmação."
+  },
+  "incident": {
+    "opened": {
+      "subject": "[status do basefyio] Novo incidente: {title}",
+      "title": "Novo incidente: {title}"
+    },
+    "updated": {
+      "subject": "[status do basefyio] Atualização: {title}",
+      "title": "Atualização: {title}"
+    },
+    "resolved": {
+      "subject": "[status do basefyio] Resolvido: {title}",
+      "title": "Resolvido: {title}"
+    },
+    "state": {
+      "INVESTIGATING": "Investigando",
+      "IDENTIFIED": "Identificado",
+      "MONITORING": "Monitorando",
+      "RESOLVED": "Resolvido",
+      "MAINTENANCE": "Manutenção"
+    },
+    "impact": {
+      "MINOR": "impacto baixo",
+      "MAJOR": "impacto alto",
+      "CRITICAL": "impacto crítico"
+    },
+    "started": "Início: {start}",
+    "startedResolved": "Início: {start} · resolvido: {end}",
+    "open": "Abrir a página de status",
+    "reason": "Você recebe este e-mail porque se inscreveu na página de status. <link>Cancelar inscrição</link>"
+  }
+}

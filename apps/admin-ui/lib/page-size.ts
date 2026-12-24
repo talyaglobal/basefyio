@@ -33,7 +33,7 @@ export function planRowCeiling(planName: string | undefined | null, enterprise?:
   }
 }
 
-/** The plan a setting above `ceiling` needs. */
+/** The plan to get for a page this large. A Business plan allows it too, but it is no longer offered. */
 export function planNeededFor(rows: number): string {
-  return rows > 10000 ? 'Business' : 'Pro';
+  return rows > 10000 ? 'Enterprise' : 'Pro';
 }

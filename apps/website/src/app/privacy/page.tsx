@@ -1,9 +1,12 @@
+import { LocaleAnchor } from "@/ui/locale-link";
 import type { Metadata } from "next";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { SiteShell } from "@/components/site-shell";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { RegionalPrivacy } from "@/components/regional-privacy";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { Container } from "@/ui/container";
 import { linkClass } from "@/ui/link";
 import { Prose } from "@/ui/prose";
@@ -13,16 +16,18 @@ import { CompanyBlock } from "@/components/page/company-block";
 const TITLE = "Privacy Policy";
 const DESCRIPTION =
   "How basefyio collects, uses, stores, and protects personal data, and the rights you have over your information.";
-const UPDATED = "December 17, 2026";
+const UPDATED = "December 24, 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/privacy", title: TITLE, description: DESCRIPTION });
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const body = await bodyLanguage("/privacy");
   return (
     <SiteShell>
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
+        <EnglishOnlyNotice className="mb-6" />
         <PageHeader title={TITLE} meta={`Last updated: ${UPDATED}`} />
 
         <Measure>
@@ -68,15 +73,17 @@ export default function PrivacyPage() {
           <ul>
             <li><strong>Payments:</strong> Stripe, PayPal and payfyio.</li>
             <li><strong>Human verification at sign-up:</strong> Cloudflare Turnstile.</li>
+            <li><strong>Network in front of the website and the dashboard:</strong> Cloudflare.</li>
             <li><strong>Sign-in with a social account:</strong> Google and GitHub, only if you choose them.</li>
             <li><strong>Transactional e-mail:</strong> our mail provider, tsmartSend.</li>
             <li><strong>Hosting:</strong> Hetzner.</li>
+            <li><strong>Database backups:</strong> Cloudflare (R2 storage).</li>
             <li><strong>AI features:</strong> Anthropic, OpenAI and Google (Gemini), only if you use an AI feature that runs on them.</li>
             <li><strong>Website analytics:</strong> Google Analytics and DataFast.</li>
           </ul>
           <p>
             The current list, with the purpose and the data of each, is on the{" "}
-            <a href="/subprocessors">sub-processors page</a>.
+            <LocaleAnchor href="/subprocessors">sub-processors page</LocaleAnchor>.
           </p>
 
           <h2>Analytics and AI providers</h2>
@@ -95,6 +102,12 @@ export default function PrivacyPage() {
           <p>
             What the website and the dashboard keep in your browser. Only the analytics rows are
             optional; the others are needed to sign you in, remember a choice or run the page.
+          </p>
+          <p>
+            The website opens in the language you chose in the language menu. If you have not
+            chosen one, it picks the language from the country your connection comes from, and
+            then from your browser&apos;s language. The country is used for that request only
+            and is not stored.
           </p>
           <Table caption="Cookies and browser storage" density="prose">
             <THead>
@@ -116,6 +129,24 @@ export default function PrivacyPage() {
                 <Th scope="row"><code>theme</code></Th>
                 <Td>Local storage, website</Td>
                 <Td>Your colour theme (system, light or dark).</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf_locale</code></Th>
+                <Td>Cookie, website and dashboard</Td>
+                <Td>The language you chose in the language menu, kept for one year so every page opens in it.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf_site_locale</code></Th>
+                <Td>Session cookie, website and dashboard</Td>
+                <Td>The language the website was showing when you followed a link to the dashboard, so the sign-in page opens in the same language. It holds the language code only and ends when you close the browser.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>bf_tz_locale</code></Th>
+                <Td>Session cookie, dashboard</Td>
+                <Td>The language that matches your browser&apos;s time zone, used only when neither a choice nor your browser&apos;s language settles it. It ends when you close the browser.</Td>
                 <Td>No</Td>
               </Tr>
               <Tr>
@@ -146,6 +177,12 @@ export default function PrivacyPage() {
                 <Th scope="row"><code>basefyio_rt_set</code>, <code>basefyio_logged_in</code>, <code>basefyio_root</code></Th>
                 <Td>Cookies, dashboard</Td>
                 <Td>Markers that a session exists, so the dashboard and the website can show the right links.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>basefyio_mobile_login</code></Th>
+                <Td>Session storage, dashboard</Td>
+                <Td>Remembers that a sign-in request from the mobile app is waiting, so that signing in returns to it. It holds a page address and a time, is used for 15 minutes and ends with the tab.</Td>
                 <Td>No</Td>
               </Tr>
               <Tr>
@@ -209,7 +246,7 @@ export default function PrivacyPage() {
 
           <h2>11. Contact</h2>
           <p>
-            Questions or requests: <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>.
+            Questions or requests: <a href="mailto:support@basefyio.com">support@basefyio.com</a>.
           </p>
 
           <h2>Marketing communications</h2>
@@ -221,7 +258,7 @@ export default function PrivacyPage() {
             Talya Smart. We record when you gave that consent, where you gave it and the
             version of this policy in force. We do not sell your data for this purpose. You can
             withdraw consent at any time by using the unsubscribe option in a message or by
-            writing to <a href="mailto:support@talyasmart.com">support@talyasmart.com</a>;
+            writing to <a href="mailto:support@basefyio.com">support@basefyio.com</a>;
             withdrawing consent does not affect the lawfulness of earlier processing, and we
             will keep sending service, security, billing, and account notices, which are not
             marketing.

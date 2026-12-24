@@ -4,11 +4,21 @@ import { customerPlanLabel } from '@/lib/plan-label';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { createdByThisRequest } from '@/lib/created-project';
+import { formatList } from '@/lib/format';
+import { latestRequest } from '@/lib/latest-request';
 import { api, type EventStreamHandle } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
+import type { Translator } from '@/lib/i18n/translator';
+import { strongPassword } from '@/lib/strong-password';
+import { isNetworkError } from '@/lib/network-error';
+import { answerWasLost } from '@/lib/transient-read';
 import { useImportProgress } from '@/lib/import-progress-context';
 import { Button } from '@/components/ui/button';
+import { FileInput } from '@/components/ui/file-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -65,7 +75,7 @@ import {
   type PocketbaseValidateResult,
   type AppwriteValidateResult,
 } from '@/lib/types';
-import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
+import { billingPlansPath, useDashboard, useOrgNoun } from '@/lib/dashboard-context';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
 import { DatabaseAdvisor } from '@/components/database-advisor';
 import { DatabaseTypeStep, type ProjectDatabaseType } from '@/components/create-project-type-step';
@@ -104,9 +114,7 @@ import {
   choiceFor,
   databaseListLines,
   databaseNoun,
-  DATABASE_FIELD_HINT,
   isDatabaseList,
-  MONGO_DATABASE_FIELD_HINT,
   listChoice,
   pickDatabase,
   type DatabaseChoice,
@@ -116,20 +124,22 @@ import { MigrationSchemaOptions } from '@/components/migration-schema-options';
 import { MigrationProposalPanel } from '@/components/migration-proposal';
 import {
   appendConsoleLines,
-  connectFailureHint,
+  cutReferenceLines,
+  pickedTablesLine,
   progressEventLines,
   queueStateLine,
   redactSecrets,
   resultLines,
   schemaPlanLines,
+  sourceFailureOf,
   sourceHost,
   validationLines,
   type ConsoleEntry,
   type ConsoleLine,
   type ProgressCursor,
+  type SourceFailure,
 } from '@/lib/migration-console';
 import {
-  countOrSkipped,
   cutReferences,
   estimateCopySeconds,
   externalReferences,
@@ -250,6 +260,7 @@ import {
   appwriteValidationLines,
   type AppwriteForm,
 } from '@/lib/appwrite-migration';
+import { useServerTexts } from '@/lib/i18n/use-server-texts';
 import { AppwriteConnectionForm } from '@/components/appwrite-connection-form';
 import { FormSelect } from '@/components/ui/form-select';
 import { AppwriteLogo, CouchbaseLogo, FirestoreLogo, MariaDbLogo, MongoDbLogo, MySqlLogo, PocketBaseLogo, PostgreSqlLogo, SqlServerLogo } from '@/components/migration-source-logos';
@@ -281,39 +292,34 @@ type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | '
 interface MigrationSource {
   id: MigrationSourceId;
   name: string;
-  hint: string;
   kind: 'relational' | 'document';
   available: boolean;
 }
+/** Product names; what each one needs is migrationScreen.hints. */
 const MIGRATION_SOURCES: MigrationSource[] = [
-  { id: 'supabase', name: 'Supabase', hint: 'Project URL and service key: tables, users and storage', kind: 'relational', available: true },
+  { id: 'supabase', name: 'Supabase', kind: 'relational', available: true },
   // Listed only when the server switches it on for the team (MIGRATION_SOURCE_FIRESTORE); otherwise not shown at all.
-  { id: 'firestore', name: 'Firestore', hint: 'Service account key file: collections and subcollections', kind: 'document', available: true },
+  { id: 'firestore', name: 'Firestore', kind: 'document', available: true },
   // Selectable only when the server switches it on for the team; until then it stays in the "More sources soon" line.
-  { id: 'postgresql', name: 'PostgreSQL', hint: 'Connection string or host and credentials: tables, keys and indexes', kind: 'relational', available: false },
+  { id: 'postgresql', name: 'PostgreSQL', kind: 'relational', available: false },
   // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB, MIGRATION_SOURCE_MYSQL,
   // MIGRATION_SOURCE_COUCHBASE, MIGRATION_SOURCE_MSSQL, MIGRATION_SOURCE_POCKETBASE,
   // MIGRATION_SOURCE_APPWRITE); until then
   // each stays in the "soon" line.
-  { id: 'mongodb', name: 'MongoDB', hint: 'Connection string and database: collections and their indexes', kind: 'document', available: false },
-  { id: 'couchbase', name: 'Couchbase', hint: 'Connection string, bucket and login: scopes and collections', kind: 'document', available: false },
-  { id: 'mysql', name: 'MySQL', hint: 'MySQL, MariaDB or PlanetScale: tables, keys and indexes', kind: 'relational', available: false },
+  { id: 'mongodb', name: 'MongoDB', kind: 'document', available: false },
+  { id: 'couchbase', name: 'Couchbase', kind: 'document', available: false },
+  { id: 'mysql', name: 'MySQL', kind: 'relational', available: false },
   // MariaDB (and a MariaDB or MySQL server behind phpMyAdmin) runs through the MySQL source: same switch, same routes.
-  { id: 'mariadb', name: 'MariaDB', hint: 'MariaDB, or the MySQL or MariaDB server behind phpMyAdmin: tables, keys and indexes', kind: 'relational', available: false },
-  { id: 'mssql', name: 'SQL Server', hint: 'SQL Server 2016 or newer, or Azure SQL Database: tables, keys and indexes', kind: 'relational', available: false },
-  { id: 'pocketbase', name: 'PocketBase', hint: 'Server URL and a superuser login: collections, relations and indexes', kind: 'relational', available: false },
-  { id: 'appwrite', name: 'Appwrite', hint: 'Endpoint, project ID and an API key: database collections, relationships and indexes', kind: 'relational', available: false },
+  { id: 'mariadb', name: 'MariaDB', kind: 'relational', available: false },
+  { id: 'mssql', name: 'SQL Server', kind: 'relational', available: false },
+  { id: 'pocketbase', name: 'PocketBase', kind: 'relational', available: false },
+  { id: 'appwrite', name: 'Appwrite', kind: 'relational', available: false },
 ];
 /** The source chosen when the screen opens. */
 const DEFAULT_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
 
 /** 'import', 'importing' and 'result' are the three states of the migration screen (one layout). */
 type DialogView = 'db-type' | 'advisor' | 'create' | 'import' | 'import-zip' | 'importing' | 'result';
-
-
-/** Shown on the source pane; true because the job seals the credentials and clears them after the run. */
-const SOURCE_CREDENTIALS_STATEMENT =
-  'Your source credentials are sent over TLS and kept encrypted only while the migration runs. They are cleared when it finishes and are never stored with your project.';
 
 
 /**
@@ -324,14 +330,14 @@ const SOURCE_CREDENTIALS_STATEMENT =
  * files each move the bar at their own rate, so the figure was wrong in both
  * directions and kept revising itself. Elapsed time cannot be wrong.
  */
-function formatElapsedSeconds(totalSec: number): string {
+function elapsedText(totalSec: number, t: Translator<'migrationScreen.progress'>): string {
   if (!Number.isFinite(totalSec) || totalSec < 0) return '';
   const hours = Math.floor(totalSec / 3600);
   const mins = Math.floor((totalSec % 3600) / 60);
   const secs = totalSec % 60;
-  if (hours > 0) return `${hours}h ${mins}m elapsed`;
-  if (mins > 0) return `${mins}m ${secs}s elapsed`;
-  return `${secs}s elapsed`;
+  if (hours > 0) return t('elapsedHours', { hours, minutes: mins });
+  if (mins > 0) return t('elapsedMinutes', { minutes: mins, seconds: secs });
+  return t('elapsedSeconds', { seconds: secs });
 }
 
 /**
@@ -345,15 +351,16 @@ function formatElapsedSeconds(totalSec: number): string {
  * encrypted, only base64url.
  */
 function inspectSupabaseKey(raw: string): {
-  role: string;
+  /** The role a JWT names; the newer keys carry their kind in the prefix. */
+  role: string | { kind: 'publishable' | 'secret' };
   ref?: string;
   ok: boolean;
 } | null {
   const key = raw.trim();
   if (!key) return null;
 
-  if (key.startsWith('sb_publishable_')) return { role: 'publishable (public)', ok: false };
-  if (key.startsWith('sb_secret_')) return { role: 'secret', ok: true };
+  if (key.startsWith('sb_publishable_')) return { role: { kind: 'publishable' }, ok: false };
+  if (key.startsWith('sb_secret_')) return { role: { kind: 'secret' }, ok: true };
 
   const parts = key.split('.');
   if (parts.length < 2) return null;
@@ -421,36 +428,18 @@ function SourceWarning({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The rules the API applies to a chosen database password (same as a rotated one). */
-function passwordProblems(pw: string): string[] {
-  const out: string[] = [];
-  if (pw.length < 12) out.push('at least 12 characters');
-  if (!/[a-z]/.test(pw)) out.push('a lowercase letter');
-  if (!/[A-Z]/.test(pw)) out.push('an uppercase letter');
-  if (!/[0-9]/.test(pw)) out.push('a number');
-  if (!/[^A-Za-z0-9]/.test(pw)) out.push('a special character');
-  if (/\s/.test(pw)) out.push('no spaces');
-  return out;
-}
+type PasswordRule = 'length' | 'lowercase' | 'uppercase' | 'number' | 'special' | 'spaces';
 
-/** 32 characters from the browser's CSPRNG, with every character class the rules ask for. */
-function generateDbPassword(): string {
-  const lower = 'abcdefghijkmnopqrstuvwxyz';
-  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  const digits = '23456789';
-  const special = '-_.~';
-  const all = lower + upper + digits + special;
-  const words = new Uint32Array(64);
-  crypto.getRandomValues(words);
-  const pick = (set: string, n: number) => set[n % set.length];
-  const chars = [pick(lower, words[0]), pick(upper, words[1]), pick(digits, words[2]), pick(special, words[3])];
-  for (let i = 4; i < 32; i++) chars.push(pick(all, words[i]));
-  // Fisher-Yates with fresh random words, so the four fixed classes are not always first.
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = words[32 + i] % (i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-  return chars.join('');
+/** The rules the API applies to a chosen database password (same as a rotated one); keys of createProject.passwordRules. */
+function passwordProblems(pw: string): PasswordRule[] {
+  const out: PasswordRule[] = [];
+  if (pw.length < 12) out.push('length');
+  if (!/[a-z]/.test(pw)) out.push('lowercase');
+  if (!/[A-Z]/.test(pw)) out.push('uppercase');
+  if (!/[0-9]/.test(pw)) out.push('number');
+  if (!/[^A-Za-z0-9]/.test(pw)) out.push('special');
+  if (/\s/.test(pw)) out.push('spaces');
+  return out;
 }
 
 /** One row of the New project form: label (and hint) on the left from md up, the control on the right. */
@@ -480,8 +469,19 @@ function FormRow({
   );
 }
 
-const REGION_OPTIONS = [{ id: 'eu-central', label: 'Default' }] as const;
-const COMING_SOON_REGIONS = ['US East', 'US West', 'Asia Pacific'] as const;
+/** The labels are keys of createProject.regions. */
+const REGION_OPTIONS = [{ id: 'eu-central', label: 'default' }] as const;
+const COMING_SOON_REGIONS = [
+  { value: 'soon-US East', label: 'usEast' },
+  { value: 'soon-US West', label: 'usWest' },
+  { value: 'soon-Asia Pacific', label: 'asiaPacific' },
+] as const;
+
+/** Bold parts of a sentence on the migration screen. */
+const strong = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
+const emphasis = (chunks: React.ReactNode) => <span className="font-medium text-foreground">{chunks}</span>;
+const code = (chunks: React.ReactNode) => <code>{chunks}</code>;
+const optional = (chunks: React.ReactNode) => <span className="font-normal text-muted-foreground">{chunks}</span>;
 
 export function CreateProjectDialog({
   open,
@@ -493,6 +493,16 @@ export function CreateProjectDialog({
   reimportMode = 'full',
 }: CreateProjectDialogProps) {
   const router = useRouter();
+  const t = useTranslations('migrationScreen');
+  const tCreate = useTranslations('createProject');
+  const tLog = useTranslations('migrationConsole');
+  const tMigration = useTranslations('migration');
+  const tProgress = useTranslations('migration.batchProgress');
+  const tElapsed = useTranslations('migrationScreen.progress');
+  const tProblems = useTranslations('migrationScreen.problems');
+  const tBlockers = useTranslations('migrationScreen.blockers');
+  const tErrors = useTranslations('errors');
+  const serverTexts = useServerTexts(open);
   const { teams, profile } = useDashboard();
   const [view, setView] = useState<DialogView>('db-type');
   // Where the project lands: the active team unless the person picks another here.
@@ -500,18 +510,18 @@ export function CreateProjectDialog({
   useEffect(() => { if (open) setTargetTeamId(teamId); }, [open, teamId]);
   const teamPicker = !reimportTarget && teams.length > 1 ? (
     <div className="space-y-2">
-      <Label htmlFor="project-team">Team</Label>
+      <Label htmlFor="project-team">{tCreate('teamPicker.label')}</Label>
       <FormSelect
         id="project-team"
         value={targetTeamId}
         onChange={(e) => { setTargetTeamId(e.target.value); setZipExistingProjectId(''); setZipConfirmName(''); }}
         className="h-9 w-full"
 >
-        {teams.map((t) => (
-          <option key={t.id} value={t.id}>{t.name}</option>
+        {teams.map((team) => (
+          <option key={team.id} value={team.id}>{team.name}</option>
         ))}
       </FormSelect>
-      <p className="text-xs text-muted-foreground">The project is created in this team and its members get access.</p>
+      <p className="text-xs text-muted-foreground">{tCreate('teamPicker.hint')}</p>
     </div>
   ) : null;
 
@@ -553,11 +563,11 @@ export function CreateProjectDialog({
   const [publicPlans, setPublicPlans] = useState<PlanLimits[]>([]);
   /** The organization's project count from its usage row; null when unknown (no billing access). */
   const [teamProjectCount, setTeamProjectCount] = useState<number | null>(null);
-  const targetTeam = teams.find((t) => t.id === targetTeamId) ?? null;
+  const targetTeam = teams.find((team) => team.id === targetTeamId) ?? null;
   const planLimits = resolvePlanLimits(targetTeam?.plan?.name, publicPlans);
   const atProjectLimit = projectLimitReached(teamProjectCount, planLimits);
   const computeTierOptions: ComputeOptions['tiers'] = computeOptions?.tiers ?? [
-    { id: 'shared', label: 'Shared', vcpu: null, memoryGb: null, available: true, reason: null },
+    { id: 'shared', label: tCreate('form.computeShared'), vcpu: null, memoryGb: null, available: true, reason: null },
   ];
 
   useEffect(() => {
@@ -622,7 +632,7 @@ export function CreateProjectDialog({
       const { url } = await api.teamIntegrations.getGitHubConnectUrl(targetTeamId);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err: any) {
-      toast.error(err.message || 'Could not start the GitHub connection');
+      toast.error(errorText(err, tErrors, { fallback: tCreate('toast.githubFailed') }));
     } finally {
       setGithubConnecting(false);
     }
@@ -656,6 +666,9 @@ export function CreateProjectDialog({
   const [importName, setImportName] = useState('');
   const [importNameManual, setImportNameManual] = useState(false);
   const [validating, setValidating] = useState(false);
+  /** A test answers for the connection it was started with; one that was edited meanwhile gets no tables from it. */
+  const [sourceTests] = useState(latestRequest);
+  const dropSourceTest = () => { sourceTests.next(); setValidating(false); };
 
   const keyInfo = useMemo(() => inspectSupabaseKey(serviceRoleKey), [serviceRoleKey]);
   const urlRef = useMemo(() => {
@@ -676,11 +689,11 @@ export function CreateProjectDialog({
     }
   }, [supabaseUrl]);
   const validateHint = !supabaseUrl.trim()
-    ? 'Enter the Supabase project URL to validate.'
+    ? t('supabase.enterUrl')
     : urlInvalid
-      ? 'Fix the project URL to validate.'
+      ? t('supabase.fixUrl')
       : !serviceRoleKey.trim()
-        ? 'Paste the service_role key to validate.'
+        ? t('supabase.pasteKey')
         : '';
   const [tableCount, setTableCount] = useState(0);
   /** The source's tables from the validate answer; null when the server did not list them. */
@@ -692,7 +705,7 @@ export function CreateProjectDialog({
   /** The key file's text: in memory only, never stored, cleared with the other source credentials. */
   const [keyText, setKeyText] = useState('');
   const [keyFileName, setKeyFileName] = useState('');
-  const [keyError, setKeyError] = useState('');
+  const [keyError, setKeyError] = useState<'keyTooLarge' | 'notAKey' | null>(null);
   const keyInputRef = useRef<HTMLInputElement>(null);
   const keyFile = useMemo(() => {
     if (!keyText) return null;
@@ -707,48 +720,48 @@ export function CreateProjectDialog({
   const [pgForm, setPgForm] = useState<PostgresForm>(EMPTY_POSTGRES_FORM);
   const [pgSource, setPgSource] = useState<PostgresValidateResult | null>(null);
   const pgTrustLoggedRef = useRef(false);
-  const pgProblem = connectionProblem(pgForm);
+  const pgProblem = connectionProblem(pgForm, tProblems);
   /** Whether the server offers MongoDB to this team; it is not selectable while this is false. */
   const [mongoAvailable, setMongoAvailable] = useState(false);
   /** The MongoDB connection as typed: in memory only, never stored, cleared with the other source credentials. */
   const [mongoForm, setMongoForm] = useState<MongoForm>(EMPTY_MONGO_FORM);
   const [mongoSource, setMongoSource] = useState<MongoValidateResult | null>(null);
-  const mongoProblem = mongoConnectionProblem(mongoForm);
+  const mongoProblem = mongoConnectionProblem(mongoForm, tProblems);
   /** Whether the server offers MySQL to this team; it is not selectable while this is false. */
   const [mysqlAvailable, setMysqlAvailable] = useState(false);
   /** The MySQL connection as typed: in memory only, never stored, cleared with the other source credentials. */
   const [mysqlForm, setMysqlForm] = useState<MysqlForm>(EMPTY_MYSQL_FORM);
   const [mysqlSource, setMysqlSource] = useState<MysqlValidateResult | null>(null);
   const mysqlTrustLoggedRef = useRef(false);
-  const mysqlProblem = mysqlConnectionProblem(mysqlForm);
+  const mysqlProblem = mysqlConnectionProblem(mysqlForm, tProblems);
   /** Whether the server offers SQL Server to this team; it is not selectable while this is false. */
   const [mssqlAvailable, setMssqlAvailable] = useState(false);
   /** The SQL Server connection as typed: in memory only, never stored, cleared with the other source credentials. */
   const [mssqlForm, setMssqlForm] = useState<MssqlForm>(EMPTY_MSSQL_FORM);
   const [mssqlSource, setMssqlSource] = useState<MssqlValidateResult | null>(null);
   const mssqlTrustLoggedRef = useRef(false);
-  const mssqlProblem = mssqlConnectionProblem(mssqlForm);
+  const mssqlProblem = mssqlConnectionProblem(mssqlForm, tProblems);
   /** Whether the server offers PocketBase to this team; it is not selectable while this is false. */
   const [pocketbaseAvailable, setPocketbaseAvailable] = useState(false);
   /** The PocketBase connection as typed: in memory only, never stored, cleared with the other source credentials. */
   const [pocketbaseForm, setPocketbaseForm] = useState<PocketbaseForm>(EMPTY_POCKETBASE_FORM);
   const [pocketbaseSource, setPocketbaseSource] = useState<PocketbaseValidateResult | null>(null);
   const pocketbaseTrustLoggedRef = useRef(false);
-  const pocketbaseProblem = pocketbaseConnectionProblem(pocketbaseForm);
+  const pocketbaseProblem = pocketbaseConnectionProblem(pocketbaseForm, tProblems);
   /** Whether the server offers Appwrite to this team; it is not selectable while this is false. */
   const [appwriteAvailable, setAppwriteAvailable] = useState(false);
   /** The Appwrite connection as typed: in memory only, never stored, cleared with the other source credentials. */
   const [appwriteForm, setAppwriteForm] = useState<AppwriteForm>(EMPTY_APPWRITE_FORM);
   const [appwriteSource, setAppwriteSource] = useState<AppwriteValidateResult | null>(null);
   const appwriteTrustLoggedRef = useRef(false);
-  const appwriteProblem = appwriteConnectionProblem(appwriteForm);
+  const appwriteProblem = appwriteConnectionProblem(appwriteForm, tProblems);
   /** Whether the server offers Couchbase to this team; it is not selectable while this is false. */
   const [couchbaseAvailable, setCouchbaseAvailable] = useState(false);
   /** The Couchbase connection as typed: in memory only, never stored, cleared with the other source credentials. */
   const [couchbaseForm, setCouchbaseForm] = useState<CouchbaseForm>(EMPTY_COUCHBASE_FORM);
   const [couchbaseSource, setCouchbaseSource] = useState<CouchbaseValidateResult | null>(null);
   const couchbaseTrustLoggedRef = useRef(false);
-  const couchbaseProblem = couchbaseConnectionProblem(couchbaseForm);
+  const couchbaseProblem = couchbaseConnectionProblem(couchbaseForm, tProblems);
   /**
    * The databases a source server listed after a test without a database, and the one picked from them. Tagged with
    * its source; any edit of that source's connection drops it.
@@ -775,7 +788,7 @@ export function CreateProjectDialog({
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
   /** The last PostgreSQL or MongoDB connection answer that failed, shown under the form with its static certificate line. */
-  const [sourceFailure, setSourceFailure] = useState('');
+  const [sourceFailure, setSourceFailure] = useState<SourceFailure | null>(null);
   /** The console. Lines are redacted when they are added; nothing here is persisted. */
   const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
   const consoleIdRef = useRef(0);
@@ -799,7 +812,8 @@ export function CreateProjectDialog({
   const importStartRef = useRef<number>(0);
   const importPercentRef = useRef(0);
   const importEtaStartMsRef = useRef(0);
-  const [importEta, setImportEta] = useState<string>('');
+  /** Seconds since the start, or null while no run is timed. */
+  const [importElapsed, setImportElapsed] = useState<number | null>(null);
   const [importStrategy, setImportStrategy] = useState<string>('');
   const etaLastTickSecRef = useRef(-1);
   const etaRafRef = useRef<number | null>(null);
@@ -845,12 +859,12 @@ export function CreateProjectDialog({
 
   /** One progress event (local stream or the shared tracker), written only where it says something new. */
   const logProgress = useCallback(
-    (event: Pick<ImportJobProgressEvent, 'step' | 'detail' | 'strategy' | 'error'>) => {
-      const { lines, cursor } = progressEventLines(event, progressCursorRef.current);
+    (event: Pick<ImportJobProgressEvent, 'step' | 'detail' | 'detailCode' | 'strategy' | 'error'>) => {
+      const { lines, cursor } = progressEventLines(serverTexts.progress(event), progressCursorRef.current, tLog);
       progressCursorRef.current = cursor;
       log(lines);
     },
-    [log],
+    [log, tLog, serverTexts],
   );
 
   /** Drop the source credentials from this dialog (finished run, minimised run, close). */
@@ -858,6 +872,7 @@ export function CreateProjectDialog({
     setServiceRoleKey('');
     setDatabasePassword('');
     setKeyText('');
+    setKeyFileName('');
     setPgForm((f) => ({ ...f, connectionString: '', password: '' }));
     setMongoForm((f) => ({ ...f, connectionString: '' }));
     setMysqlForm((f) => ({ ...f, connectionString: '', password: '' }));
@@ -871,6 +886,7 @@ export function CreateProjectDialog({
 
   /** The source changed: the validated listing and the pick no longer describe it. */
   function invalidateSource() {
+    dropSourceTest();
     setValidated(false);
     setSourceTables(null);
     setSelectedTables(new Set());
@@ -880,7 +896,7 @@ export function CreateProjectDialog({
   function invalidatePostgres() {
     invalidateSource();
     setPgSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the PostgreSQL connection; whatever was tested no longer applies. */
@@ -895,7 +911,7 @@ export function CreateProjectDialog({
   function invalidateMysql() {
     invalidateSource();
     setMysqlSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the MySQL connection; whatever was tested no longer applies. */
@@ -910,7 +926,7 @@ export function CreateProjectDialog({
   function invalidateMssql() {
     invalidateSource();
     setMssqlSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the SQL Server connection; whatever was tested no longer applies. */
@@ -925,7 +941,7 @@ export function CreateProjectDialog({
   function invalidatePocketbase() {
     invalidateSource();
     setPocketbaseSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the PocketBase connection; whatever was tested no longer applies. */
@@ -938,7 +954,7 @@ export function CreateProjectDialog({
   function invalidateAppwrite() {
     invalidateSource();
     setAppwriteSource(null);
-    setSourceFailure('');
+    setSourceFailure(null);
   }
 
   /** Edit the Appwrite connection; whatever was tested no longer applies. */
@@ -951,7 +967,8 @@ export function CreateProjectDialog({
 
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateMongo() {
-    setSourceFailure('');
+    dropSourceTest();
+    setSourceFailure(null);
     setMongoSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -967,7 +984,8 @@ export function CreateProjectDialog({
 
   /** The Couchbase connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateCouchbase() {
-    setSourceFailure('');
+    dropSourceTest();
+    setSourceFailure(null);
     setCouchbaseSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -983,6 +1001,7 @@ export function CreateProjectDialog({
 
   /** A new key file (or none): the collections, the pick and the approval belong to the old one. */
   function invalidateFirestore() {
+    dropSourceTest();
     setFirestoreSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -991,18 +1010,18 @@ export function CreateProjectDialog({
   /** Read the chosen key file in the browser. Its text stays in this dialog's memory until the run starts. */
   async function handleKeyFile(file: File | null) {
     invalidateFirestore();
-    setKeyError('');
+    setKeyError(null);
     setKeyText('');
     setKeyFileName(file?.name ?? '');
     if (!file) return;
     if (file.size > MAX_KEY_FILE_BYTES) {
-      setKeyError('This file is too large to be a service account key.');
+      setKeyError('keyTooLarge');
       return;
     }
     const text = await file.text();
     const parsed = readKeyFile(text);
     if (!parsed.ok) {
-      setKeyError(parsed.error);
+      setKeyError('notAKey');
       return;
     }
     setKeyText(text);
@@ -1086,7 +1105,7 @@ export function CreateProjectDialog({
     const tickSec = Math.max(0, Math.floor((Date.now() - start) / 1000));
     if (tickSec !== etaLastTickSecRef.current) {
       etaLastTickSecRef.current = tickSec;
-      setImportEta(formatElapsedSeconds(tickSec));
+      setImportElapsed(tickSec);
     }
 
     etaRafRef.current = requestAnimationFrame(runEtaFrame);
@@ -1110,13 +1129,13 @@ export function CreateProjectDialog({
 
       if (pct >= 100 || startMs === 0) {
         stopEtaAnimation();
-        setImportEta('');
+        setImportElapsed(null);
         return;
       }
 
       const secNow = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
       etaLastTickSecRef.current = secNow;
-      setImportEta(formatElapsedSeconds(secNow));
+      setImportElapsed(secNow);
 
       ensureEtaRaf();
     },
@@ -1130,8 +1149,17 @@ export function CreateProjectDialog({
     };
   }, [stopEtaAnimation]);
 
+  // The form is prepared once for each opening: the progress of an import that runs meanwhile must
+  // not empty what was typed, and its end must not replace the result with an empty form.
+  const preparedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!open || !reimportTarget) return;
+    if (!open || !reimportTarget) {
+      preparedFor.current = null;
+      return;
+    }
+    const opening = `${reimportTarget.projectId}:${reimportSource}`;
+    const prepared = preparedFor.current === opening;
+    preparedFor.current = opening;
 
     const runningSameProject =
       activeImport?.status === 'running' &&
@@ -1144,6 +1172,7 @@ export function CreateProjectDialog({
       if (activeImport.strategy) setImportStrategy(activeImport.strategy);
       return;
     }
+    if (prepared) return;
 
     if (reimportSource === 'zip') {
       setView('import-zip');
@@ -1207,7 +1236,7 @@ export function CreateProjectDialog({
     if (!activeImport) return;
     if (activeImport.status === 'failed') {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = activeImport.percent;
       return;
     }
@@ -1233,22 +1262,22 @@ export function CreateProjectDialog({
       const progress = normalizeImportProgressData(activeImport.result);
       log(
         migrationSource === 'firestore'
-          ? firestoreResultLines(progress)
+          ? firestoreResultLines(serverTexts.report(progress), tLog)
           : isMongo
-            ? mongoResultLines(progress)
+            ? mongoResultLines(serverTexts.report(progress), tLog)
             : isCouchbase
-              ? couchbaseResultLines(progress)
+              ? couchbaseResultLines(serverTexts.report(progress), tLog)
               : isPostgres
-              ? postgresResultLines(progress)
+              ? postgresResultLines(serverTexts.report(progress), tLog)
               : isMysql
-                ? mysqlResultLines(progress)
+                ? mysqlResultLines(serverTexts.report(progress), tLog)
                 : isMssql
-                  ? mssqlResultLines(progress)
+                  ? mssqlResultLines(serverTexts.report(progress), tLog)
                   : isPocketbase
-                    ? pocketbaseResultLines(progress)
+                    ? pocketbaseResultLines(serverTexts.report(progress), tLog)
                     : isAppwrite
-                      ? appwriteResultLines(progress)
-                      : resultLines(progress, { sync: reimportMode === 'sync' }),
+                      ? appwriteResultLines(serverTexts.report(progress), tLog)
+                      : resultLines(serverTexts.report(progress), tLog, { sync: reimportMode === 'sync' }),
       );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
@@ -1259,14 +1288,14 @@ export function CreateProjectDialog({
     }
 
     if (activeImport.status === 'failed') {
-      logProgress({ step: 'failed', detail: '', error: activeImport.error || 'Import failed' });
+      logProgress({ step: 'failed', detail: '', error: activeImport.error || t('toast.importFailed') });
       setLastRunFailed(true);
       setView('import');
       return;
     }
 
     if (activeImport.status !== 'running') return;
-    logProgress({ step: activeImport.step as ImportJobProgressEvent['step'], detail: activeImport.detail, strategy: activeImport.strategy });
+    logProgress({ step: activeImport.step as ImportJobProgressEvent['step'], detail: activeImport.detail, detailCode: activeImport.detailCode, strategy: activeImport.strategy });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     view,
@@ -1295,7 +1324,7 @@ export function CreateProjectDialog({
     setDatabasePassword('');
     setImportName('');
     setImportNameManual(false);
-    setValidating(false);
+    dropSourceTest();
     setValidated(false);
     setTableCount(0);
     setSourceTables(null);
@@ -1305,7 +1334,7 @@ export function CreateProjectDialog({
     setMigrationSource(DEFAULT_MIGRATION_SOURCE);
     setKeyText('');
     setKeyFileName('');
-    setKeyError('');
+    setKeyError(null);
     setPgForm(EMPTY_POSTGRES_FORM);
     setPgSource(null);
     pgTrustLoggedRef.current = false;
@@ -1336,7 +1365,7 @@ export function CreateProjectDialog({
     runSecretsRef.current = [];
     setImportPercent(0);
     importPercentRef.current = 0;
-    setImportEta('');
+    setImportElapsed(null);
     setImportStrategy('');
     importStartRef.current = 0;
     stopEtaAnimation();
@@ -1359,17 +1388,25 @@ export function CreateProjectDialog({
     eventSourceRef.current = null;
   }
 
+  /** The first line of a test: what it connects to, and that the certificate is accepted unchecked. */
+  function connectingText(product: string, address: string, trusted: boolean, certificate: 'server' | 'cluster' = 'server'): string {
+    const values = { product, trust: trusted ? certificate : 'no' };
+    return address ? tLog('source.connectingAt', { ...values, address }) : tLog('source.connecting', values);
+  }
+
   async function handleValidateSupabase() {
     if (!supabaseUrl.trim() || !serviceRoleKey.trim()) return;
     const host = sourceHost(supabaseUrl);
     const passwordGiven = databasePassword.trim() !== '';
-    setValidating(true);
+    const address = { host: host ? 'known' : 'unknown', address: host };
     invalidateSource();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
+      { level: 'step', text: tLog('source.title') },
       {
         level: 'info',
-        text: `Connecting to Supabase at ${host || 'the given URL'}${passwordGiven ? ', with the database password for a direct connection' : ''}`,
+        text: passwordGiven ? tLog('source.connectingSupabasePassword', address) : tLog('source.connectingSupabase', address),
       },
     ]);
     try {
@@ -1378,6 +1415,7 @@ export function CreateProjectDialog({
         serviceRoleKey,
         databasePassword,
       );
+      if (!isCurrent()) return;
       setValidated(true);
       setTableCount(result.tableCount);
       if (Array.isArray(result.tables)) {
@@ -1389,51 +1427,55 @@ export function CreateProjectDialog({
       if (!importNameManual && result.projectName) {
         setImportName(result.projectName);
       }
-      log(validationLines(result, host, passwordGiven));
-      toast.success(`Connected. Found ${result.tableCount} tables.`);
+      log(validationLines(result, host, passwordGiven, tLog));
+      toast.success(t('toast.foundSupabase', { count: result.tableCount }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
       setValidated(false);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidateFirestore() {
     if (!keyFile || !keyText) return;
-    setValidating(true);
     invalidateFirestore();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
-      { level: 'info', text: `Connecting to Firestore (project ${keyFile.projectId}) as ${keyFile.clientEmail}` },
+      { level: 'step', text: tLog('source.title') },
+      { level: 'info', text: tLog('source.connectingFirestore', { project: keyFile.projectId, account: keyFile.clientEmail }) },
     ]);
     try {
       const result = await api.projects.validateFirestore(keyText, targetTeamId);
+      if (!isCurrent()) return;
       setFirestoreSource(result);
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
       if (!importNameManual && result.projectName) setImportName(result.projectName);
-      log(firestoreValidationLines(result.collections, result.sourceProjectId));
-      toast.success(`Connected. Found ${result.collections.length} collection${result.collections.length === 1 ? '' : 's'}.`);
+      log(firestoreValidationLines(result.collections, result.sourceProjectId, tLog));
+      toast.success(t('toast.foundCollections', { count: result.collections.length }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   /** A test without a database answered the server's databases: show them to pick one. */
   function showDatabaseList(source: DatabaseListSource, product: string, result: DatabaseListResult) {
     setDbChoice(listChoice(source, result));
-    log(databaseListLines(result, { product, source }));
-    const n = result.databases.length;
-    const noun = source === 'couchbase' ? 'bucket' : 'database';
-    if (n === 0) toast.warning(`Connected, but this login can see no ${noun}s.`);
-    else toast.success(`Connected. Pick ${supportsBatch(source) && n > 1 ? 'one or more' : 'one'} of ${n}${result.moreDatabases ? '+' : ''} ${noun}${n === 1 ? '' : 's'}.`);
+    log(databaseListLines(serverTexts.report(result), { product, source }, tLog));
+    const count = result.databases.length;
+    const found = { noun: databaseNoun(source), count, shown: `${count}${result.moreDatabases ? '+' : ''}` };
+    if (count === 0) toast.warning(t('toast.noDatabases', { noun: found.noun }));
+    else toast.success(supportsBatch(source) && count > 1 ? t('toast.pickSeveral', found) : t('toast.pickOne', found));
   }
 
   /** A database picked from the list: it fills the form and the connection is tested again for it. */
@@ -1529,19 +1571,21 @@ export function CreateProjectDialog({
 
   async function handleValidatePostgres(formArg?: PostgresForm) {
     const form = formArg ?? pgForm;
-    if (connectionProblem(form)) return;
+    if (connectionProblem(form, tProblems)) return;
     const display = connectionDisplay(form);
-    setValidating(true);
     invalidatePostgres();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
+      { level: 'step', text: tLog('source.title') },
       {
         level: 'info',
-        text: `Connecting to PostgreSQL${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: connectingText('PostgreSQL', display, form.trustCertificate),
       },
     ]);
     try {
       const result = await api.projects.validatePostgres(connectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('postgres', 'PostgreSQL', result);
         return;
@@ -1553,33 +1597,36 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(postgresValidationLines(result));
-      toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
+      log(postgresValidationLines(serverTexts.report(result), tLog));
+      toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidateMysql(formArg?: MysqlForm) {
     const form = formArg ?? mysqlForm;
-    if (mysqlConnectionProblem(form)) return;
+    if (mysqlConnectionProblem(form, tProblems)) return;
     const display = mysqlConnectionDisplay(form);
-    setValidating(true);
     invalidateMysql();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
+      { level: 'step', text: tLog('source.title') },
       {
         level: 'info',
-        text: `Connecting to MySQL${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: connectingText('MySQL', display, form.trustCertificate),
       },
     ]);
     try {
       const result = await api.projects.validateMysql(mysqlConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('mysql', 'MySQL', result);
         return;
@@ -1591,33 +1638,36 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mysqlValidationLines(result));
-      toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
+      log(mysqlValidationLines(serverTexts.report(result), tLog));
+      toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidateMssql(formArg?: MssqlForm) {
     const form = formArg ?? mssqlForm;
-    if (mssqlConnectionProblem(form)) return;
+    if (mssqlConnectionProblem(form, tProblems)) return;
     const display = mssqlConnectionDisplay(form);
-    setValidating(true);
     invalidateMssql();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
+      { level: 'step', text: tLog('source.title') },
       {
         level: 'info',
-        text: `Connecting to SQL Server${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: connectingText('SQL Server', display, form.trustCertificate),
       },
     ]);
     try {
       const result = await api.projects.validateMssql(mssqlConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('mssql', 'SQL Server', result);
         return;
@@ -1629,32 +1679,35 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mssqlValidationLines(result));
-      toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
+      log(mssqlValidationLines(serverTexts.report(result), tLog));
+      toast.success(t('toast.foundTables', { count: result.tableCount }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidatePocketbase() {
     if (pocketbaseProblem) return;
     const display = pocketbaseConnectionDisplay(pocketbaseForm);
-    setValidating(true);
     invalidatePocketbase();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
+      { level: 'step', text: tLog('source.title') },
       {
         level: 'info',
-        text: `Connecting to PocketBase${display ? ` at ${display}` : ''}${pocketbaseForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: connectingText('PocketBase', display, pocketbaseForm.trustCertificate),
       },
     ]);
     try {
       const result = await api.projects.validatePocketbase(pocketbaseConnectionInput(pocketbaseForm), targetTeamId);
+      if (!isCurrent()) return;
       setPocketbaseSource(result);
       setValidated(true);
       setTableCount(result.tableCount);
@@ -1662,33 +1715,36 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(pocketbaseValidationLines(result));
-      toast.success(`Connected. Found ${result.tableCount} collection${result.tableCount === 1 ? '' : 's'}.`);
+      log(pocketbaseValidationLines(serverTexts.report(result), tLog));
+      toast.success(t('toast.foundCollections', { count: result.tableCount }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidateAppwrite(formArg?: AppwriteForm) {
     const form = formArg ?? appwriteForm;
-    if (appwriteConnectionProblem(form)) return;
+    if (appwriteConnectionProblem(form, tProblems)) return;
     const display = appwriteConnectionDisplay(form);
-    setValidating(true);
     invalidateAppwrite();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
+      { level: 'step', text: tLog('source.title') },
       {
         level: 'info',
-        text: `Connecting to Appwrite${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: connectingText('Appwrite', display, form.trustCertificate),
       },
     ]);
     try {
       const result = await api.projects.validateAppwrite(appwriteConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       setAppwriteSource(result);
       // Tested without a database ID (every database is copied): its databases are offered to pick one instead.
       if (!form.databaseId.trim()) setDbChoice(appwriteChoice(result));
@@ -1698,33 +1754,36 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(appwriteValidationLines(result));
-      toast.success(`Connected. Found ${result.tableCount} collection${result.tableCount === 1 ? '' : 's'}.`);
+      log(appwriteValidationLines(serverTexts.report(result), tLog));
+      toast.success(t('toast.foundCollections', { count: result.tableCount }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidateMongo(formArg?: MongoForm) {
     const form = formArg ?? mongoForm;
-    if (mongoConnectionProblem(form)) return;
+    if (mongoConnectionProblem(form, tProblems)) return;
     const display = mongoConnectionDisplay(form);
-    setValidating(true);
     invalidateMongo();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
+      { level: 'step', text: tLog('source.title') },
       {
         level: 'info',
-        text: `Connecting to MongoDB${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: connectingText('MongoDB', display, form.trustCertificate),
       },
     ]);
     try {
       const result = await api.projects.validateMongo(mongoConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('mongodb', 'MongoDB', result);
         return;
@@ -1733,33 +1792,36 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
-      log(mongoValidationLines(result));
-      toast.success(`Connected. Found ${result.collectionCount} collection${result.collectionCount === 1 ? '' : 's'}.`);
+      log(mongoValidationLines(serverTexts.report(result), tLog));
+      toast.success(t('toast.foundCollections', { count: result.collectionCount }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidateCouchbase(formArg?: CouchbaseForm) {
     const form = formArg ?? couchbaseForm;
-    if (couchbaseConnectionProblem(form)) return;
+    if (couchbaseConnectionProblem(form, tProblems)) return;
     const display = couchbaseConnectionDisplay(form);
-    setValidating(true);
     invalidateCouchbase();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
-      { level: 'step', text: 'Source' },
+      { level: 'step', text: tLog('source.title') },
       {
         level: 'info',
-        text: `Connecting to Couchbase${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the cluster certificate' : ''}`,
+        text: connectingText('Couchbase', display, form.trustCertificate, 'cluster'),
       },
     ]);
     try {
       const result = await api.projects.validateCouchbase(couchbaseConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('couchbase', 'Couchbase', result);
         return;
@@ -1768,15 +1830,16 @@ export function CreateProjectDialog({
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
       if (!importNameManual && result.bucket) setImportName(result.bucket.slice(0, 64));
-      log(couchbaseValidationLines(result));
-      toast.success(`Connected. Found ${result.collectionCount} collection${result.collectionCount === 1 ? '' : 's'}.`);
+      log(couchbaseValidationLines(serverTexts.report(result), tLog));
+      toast.success(t('toast.foundCollections', { count: result.collectionCount }));
     } catch (err: any) {
-      const message = redact(err?.message || 'Connection failed');
-      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      if (!isCurrent()) return;
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.connectionFailed') }));
+      log([{ level: 'error', text: tLog('source.failed', { message }) }]);
       toast.error(message);
-      setSourceFailure(message);
+      setSourceFailure(sourceFailureOf(err, message));
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
@@ -1813,7 +1876,7 @@ export function CreateProjectDialog({
     if (!isOpen) {
       // A run over several databases is driven from this window: it closes once the run ends or is stopped.
       if (batchRunning) {
-        toast.info('Stop the migrations first, or wait until the last database ends.');
+        toast.info(t('toast.stopFirst'));
         return;
       }
       if (view === 'importing') {
@@ -1829,9 +1892,9 @@ export function CreateProjectDialog({
       if (
         hasUnsavedChanges() &&
         !(await confirmDialog({
-          title: 'Unsaved changes',
-          description: 'You have unsaved changes. Discard them and close?',
-          confirmText: 'Discard',
+          title: tCreate('unsaved.title'),
+          description: tCreate('unsaved.text'),
+          confirmText: tCreate('unsaved.discard'),
           destructive: true,
         }))
       ) {
@@ -1845,6 +1908,7 @@ export function CreateProjectDialog({
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
+    const startedAt = Date.now();
     try {
       const relational = (databaseType ?? 'RELATIONAL') === 'RELATIONAL';
       const project = await api.projects.create({
@@ -1861,9 +1925,9 @@ export function CreateProjectDialog({
       // Async create (#331): a 202 brings the project back in PROVISIONING within a second or
       // two; its page shows the setup steps live. An API with async off answers when ready.
       if (project.status === 'PROVISIONING') {
-        toast.success(`Setting up "${project.name}"…`);
+        toast.success(tCreate('toast.settingUp', { name: project.name }));
       } else {
-        toast.success(`Project "${project.name}" created`);
+        toast.success(tCreate('toast.created', { name: project.name }));
       }
       resetState();
       onCreated();
@@ -1876,17 +1940,17 @@ export function CreateProjectDialog({
       if (uncertain && targetTeamId) {
         // The server may still be provisioning (it can take minutes): keep the dialog busy and
         // look again every 5 s for up to 4 minutes, with a visible message, before giving up.
-        const loadingId = toast.loading('Still creating the project, this can take a few minutes…');
+        const loadingId = toast.loading(tCreate('toast.stillCreating'));
         {
           for (let i = 0; i < 48; i++) {
             try {
-              const existing = (await api.projects.list(targetTeamId)).find((p) => p.name === name);
+              const existing = (await api.projects.list(targetTeamId)).find((p) => createdByThisRequest(p, name, startedAt));
               if (existing) {
                 // A PROVISIONING project is opened at once: its page polls the setup status.
                 toast.success(
                   existing.status === 'PROVISIONING'
-                    ? `Setting up "${existing.name}"…`
-                    : `Project "${existing.name}" was created (the server answered slowly)`,
+                    ? tCreate('toast.settingUp', { name: existing.name })
+                    : tCreate('toast.createdSlowly', { name: existing.name }),
                   { id: loadingId },
                 );
                 resetState();
@@ -1903,10 +1967,7 @@ export function CreateProjectDialog({
           toast.dismiss(loadingId);
         }
       }
-      toast.error(
-        err?.message ||
-          'Creating the project is taking longer than expected. Check the project list before trying again; it may still appear.',
-      );
+      toast.error(errorText(err, tErrors, { fallback: tCreate('toast.uncertain') }));
     } finally {
       setLoading(false);
     }
@@ -1915,40 +1976,38 @@ export function CreateProjectDialog({
   /** The plan written to the console when a run starts: what is read, what is created, what is left out. */
   function planLines(): ConsoleEntry[] {
     const host = sourceHost(supabaseUrl);
-    const out: ConsoleEntry[] = [{ level: 'step', text: 'Plan' }];
-    out.push({
-      level: 'info',
-      text: `Source: Supabase at ${host || 'the given URL'} (${sourceCatalog === 'direct' ? 'direct database connection' : databasePassword.trim() ? 'API, database password supplied' : 'API only'})`,
-    });
-    out.push({
-      level: 'info',
-      text: reimportTarget
-        ? `Target: existing project "${reimportTarget.projectName}" (${reimportMode === 'sync' ? 'sync: only what the source gained' : 'full re-import'})`
-        : `Target: new project "${importName.trim()}" with a relational database (PostgreSQL)`,
-    });
+    const out: ConsoleEntry[] = [
+      { level: 'step', text: tLog('plan.title') },
+      {
+        level: 'info',
+        text: tLog('plan.sourceSupabase', {
+          host: host ? 'known' : 'unknown',
+          address: host,
+          catalog: sourceCatalog === 'direct' ? 'direct' : databasePassword.trim() ? 'password' : 'api',
+        }),
+      },
+      {
+        level: 'info',
+        text: reimportTarget
+          ? tLog('plan.targetExisting', { name: reimportTarget.projectName, mode: reimportMode })
+          : tLog('plan.targetRelational', { name: importName.trim() }),
+      },
+    ];
     if (sourceTables) {
       const sum = summarizeSelection(sourceTables, selectedTables, activeSchemaChoice);
-      const rows = sum.rowsUnknown === sum.tables ? '' : `, about ${sum.rows.toLocaleString('en-US')} rows${sum.rowsUnknown ? ` (${sum.rowsUnknown} not counted)` : ''}`;
-      out.push({ level: 'info', text: `Tables: ${sum.tables} of ${sourceTables.length} selected${rows}` });
-      out.push(...schemaPlanLines(sum));
-      for (const cut of (foreignKeysOn ? cutReferences(sourceTables, selectedTables) : []).slice(0, 20)) {
-        out.push({ level: 'warn', text: `Foreign key ${cut.from} → ${cut.to} will be left out: ${cut.to} is not selected` });
-      }
+      out.push(pickedTablesLine(sum, sourceTables.length, 'plan.tables', tLog));
+      out.push(...schemaPlanLines(sum, tLog));
+      out.push(...cutReferenceLines(foreignKeysOn ? cutReferences(sourceTables, selectedTables) : [], tLog));
       const external = foreignKeysOn ? externalReferences(sourceTables, selectedTables) : [];
       if (external.length > 0) {
         out.push({
           level: 'info',
-          text: `${external.length} foreign key(s) point outside the public schema (for example ${external[0].from} → ${external[0].to}); keys to auth.users are left out because users live in the project's identity service`,
+          text: tLog('plan.externalKeys', { count: external.length, from: external[0].from, to: external[0].to }),
         });
       }
     }
-    if (!databasePassword.trim()) {
-      out.push({
-        level: 'warn',
-        text: 'No database password: tables are rebuilt from the API with their primary keys only. Secondary indexes, unique constraints and foreign keys need the direct connection.',
-      });
-    }
-    out.push({ level: 'info', text: 'Users and storage are migrated in full.' });
+    if (!databasePassword.trim()) out.push({ level: 'warn', text: tLog('plan.noPassword') });
+    out.push({ level: 'info', text: tLog('plan.usersAndStorage') });
     return out;
   }
 
@@ -1999,7 +2058,7 @@ export function CreateProjectDialog({
     setLastRunFailed(false);
     setView('importing');
     log(planLines());
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -2030,7 +2089,7 @@ export function CreateProjectDialog({
       log([
         {
           level: 'success',
-          text: `Job ${result.jobId} queued for ${result.reimport ? 'the existing' : 'the new'} project "${result.project.name}"`,
+          text: tLog(result.reimport ? 'start.queuedExisting' : 'start.queued', { job: result.jobId, name: result.project.name }),
         },
       ]);
 
@@ -2054,7 +2113,7 @@ export function CreateProjectDialog({
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -2074,7 +2133,7 @@ export function CreateProjectDialog({
             } catch {}
           }
 
-          log(resultLines(progress, { sync: reimportMode === 'sync' }));
+          log(resultLines(serverTexts.report(progress), tLog, { sync: reimportMode === 'sync' }));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2088,27 +2147,27 @@ export function CreateProjectDialog({
           if (hasIssues) {
             toast.warning(
               listed > 0
-                ? `Migration finished with ${listed} message${listed === 1 ? '' : 's'}. See the console.`
-                : 'Migration finished with some issues. See the console.',
+                ? t('toast.finishedMessages', { count: listed })
+                : t('toast.finishedIssues'),
               { duration: 8000 },
             );
           } else {
             toast.success(
               reimportTarget
-                ? `Re-import completed for "${result.project.name}"`
-                : `Project "${result.project.name}" migrated from Supabase`,
+                ? t('toast.reimported', { name: result.project.name })
+                : t('toast.migrated', { name: result.project.name, product: 'Supabase' }),
             );
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2117,11 +2176,11 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2172,7 +2231,7 @@ export function CreateProjectDialog({
     batchStopRef.current = false;
     dismissedDuringImportRef.current = false;
     reimportJobRef.current = false;
-    setSourceFailure('');
+    setSourceFailure(null);
     setLastRunFailed(false);
     setImportResult(null);
     setImportProjectId(null);
@@ -2181,27 +2240,27 @@ export function CreateProjectDialog({
     setBatch(initial);
     setView('importing');
     log([
-      { level: 'step', text: 'Plan' },
+      { level: 'step', text: tLog('plan.title') },
       {
         level: 'info',
         text: documents
-          ? `${databases.length} ${product} ${noun}s, every collection of each in its proposed layout (not reviewed), into ${databases.length} new projects, one after the other`
-          : `${databases.length} ${product} databases, every table of each, into ${databases.length} new projects, one after the other`,
+          ? tLog('batch.planDocuments', { noun, product, count: databases.length })
+          : tLog('batch.planTables', { product, count: databases.length }),
       },
-      ...databases.map((d, i): ConsoleEntry => ({ level: 'info', text: `${d} → new project "${projectNames[i]}"` })),
+      ...databases.map((d, i): ConsoleEntry => ({ level: 'info', text: tLog('batch.planItem', { database: d, name: projectNames[i] }) })),
     ]);
 
     let projectId = '';
     const resultLinesOf = (p: ImportProgressData) =>
       source === 'postgres'
-        ? postgresResultLines(p)
+        ? postgresResultLines(serverTexts.report(p), tLog)
         : source === 'mysql'
-          ? mysqlResultLines(p)
+          ? mysqlResultLines(serverTexts.report(p), tLog)
           : source === 'mssql'
-            ? mssqlResultLines(p)
+            ? mssqlResultLines(serverTexts.report(p), tLog)
             : source === 'mongodb'
-              ? mongoResultLines(p)
-              : couchbaseResultLines(p);
+              ? mongoResultLines(serverTexts.report(p), tLog)
+              : couchbaseResultLines(serverTexts.report(p), tLog);
     // MongoDB and Couchbase: the proposal each validate answered, approved for every collection, until its start.
     const proposals = new Map<string, Extract<DocumentBatchProposal, { ok: true }> & { version?: string }>();
 
@@ -2211,22 +2270,29 @@ export function CreateProjectDialog({
         source === 'mongodb'
           ? await api.projects.validateMongo(mongoConnectionInput({ ...mo, database }), teamId)
           : await api.projects.validateCouchbase(couchbaseConnectionInput({ ...cb, bucket: database }), teamId);
-      if (isDatabaseList(r)) throw new Error(`The server listed its ${noun}s instead of testing this one.`);
+      if (isDatabaseList(r)) throw new Error(tLog('batch.listedInstead', { noun }));
       const lines: ConsoleEntry[] = [
         {
           level: 'success',
-          text: `Connected to ${database}: ${r.version}, ${r.collectionCount} collection${r.collectionCount === 1 ? '' : 's'}${r.sizeBytes != null ? `, ${formatBytes(r.sizeBytes)}` : ''}`,
+          text: tLog('batch.connectedCollections', {
+            name: database,
+            version: r.version,
+            count: r.collectionCount,
+            known: r.sizeBytes != null ? 'yes' : 'no',
+            size: r.sizeBytes != null ? formatBytes(r.sizeBytes) : '',
+          }),
         },
       ];
-      if (r.writeWarning) lines.push({ level: 'warn', text: r.writeWarning });
-      for (const w of r.warnings) lines.push({ level: 'warn', text: w });
-      lines.push(...notMigratedLines(r.proposal.notMigrated));
-      const picked = documentBatchProposal(r, noun);
+      const shown = serverTexts.report(r);
+      if (shown.writeWarning) lines.push({ level: 'warn', text: shown.writeWarning });
+      for (const w of shown.warnings) lines.push({ level: 'warn', text: w });
+      lines.push(...notMigratedLines(shown.proposal.notMigrated, tLog));
+      const picked = documentBatchProposal(r, tLog, noun, (e) => serverTexts.line(e.reason, r.textCodes));
       if (!picked.ok) {
         log([...lines, { level: 'error', text: picked.reason }]);
         return { tables: r.collections.length, problem: picked.reason };
       }
-      log([...lines, { level: 'info', text: `Proposal approved without a review: all ${r.collections.length} collection${r.collections.length === 1 ? '' : 's'}` }]);
+      log([...lines, { level: 'info', text: tLog('batch.approved', { count: r.collections.length }) }]);
       proposals.set(database, { ...picked, version: r.version });
       return { tables: r.collections.length };
     };
@@ -2234,7 +2300,7 @@ export function CreateProjectDialog({
     /** Start one MongoDB database or Couchbase bucket with its kept proposal, through the single pick's request builder. */
     const startDocuments = async (database: string, name: string) => {
       const picked = proposals.get(database);
-      if (!picked) throw new Error(`The ${noun} was not tested before its start.`);
+      if (!picked) throw new Error(tLog('batch.notTested', { noun }));
       log(
         source === 'mongodb'
           ? mongoPlanLines({
@@ -2244,7 +2310,7 @@ export function CreateProjectDialog({
               proposal: picked.proposal,
               summary: picked.summary,
               trusted: mo.trustCertificate,
-            })
+            }, tLog)
           : couchbasePlanLines({
               display: couchbaseConnectionDisplay({ ...cb, bucket: database }),
               version: picked.version,
@@ -2252,7 +2318,7 @@ export function CreateProjectDialog({
               proposal: picked.proposal,
               summary: picked.summary,
               trusted: cb.trustCertificate,
-            }),
+            }, tLog),
       );
       return source === 'mongodb'
         ? api.projects.importFromMongo(mongoImportBody({ ...mo, database }, { teamId, name, proposal: picked.proposal }))
@@ -2260,12 +2326,14 @@ export function CreateProjectDialog({
     };
 
     const final = await runMigrationBatch(initial, {
+      t: tLog,
+      say: (err) => errorText(err, tErrors),
       noun,
       unitsNoun: documents ? 'collections' : 'tables',
       validate: async (database) => {
         log([
-          { level: 'step', text: `${noun === 'bucket' ? 'Bucket' : 'Database'} ${database}` },
-          { level: 'info', text: `Testing the connection to ${database}` },
+          { level: 'step', text: tLog('batch.entry', { noun, name: database }) },
+          { level: 'info', text: tLog('batch.testingEntry', { name: database }) },
         ]);
         if (documents) return validateDocuments(database);
         const r =
@@ -2274,8 +2342,8 @@ export function CreateProjectDialog({
             : source === 'mysql'
               ? await api.projects.validateMysql(mysqlConnectionInput({ ...my, database }), teamId)
               : await api.projects.validateMssql(mssqlConnectionInput({ ...ms, database }), teamId);
-        if (isDatabaseList(r)) throw new Error('The server listed its databases instead of testing this one.');
-        log([{ level: 'success', text: `Connected to ${database}: ${r.tableCount} table${r.tableCount === 1 ? '' : 's'}` }]);
+        if (isDatabaseList(r)) throw new Error(tLog('batch.listedInstead', { noun }));
+        log([{ level: 'success', text: tLog('batch.connectedTables', { name: database, count: r.tableCount }) }]);
         return { tables: r.tableCount };
       },
       start: async (database, name) => {
@@ -2288,7 +2356,7 @@ export function CreateProjectDialog({
               ? await api.projects.importFromMysql(mysqlImportBody({ ...my, database }, opts))
               : await api.projects.importFromMssql(mssqlImportBody({ ...ms, database }, opts));
         projectId = result.project.id;
-        log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+        log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
         startTracking(result.jobId, result.project.name, onCreated, Date.now(), result.project.id);
         setModalShowingImport(true);
         return { jobId: result.jobId, projectId: result.project.id, projectName: result.project.name };
@@ -2308,7 +2376,7 @@ export function CreateProjectDialog({
           batchFollowEndRef.current = end;
           eventSourceRef.current = api.projects.streamImportProgress(jobId, {
             onState: (state) => {
-              const line = queueStateLine(state);
+              const line = queueStateLine(state, tLog);
               if (line) log([line]);
             },
             onProgress: (data) => {
@@ -2329,8 +2397,8 @@ export function CreateProjectDialog({
               const leftOut = documents ? (progress.notMigrated ?? []).filter((e) => e.kind !== 'security rules' && e.count > 0).length : 0;
               end({ kind: 'completed', issues: progress.warnings.length + progress.database.failedTables.length + leftOut });
             },
-            onFailed: (error) => {
-              const message = redact(error);
+            onFailed: (error, code) => {
+              const message = redact(serverTexts.text(error, code));
               logProgress({ step: 'failed', detail: '', error: message });
               // A job that ends because the person stopped the run was cancelled, not failed.
               end(batchStopRef.current ? { kind: 'stopped' } : { kind: 'failed', error: message });
@@ -2338,7 +2406,7 @@ export function CreateProjectDialog({
             // A 4xx ends the stream for good (drops and 5xx reconnect): the run cannot see this job end, so it moves on.
             onError: (err: Error & { status?: number }) => {
               if (err.status && err.status >= 400 && err.status < 500) {
-                end({ kind: 'failed', error: `The progress of this migration could not be followed (${err.status}). Open its project to check it.` });
+                end({ kind: 'failed', error: tLog('batch.notFollowed', { status: err.status }) });
               }
             },
           });
@@ -2356,15 +2424,18 @@ export function CreateProjectDialog({
 
     clearSourceSecrets();
     const c = batchCounts(final);
+    const summary = [tLog('batch.summary', { noun, done: c.done, total: c.total })];
+    if (c.failed) summary.push(tProgress('failed', { count: c.failed }));
+    if (c.cancelled) summary.push(tProgress('notRun', { count: c.cancelled }));
     log([
-      { level: 'step', text: 'Summary' },
+      { level: 'step', text: tLog('batch.summaryTitle') },
       {
         level: c.failed || c.cancelled ? 'warn' : 'success',
-        text: `${c.done} of ${c.total} ${noun}s migrated${c.failed ? `, ${c.failed} failed` : ''}${c.cancelled ? `, ${c.cancelled} not run` : ''}`,
+        text: formatList(summary),
       },
     ]);
-    if (c.failed || c.cancelled) toast.warning(`${c.done} of ${c.total} ${noun}s migrated. The list shows the rest.`, { duration: 8000 });
-    else toast.success(`${c.total} ${noun}s migrated, each into its own project`);
+    if (c.failed || c.cancelled) toast.warning(t('toast.batchPartly', { noun, done: c.done, total: c.total }), { duration: 8000 });
+    else toast.success(t('toast.batchAll', { noun, total: c.total }));
     onCreated();
     setView('result');
   }
@@ -2382,8 +2453,8 @@ export function CreateProjectDialog({
     progressCursorRef.current = null;
     setLastRunFailed(false);
     setView('importing');
-    log(firestorePlanLines({ projectId: keyFile.projectId, targetName: importName.trim(), proposal, summary }));
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log(firestorePlanLines({ projectId: keyFile.projectId, targetName: importName.trim(), proposal, summary }, tLog));
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -2396,18 +2467,19 @@ export function CreateProjectDialog({
       });
       // The job holds the key (sealed); this dialog no longer needs its copy.
       setKeyText('');
+      setKeyFileName('');
       if (keyInputRef.current) keyInputRef.current.value = '';
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
-      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
       startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
       if (!dismissedDuringImportRef.current) setModalShowingImport(true);
       if (dismissedDuringImportRef.current) return;
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -2423,7 +2495,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(firestoreResultLines(progress));
+          log(firestoreResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2431,22 +2503,22 @@ export function CreateProjectDialog({
           setView('result');
           const issues = progress.warnings.length + progress.database.failedTables.length;
           if (issues > 0 || dataNotMigrated(progress.notMigrated) > 0) {
-            toast.warning('Migration finished; some documents or fields did not come across. See the console.', {
+            toast.warning(t('toast.finishedDocuments'), {
               duration: 8000,
             });
           } else {
-            toast.success(`Project "${result.project.name}" migrated from Firestore`);
+            toast.success(t('toast.migrated', { name: result.project.name, product: 'Firestore' }));
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
           setLastRunFailed(true);
           setView('import');
@@ -2455,11 +2527,11 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2467,7 +2539,7 @@ export function CreateProjectDialog({
 
   /** Start a PostgreSQL run: the connection and the picked tables go to the shared import queue. */
   async function handleImportPostgres() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!pgSource || pgProblem || !sourceTables || !selectionSummary) return;
     const form = pgForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2487,9 +2559,9 @@ export function CreateProjectDialog({
         tableTotal: sourceTables.length,
         cuts,
         trusted: form.trustCertificate,
-      }),
+      }, tLog),
     );
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -2502,14 +2574,14 @@ export function CreateProjectDialog({
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
-      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
       startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
       if (!dismissedDuringImportRef.current) setModalShowingImport(true);
       if (dismissedDuringImportRef.current) return;
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -2525,7 +2597,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(postgresResultLines(progress));
+          log(postgresResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2534,24 +2606,24 @@ export function CreateProjectDialog({
           const issues = progress.warnings.length + progress.database.failedTables.length;
           if (issues > 0) {
             toast.warning(
-              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              t('toast.finishedMessages', { count: issues }),
               { duration: 8000 },
             );
           } else {
-            toast.success(`Project "${result.project.name}" migrated from PostgreSQL`);
+            toast.success(t('toast.migrated', { name: result.project.name, product: 'PostgreSQL' }));
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2559,12 +2631,12 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
-      setSourceFailure(message);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2572,7 +2644,7 @@ export function CreateProjectDialog({
 
   /** Start a MySQL run: the connection and the picked tables go to the shared import queue. */
   async function handleImportMysql() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mysqlSource || mysqlProblem || !sourceTables || !selectionSummary) return;
     const form = mysqlForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2592,9 +2664,9 @@ export function CreateProjectDialog({
         tableTotal: sourceTables.length,
         cuts,
         trusted: form.trustCertificate,
-      }),
+      }, tLog),
     );
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -2607,14 +2679,14 @@ export function CreateProjectDialog({
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
-      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
       startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
       if (!dismissedDuringImportRef.current) setModalShowingImport(true);
       if (dismissedDuringImportRef.current) return;
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -2630,7 +2702,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mysqlResultLines(progress));
+          log(mysqlResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2639,24 +2711,24 @@ export function CreateProjectDialog({
           const issues = progress.warnings.length + progress.database.failedTables.length;
           if (issues > 0) {
             toast.warning(
-              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              t('toast.finishedMessages', { count: issues }),
               { duration: 8000 },
             );
           } else {
-            toast.success(`Project "${result.project.name}" migrated from MySQL`);
+            toast.success(t('toast.migrated', { name: result.project.name, product: 'MySQL' }));
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2664,12 +2736,12 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
-      setSourceFailure(message);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2677,7 +2749,7 @@ export function CreateProjectDialog({
 
   /** Start a SQL Server run: the connection and the picked tables go to the shared import queue. */
   async function handleImportMssql() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mssqlSource || mssqlProblem || !sourceTables || !selectionSummary) return;
     const form = mssqlForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2697,9 +2769,9 @@ export function CreateProjectDialog({
         tableTotal: sourceTables.length,
         cuts,
         trusted: form.trustCertificate,
-      }),
+      }, tLog),
     );
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -2712,14 +2784,14 @@ export function CreateProjectDialog({
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
-      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
       startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
       if (!dismissedDuringImportRef.current) setModalShowingImport(true);
       if (dismissedDuringImportRef.current) return;
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -2735,7 +2807,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mssqlResultLines(progress));
+          log(mssqlResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2744,24 +2816,24 @@ export function CreateProjectDialog({
           const issues = progress.warnings.length + progress.database.failedTables.length;
           if (issues > 0) {
             toast.warning(
-              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              t('toast.finishedMessages', { count: issues }),
               { duration: 8000 },
             );
           } else {
-            toast.success(`Project "${result.project.name}" migrated from SQL Server`);
+            toast.success(t('toast.migrated', { name: result.project.name, product: 'SQL Server' }));
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2769,12 +2841,12 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
-      setSourceFailure(message);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2782,7 +2854,7 @@ export function CreateProjectDialog({
 
   /** Start a PocketBase run: the connection and the picked collections go to the shared import queue. */
   async function handleImportPocketbase() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!pocketbaseSource || pocketbaseProblem || !sourceTables || !selectionSummary) return;
     const form = pocketbaseForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2802,9 +2874,9 @@ export function CreateProjectDialog({
         tableTotal: sourceTables.length,
         cuts,
         trusted: form.trustCertificate,
-      }),
+      }, tLog),
     );
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -2817,14 +2889,14 @@ export function CreateProjectDialog({
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
-      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
       startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
       if (!dismissedDuringImportRef.current) setModalShowingImport(true);
       if (dismissedDuringImportRef.current) return;
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -2840,7 +2912,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(pocketbaseResultLines(progress));
+          log(pocketbaseResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2849,24 +2921,24 @@ export function CreateProjectDialog({
           const issues = progress.warnings.length + progress.database.failedTables.length;
           if (issues > 0) {
             toast.warning(
-              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              t('toast.finishedMessages', { count: issues }),
               { duration: 8000 },
             );
           } else {
-            toast.success(`Project "${result.project.name}" migrated from PocketBase`);
+            toast.success(t('toast.migrated', { name: result.project.name, product: 'PocketBase' }));
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2874,12 +2946,12 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
-      setSourceFailure(message);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2887,7 +2959,7 @@ export function CreateProjectDialog({
 
   /** Start an Appwrite run: the connection and the picked collections go to the shared import queue. */
   async function handleImportAppwrite() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!appwriteSource || appwriteProblem || !sourceTables || !selectionSummary) return;
     const form = appwriteForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -2907,9 +2979,9 @@ export function CreateProjectDialog({
         tableTotal: sourceTables.length,
         cuts,
         trusted: form.trustCertificate,
-      }),
+      }, tLog),
     );
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -2922,14 +2994,14 @@ export function CreateProjectDialog({
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
-      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
       startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
       if (!dismissedDuringImportRef.current) setModalShowingImport(true);
       if (dismissedDuringImportRef.current) return;
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -2945,7 +3017,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(appwriteResultLines(progress));
+          log(appwriteResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -2954,24 +3026,24 @@ export function CreateProjectDialog({
           const issues = progress.warnings.length + progress.database.failedTables.length;
           if (issues > 0) {
             toast.warning(
-              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              t('toast.finishedMessages', { count: issues }),
               { duration: 8000 },
             );
           } else {
-            toast.success(`Project "${result.project.name}" migrated from Appwrite`);
+            toast.success(t('toast.migrated', { name: result.project.name, product: 'Appwrite' }));
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -2979,12 +3051,12 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
-      setSourceFailure(message);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -2992,7 +3064,7 @@ export function CreateProjectDialog({
 
   /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportMongo() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!mongoSource || mongoProblem) return;
     const form = mongoForm;
     const proposal = approvedProposal(mongoSource.proposal, selectedUnits);
@@ -3012,9 +3084,9 @@ export function CreateProjectDialog({
         proposal,
         summary,
         trusted: form.trustCertificate,
-      }),
+      }, tLog),
     );
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -3027,14 +3099,14 @@ export function CreateProjectDialog({
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
-      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
       startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
       if (!dismissedDuringImportRef.current) setModalShowingImport(true);
       if (dismissedDuringImportRef.current) return;
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -3050,7 +3122,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(mongoResultLines(progress));
+          log(mongoResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3058,24 +3130,24 @@ export function CreateProjectDialog({
           setView('result');
           const issues = progress.warnings.length + progress.database.failedTables.length;
           if (issues > 0 || dataNotMigrated(progress.notMigrated) > 0) {
-            toast.warning('Migration finished; some documents, indexes or fields did not come across. See the console.', {
+            toast.warning(t('toast.finishedMongodb'), {
               duration: 8000,
             });
           } else {
-            toast.success(`Project "${result.project.name}" migrated from MongoDB`);
+            toast.success(t('toast.migrated', { name: result.project.name, product: 'MongoDB' }));
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -3083,12 +3155,12 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
-      setSourceFailure(message);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -3096,7 +3168,7 @@ export function CreateProjectDialog({
 
   /** Start a Couchbase run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportCouchbase() {
-    setSourceFailure('');
+    setSourceFailure(null);
     if (!couchbaseSource || couchbaseProblem) return;
     const form = couchbaseForm;
     const proposal = approvedProposal(couchbaseSource.proposal, selectedUnits);
@@ -3116,9 +3188,9 @@ export function CreateProjectDialog({
         proposal,
         summary,
         trusted: form.trustCertificate,
-      }),
+      }, tLog),
     );
-    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    log([{ level: 'step', text: tLog('start.title') }, { level: 'info', text: tLog('start.sending') }]);
     importStartRef.current = Date.now();
     updatePercentAndEta(0);
 
@@ -3131,14 +3203,14 @@ export function CreateProjectDialog({
 
       setImportProjectName(result.project.name);
       setImportProjectId(result.project.id);
-      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      log([{ level: 'success', text: tLog('start.queued', { job: result.jobId, name: result.project.name }) }]);
       startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
       if (!dismissedDuringImportRef.current) setModalShowingImport(true);
       if (dismissedDuringImportRef.current) return;
 
       const es = api.projects.streamImportProgress(result.jobId, {
         onState: (state) => {
-          const line = queueStateLine(state);
+          const line = queueStateLine(state, tLog);
           if (line) log([line]);
         },
         onProgress: (data) => {
@@ -3154,7 +3226,7 @@ export function CreateProjectDialog({
               saveProjectSupabaseImportLog(result.project.id, progress);
             } catch {}
           }
-          log(couchbaseResultLines(progress));
+          log(couchbaseResultLines(serverTexts.report(progress), tLog));
           eventSourceRef.current = null;
           updatePercentAndEta(100);
           setImportResult(progress);
@@ -3162,24 +3234,24 @@ export function CreateProjectDialog({
           setView('result');
           const issues = progress.warnings.length + progress.database.failedTables.length;
           if (issues > 0 || dataNotMigrated(progress.notMigrated) > 0) {
-            toast.warning('Migration finished; some documents or fields did not come across. See the console.', {
+            toast.warning(t('toast.finishedDocuments'), {
               duration: 8000,
             });
           } else {
-            toast.success(`Project "${result.project.name}" migrated from Couchbase`);
+            toast.success(t('toast.migrated', { name: result.project.name, product: 'Couchbase' }));
           }
           onCreated();
         },
-        onFailed: (error) => {
+        onFailed: (error, code) => {
           stopEtaAnimation();
-          setImportEta('');
+          setImportElapsed(null);
           importPercentRef.current = 0;
           eventSourceRef.current = null;
-          const message = redact(error);
+          const message = redact(serverTexts.text(error, code));
           logProgress({ step: 'failed', detail: '', error: message });
-          toast.error(`Migration failed: ${message}`);
+          toast.error(t('toast.failed', { message }));
           clearSourceSecrets();
-          setSourceFailure(message);
+          setSourceFailure(sourceFailureOf({ message: error }, message));
           setLastRunFailed(true);
           setView('import');
         },
@@ -3187,12 +3259,12 @@ export function CreateProjectDialog({
       eventSourceRef.current = es;
     } catch (err: any) {
       stopEtaAnimation();
-      setImportEta('');
+      setImportElapsed(null);
       importPercentRef.current = 0;
-      const message = redact(err?.message || 'The request was refused');
-      log([{ level: 'error', text: `Could not start: ${message}` }]);
-      toast.error(`Migration failed: ${message}`);
-      setSourceFailure(message);
+      const message = redact(errorText(err, tErrors, { fallback: t('toast.refused') }));
+      log([{ level: 'error', text: tLog('start.failed', { message }) }]);
+      toast.error(t('toast.failed', { message }));
+      setSourceFailure(sourceFailureOf(err, message));
       setLastRunFailed(true);
       setView('import');
     }
@@ -3202,11 +3274,10 @@ export function CreateProjectDialog({
     if (batchRunning) {
       if (
         !(await confirmDialog({
-          title: 'Stop the migrations',
-          description:
-            'Stop now? The database being migrated is cancelled and its new project deleted. Databases already migrated keep their projects; the rest are not started.',
-          confirmText: 'Yes, stop',
-          cancelText: 'Keep running',
+          title: t('confirm.stopTitle'),
+          description: t('confirm.stopText'),
+          confirmText: t('confirm.stop'),
+          cancelText: t('confirm.keepRunning'),
           destructive: true,
         }))
       )
@@ -3218,7 +3289,7 @@ export function CreateProjectDialog({
         try {
           await api.projects.cancelImport(current.jobId);
         } catch {
-          log([{ level: 'error', text: 'The cancel request failed; the running migration may go on' }]);
+          log([{ level: 'error', text: tLog('start.stopFailed') }]);
         } finally {
           setCancelling(false);
         }
@@ -3229,12 +3300,12 @@ export function CreateProjectDialog({
     }
     if (
       !(await confirmDialog({
-        title: reimportJobRef.current ? 'Cancel re-import' : 'Cancel migration',
+        title: reimportJobRef.current ? t('confirm.cancelReimportTitle') : t('confirm.cancelTitle'),
         description: reimportJobRef.current
-          ? 'Cancel the re-import? Your basefyio project will remain; partially copied data may be incomplete.'
-          : 'Cancel the migration? The new project and everything copied into it will be deleted.',
-        confirmText: 'Yes, cancel',
-        cancelText: 'Keep running',
+          ? t('confirm.cancelReimportText')
+          : t('confirm.cancelText'),
+        confirmText: t('confirm.cancel'),
+        cancelText: t('confirm.keepRunning'),
         destructive: true,
       }))
     )
@@ -3244,12 +3315,12 @@ export function CreateProjectDialog({
       eventSourceRef.current?.close();
       eventSourceRef.current = null;
       await cancelImport();
-      toast.success('Migration cancelled');
+      toast.success(t('toast.cancelled'));
       resetState();
       onOpenChange(false);
     } catch {
-      log([{ level: 'error', text: 'The cancel request failed; the migration may still be running' }]);
-      toast.error('Failed to cancel the migration');
+      log([{ level: 'error', text: tLog('start.cancelFailed') }]);
+      toast.error(t('toast.cancelFailed'));
     } finally {
       setCancelling(false);
     }
@@ -3258,20 +3329,20 @@ export function CreateProjectDialog({
   async function handleImportExportZip(e: React.FormEvent) {
     e.preventDefault();
     if (!zipFile) {
-      toast.error('Please select an export ZIP file.');
+      toast.error(tCreate('zip.fileMissing'));
       return;
     }
     if (zipImportMode === 'override' && !zipExistingProjectId.trim()) {
-      toast.error('Please select a project to override.');
+      toast.error(tCreate('zip.projectMissing'));
       return;
     }
     if (zipImportMode === 'override' && zipConfirmName.trim() !== zipOverrideTargetName) {
-      toast.error('Type the project name to confirm the override.');
+      toast.error(tCreate('zip.confirmMissing'));
       return;
     }
 
     if (zipImportMode === 'duplicate' && zipNameMode === 'new' && !zipNewName.trim()) {
-      toast.error('Please enter a new project name.');
+      toast.error(tCreate('zip.nameMissing'));
       return;
     }
 
@@ -3289,17 +3360,26 @@ export function CreateProjectDialog({
 
       if (result.warnings.length > 0) {
         toast.warning(
-          `ZIP import completed with ${result.warnings.length} warning${result.warnings.length === 1 ? '' : 's'}: ${result.warnings[0]}`,
+          tCreate('zip.completedWarnings', { count: result.warnings.length, first: serverTexts.report(result).warnings[0] }),
         );
       } else {
-        toast.success(`Project "${result.project.name}" imported from ZIP.`);
+        toast.success(tCreate('zip.completed', { name: result.project.name }));
       }
       resetState();
       onCreated();
       onOpenChange(false);
       router.push(`/dashboard/projects/${result.project.id}`);
     } catch (err: any) {
-      toast.error(err.message || 'ZIP import failed');
+      if (answerWasLost(err) || isNetworkError(err)) {
+        // The server keeps importing after the connection is gone: a second import would make a second project.
+        toast.warning(
+          tCreate('zip.answerLost'),
+          { duration: 20_000 },
+        );
+        onCreated();
+      } else {
+        toast.error(errorText(err, tErrors, { fallback: tCreate('zip.failed') }));
+      }
     } finally {
       setZipImporting(false);
     }
@@ -3377,10 +3457,10 @@ export function CreateProjectDialog({
       log([
         ...cuts.slice(0, 5).map((c): ConsoleEntry => ({
           level: 'warn',
-          text: `Foreign key ${c.from} → ${c.to} would be left out: ${c.to} is not selected. "Add referenced tables" keeps it.`,
+          text: tLog('source.keyWouldBeCut', { from: c.from, to: c.to }),
         })),
         ...(cuts.length > 5
-          ? [{ level: 'warn' as const, text: `${cuts.length - 5} more foreign key(s) point at tables that are not selected` }]
+          ? [{ level: 'warn' as const, text: tLog('source.moreKeysCut', { count: cuts.length - 5 }) }]
           : []),
       ]);
     }, 800);
@@ -3407,108 +3487,108 @@ export function CreateProjectDialog({
     [firestoreSource, selectedUnits],
   );
   const firestoreBlocker = !keyFile
-    ? 'Choose the service account key file.'
+    ? tBlockers('chooseKey')
     : validating
-      ? 'Validating the source…'
+      ? tBlockers('validating')
       : !firestoreSource
-        ? 'Validate the source first.'
+        ? tBlockers('validateFirst')
         : selectedUnits.size === 0
-          ? 'Select at least one collection.'
+          ? tBlockers('selectCollection')
           : !proposalApproved
-            ? 'Approve the proposal first.'
+            ? tBlockers('approveFirst')
             : targetName.length < 2
-              ? 'Name the target project.'
+              ? tBlockers('nameTarget')
               : '';
   const pgBlocker = pgProblem
     ? pgProblem
     : validating
-      ? 'Testing the connection…'
+      ? tBlockers('testing')
       : awaitingDatabase(dbChoice, 'postgres')
-        ? batchPickBlocker(choiceFor(dbChoice, 'postgres')!, batchPrefix)
+        ? batchPickBlocker(choiceFor(dbChoice, 'postgres')!, batchPrefix, tBlockers)
         : !pgSource
-          ? 'Test the connection first.'
+          ? tBlockers('testFirst')
           : selectedTables.size === 0
-            ? 'Select at least one table.'
+            ? tBlockers('selectTable')
             : targetName.length < 2
-              ? 'Name the target project.'
+              ? tBlockers('nameTarget')
               : '';
   const mysqlBlocker = mysqlProblem
     ? mysqlProblem
     : validating
-      ? 'Testing the connection…'
+      ? tBlockers('testing')
       : awaitingDatabase(dbChoice, 'mysql')
-        ? batchPickBlocker(choiceFor(dbChoice, 'mysql')!, batchPrefix)
+        ? batchPickBlocker(choiceFor(dbChoice, 'mysql')!, batchPrefix, tBlockers)
         : !mysqlSource
-          ? 'Test the connection first.'
+          ? tBlockers('testFirst')
           : selectedTables.size === 0
-            ? 'Select at least one table.'
+            ? tBlockers('selectTable')
             : targetName.length < 2
-              ? 'Name the target project.'
+              ? tBlockers('nameTarget')
               : '';
   const mssqlBlocker = mssqlProblem
     ? mssqlProblem
     : validating
-      ? 'Testing the connection…'
+      ? tBlockers('testing')
       : awaitingDatabase(dbChoice, 'mssql')
-        ? batchPickBlocker(choiceFor(dbChoice, 'mssql')!, batchPrefix)
+        ? batchPickBlocker(choiceFor(dbChoice, 'mssql')!, batchPrefix, tBlockers)
         : !mssqlSource
-          ? 'Test the connection first.'
+          ? tBlockers('testFirst')
           : selectedTables.size === 0
-            ? 'Select at least one table.'
+            ? tBlockers('selectTable')
             : targetName.length < 2
-              ? 'Name the target project.'
+              ? tBlockers('nameTarget')
               : '';
   const pocketbaseBlocker = pocketbaseProblem
     ? pocketbaseProblem
     : validating
-      ? 'Testing the connection…'
+      ? tBlockers('testing')
       : !pocketbaseSource
-        ? 'Test the connection first.'
+        ? tBlockers('testFirst')
         : selectedTables.size === 0
-          ? 'Select at least one collection.'
+          ? tBlockers('selectCollection')
           : targetName.length < 2
-            ? 'Name the target project.'
+            ? tBlockers('nameTarget')
             : '';
   const appwriteBlocker = appwriteProblem
     ? appwriteProblem
     : validating
-      ? 'Testing the connection…'
+      ? tBlockers('testing')
       : !appwriteSource
-        ? 'Test the connection first.'
+        ? tBlockers('testFirst')
         : selectedTables.size === 0
-          ? 'Select at least one collection.'
+          ? tBlockers('selectCollection')
           : targetName.length < 2
-            ? 'Name the target project.'
+            ? tBlockers('nameTarget')
             : '';
   const mongoBlocker = mongoProblem
     ? mongoProblem
     : validating
-      ? 'Testing the connection…'
+      ? tBlockers('testing')
       : awaitingDatabase(dbChoice, 'mongodb')
-        ? batchPickBlocker(choiceFor(dbChoice, 'mongodb')!, batchPrefix)
+        ? batchPickBlocker(choiceFor(dbChoice, 'mongodb')!, batchPrefix, tBlockers)
         : !mongoSource
-          ? 'Test the connection first.'
+          ? tBlockers('testFirst')
           : selectedUnits.size === 0
-            ? 'Select at least one collection.'
+            ? tBlockers('selectCollection')
             : !proposalApproved
-              ? 'Approve the proposal first.'
+              ? tBlockers('approveFirst')
               : targetName.length < 2
-                ? 'Name the target project.'
+                ? tBlockers('nameTarget')
                 : '';
   const couchbaseBlocker = couchbaseProblem
     ? couchbaseProblem
     : validating
-      ? 'Testing the connection…'
+      ? tBlockers('testing')
       : awaitingDatabase(dbChoice, 'couchbase')
-        ? batchPickBlocker(choiceFor(dbChoice, 'couchbase')!, batchPrefix)
+        ? batchPickBlocker(choiceFor(dbChoice, 'couchbase')!, batchPrefix, tBlockers)
         : !couchbaseSource
-          ? 'Test the connection first.'
+          ? tBlockers('testFirst')
           : selectedUnits.size === 0
-            ? 'Select at least one collection.'
+            ? tBlockers('selectCollection')
             : !proposalApproved
-              ? 'Approve the proposal first.'
+              ? tBlockers('approveFirst')
               : targetName.length < 2
-                ? 'Name the target project.'
+                ? tBlockers('nameTarget')
                 : '';
   const couchbaseSummary = useMemo(
     () => (couchbaseSource ? summarizeProposal(couchbaseSource.proposal, couchbaseSource.collections, selectedUnits) : null),
@@ -3520,17 +3600,17 @@ export function CreateProjectDialog({
   );
   const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMssql ? mssqlBlocker : isPocketbase ? pocketbaseBlocker : isAppwrite ? appwriteBlocker : isMongo ? mongoBlocker : isCouchbase ? couchbaseBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
-      ? 'Enter the source connection.'
+      ? tProblems('connection')
       : validating
-        ? 'Validating the source…'
+        ? tBlockers('validating')
         : !validated
-          ? 'Validate the source first.'
+          ? tBlockers('validateFirst')
           : sourceTables && sourceTables.length > 0 && selectedTables.size === 0
-            ? 'Select at least one table.'
+            ? tBlockers('selectTable')
             : !reimportTarget && targetName.length < 2
-              ? 'Name the target project.'
+              ? tBlockers('nameTarget')
               : reimportMode === 'sync' && !databasePassword.trim()
-                ? 'A sync needs the database password.'
+                ? tBlockers('syncPassword')
                 : '';
   const canStart = view === 'import' && !startBlocker;
   // The picked data: how much, how big, and about how long, shown before Start.
@@ -3547,19 +3627,19 @@ export function CreateProjectDialog({
   ) : null;
   const pickedEstimate: { count: string; bytes: number | null; seconds: number | null } | null = batchDbs && batchSize
     ? {
-        count: `${batchDbs.length} ${batchNoun}s`,
+        count: t('start.databases', { noun: batchNoun, count: batchDbs.length }),
         bytes: batchSize.unknown === 0 && batchSize.bytes > 0 ? batchSize.bytes : null,
         seconds: batchSize.unknown === 0 && batchSize.seconds > 0 ? batchSize.seconds : null,
       }
     : documentSummary
     ? {
-        count: `${documentSummary.collections} collection${documentSummary.collections === 1 ? '' : 's'}`,
+        count: t('start.collections', { count: documentSummary.collections }),
         bytes: documentSummary.bytes,
         seconds: documentSummary.seconds,
       }
     : selectionSummary && selectionSummary.tables > 0
       ? {
-          count: `${selectionSummary.tables} ${isPocketbase || isAppwrite ? 'collection' : 'table'}${selectionSummary.tables === 1 ? '' : 's'}`,
+          count: t(isPocketbase || isAppwrite ? 'start.collections' : 'start.tables', { count: selectionSummary.tables }),
           bytes: selectionSummary.bytesUnknown === 0 && selectionSummary.bytes > 0 ? selectionSummary.bytes : null,
           seconds: estimateCopySeconds(selectionSummary),
         }
@@ -3568,16 +3648,26 @@ export function CreateProjectDialog({
     migrationSource === 'supabase' ? validated : !!(firestoreSource && migrationSource === 'firestore') || !!(pgSource && isPostgres) || !!(mysqlSource && isMysql) || !!(mssqlSource && isMssql) || !!(pocketbaseSource && isPocketbase) || !!(appwriteSource && isAppwrite) || !!(mongoSource && isMongo) || !!(couchbaseSource && isCouchbase);
   const stepsPicked = batchDbs ? true : documentSummary ? documentSummary.collections > 0 : sourceTables ? selectedTables.size > 0 : stepsConnected;
   const startLabel = batchDbs
-    ? `Start ${batchDbs.length} migrations`
+    ? t('start.batch', { count: batchDbs.length })
     : lastRunFailed
-    ? 'Retry'
+    ? t('start.retry')
     : reimportMode === 'sync'
-      ? 'Start sync'
+      ? t('start.sync')
       : reimportTarget
-        ? 'Start re-import'
-        : 'Start migration';
-  const teamName = teams.find((t) => t.id === targetTeamId)?.name;
-  const runNoun = reimportMode === 'sync' ? 'Sync' : reimportTarget ? 'Re-import' : 'Migration';
+        ? t('start.reimport')
+        : t('start.migration');
+  const limitText = tCreate('limit.text', {
+    named: targetTeam ? 'yes' : 'no',
+    name: targetTeam?.name ?? '',
+    count: teamProjectCount ?? 0,
+    max: planLimits?.maxProjects ?? 0,
+    plan: planLimits?.displayName ?? '',
+  });
+  /** One line of "Not copied": the server's kinds, each with its count when it gave one. */
+  const kindsText = (entries: readonly { kind: string; count: number }[]) =>
+    formatList(entries.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`));
+  const teamName = teams.find((team) => team.id === targetTeamId)?.name;
+  const run = reimportMode === 'sync' ? 'sync' : reimportTarget ? 'reimport' : 'migration';
   const activeSourceIsDocument = MIGRATION_SOURCES.find((src) => src.id === migrationSource)?.kind === 'document';
   // Optional sources the server has not switched on are not offered; PostgreSQL then stays in the "soon" line.
   const shownSources = MIGRATION_SOURCES.filter((src) => src.id !== 'firestore' || firestoreShown).map((src) =>
@@ -3602,22 +3692,39 @@ export function CreateProjectDialog({
   // "N tables, N indexes, N foreign keys": indexes are known from a direct listing, and keys only
   // come across over the direct connection.
   const createdSummary = selectionSummary
-    ? [
-        `${selectionSummary.tables} table${selectionSummary.tables === 1 ? '' : 's'}`,
-        ...(selectionSummary.indexes != null ? [countOrSkipped(selectionSummary.indexes, 'index', 'indexes')] : []),
-        ...(passwordGiven ? [countOrSkipped(selectionSummary.foreignKeys, 'foreign key', 'foreign keys')] : []),
-      ].join(', ')
+    ? formatList([
+        t('created.tables', { count: selectionSummary.tables }),
+        ...(selectionSummary.indexes == null
+          ? []
+          : [selectionSummary.indexes === 'skipped' ? t('created.indexesSkipped') : t('created.indexes', { count: selectionSummary.indexes })]),
+        ...(!passwordGiven
+          ? []
+          : [selectionSummary.foreignKeys === 'skipped' ? t('created.foreignKeysSkipped') : t('created.foreignKeys', { count: selectionSummary.foreignKeys })]),
+      ])
     : '';
+  /** The arguments of created.rows, created.documents and created.records. */
+  const createdValues = {
+    b: emphasis,
+    known: selectionSummary && selectionSummary.rowsUnknown < selectionSummary.tables ? 'yes' : 'no',
+    summary: createdSummary,
+    rows: selectionSummary?.rows ?? 0,
+  };
+  const projectValues = { b: emphasis, name: targetName || t('created.noName') };
+  const documentProjectLine = teamName
+    ? t.rich('created.documentProjectIn', { ...projectValues, team: teamName })
+    : t.rich('created.documentProject', projectValues);
+  const relationalProjectLine = teamName
+    ? t.rich('created.relationalProjectIn', { ...projectValues, team: teamName })
+    : t.rich('created.relationalProject', projectValues);
   // The warning about foreign keys a pick would cut, with the button that keeps them; both relational sources use it.
   const cutNotice =
     validated && sourceTables && cuts.length > 0 ? (
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
         <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1">
-          {cuts.length === 1
-            ? '1 foreign key points at a table that is not selected and would be left out'
-            : `${cuts.length} foreign keys point at tables that are not selected and would be left out`}
-          {cuts.length <= 3 ? `: ${cuts.map((c) => `${c.from} → ${c.to}`).join(', ')}` : ''}.
+          {cuts.length <= 3
+            ? t('cut.warningKeys', { count: cuts.length, keys: formatList(cuts.map((c) => `${c.from} → ${c.to}`)) })
+            : t('cut.warning', { count: cuts.length })}
         </span>
         <Button
           type="button"
@@ -3625,7 +3732,7 @@ export function CreateProjectDialog({
           size="xs"
           onClick={() => setSelectedTables(withReferencedTables(sourceTables, selectedTables))}
         >
-          Add referenced tables
+          {t('cut.add')}
         </Button>
       </div>
     ) : null;
@@ -3681,11 +3788,10 @@ export function CreateProjectDialog({
                   className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive"
                   data-testid="project-limit-reached-step1"
                 >
-                  {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of {planLimits.maxProjects}{' '}
-                  projects on the {planLimits.displayName} plan, so a new project cannot be created. Upgrade the plan or delete a project to make room.
+                  {limitText}
                   <div className="mt-2">
                     <Button asChild size="sm">
-                      <Link href={billingPlansPath(targetTeam)}>Upgrade</Link>
+                      <Link href={billingPlansPath(targetTeam)}>{tCreate('limit.upgrade')}</Link>
                     </Button>
                   </div>
                 </div>
@@ -3697,9 +3803,9 @@ export function CreateProjectDialog({
         {view === 'advisor' && (
           <>
             <DialogHeader>
-              <DialogTitle>Find the right database</DialogTitle>
+              <DialogTitle>{tCreate('advisor.title')}</DialogTitle>
               <DialogDescription>
-                A few quick questions about what you&apos;re building — no technical jargon.
+                {tCreate('advisor.description')}
               </DialogDescription>
             </DialogHeader>
             <DatabaseAdvisor
@@ -3721,21 +3827,21 @@ export function CreateProjectDialog({
                   type="button"
                   onClick={() => setView('db-type')}
                   className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label="Back"
+                  aria-label={tCreate('form.back')}
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
-                <DialogTitle>Create a new project</DialogTitle>
+                <DialogTitle>{tCreate('form.title')}</DialogTitle>
               </div>
               <DialogDescription>
-                Step 2 of 2 — Your project gets its own database and an authentication realm.
+                {tCreate('form.description')}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleCreate} className="space-y-5" data-testid="create-project-form">
               {advisorTemplate && (
                 <div className="rounded-lg border bg-muted/40 p-3 text-xs" data-testid="advisor-template-note">
-                  <p className="font-medium">Suggested starter: {advisorTemplate.templateName}</p>
+                  <p className="font-medium">{tCreate('form.starter', { name: advisorTemplate.templateName })}</p>
                   {(databaseType ?? 'RELATIONAL') === 'RELATIONAL' ? (
                     <label className="mt-2 flex items-start gap-2 text-muted-foreground">
                       <input
@@ -3746,31 +3852,29 @@ export function CreateProjectDialog({
                         data-testid="advisor-create-starter"
                       />
                       <span>
-                        Create these tables with the project: {advisorTemplate.entities.join(', ')}. Each gets an
-                        id, an owner and a creation time; change them freely later.
+                        {tCreate('form.starterTables', { tables: formatList(advisorTemplate.entities) })}
                       </span>
                     </label>
                   ) : (
                     <p className="mt-1 text-muted-foreground">
-                      {advisorTemplate.entities.join(', ')}. The project is created empty; add these
-                      collections once it is ready.
+                      {tCreate('form.starterCollections', { collections: formatList(advisorTemplate.entities) })}
                     </p>
                   )}
                 </div>
               )}
               {!reimportTarget && (
-                <FormRow label={orgNoun.noun} htmlFor="project-org">
+                <FormRow label={tCreate('form.organization', { org: orgNoun.org })} htmlFor="project-org">
                   <Select value={targetTeamId} onValueChange={(v) => setTargetTeamId(v)}>
-                    <SelectTrigger id="project-org" aria-label={orgNoun.noun}>
-                      <SelectValue placeholder={`Choose ${orgNoun.on ? 'an organization' : 'a team'}`} />
+                    <SelectTrigger id="project-org" aria-label={tCreate('form.organization', { org: orgNoun.org })}>
+                      <SelectValue placeholder={tCreate('form.chooseOrganization', { org: orgNoun.org })} />
                     </SelectTrigger>
                     <SelectContent>
-                      {teams.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
+                      {teams.map((team) => (
+                        <SelectItem key={team.id} value={team.id}>
                           <span className="flex items-center gap-2">
-                            <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{t.name}</span>
-                            {customerPlanLabel(t.plan, profile?.role === 'ROOT') && (
-                              <Badge variant="secondary" className="text-xs">{customerPlanLabel(t.plan, profile?.role === 'ROOT')}</Badge>
+                            <span className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">{team.name}</span>
+                            {customerPlanLabel(team.plan, profile?.role === 'ROOT') && (
+                              <Badge variant="secondary" className="text-xs">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</Badge>
                             )}
                           </span>
                         </SelectItem>
@@ -3778,7 +3882,7 @@ export function CreateProjectDialog({
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    The project is created in this {orgNoun.lower} and its members get access.
+                    {tCreate('form.organizationHint', { org: orgNoun.org })}
                   </p>
                 </FormRow>
               )}
@@ -3789,36 +3893,38 @@ export function CreateProjectDialog({
                   className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive"
                   data-testid="project-limit-reached"
                 >
-                  {targetTeam?.name ?? 'This organization'} already has {teamProjectCount} of{' '}
-                  {planLimits.maxProjects} projects on the {planLimits.displayName} plan, so a new project cannot be
-                  created. Upgrade the plan or delete a project to make room.
+                  {limitText}
                   <div className="mt-2">
                     <Button asChild size="sm">
-                      <Link href={billingPlansPath(targetTeam)}>Upgrade</Link>
+                      <Link href={billingPlansPath(targetTeam)}>{tCreate('limit.upgrade')}</Link>
                     </Button>
                   </div>
                 </div>
               )}
 
               {githubStatus?.oauthConfigured && (
-                <FormRow label="GitHub" hint="Optional">
+                <FormRow label="GitHub" hint={tCreate('form.optional')}>
                   {githubStatus.connected && !githubStatus.expired ? (
                     <p className="flex h-10 items-center text-sm">
-                      Connected as <span className="ml-1 font-medium">@{githubStatus.login}</span>
+                      {tCreate.rich('form.githubConnected', {
+                        // The API answers a connected account with its login.
+                        login: (chunks) => <span className="ml-1 font-medium">{chunks}</span>,
+                        account: githubStatus.login ?? '',
+                      })}
                     </p>
                   ) : (
                     <Button type="button" variant="outline" onClick={() => void connectGitHub()} disabled={githubConnecting}>
                       {githubConnecting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Connect GitHub
+                      {tCreate('form.githubConnect')}
                     </Button>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    Connect the {orgNoun.lower}&apos;s GitHub account to link a repository and preview branches to this project.
+                    {tCreate('form.githubHint', { org: orgNoun.org })}
                   </p>
                 </FormRow>
               )}
 
-              <FormRow label="Project name" htmlFor="project-name">
+              <FormRow label={tCreate('form.name')} htmlFor="project-name">
                 <Input
                   id="project-name"
                   value={name}
@@ -3829,26 +3935,28 @@ export function CreateProjectDialog({
                   maxLength={64}
                 />
                 <p className="text-xs text-muted-foreground">
-                  2–64 characters. The project URL identifier is generated from the name (lowercase letters, numbers and hyphens).
+                  {tCreate('form.nameHint')}
                 </p>
               </FormRow>
 
-              <FormRow label="Compute size" htmlFor="project-compute">
+              <FormRow label={tCreate('form.compute')} htmlFor="project-compute">
                 <Select value={computeTier} onValueChange={(v) => setComputeTier(v as ComputeTierId)}>
-                  <SelectTrigger id="project-compute" aria-label="Compute size">
+                  <SelectTrigger id="project-compute" aria-label={tCreate('form.compute')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {computeTierOptions.map((t) => (
-                      <SelectItem key={t.id} value={t.id} disabled={!t.available || t.vcpu !== null}>
+                    {computeTierOptions.map((tier) => (
+                      <SelectItem key={tier.id} value={tier.id} disabled={!tier.available || tier.vcpu !== null}>
                         <span className="flex flex-wrap items-center gap-x-2">
                           <span>
-                            {t.vcpu === null ? 'Shared compute' : `${t.label} · ${t.vcpu} vCPU · ${t.memoryGb} GB`}
+                            {tier.vcpu === null
+                              ? tCreate('form.computeShared')
+                              : tCreate('form.computeSize', { size: tier.label, vcpu: tier.vcpu, memory: tier.memoryGb ?? '' })}
                           </span>
-                          {t.vcpu !== null ? (
-                            <span className="text-xs text-muted-foreground">Coming soon</span>
+                          {tier.vcpu !== null ? (
+                            <span className="text-xs text-muted-foreground">{tCreate('form.comingSoon')}</span>
                           ) : (
-                            t.reason && <span className="text-xs text-muted-foreground">{t.reason}</span>
+                            tier.reason && <span className="text-xs text-muted-foreground">{tier.reason}</span>
                           )}
                         </span>
                       </SelectItem>
@@ -3856,8 +3964,7 @@ export function CreateProjectDialog({
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Shared compute: your database runs on a shared SQL database server. Dedicated sizes reserve CPU and
-                  memory for this project alone; a size marked &ldquo;Coming soon&rdquo; cannot be chosen yet.
+                  {tCreate('form.computeHint')}
                 </p>
               </FormRow>
 
@@ -3865,52 +3972,53 @@ export function CreateProjectDialog({
                 <ProjectPlanSummary
                   planDisplayName={customerPlanLabel(targetTeam.plan, profile?.role === 'ROOT')}
                   limits={planLimits}
-                  compute={computeTierOptions.find((t) => t.id === computeTier) ?? null}
+                  compute={computeTierOptions.find((tier) => tier.id === computeTier) ?? null}
                 />
               )}
 
-              <FormRow label="Database password" htmlFor="project-db-password">
+              <FormRow label={tCreate('form.password')} htmlFor="project-db-password">
                 <div className="flex gap-2">
                   <div className="min-w-0 flex-1">
                     <PasswordInput
                       id="project-db-password"
                       value={dbPassword}
                       onChange={(e) => setDbPassword(e.target.value)}
-                      placeholder="Leave empty to generate one"
+                      placeholder={tCreate('form.passwordPlaceholder')}
                       autoComplete="new-password"
                       maxLength={128}
                     />
                   </div>
-                  <Button type="button" variant="outline" onClick={() => setDbPassword(generateDbPassword())}>
-                    Generate
+                  <Button type="button" variant="outline" onClick={() => setDbPassword(strongPassword(32, '-_.~'))}>
+                    {tCreate('form.generate')}
                   </Button>
                 </div>
                 {dbPassword.trim() === '' ? (
                   <p className="text-xs text-muted-foreground">
-                    A strong password is generated if you leave this empty. You can reset it later in the
-                    project&apos;s database settings.
+                    {tCreate('form.passwordHint')}
                   </p>
                 ) : passwordProblems(dbPassword.trim()).length === 0 ? (
-                  <p className="text-xs text-success-text">Strong password. Store it somewhere safe.</p>
+                  <p className="text-xs text-success-text">{tCreate('form.passwordStrong')}</p>
                 ) : (
-                  <p className="text-xs text-destructive">Needs {passwordProblems(dbPassword.trim()).join(', ')}.</p>
+                  <p className="text-xs text-destructive">{tCreate('form.passwordNeeds', {
+                      rules: formatList(passwordProblems(dbPassword.trim()).map((rule) => tCreate(`passwordRules.${rule}`))),
+                    })}</p>
                 )}
               </FormRow>
 
-              <FormRow label="Region" htmlFor="project-region">
+              <FormRow label={tCreate('form.region')} htmlFor="project-region">
                 <Select value="eu-central" onValueChange={() => {}}>
-                  <SelectTrigger id="project-region" aria-label="Region">
+                  <SelectTrigger id="project-region" aria-label={tCreate('form.region')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {REGION_OPTIONS.map((r) => (
-                      <SelectItem key={r.id} value={r.id}>{r.label}</SelectItem>
+                      <SelectItem key={r.id} value={r.id}>{tCreate(`regions.${r.label}`)}</SelectItem>
                     ))}
                     {COMING_SOON_REGIONS.map((r) => (
-                      <SelectItem key={r} value={`soon-${r}`} disabled>
+                      <SelectItem key={r.value} value={r.value} disabled>
                         <span className="flex items-center gap-2">
-                          <span>{r}</span>
-                          <span className="text-xs text-muted-foreground">Coming soon</span>
+                          <span>{tCreate(`regions.${r.label}`)}</span>
+                          <span className="text-xs text-muted-foreground">{tCreate('form.comingSoon')}</span>
                         </span>
                       </SelectItem>
                     ))}
@@ -3919,7 +4027,7 @@ export function CreateProjectDialog({
               </FormRow>
 
               {(databaseType ?? 'RELATIONAL') === 'RELATIONAL' && (
-                <FormRow label="Data access" hint="You can change these later in the project settings.">
+                <FormRow label={tCreate('form.dataAccess')} hint={tCreate('form.dataAccessHint')}>
                   <DataAccessCheckboxes
                     idPrefix="create-data-access"
                     value={dataAccess}
@@ -3930,27 +4038,27 @@ export function CreateProjectDialog({
 
               <details className="group rounded-md border">
                 <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                  Advanced configuration
-                  <span className="text-xs text-muted-foreground group-open:hidden">Show</span>
-                  <span className="hidden text-xs text-muted-foreground group-open:inline">Hide</span>
+                  {tCreate('form.advanced')}
+                  <span className="text-xs text-muted-foreground group-open:hidden">{tCreate('form.show')}</span>
+                  <span className="hidden text-xs text-muted-foreground group-open:inline">{tCreate('form.hide')}</span>
                 </summary>
                 <div className="space-y-4 border-t px-3 py-3">
-                  <FormRow label="Description" htmlFor="project-desc" hint="Optional">
+                  <FormRow label={tCreate('form.projectDescription')} htmlFor="project-desc" hint={tCreate('form.optional')}>
                     <Input
                       id="project-desc"
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      placeholder="A short description"
+                      placeholder={tCreate('form.projectDescriptionPlaceholder')}
                       maxLength={256}
                     />
                   </FormRow>
-                  <FormRow label="Database type">
+                  <FormRow label={tCreate('form.databaseType')}>
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary" className="text-xs">
-                        {databaseType === 'NOSQL' ? 'NoSQL · Document store' : 'Relational · PostgreSQL'}
+                        {databaseType === 'NOSQL' ? tCreate('form.typeNosql') : tCreate('form.typeRelational')}
                       </Badge>
                       <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => setView('db-type')}>
-                        Change
+                        {tCreate('form.change')}
                       </Button>
                     </div>
                   </FormRow>
@@ -3959,22 +4067,25 @@ export function CreateProjectDialog({
 
               {freePlanMaxProjects !== null && (
                 <div className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground" data-testid="free-plan-note">
-                  <p className="mb-0.5 font-medium text-foreground">Need a free project?</p>
+                  <p className="mb-0.5 font-medium text-foreground">{tCreate('freePlan.title')}</p>
                   <p>
-                    {orgNoun.on ? 'An organization' : 'A team'} on the Free plan can have up to {freePlanMaxProjects}{' '}
-                    projects.{' '}
-                    {orgNoun.on ? (
-                      <a href="/dashboard/org/new" className="font-medium text-link underline-offset-2 hover:underline">
-                        Create a free organization
-                      </a>
-                    ) : (
-                      'Create a free team from the team menu at the top of the page'
-                    )}{' '}
-                    to use them.
+                    {tCreate.rich('freePlan.text', {
+                      org: orgNoun.org,
+                      max: freePlanMaxProjects,
+                      link: (chunks) => (
+                        <a href="/dashboard/org/new" className="font-medium text-link underline-offset-2 hover:underline">
+                          {chunks}
+                        </a>
+                      ),
+                    })}
                   </p>
                   {targetTeam?.plan?.name === 'free' && (
                     <p className="mt-1">
-                      {targetTeam.name} has {targetTeam.projectCount} of {freePlanMaxProjects}.
+                      {tCreate('freePlan.used', {
+                        name: targetTeam.name,
+                        count: targetTeam.projectCount ?? '',
+                        max: freePlanMaxProjects,
+                      })}
                     </p>
                   )}
                 </div>
@@ -3987,19 +4098,16 @@ export function CreateProjectDialog({
                   aria-live="polite"
                   data-testid="create-project-progress"
                 >
-                  <p className="font-medium text-foreground">Creating your project…</p>
+                  <p className="font-medium text-foreground">{tCreate('progress.title')}</p>
                   <p>
-                    Your project gets its own PostgreSQL database, its own sign-in realm and API keys, and the starting
-                    schema, all created on the server for you. That is why it can take a
-                    while, and longer when the server is busy. Keep this window open: you are taken to the project when
-                    it is ready, and it appears in your project list. Do not press Create again.
+                    {tCreate('progress.text')}
                   </p>
                 </div>
               )}
 
               <DialogFooter className="gap-2">
                 <Button type="button" variant="outline" onClick={() => setView('db-type')} disabled={loading}>
-                  Back
+                  {tCreate('form.back')}
                 </Button>
                 <Button
                   type="submit"
@@ -4010,7 +4118,7 @@ export function CreateProjectDialog({
                     (dbPassword.trim() !== '' && passwordProblems(dbPassword.trim()).length > 0)
                   }
                 >
-                  {loading ? 'Creating...' : 'Create project'}
+                  {loading ? tCreate('form.creating') : tCreate('form.create')}
                 </Button>
               </DialogFooter>
             </form>
@@ -4028,7 +4136,7 @@ export function CreateProjectDialog({
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => (reimportTarget ? handleOpenChange(false) : setView('db-type'))}
-                    aria-label={reimportTarget ? 'Close' : 'Back'}
+                    aria-label={reimportTarget ? t('close') : t('back')}
                   >
                     <ArrowLeft />
                   </Button>
@@ -4042,62 +4150,49 @@ export function CreateProjectDialog({
                 <DialogTitle>
                   {batch && view === 'result'
                     ? batchCounts(batch).done < batch.items.length
-                      ? 'Migrations finished with failures'
-                      : 'Migrations complete'
+                      ? t('title.batchFailures')
+                      : t('title.batchComplete')
                     : batch && view === 'importing'
-                      ? `Migrating ${batch.items.length} ${batchNoun}s`
+                      ? t('title.batchRunning', { noun: batchNoun, count: batch.items.length })
                     : view === 'result'
                     ? importResultHasIssues
-                      ? `${runNoun} finished with issues`
-                      : `${runNoun} complete`
+                      ? t('title.issues', { run })
+                      : t('title.complete', { run })
                     : view === 'importing'
                       ? reimportMode === 'sync'
-                        ? 'Syncing from Supabase'
+                        ? t('title.runningSync')
                         : reimportTarget
-                          ? 'Re-importing from Supabase'
-                          : 'Migration running'
+                          ? t('title.runningReimport')
+                          : t('title.running')
                       : reimportMode === 'sync'
-                        ? 'Sync changes from Supabase'
+                        ? t('title.sync')
                         : reimportTarget
-                          ? 'Re-import from Supabase'
-                          : 'Migration from other databases'}
+                          ? t('title.reimport')
+                          : t('title.import')}
                 </DialogTitle>
               </div>
               <DialogDescription>
                 {batch && view === 'result' ? (
-                  `${batchCounts(batch).done} of ${batch.items.length} ${batchNoun}s migrated, each into its own new project. The list links to them and says why any did not finish.`
+                  t('description.batchResult', { noun: batchNoun, done: batchCounts(batch).done, total: batch.items.length })
                 ) : batch && view === 'importing' ? (
-                  `One ${batchNoun} at a time, each into its own new project. Every step is written to the console. Keep this window open until the last one ends.`
+                  t('description.batchRunning', { noun: batchNoun })
                 ) : view === 'result' ? (
-                  <>
-                    Project &ldquo;{importProjectName}&rdquo;{' '}
-                    {importResultHasIssues
-                      ? 'is ready, but some steps reported errors or warnings. The console lists them.'
-                      : 'is ready. The console has the full report.'}
-                  </>
+                  t(importResultHasIssues ? 'description.issues' : 'description.complete', { name: importProjectName })
                 ) : view === 'importing' ? (
-                  'Every step is written to the console as it happens. You can minimize this and keep working.'
+                  t('description.running')
                 ) : reimportMode === 'sync' && reimportTarget ? (
-                  <>
-                    Fetch what your Supabase project has gained since the last import into{' '}
-                    <span className="font-medium text-foreground">{reimportTarget.projectName}</span>. Rows, files and
-                    users already here are left untouched, so this takes minutes rather than hours.
-                  </>
+                  t.rich('description.sync', { b: emphasis, name: reimportTarget.projectName })
                 ) : reimportTarget ? (
-                  <>
-                    Pull data again from your Supabase project into{' '}
-                    <span className="font-medium text-foreground">{reimportTarget.projectName}</span>. Existing
-                    imported tables are replaced when names match; auth and storage are synced again.
-                  </>
+                  t.rich('description.reimport', { b: emphasis, name: reimportTarget.projectName })
                 ) : (
-                  'A migration connects directly to the server your data lives on. Pick the source and its tables, check the new project, then start. The source is only read, never changed.'
+                  t('description.import')
                 )}
               </DialogDescription>
             </DialogHeader>
             {view === 'importing' && !batch && (
               <Button
-                aria-label="Minimize"
-                title="Minimize: the migration keeps running"
+                aria-label={t('minimize')}
+                title={t('minimizeHint')}
                 type="button"
                 variant="ghost"
                 size="icon-sm"
@@ -4108,23 +4203,24 @@ export function CreateProjectDialog({
               </Button>
             )}
 
-            <form onSubmit={handleImport} className="flex shrink-0 flex-col mig:flex-1 mig:shrink" aria-label="Migration">
+            <form onSubmit={handleImport} className="flex shrink-0 flex-col mig:flex-1 mig:shrink" aria-label={t('formLabel')}>
               <MigrationPanes
                 source={
                   <section aria-labelledby="mig-source-h" className="space-y-3 rounded-lg border bg-card p-3.5 !shadow-none">
                     <div className="space-y-0.5">
-                      <h3 id="mig-source-h" className="text-sm font-semibold">Source</h3>
+                      <h3 id="mig-source-h" className="text-sm font-semibold">{t('source.title')}</h3>
                     </div>
                     <fieldset disabled={view !== 'import'} className="min-w-0 space-y-3">
                       <fieldset className="min-w-0 space-y-1.5">
                         <MigrationSteps state={{ connected: stepsConnected, picked: stepsPicked, ready: view === 'import' && !startBlocker }} />
-                        <legend className="mb-1.5 mt-2 text-sm font-medium">Source type</legend>
+                        <legend className="mb-1.5 mt-2 text-sm font-medium">{t('source.type')}</legend>
                         <Select
                           value={migrationSource}
                           onValueChange={(value) => {
                             const next = value as MigrationSourceId;
 
                                 if (next === migrationSource) return;
+                                dropSourceTest();
                                 // The tested listing and the pick belong to one source; PostgreSQL has its own.
                                 if (next === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
                                 if (next === 'mysql' || next === 'mariadb' || isMysql) invalidateMysql();
@@ -4143,12 +4239,12 @@ export function CreateProjectDialog({
                                                             setMigrationSource(next);
                           }}
                         >
-                          <SelectTrigger id="migration-source" aria-label="Source type">
-                            <SelectValue placeholder="Choose a source" />
+                          <SelectTrigger id="migration-source" aria-label={t('source.type')}>
+                            <SelectValue placeholder={t('source.choose')} />
                           </SelectTrigger>
                           <SelectContent>
                             {shownSources.filter((src) => src.available).map((src) => (
-                              <SelectItem key={src.id} value={src.id} title={src.hint}>
+                              <SelectItem key={src.id} value={src.id} title={t(`hints.${src.id}`)}>
                                 <span className="flex items-center gap-2">
                                   <MigrationSourceMark id={src.id} />
                                   {src.name}
@@ -4159,8 +4255,7 @@ export function CreateProjectDialog({
                         </Select>
                         {shownSources.some((src) => !src.available) && (
                           <p className="text-xs text-muted-foreground">
-                            More sources soon:{' '}
-                            {shownSources.filter((src) => !src.available).map((src) => src.name).join(', ')}.
+                            {t('source.soon', { names: formatList(shownSources.filter((src) => !src.available).map((src) => src.name)) })}
                           </p>
                         )}
                       </fieldset>
@@ -4168,16 +4263,16 @@ export function CreateProjectDialog({
                       {isPostgres ? (
                         <>
                           <p className="text-xs text-muted-foreground">
-                            Copy a PostgreSQL database into a new basefyio project. The source is only read.
+                            {t('postgres.intro')}
                           </p>
 
                           <fieldset className="min-w-0 space-y-1.5">
-                            <legend className="mb-1.5 text-sm font-medium">Connect with</legend>
+                            <legend className="mb-1.5 text-sm font-medium">{tMigration('connection.connectWith')}</legend>
                             <div className="flex flex-wrap gap-2">
                               {(
                                 [
-                                  ['string', 'Connection string'],
-                                  ['fields', 'Separate fields'],
+                                  ['string', tMigration('connection.connectionString')],
+                                  ['fields', tMigration('connection.separateFields')],
                                 ] as const
                               ).map(([mode, label]) => (
                                 <label
@@ -4200,7 +4295,7 @@ export function CreateProjectDialog({
 
                           {pgForm.mode === 'string' ? (
                             <div className="space-y-2">
-                              <Label htmlFor="pg-connection-string">Connection string</Label>
+                              <Label htmlFor="pg-connection-string">{tMigration('connection.connectionString')}</Label>
                               <PasswordInput
                                 id="pg-connection-string"
                                 value={pgForm.connectionString}
@@ -4218,16 +4313,14 @@ export function CreateProjectDialog({
                                 aria-describedby="pg-connection-hint"
                               />
                               <p id="pg-connection-hint" className="text-xs text-muted-foreground">
-                                Without a database name in it, Test connection lists the databases on the server to pick
-                                one or several (one new project each). It carries the password, so it is masked, sent once over
-                                TLS and not saved. Percent-encode special characters in the password.
+                                {t('postgres.stringHint')}
                               </p>
                             </div>
                           ) : (
                             <>
                               <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
                                 <div className="min-w-0 space-y-2">
-                                  <Label htmlFor="pg-host">Host</Label>
+                                  <Label htmlFor="pg-host">{tMigration('connection.host')}</Label>
                                   <Input
                                     id="pg-host"
                                     value={pgForm.host}
@@ -4242,7 +4335,7 @@ export function CreateProjectDialog({
                                   />
                                 </div>
                                 <div className="space-y-2">
-                                  <Label htmlFor="pg-port">Port</Label>
+                                  <Label htmlFor="pg-port">{tMigration('connection.port')}</Label>
                                   <Input
                                     id="pg-port"
                                     value={pgForm.port}
@@ -4257,12 +4350,12 @@ export function CreateProjectDialog({
                               </div>
                               {parsePort(pgForm.port) == null && (
                                 <p id="pg-port-error" className="text-xs text-danger-text">
-                                  The port must be a number from 1 to 65535.
+                                  {tMigration('connection.portInvalid')}
                                 </p>
                               )}
                               <div className="space-y-2">
                                 <Label htmlFor="pg-database">
-                                  Database <span className="font-normal text-muted-foreground">(optional)</span>
+                                  {tMigration.rich('connection.database', { optional })}
                                 </Label>
                                 <Input
                                   id="pg-database"
@@ -4277,11 +4370,11 @@ export function CreateProjectDialog({
                                   aria-describedby="pg-database-hint"
                                 />
                                 <p id="pg-database-hint" className="text-xs text-muted-foreground">
-                                  {DATABASE_FIELD_HINT}
+                                  {tMigration('connection.databaseHint')}
                                 </p>
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor="pg-user">User</Label>
+                                <Label htmlFor="pg-user">{tMigration('connection.user')}</Label>
                                 <Input
                                   id="pg-user"
                                   value={pgForm.user}
@@ -4298,7 +4391,7 @@ export function CreateProjectDialog({
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label htmlFor="pg-password">Password</Label>
+                                <Label htmlFor="pg-password">{tMigration('connection.password')}</Label>
                                 <PasswordInput
                                   id="pg-password"
                                   value={pgForm.password}
@@ -4325,33 +4418,33 @@ export function CreateProjectDialog({
                                   log([
                                     {
                                       level: 'warn',
-                                      text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                      text: tLog('source.trustServer'),
                                     },
                                   ]);
                                 }
                               }}
                             />
                             <span className="min-w-0">
-                              <span className="font-medium text-foreground">Trust this certificate</span>
+                              <span className="font-medium text-foreground">{tMigration('connection.trust')}</span>
                               <span className="mt-0.5 block text-muted-foreground">
-                                The connection stays encrypted but the server&apos;s certificate is not checked. Use this
-                                only for a self-signed server you control.
+                                {tMigration('connection.trustSelfSigned')}
                               </span>
                             </span>
                           </label>
 
                           <details className="text-xs text-muted-foreground">
                             <summary className="cursor-pointer select-none hover:text-foreground">
-                              Server CA certificate (optional)
+                              {tMigration('connection.serverCa')}
                             </summary>
                             <div className="mt-2 space-y-1.5">
-                              <Label htmlFor="pg-ca" className="text-xs">CA certificate (PEM)</Label>
+                              <Label htmlFor="pg-ca" className="text-xs">{tMigration('connection.caPem')}</Label>
                               <Textarea
                                 id="pg-ca"
                                 value={pgForm.caCertificate}
                                 onChange={(e) => updatePg({ caCertificate: e.target.value })}
                                 rows={5}
                                 maxLength={MAX_CA_BYTES}
+                                // i18n-lint-disable-next-line -- the first line of a certificate file
                                 placeholder="-----BEGIN CERTIFICATE-----"
                                 name="postgres-ca-certificate"
                                 spellCheck={false}
@@ -4360,29 +4453,26 @@ export function CreateProjectDialog({
                                 aria-describedby="pg-ca-hint"
                               />
                               <p id="pg-ca-hint">
-                                The certificate authority that signed the server&apos;s certificate, for example a cloud
-                                provider&apos;s root. Up to 16 KB.
+                                {tMigration('connection.caHintCloud')}
                               </p>
                             </div>
                           </details>
 
                           <details className="text-xs text-muted-foreground">
                             <summary className="cursor-pointer select-none hover:text-foreground">
-                              Use a read-only user
+                              {tMigration('connection.readOnlyUser')}
                             </summary>
                             <div className="mt-1 space-y-1.5">
                               <p>
-                                basefyio only reads the source. On PostgreSQL 14 or newer, create a user that can do
-                                nothing else:
+                                {t('postgres.readOnlyIntro')}
                               </p>
                               <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 text-foreground">
                                 <code>{"CREATE ROLE basefyio_reader LOGIN PASSWORD '…';\nGRANT pg_read_all_data TO basefyio_reader;"}</code>
                               </pre>
                               <p>
-                                On an older server, run <code>GRANT SELECT ON ALL TABLES IN SCHEMA public TO basefyio_reader;</code>{' '}
-                                instead.
+                                {t.rich('postgres.readOnlyOlder', { code, command: 'GRANT SELECT ON ALL TABLES IN SCHEMA public TO basefyio_reader;' })}
                               </p>
-                              <p>The server must accept connections from basefyio&apos;s addresses.</p>
+                              <p>{t('postgres.readOnlyAfter')}</p>
                             </div>
                           </details>
 
@@ -4398,27 +4488,27 @@ export function CreateProjectDialog({
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : pgSource ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · test again
+                                  {t('source.connected')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {pgProblem && !validating && <p className="text-xs text-muted-foreground">{pgProblem}</p>}
                           </div>
 
-                          {connectFailureHint(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="postgres-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
-                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
+                              <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
 
@@ -4427,7 +4517,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {choiceFor(dbChoice, 'postgres') && (
@@ -4448,26 +4538,28 @@ export function CreateProjectDialog({
                                 <p className="flex items-center gap-2">
                                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                                   <span className="min-w-0 break-words">
-                                    Connection successful. <strong>{pgSource.version}</strong>
-                                    {pgSource.sizeBytes != null ? `, ${formatBytes(pgSource.sizeBytes)}` : ''},{' '}
-                                    <strong>{pgSource.tableCount}</strong> table{pgSource.tableCount === 1 ? '' : 's'}.
+                                    {t.rich('connection.tables', {
+                                      b: strong,
+                                      known: pgSource.sizeBytes != null ? 'yes' : 'no',
+                                      version: pgSource.version,
+                                      size: pgSource.sizeBytes != null ? formatBytes(pgSource.sizeBytes) : '',
+                                      count: pgSource.tableCount,
+                                    })}
                                   </span>
                                 </p>
                               </div>
-                              {pgSource.writeWarning && <SourceWarning>{pgSource.writeWarning}</SourceWarning>}
+                              {pgSource.writeWarning && <SourceWarning>{serverTexts.report(pgSource).writeWarning}</SourceWarning>}
                               {!pgSource.tls.verified && (
                                 <SourceWarning>
-                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                  {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {pgSource.warnings.map((w, i) => (
+                              {serverTexts.report(pgSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {pgSource.tooLarge && pgSource.sizeBytes != null && pgSource.maxSourceBytes != null && (
                                 <SourceWarning>
-                                  The database is {formatBytes(pgSource.sizeBytes)}, above the limit of{' '}
-                                  {formatBytes(pgSource.maxSourceBytes)}. Pick fewer tables: Start checks the picked
-                                  tables against the limit.
+                                  {tLog('tooLarge.tables', { size: formatBytes(pgSource.sizeBytes), limit: formatBytes(pgSource.maxSourceBytes) })}
                                 </SourceWarning>
                               )}
                             </div>
@@ -4480,7 +4572,7 @@ export function CreateProjectDialog({
                               onChange={setSelectedTables}
                               databaseName={pgSource.database}
                               disabled={view !== 'import'}
-                              emptyText="This database has no tables in the public schema."
+                              emptyText={t('postgres.empty')}
                             />
                           )}
 
@@ -4499,8 +4591,8 @@ export function CreateProjectDialog({
                         <>
                           <p className="text-xs text-muted-foreground">
                             {migrationSource === 'mariadb'
-                              ? 'Copy a MariaDB database into a new basefyio project (MariaDB 10.3 or newer). The source is only read. phpMyAdmin is only a window onto the database server: use the server host, port and login it connects with, not the phpMyAdmin address.'
-                              : 'Copy a MySQL database into a new basefyio project: MySQL 5.7 or newer, MariaDB 10.3 or newer, PlanetScale and other MySQL-compatible servers. The source is only read.'}
+                              ? t('mysql.introMariadb')
+                              : t('mysql.intro')}
                           </p>
 
                           <MysqlConnectionForm
@@ -4512,7 +4604,7 @@ export function CreateProjectDialog({
                               log([
                                 {
                                   level: 'warn',
-                                  text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                  text: tLog('source.trustServer'),
                                 },
                               ]);
                             }}
@@ -4530,27 +4622,27 @@ export function CreateProjectDialog({
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : mysqlSource ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · test again
+                                  {t('source.connected')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {mysqlProblem && !validating && <p className="text-xs text-muted-foreground">{mysqlProblem}</p>}
                           </div>
 
-                          {connectFailureHint(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mysql-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
-                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
+                              <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
 
@@ -4559,7 +4651,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {choiceFor(dbChoice, 'mysql') && (
@@ -4580,26 +4672,28 @@ export function CreateProjectDialog({
                                 <p className="flex items-center gap-2">
                                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                                   <span className="min-w-0 break-words">
-                                    Connection successful. <strong>{mysqlSource.version}</strong>
-                                    {mysqlSource.sizeBytes != null ? `, ${formatBytes(mysqlSource.sizeBytes)}` : ''},{' '}
-                                    <strong>{mysqlSource.tableCount}</strong> table{mysqlSource.tableCount === 1 ? '' : 's'}.
+                                    {t.rich('connection.tables', {
+                                      b: strong,
+                                      known: mysqlSource.sizeBytes != null ? 'yes' : 'no',
+                                      version: mysqlSource.version,
+                                      size: mysqlSource.sizeBytes != null ? formatBytes(mysqlSource.sizeBytes) : '',
+                                      count: mysqlSource.tableCount,
+                                    })}
                                   </span>
                                 </p>
                               </div>
-                              {mysqlSource.writeWarning && <SourceWarning>{mysqlSource.writeWarning}</SourceWarning>}
+                              {mysqlSource.writeWarning && <SourceWarning>{serverTexts.report(mysqlSource).writeWarning}</SourceWarning>}
                               {!mysqlSource.tls.verified && (
                                 <SourceWarning>
-                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                  {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mysqlSource.warnings.map((w, i) => (
+                              {serverTexts.report(mysqlSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mysqlSource.tooLarge && mysqlSource.sizeBytes != null && mysqlSource.maxSourceBytes != null && (
                                 <SourceWarning>
-                                  The database is {formatBytes(mysqlSource.sizeBytes)}, above the limit of{' '}
-                                  {formatBytes(mysqlSource.maxSourceBytes)}. Pick fewer tables: Start checks the picked
-                                  tables against the limit.
+                                  {tLog('tooLarge.tables', { size: formatBytes(mysqlSource.sizeBytes), limit: formatBytes(mysqlSource.maxSourceBytes) })}
                                 </SourceWarning>
                               )}
                             </div>
@@ -4612,7 +4706,7 @@ export function CreateProjectDialog({
                               onChange={setSelectedTables}
                               databaseName={mysqlSource.database}
                               disabled={view !== 'import'}
-                              emptyText="This database has no tables."
+                              emptyText={t('mysql.empty')}
                             />
                           )}
 
@@ -4630,9 +4724,7 @@ export function CreateProjectDialog({
                       ) : isMssql ? (
                         <>
                           <p className="text-xs text-muted-foreground">
-                            Copy a SQL Server database into a new basefyio project: SQL Server 2016 or newer, Azure SQL
-                            Database and Azure SQL Managed Instance. The source is only read; every table lands in the
-                            public schema.
+                            {t('mssql.intro')}
                           </p>
 
                           <MssqlConnectionForm
@@ -4644,7 +4736,7 @@ export function CreateProjectDialog({
                               log([
                                 {
                                   level: 'warn',
-                                  text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                  text: tLog('source.trustServer'),
                                 },
                               ]);
                             }}
@@ -4662,27 +4754,27 @@ export function CreateProjectDialog({
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : mssqlSource ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · test again
+                                  {t('source.connected')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {mssqlProblem && !validating && <p className="text-xs text-muted-foreground">{mssqlProblem}</p>}
                           </div>
 
-                          {connectFailureHint(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mssql-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
-                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
+                              <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
 
@@ -4691,7 +4783,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {choiceFor(dbChoice, 'mssql') && (
@@ -4712,26 +4804,28 @@ export function CreateProjectDialog({
                                 <p className="flex items-center gap-2">
                                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                                   <span className="min-w-0 break-words">
-                                    Connection successful. <strong>{mssqlSource.version}</strong>
-                                    {mssqlSource.sizeBytes != null ? `, ${formatBytes(mssqlSource.sizeBytes)}` : ''},{' '}
-                                    <strong>{mssqlSource.tableCount}</strong> table{mssqlSource.tableCount === 1 ? '' : 's'}.
+                                    {t.rich('connection.tables', {
+                                      b: strong,
+                                      known: mssqlSource.sizeBytes != null ? 'yes' : 'no',
+                                      version: mssqlSource.version,
+                                      size: mssqlSource.sizeBytes != null ? formatBytes(mssqlSource.sizeBytes) : '',
+                                      count: mssqlSource.tableCount,
+                                    })}
                                   </span>
                                 </p>
                               </div>
-                              {mssqlSource.writeWarning && <SourceWarning>{mssqlSource.writeWarning}</SourceWarning>}
+                              {mssqlSource.writeWarning && <SourceWarning>{serverTexts.report(mssqlSource).writeWarning}</SourceWarning>}
                               {!mssqlSource.tls.verified && (
                                 <SourceWarning>
-                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                  {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mssqlSource.warnings.map((w, i) => (
+                              {serverTexts.report(mssqlSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mssqlSource.tooLarge && mssqlSource.sizeBytes != null && mssqlSource.maxSourceBytes != null && (
                                 <SourceWarning>
-                                  The database is {formatBytes(mssqlSource.sizeBytes)}, above the limit of{' '}
-                                  {formatBytes(mssqlSource.maxSourceBytes)}. Pick fewer tables: Start checks the picked
-                                  tables against the limit.
+                                  {tLog('tooLarge.tables', { size: formatBytes(mssqlSource.sizeBytes), limit: formatBytes(mssqlSource.maxSourceBytes) })}
                                 </SourceWarning>
                               )}
                             </div>
@@ -4744,7 +4838,7 @@ export function CreateProjectDialog({
                               onChange={setSelectedTables}
                               databaseName={mssqlSource.database}
                               disabled={view !== 'import'}
-                              emptyText="This database has no tables."
+                              emptyText={t('mssql.empty')}
                             />
                           )}
 
@@ -4762,9 +4856,7 @@ export function CreateProjectDialog({
                       ) : isPocketbase ? (
                         <>
                           <p className="text-xs text-muted-foreground">
-                            Copy a PocketBase server into a new basefyio project. The source is only read; every base
-                            and auth collection becomes a table in the public schema. Uploaded files, passwords and
-                            superusers are not copied.
+                            {t('pocketbase.intro')}
                           </p>
 
                           <PocketbaseConnectionForm
@@ -4776,7 +4868,7 @@ export function CreateProjectDialog({
                               log([
                                 {
                                   level: 'warn',
-                                  text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                  text: tLog('source.trustServer'),
                                 },
                               ]);
                             }}
@@ -4794,27 +4886,27 @@ export function CreateProjectDialog({
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : pocketbaseSource ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · test again
+                                  {t('source.connected')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {pocketbaseProblem && !validating && <p className="text-xs text-muted-foreground">{pocketbaseProblem}</p>}
                           </div>
 
-                          {connectFailureHint(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="pocketbase-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
-                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
+                              <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
 
@@ -4823,7 +4915,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {pocketbaseSource && (
@@ -4832,26 +4924,28 @@ export function CreateProjectDialog({
                                 <p className="flex items-center gap-2">
                                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                                   <span className="min-w-0 break-words">
-                                    Connection successful. <strong>{pocketbaseSource.version}</strong>
-                                    {pocketbaseSource.sizeBytes != null ? `, about ${formatBytes(pocketbaseSource.sizeBytes)} of records` : ''},{' '}
-                                    <strong>{pocketbaseSource.tableCount}</strong> collection{pocketbaseSource.tableCount === 1 ? '' : 's'}.
+                                    {t.rich('connection.pocketbase', {
+                                      b: strong,
+                                      known: pocketbaseSource.sizeBytes != null ? 'yes' : 'no',
+                                      version: pocketbaseSource.version,
+                                      size: pocketbaseSource.sizeBytes != null ? formatBytes(pocketbaseSource.sizeBytes) : '',
+                                      count: pocketbaseSource.tableCount,
+                                    })}
                                   </span>
                                 </p>
                               </div>
-                              {pocketbaseSource.writeWarning && <SourceWarning>{pocketbaseSource.writeWarning}</SourceWarning>}
+                              {pocketbaseSource.writeWarning && <SourceWarning>{serverTexts.report(pocketbaseSource).writeWarning}</SourceWarning>}
                               {!pocketbaseSource.tls.verified && (
                                 <SourceWarning>
-                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                  {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {pocketbaseSource.warnings.map((w, i) => (
+                              {serverTexts.report(pocketbaseSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {pocketbaseSource.tooLarge && pocketbaseSource.sizeBytes != null && pocketbaseSource.maxSourceBytes != null && (
                                 <SourceWarning>
-                                  The data is about {formatBytes(pocketbaseSource.sizeBytes)}, above the limit of{' '}
-                                  {formatBytes(pocketbaseSource.maxSourceBytes)}. Pick fewer collections: Start checks the
-                                  picked collections against the limit.
+                                  {tLog('tooLarge.collections', { size: formatBytes(pocketbaseSource.sizeBytes), limit: formatBytes(pocketbaseSource.maxSourceBytes) })}
                                 </SourceWarning>
                               )}
                             </div>
@@ -4864,7 +4958,7 @@ export function CreateProjectDialog({
                               onChange={setSelectedTables}
                               databaseName={pocketbaseSource.database}
                               disabled={view !== 'import'}
-                              emptyText="This server has no collections to copy."
+                              emptyText={t('pocketbase.empty')}
                             />
                           )}
 
@@ -4882,9 +4976,7 @@ export function CreateProjectDialog({
                       ) : isAppwrite ? (
                         <>
                           <p className="text-xs text-muted-foreground">
-                            Copy the databases of an Appwrite project (Appwrite Cloud or self-hosted) into a new
-                            basefyio project. The source is only read; every collection becomes a table in the public
-                            schema. Users, storage and functions are not copied.
+                            {t('appwrite.intro')}
                           </p>
 
                           <AppwriteConnectionForm
@@ -4896,7 +4988,7 @@ export function CreateProjectDialog({
                               log([
                                 {
                                   level: 'warn',
-                                  text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                  text: tLog('source.trustServer'),
                                 },
                               ]);
                             }}
@@ -4914,27 +5006,27 @@ export function CreateProjectDialog({
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : appwriteSource ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · test again
+                                  {t('source.connected')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {appwriteProblem && !validating && <p className="text-xs text-muted-foreground">{appwriteProblem}</p>}
                           </div>
 
-                          {connectFailureHint(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="appwrite-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
-                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
+                              <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
 
@@ -4943,7 +5035,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {appwriteSource && (
@@ -4952,26 +5044,28 @@ export function CreateProjectDialog({
                                 <p className="flex items-center gap-2">
                                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                                   <span className="min-w-0 break-words">
-                                    Connection successful. <strong>{appwriteSource.version}</strong>
-                                    {appwriteSource.sizeBytes != null ? `, about ${formatBytes(appwriteSource.sizeBytes)} of documents` : ''},{' '}
-                                    <strong>{appwriteSource.tableCount}</strong> collection{appwriteSource.tableCount === 1 ? '' : 's'}.
+                                    {t.rich('connection.appwrite', {
+                                      b: strong,
+                                      known: appwriteSource.sizeBytes != null ? 'yes' : 'no',
+                                      version: appwriteSource.version,
+                                      size: appwriteSource.sizeBytes != null ? formatBytes(appwriteSource.sizeBytes) : '',
+                                      count: appwriteSource.tableCount,
+                                    })}
                                   </span>
                                 </p>
                               </div>
-                              {appwriteSource.writeWarning && <SourceWarning>{appwriteSource.writeWarning}</SourceWarning>}
+                              {appwriteSource.writeWarning && <SourceWarning>{serverTexts.report(appwriteSource).writeWarning}</SourceWarning>}
                               {!appwriteSource.tls.verified && (
                                 <SourceWarning>
-                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                  {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {appwriteSource.warnings.map((w, i) => (
+                              {serverTexts.report(appwriteSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {appwriteSource.tooLarge && appwriteSource.sizeBytes != null && appwriteSource.maxSourceBytes != null && (
                                 <SourceWarning>
-                                  The data is about {formatBytes(appwriteSource.sizeBytes)}, above the limit of{' '}
-                                  {formatBytes(appwriteSource.maxSourceBytes)}. Pick fewer collections: Start checks the
-                                  picked collections against the limit.
+                                  {tLog('tooLarge.collections', { size: formatBytes(appwriteSource.sizeBytes), limit: formatBytes(appwriteSource.maxSourceBytes) })}
                                 </SourceWarning>
                               )}
                             </div>
@@ -4993,7 +5087,7 @@ export function CreateProjectDialog({
                               onChange={setSelectedTables}
                               databaseName={appwriteSource.database}
                               disabled={view !== 'import'}
-                              emptyText="This project has no collections to copy."
+                              emptyText={t('appwrite.empty')}
                             />
                           )}
 
@@ -5011,11 +5105,11 @@ export function CreateProjectDialog({
                       ) : isMongo ? (
                         <>
                           <p className="text-xs text-muted-foreground">
-                            Copy a MongoDB database into a new basefyio project. The source is only read.
+                            {t('mongodb.intro')}
                           </p>
 
                           <div className="space-y-2">
-                            <Label htmlFor="mongo-connection-string">Connection string</Label>
+                            <Label htmlFor="mongo-connection-string">{tMigration('connection.connectionString')}</Label>
                             <PasswordInput
                               id="mongo-connection-string"
                               value={mongoForm.connectionString}
@@ -5034,14 +5128,13 @@ export function CreateProjectDialog({
                               aria-describedby="mongo-connection-hint"
                             />
                             <p id="mongo-connection-hint" className="text-xs text-muted-foreground">
-                              A mongodb:// or mongodb+srv:// string. It carries the password, so it is masked, sent once
-                              over TLS and not saved. Percent-encode special characters in the password.
+                              {t('mongodb.stringHint')}
                             </p>
                           </div>
 
                           <div className="space-y-2">
                             <Label htmlFor="mongo-database">
-                              Database <span className="font-normal text-muted-foreground">(optional)</span>
+                              {tMigration.rich('connection.database', { optional })}
                             </Label>
                             <Input
                               id="mongo-database"
@@ -5056,7 +5149,7 @@ export function CreateProjectDialog({
                               aria-describedby="mongo-database-hint"
                             />
                             <p id="mongo-database-hint" className="text-xs text-muted-foreground">
-                              {MONGO_DATABASE_FIELD_HINT}
+                              {t('mongodb.databaseHint')}
                             </p>
                           </div>
 
@@ -5071,33 +5164,33 @@ export function CreateProjectDialog({
                                   log([
                                     {
                                       level: 'warn',
-                                      text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                      text: tLog('source.trustServer'),
                                     },
                                   ]);
                                 }
                               }}
                             />
                             <span className="min-w-0">
-                              <span className="font-medium text-foreground">Trust this certificate</span>
+                              <span className="font-medium text-foreground">{tMigration('connection.trust')}</span>
                               <span className="mt-0.5 block text-muted-foreground">
-                                The connection stays encrypted but the server&apos;s certificate is not checked. Use this
-                                only for a self-signed server you control.
+                                {tMigration('connection.trustSelfSigned')}
                               </span>
                             </span>
                           </label>
 
                           <details className="text-xs text-muted-foreground">
                             <summary className="cursor-pointer select-none hover:text-foreground">
-                              Server CA certificate (optional)
+                              {tMigration('connection.serverCa')}
                             </summary>
                             <div className="mt-2 space-y-1.5">
-                              <Label htmlFor="mongo-ca" className="text-xs">CA certificate (PEM)</Label>
+                              <Label htmlFor="mongo-ca" className="text-xs">{tMigration('connection.caPem')}</Label>
                               <Textarea
                                 id="mongo-ca"
                                 value={mongoForm.caCertificate}
                                 onChange={(e) => updateMongo({ caCertificate: e.target.value })}
                                 rows={5}
                                 maxLength={MAX_MONGO_CA_BYTES}
+                                // i18n-lint-disable-next-line -- the first line of a certificate file
                                 placeholder="-----BEGIN CERTIFICATE-----"
                                 name="mongodb-ca-certificate"
                                 spellCheck={false}
@@ -5106,21 +5199,21 @@ export function CreateProjectDialog({
                                 aria-describedby="mongo-ca-hint"
                               />
                               <p id="mongo-ca-hint">
-                                The certificate authority that signed the server&apos;s certificate. Up to 16 KB.
+                                {tMigration('connection.caHint')}
                               </p>
                             </div>
                           </details>
 
                           <details className="text-xs text-muted-foreground">
                             <summary className="cursor-pointer select-none hover:text-foreground">
-                              Use a read-only user
+                              {tMigration('connection.readOnlyUser')}
                             </summary>
                             <div className="mt-1 space-y-1.5">
-                              <p>basefyio only reads the source. Create a user with only the read role on this database:</p>
+                              <p>{t('mongodb.readOnlyIntro')}</p>
                               <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 text-foreground">
                                 <code>{readOnlyUserCommand(mongoDatabase(mongoForm))}</code>
                               </pre>
-                              <p>The server must accept connections from basefyio&apos;s addresses.</p>
+                              <p>{t('postgres.readOnlyAfter')}</p>
                             </div>
                           </details>
 
@@ -5136,27 +5229,27 @@ export function CreateProjectDialog({
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : mongoSource ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · test again
+                                  {t('source.connected')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {mongoProblem && !validating && <p className="text-xs text-muted-foreground">{mongoProblem}</p>}
                           </div>
 
-                          {connectFailureHint(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="mongodb-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
-                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
+                              <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
 
@@ -5165,7 +5258,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {choiceFor(dbChoice, 'mongodb') && (
@@ -5186,27 +5279,28 @@ export function CreateProjectDialog({
                                 <p className="flex items-center gap-2">
                                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                                   <span className="min-w-0 break-words">
-                                    Connection successful. <strong>{mongoSource.version}</strong>
-                                    {mongoSource.sizeBytes != null ? `, ${formatBytes(mongoSource.sizeBytes)}` : ''},{' '}
-                                    <strong>{mongoSource.collectionCount}</strong> collection
-                                    {mongoSource.collectionCount === 1 ? '' : 's'}.
+                                    {t.rich('connection.mongodb', {
+                                      b: strong,
+                                      known: mongoSource.sizeBytes != null ? 'yes' : 'no',
+                                      version: mongoSource.version,
+                                      size: mongoSource.sizeBytes != null ? formatBytes(mongoSource.sizeBytes) : '',
+                                      count: mongoSource.collectionCount,
+                                    })}
                                   </span>
                                 </p>
                               </div>
-                              {mongoSource.writeWarning && <SourceWarning>{mongoSource.writeWarning}</SourceWarning>}
+                              {mongoSource.writeWarning && <SourceWarning>{serverTexts.report(mongoSource).writeWarning}</SourceWarning>}
                               {!mongoSource.tls.verified && (
                                 <SourceWarning>
-                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                  {t('source.certificateNotVerified')}
                                 </SourceWarning>
                               )}
-                              {mongoSource.warnings.map((w, i) => (
+                              {serverTexts.report(mongoSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                               {mongoSource.tooLarge && mongoSource.sizeBytes != null && mongoSource.maxSourceBytes != null && (
                                 <SourceWarning>
-                                  The database is {formatBytes(mongoSource.sizeBytes)}, above the limit of{' '}
-                                  {formatBytes(mongoSource.maxSourceBytes)}. Pick fewer collections: Start checks the
-                                  picked ones against the limit.
+                                  {tLog('tooLarge.mongodb', { size: formatBytes(mongoSource.sizeBytes), limit: formatBytes(mongoSource.maxSourceBytes) })}
                                 </SourceWarning>
                               )}
                             </div>
@@ -5223,16 +5317,16 @@ export function CreateProjectDialog({
                               }}
                               databaseName={mongoSource.database}
                               disabled={view !== 'import'}
-                              noun={{ one: 'collection', many: 'collections', title: 'Collections' }}
+                              noun="collection"
                               rowsNoun="documents"
-                              emptyText="This database has no collections the user can read."
+                              emptyText={t('mongodb.empty')}
                             />
                           )}
                         </>
                       ) : isCouchbase ? (
                         <>
                           <p className="text-xs text-muted-foreground">
-                            Copy a Couchbase bucket into a new basefyio project. The source is only read.
+                            {t('couchbase.intro')}
                           </p>
 
                           <CouchbaseConnectionForm
@@ -5244,7 +5338,7 @@ export function CreateProjectDialog({
                               log([
                                 {
                                   level: 'warn',
-                                  text: "The cluster's certificate will not be checked for this connection. It stays encrypted, but the cluster's identity is not verified.",
+                                  text: tLog('source.trustCluster'),
                                 },
                               ]);
                             }}
@@ -5262,27 +5356,27 @@ export function CreateProjectDialog({
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : couchbaseSource ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · test again
+                                  {t('source.connected')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {couchbaseProblem && !validating && <p className="text-xs text-muted-foreground">{couchbaseProblem}</p>}
                           </div>
 
-                          {connectFailureHint(sourceFailure) && (
+                          {sourceFailure?.connect && (
                             <div
                               className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
                               data-testid="couchbase-connect-failure"
                             >
-                              <p className="text-destructive">{sourceFailure}</p>
-                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                              <p className="text-destructive">{sourceFailure.text}</p>
+                              <p className="text-muted-foreground">{t('source.certificateHint')}</p>
                             </div>
                           )}
 
@@ -5291,7 +5385,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {choiceFor(dbChoice, 'couchbase') && (
@@ -5312,20 +5406,23 @@ export function CreateProjectDialog({
                                 <p className="flex items-center gap-2">
                                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                                   <span className="min-w-0 break-words">
-                                    Connection successful. <strong>{couchbaseSource.version}</strong>
-                                    {couchbaseSource.sizeBytes != null ? `, about ${formatBytes(couchbaseSource.sizeBytes)}` : ''},{' '}
-                                    <strong>{couchbaseSource.collectionCount}</strong> readable collection
-                                    {couchbaseSource.collectionCount === 1 ? '' : 's'}.
+                                    {t.rich('connection.couchbase', {
+                                      b: strong,
+                                      known: couchbaseSource.sizeBytes != null ? 'yes' : 'no',
+                                      version: couchbaseSource.version,
+                                      size: couchbaseSource.sizeBytes != null ? formatBytes(couchbaseSource.sizeBytes) : '',
+                                      count: couchbaseSource.collectionCount,
+                                    })}
                                   </span>
                                 </p>
                               </div>
-                              {couchbaseSource.writeWarning && <SourceWarning>{couchbaseSource.writeWarning}</SourceWarning>}
+                              {couchbaseSource.writeWarning && <SourceWarning>{serverTexts.report(couchbaseSource).writeWarning}</SourceWarning>}
                               {!couchbaseSource.tls.verified && (
                                 <SourceWarning>
-                                  The cluster&apos;s certificate was not verified. The connection is encrypted.
+                                  {t('source.clusterNotVerified')}
                                 </SourceWarning>
                               )}
-                              {couchbaseSource.warnings.map((w, i) => (
+                              {serverTexts.report(couchbaseSource).warnings.map((w, i) => (
                                 <SourceWarning key={i}>{w}</SourceWarning>
                               ))}
                             </div>
@@ -5342,20 +5439,20 @@ export function CreateProjectDialog({
                               }}
                               databaseName={couchbaseSource.bucket}
                               disabled={view !== 'import'}
-                              noun={{ one: 'collection', many: 'collections', title: 'Collections' }}
+                              noun="collection"
                               rowsNoun="documents"
-                              emptyText="This bucket has no collection the user can read."
+                              emptyText={t('couchbase.empty')}
                             />
                           )}
                         </>
                       ) : migrationSource === 'firestore' ? (
                         <>
                           <div className="space-y-2">
-                            <Label htmlFor="firestore-key">Service account key file (JSON)</Label>
-                            <Input
+                            <Label htmlFor="firestore-key">{t('firestore.keyFile')}</Label>
+                            <FileInput
                               ref={keyInputRef}
                               id="firestore-key"
-                              type="file"
+                              fileName={keyFileName}
                               accept="application/json,.json"
                               aria-describedby="firestore-key-hint"
                               aria-invalid={keyError ? true : undefined}
@@ -5366,18 +5463,16 @@ export function CreateProjectDialog({
                             />
                             {keyError && (
                               <p id="firestore-key-error" className="text-xs text-danger-text">
-                                {keyError}
+                                {t(`firestore.${keyError}`)}
                               </p>
                             )}
                             {keyFile && (
                               <p className="text-xs text-success-text">
-                                Project <strong>{keyFile.projectId}</strong> · {keyFile.clientEmail}
+                                {t.rich('firestore.keyProject', { b: strong, project: keyFile.projectId, account: keyFile.clientEmail })}
                               </p>
                             )}
                             <p id="firestore-key-hint" className="text-xs text-muted-foreground">
-                              Google Cloud console &rarr; IAM &amp; Admin &rarr; Service accounts &rarr; Keys &rarr; Add
-                              key (JSON). Give the account the Cloud Datastore Viewer role so it can only read. The file
-                              is read in this browser and sent once, when you validate and start; it is not saved.
+                              {t('firestore.keyHint')}
                             </p>
                           </div>
 
@@ -5387,25 +5482,25 @@ export function CreateProjectDialog({
                               variant="outline"
                               size="sm"
                               disabled={!keyFile || validating}
-                              title={!keyFile ? 'Choose the key file to validate.' : undefined}
+                              title={!keyFile ? t('firestore.chooseKey') : undefined}
                               onClick={handleValidateFirestore}
                             >
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : firestoreSource ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · validate again
+                                  {t('source.validated')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {!keyFile && !validating && (
-                              <p className="text-xs text-muted-foreground">Choose the key file to validate.</p>
+                              <p className="text-xs text-muted-foreground">{t('firestore.chooseKey')}</p>
                             )}
                           </div>
 
@@ -5414,7 +5509,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {firestoreSource && (
@@ -5428,16 +5523,16 @@ export function CreateProjectDialog({
                               }}
                               databaseName={`${firestoreSource.sourceProjectId} (default)`}
                               disabled={view !== 'import'}
-                              noun={{ one: 'collection', many: 'collections', title: 'Collections' }}
+                              noun="collection"
                               rowsNoun="documents"
-                              emptyText="This Firestore database has no collections the service account can read."
+                              emptyText={t('firestore.empty')}
                             />
                           )}
                         </>
                       ) : (
                         <>
                           <div className="space-y-1.5">
-                            <Label htmlFor="supabase-url">Supabase project URL</Label>
+                            <Label htmlFor="supabase-url">{t('supabase.url')}</Label>
                             <Input
                               id="supabase-url"
                               value={supabaseUrl}
@@ -5455,16 +5550,16 @@ export function CreateProjectDialog({
                             />
                             {urlInvalid && (
                               <p id="supabase-url-error" className="text-xs text-danger-text">
-                                Enter the full project URL, for example https://xyzproject.supabase.co
+                                {t('supabase.urlInvalid', { url: 'https://xyzproject.supabase.co' })}
                               </p>
                             )}
                           </div>
 
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                              <Label htmlFor="service-key">Service role key</Label>
+                              <Label htmlFor="service-key">{t('supabase.key')}</Label>
                               <span id="service-key-hint" className="text-xs text-muted-foreground">
-                                Supabase Dashboard &rarr; Settings &rarr; API &rarr; service_role key
+                                {t('supabase.keyWhere')}
                               </span>
                             </div>
                             <PasswordInput
@@ -5490,12 +5585,13 @@ export function CreateProjectDialog({
                             />
                             {keyInfo && (
                               <p className={`text-xs ${keyInfo.ok ? 'text-success-text' : 'text-danger-text'}`}>
-                                Detected: <strong>{keyInfo.role}</strong> key
-                                {keyInfo.ref ? ` · project ${keyInfo.ref}` : ''}
-                                {keyInfo.ref && urlRef && keyInfo.ref !== urlRef
-                                  ? ' — this key belongs to a different project than the URL above'
-                                  : ''}
-                                {!keyInfo.ok ? ' — a public key cannot read tables protected by row-level security' : ''}
+                                {t.rich('supabase.detected', {
+                                  b: strong,
+                                  role: typeof keyInfo.role === 'string' ? keyInfo.role : t(`supabase.${keyInfo.role.kind}`),
+                                })}
+                                {keyInfo.ref ? ` · ${t('supabase.keyProject', { project: keyInfo.ref })}` : ''}
+                                {keyInfo.ref && urlRef && keyInfo.ref !== urlRef ? ` — ${t('supabase.otherProject')}` : ''}
+                                {!keyInfo.ok ? ` — ${t('supabase.publicKey')}` : ''}
                               </p>
                             )}
                           </div>
@@ -5503,17 +5599,17 @@ export function CreateProjectDialog({
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                               <Label htmlFor="db-password">
-                                Database password {reimportMode === 'sync' ? '(required)' : '(recommended)'}
+                                {reimportMode === 'sync' ? t('supabase.passwordRequired') : t('supabase.passwordRecommended')}
                               </Label>
                               <span id="db-password-hint" className="text-xs text-muted-foreground">
-                                Supabase &rarr; Settings &rarr; Database
+                                {t('supabase.passwordWhere')}
                               </span>
                             </div>
                             <PasswordInput
                               id="db-password"
                               value={databasePassword}
                               onChange={(e) => setDatabasePassword(e.target.value)}
-                              placeholder="Opens the direct database connection"
+                              placeholder={t('supabase.passwordPlaceholder')}
                               name="supabase-db-password"
                               autoComplete="new-password"
                               spellCheck={false}
@@ -5522,12 +5618,9 @@ export function CreateProjectDialog({
                               aria-describedby="db-password-hint"
                             />
                             <details className="text-xs text-muted-foreground">
-                              <summary className="cursor-pointer select-none hover:text-foreground">Lets basefyio connect to the database directly. What does it change?</summary>
+                              <summary className="cursor-pointer select-none hover:text-foreground">{t('supabase.passwordQuestion')}</summary>
                               <p className="mt-1">
-                                With it, the schema comes across with its indexes, unique constraints and foreign keys,
-                                tables behind row-level security are copied in full, and users keep their passwords. Without
-                                it, tables are rebuilt from the API with their primary keys only and users need a password
-                                reset.
+                                {t('supabase.passwordAnswer')}
                               </p>
                             </details>
                           </div>
@@ -5541,10 +5634,9 @@ export function CreateProjectDialog({
                                 onChange={(e) => setRepairKeys(e.target.checked)}
                               />
                               <span className="min-w-0">
-                                <span className="font-medium text-foreground">Add missing primary keys before comparing</span>
+                                <span className="font-medium text-foreground">{t('supabase.repairKeys')}</span>
                                 <span className="mt-0.5 block text-muted-foreground">
-                                  Tables imported without a key get the source&apos;s key first, where the rows here are
-                                  unique on it. Each repaired table is locked briefly while its index builds.
+                                  {t('supabase.repairKeysHint')}
                                 </span>
                               </span>
                             </label>
@@ -5562,15 +5654,15 @@ export function CreateProjectDialog({
                               {validating ? (
                                 <>
                                   <Loader2 className="animate-spin" aria-hidden />
-                                  Checking…
+                                  {t('source.checking')}
                                 </>
                               ) : validated ? (
                                 <>
                                   <CheckCircle2 className="text-success-text" aria-hidden />
-                                  Connected · validate again
+                                  {t('source.validated')}
                                 </>
                               ) : (
-                                'Test connection'
+                                t('source.test')
                               )}
                             </Button>
                             {validateHint && !validating && (
@@ -5583,7 +5675,7 @@ export function CreateProjectDialog({
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
                           >
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                            <p>{t('source.credentials')}</p>
                           </div>
 
                           {validated && (
@@ -5591,8 +5683,7 @@ export function CreateProjectDialog({
                               <p className="flex items-center gap-2">
                                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
                                 <span>
-                                  Connection successful. Found <strong>{tableCount}</strong> tables
-                                  {sourceCatalog === 'direct' ? ' over the direct database connection.' : ' through the API.'}
+                                  {t.rich('connection.supabase', { b: strong, catalog: sourceCatalog, count: tableCount })}
                                 </span>
                               </p>
                             </div>
@@ -5648,29 +5739,29 @@ export function CreateProjectDialog({
                         className="w-full mig:w-auto"
                       >
                         {cancelling ? <Loader2 className="animate-spin" aria-hidden /> : <Square aria-hidden />}
-                        {cancelling ? 'Cancelling…' : batch ? 'Stop' : 'Cancel'}
+                        {cancelling ? t('start.cancelling') : batch ? t('start.stop') : t('start.cancel')}
                       </Button>
                     )}
                     {view === 'result' && (
                       <Button type="button" size="lg" onClick={handleResultDone} className="w-full mig:w-auto">
                         <ExternalLink aria-hidden />
-                        {batch ? 'Open projects' : 'Open project'}
+                        {batch ? t('start.openProjects') : t('start.openProject')}
                       </Button>
                     )}
                     <p id="mig-start-hint" className="text-xs text-muted-foreground mig:max-w-36">
                       {view === 'import'
-                        ? startBlocker || 'Ready to start.'
+                        ? startBlocker || t('start.ready')
                         : batch
-                          ? batchProgressText(batch)
+                          ? batchProgressText(batch, tProgress)
                           : view === 'importing'
-                            ? `${importPercent}% done`
-                            : 'Finished.'}
+                            ? t('start.percent', { percent: importPercent })
+                            : t('start.finished')}
                     </p>
                     {view === 'import' && pickedEstimate && (
                       <p className="text-xs text-foreground mig:max-w-36" aria-live="polite">
                         {pickedEstimate.count}
                         {pickedEstimate.bytes != null ? `, ${formatBytes(pickedEstimate.bytes)}` : ''}
-                        {pickedEstimate.seconds != null ? `, about ${formatDuration(pickedEstimate.seconds)}` : ''}
+                        {pickedEstimate.seconds != null ? `, ${t('start.about', { time: formatDuration(pickedEstimate.seconds, tMigration) })}` : ''}
                       </p>
                     )}
                   </div>
@@ -5678,20 +5769,20 @@ export function CreateProjectDialog({
                 target={
                   <section aria-labelledby="mig-target-h" className="space-y-4 rounded-lg border bg-card p-4 !shadow-none">
                     <div className="space-y-0.5">
-                      <h3 id="mig-target-h" className="text-sm font-semibold">Target</h3>
+                      <h3 id="mig-target-h" className="text-sm font-semibold">{t('target.title')}</h3>
                       <p className="text-xs text-muted-foreground">
                         {reimportTarget
-                          ? 'The existing basefyio project the data goes into.'
-                          : 'The new basefyio project the data goes into.'}
+                          ? t('target.existing')
+                          : t('target.new')}
                       </p>
                     </div>
                     <fieldset disabled={view !== 'import'} className="min-w-0 space-y-3">
                       {reimportTarget ? (
                         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
-                          <dt className="text-muted-foreground">Project</dt>
+                          <dt className="text-muted-foreground">{t('target.project')}</dt>
                           <dd className="truncate font-medium">{reimportTarget.projectName}</dd>
-                          <dt className="text-muted-foreground">Mode</dt>
-                          <dd>{reimportMode === 'sync' ? 'Sync: only what the source gained' : 'Full re-import'}</dd>
+                          <dt className="text-muted-foreground">{t('target.mode')}</dt>
+                          <dd>{reimportMode === 'sync' ? t('target.modeSync') : t('target.modeFull')}</dd>
                         </dl>
                       ) : (
                         <>
@@ -5699,11 +5790,9 @@ export function CreateProjectDialog({
                           <div className="space-y-2">
                             <Label htmlFor="import-name">
                               {batchDbs ? (
-                                <>
-                                  Project name prefix <span className="font-normal text-muted-foreground">(optional)</span>
-                                </>
+                                t.rich('target.prefix', { optional })
                               ) : (
-                                'Project name'
+                                t('target.name')
                               )}
                             </Label>
                             <Input
@@ -5713,7 +5802,7 @@ export function CreateProjectDialog({
                                 setImportName(e.target.value);
                                 setImportNameManual(true);
                               }}
-                              placeholder={batchDbs ? 'acme' : validated ? 'Filled in from the source' : 'my-project'}
+                              placeholder={batchDbs ? 'acme' : validated ? t('target.namePlaceholder') : 'my-project'}
                               required={!batchDbs}
                               minLength={2}
                               maxLength={64}
@@ -5721,22 +5810,21 @@ export function CreateProjectDialog({
                             />
                             {batchDbs && (
                               <p id="import-name-batch-hint" className="text-xs text-muted-foreground">
-                                Each {batchNoun} becomes its own project, named prefix-{batchNoun} (the {batchNoun} name
-                                when the prefix is empty). The Source section lists every name.
+                                {t('target.prefixHint', { noun: batchNoun })}
                               </p>
                             )}
                           </div>
                           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
-                            <dt className="text-muted-foreground">Database</dt>
+                            <dt className="text-muted-foreground">{t('target.database')}</dt>
                             <dd>
                               {migrationSource === 'firestore'
-                                ? 'Document collections, with realtime on'
+                                ? t('target.documents')
                                 : isMongo || isCouchbase
-                                  ? 'Document collections, with realtime on'
-                                  : 'Relational (PostgreSQL)'}
+                                  ? t('target.documents')
+                                  : t('target.relational')}
                             </dd>
-                            <dt className="text-muted-foreground">Region</dt>
-                            <dd>Default</dd>
+                            <dt className="text-muted-foreground">{t('target.region')}</dt>
+                            <dd>{t('target.regionDefault')}</dd>
                           </dl>
                         </>
                       )}
@@ -5746,53 +5834,51 @@ export function CreateProjectDialog({
                     {activeSourceIsDocument &&
                       (documentSource ? (
                         <MigrationProposalPanel
-                          proposal={documentSource.proposal}
+                          proposal={serverTexts.report(documentSource).proposal}
                           collections={documentSource.collections}
                           selected={selectedUnits}
                           approved={proposalApproved}
                           onApprove={() => {
                             setProposalApproved(true);
-                            log([{ level: 'info', text: `Proposal approved: ${selectedUnits.size} collection${selectedUnits.size === 1 ? '' : 's'}` }]);
+                            log([{ level: 'info', text: tLog('source.proposalApproved', { count: selectedUnits.size }) }]);
                           }}
                           disabled={view !== 'import'}
                         />
                       ) : (
-                        <section aria-label="Proposal" className="rounded-md border px-3 py-2 text-sm">
-                          <p className="font-medium">Proposal</p>
+                        <section aria-label={t('target.proposal')} className="rounded-md border px-3 py-2 text-sm">
+                          <p className="font-medium">{t('target.proposal')}</p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {batchDbs || batch
-                              ? `Several ${batchNoun}s: each one's proposed layout is used for all its collections, without a review. Pick a ${batchNoun} on its own to review its proposal.`
-                              : 'After validation, the proposed mapping of collections appears here for review. Start is enabled once you approve it.'}
+                              ? t('target.proposalBatch', { noun: batchNoun })
+                              : t('target.proposalLater')}
                           </p>
                         </section>
                       ))}
 
                     {view === 'import' && migrationSource === 'firestore' && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                        <p className="text-sm font-medium">What will be created</p>
+                        <p className="text-sm font-medium">{t('created.title')}</p>
                         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with document collections
+                            {documentProjectLine}
                           </li>
                           {firestoreSummary ? (
                             <li>
-                              <span className="font-medium text-foreground">
-                                {firestoreSummary.collections} collection{firestoreSummary.collections === 1 ? '' : 's'}
-                              </span>
-                              {firestoreSummary.documents != null
-                                ? `, about ${firestoreSummary.documents.toLocaleString('en-US')} documents`
-                                : ''}
-                              . Each document keeps its Firestore id in <code>_firestoreId</code>; a subcollection
-                              document has its parent&apos;s path in <code>_parent</code>.
+                              {t.rich('created.firestore', {
+                                b: emphasis,
+                                code,
+                                known: firestoreSummary.documents != null ? 'yes' : 'no',
+                                count: firestoreSummary.collections,
+                                documents: firestoreSummary.documents ?? 0,
+                                idField: '_firestoreId', parentField: '_parent',
+                              })}
                             </li>
                           ) : (
-                            <li>Validate the source to see the collections that come across.</li>
+                            <li>{t('created.validateCollections')}</li>
                           )}
-                          <li>Realtime is switched on for every migrated collection.</li>
+                          <li>{tLog('plan.realtime')}</li>
                           <li>
-                            Firestore security rules are not migrated. Add access policies to the new collections
-                            before your app uses them.
+                            {t('created.firestoreRules')}
                           </li>
                         </ul>
                       </div>
@@ -5800,37 +5886,33 @@ export function CreateProjectDialog({
 
                     {view === 'import' && isMongo && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                        <p className="text-sm font-medium">What will be created</p>
+                        <p className="text-sm font-medium">{t('created.title')}</p>
                         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with document collections
+                            {documentProjectLine}
                           </li>
                           {mongoSummary ? (
                             <li>
-                              <span className="font-medium text-foreground">
-                                {mongoSummary.collections} collection{mongoSummary.collections === 1 ? '' : 's'}
-                              </span>
-                              {mongoSummary.documents != null
-                                ? `, about ${mongoSummary.documents.toLocaleString('en-US')} documents`
-                                : ''}
-                              . Each document keeps its <code>_id</code>; an ObjectId becomes its hex text. Single and
-                              compound indexes come across as collection indexes.
+                              {t.rich('created.mongodb', {
+                                b: emphasis,
+                                code,
+                                known: mongoSummary.documents != null ? 'yes' : 'no',
+                                count: mongoSummary.collections,
+                                documents: mongoSummary.documents ?? 0,
+                                idField: '_id',
+                              })}
                             </li>
                           ) : (
-                            <li>Test the connection to see the collections that come across.</li>
+                            <li>{t('created.testCollections')}</li>
                           )}
                           {mongoSource && mongoSource.proposal.notMigrated.length > 0 && (
                             <li>
-                              Not copied:{' '}
-                              {[...new Set(mongoSource.proposal.notMigrated.map((e) => e.kind))].join(', ')}. The console
-                              lists the reasons.
+                              {t('created.notCopied', { kinds: formatList([...new Set(mongoSource.proposal.notMigrated.map((e) => e.kind))]) })}
                             </li>
                           )}
-                          <li>Realtime is switched on for every migrated collection.</li>
+                          <li>{tLog('plan.realtime')}</li>
                           <li>
-                            Database users and roles are not migrated. Add access policies to the new collections before
-                            your app uses them.
+                            {t('created.mongodbUsers')}
                           </li>
                         </ul>
                       </div>
@@ -5838,37 +5920,33 @@ export function CreateProjectDialog({
 
                     {view === 'import' && isCouchbase && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                        <p className="text-sm font-medium">What will be created</p>
+                        <p className="text-sm font-medium">{t('created.title')}</p>
                         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with document collections
+                            {documentProjectLine}
                           </li>
                           {couchbaseSummary ? (
                             <li>
-                              <span className="font-medium text-foreground">
-                                {couchbaseSummary.collections} collection{couchbaseSummary.collections === 1 ? '' : 's'}
-                              </span>
-                              {couchbaseSummary.documents != null
-                                ? `, about ${couchbaseSummary.documents.toLocaleString('en-US')} documents`
-                                : ''}
-                              . Each document keeps its key as <code>_id</code>; numbers JSON cannot hold exactly are
-                              kept as text.
+                              {t.rich('created.couchbase', {
+                                b: emphasis,
+                                code,
+                                known: couchbaseSummary.documents != null ? 'yes' : 'no',
+                                count: couchbaseSummary.collections,
+                                documents: couchbaseSummary.documents ?? 0,
+                                idField: '_id',
+                              })}
                             </li>
                           ) : (
-                            <li>Test the connection to see the collections that come across.</li>
+                            <li>{t('created.testCollections')}</li>
                           )}
                           {couchbaseSource && couchbaseSource.proposal.notMigrated.length > 0 && (
                             <li>
-                              Not copied:{' '}
-                              {[...new Set(couchbaseSource.proposal.notMigrated.map((e) => e.kind))].join(', ')}. The
-                              console lists the reasons.
+                              {t('created.notCopied', { kinds: formatList([...new Set(couchbaseSource.proposal.notMigrated.map((e) => e.kind))]) })}
                             </li>
                           )}
-                          <li>Realtime is switched on for every migrated collection.</li>
+                          <li>{tLog('plan.realtime')}</li>
                           <li>
-                            Couchbase users, roles and indexes are not migrated. Add access policies and indexes to the
-                            new collections before your app uses them.
+                            {t('created.couchbaseUsers')}
                           </li>
                         </ul>
                       </div>
@@ -5876,236 +5954,188 @@ export function CreateProjectDialog({
 
                     {view === 'import' && isPostgres && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                        <p className="text-sm font-medium">What will be created</p>
+                        <p className="text-sm font-medium">{t('created.title')}</p>
                         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                            {relationalProjectLine}
                           </li>
                           {!pgSource || !selectionSummary ? (
-                            <li>Test the connection to see the tables, indexes and foreign keys that come across.</li>
+                            <li>{t('created.testTables')}</li>
                           ) : (
                             <li>
-                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
-                              {selectionSummary.rowsUnknown < selectionSummary.tables
-                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} rows`
-                                : ''}
-                              .
+                              {t.rich('created.rows', createdValues)}
                             </li>
                           )}
                           {pgSource && pgSource.notMigrated.length > 0 && (
                             <li>
-                              Not copied:{' '}
-                              {pgSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
-                              The console lists the reasons.
+                              {t('created.notCopied', { kinds: kindsText(pgSource.notMigrated) })}
                             </li>
                           )}
-                          <li>Users and files are not part of a PostgreSQL migration.</li>
+                          <li>{tLog('plan.notPartPostgres')}</li>
                         </ul>
                       </div>
                     )}
 
                     {view === 'import' && isMysql && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                        <p className="text-sm font-medium">What will be created</p>
+                        <p className="text-sm font-medium">{t('created.title')}</p>
                         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                            {relationalProjectLine}
                           </li>
                           {!mysqlSource || !selectionSummary ? (
-                            <li>Test the connection to see the tables, indexes and foreign keys that come across.</li>
+                            <li>{t('created.testTables')}</li>
                           ) : (
                             <li>
-                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
-                              {selectionSummary.rowsUnknown < selectionSummary.tables
-                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} rows`
-                                : ''}
-                              .
+                              {t.rich('created.rows', createdValues)}
                             </li>
                           )}
-                          <li>Column types follow the MySQL to PostgreSQL mapping; a type it does not know becomes text, with a warning.</li>
+                          <li>{t('created.typesMysql')}</li>
                           {mysqlSource && mysqlSource.notMigrated.length > 0 && (
                             <li>
-                              Not copied:{' '}
-                              {mysqlSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
-                              The console lists the reasons.
+                              {t('created.notCopied', { kinds: kindsText(mysqlSource.notMigrated) })}
                             </li>
                           )}
-                          <li>Users and files are not part of a MySQL migration.</li>
+                          <li>{tLog('plan.notPartMysql')}</li>
                         </ul>
                       </div>
                     )}
 
                     {view === 'import' && isMssql && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                        <p className="text-sm font-medium">What will be created</p>
+                        <p className="text-sm font-medium">{t('created.title')}</p>
                         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                            {relationalProjectLine}
                           </li>
                           {!mssqlSource || !selectionSummary ? (
-                            <li>Test the connection to see the tables, indexes and foreign keys that come across.</li>
+                            <li>{t('created.testTables')}</li>
                           ) : (
                             <li>
-                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
-                              {selectionSummary.rowsUnknown < selectionSummary.tables
-                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} rows`
-                                : ''}
-                              .
+                              {t.rich('created.rows', createdValues)}
                             </li>
                           )}
-                          <li>Every table lands in the public schema; a name two schemas share becomes schema_table.</li>
-                          <li>Column types follow the SQL Server to PostgreSQL mapping; a type it does not know becomes text, with a warning.</li>
+                          <li>{tLog('plan.layoutMssql')}</li>
+                          <li>{t('created.typesMssql')}</li>
                           {mssqlSource && mssqlSource.notMigrated.length > 0 && (
                             <li>
-                              Not copied:{' '}
-                              {mssqlSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
-                              The console lists the reasons.
+                              {t('created.notCopied', { kinds: kindsText(mssqlSource.notMigrated) })}
                             </li>
                           )}
-                          <li>Users, logins and files are not part of a SQL Server migration.</li>
+                          <li>{tLog('plan.notPartMssql')}</li>
                         </ul>
                       </div>
                     )}
 
                     {view === 'import' && isPocketbase && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                        <p className="text-sm font-medium">What will be created</p>
+                        <p className="text-sm font-medium">{t('created.title')}</p>
                         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                            {relationalProjectLine}
                           </li>
                           {!pocketbaseSource || !selectionSummary ? (
-                            <li>Test the connection to see the collections, indexes and foreign keys that come across.</li>
+                            <li>{t('created.testCollectionKeys')}</li>
                           ) : (
                             <li>
-                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
-                              {selectionSummary.rowsUnknown < selectionSummary.tables
-                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} records`
-                                : ''}
-                              .
+                              {t.rich('created.records', createdValues)}
                             </li>
                           )}
-                          <li>Every collection becomes a table in the public schema; the record id is its text primary key.</li>
-                          <li>Field types follow the PocketBase to PostgreSQL mapping; a single relation becomes a foreign key when its collection comes across too.</li>
+                          <li>{tLog('plan.layoutPocketbase')}</li>
+                          <li>{t('created.typesPocketbase')}</li>
                           {pocketbaseSource && pocketbaseSource.notMigrated.length > 0 && (
                             <li>
-                              Not copied:{' '}
-                              {pocketbaseSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
-                              The console lists the reasons.
+                              {t('created.notCopied', { kinds: kindsText(pocketbaseSource.notMigrated) })}
                             </li>
                           )}
-                          <li>Superusers, passwords and tokens, uploaded files (file fields keep the file names), view collections and API rules are not part of a PocketBase migration.</li>
+                          <li>{tLog('plan.notPartPocketbase')}</li>
                         </ul>
                       </div>
                     )}
 
                     {view === 'import' && isAppwrite && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                        <p className="text-sm font-medium">What will be created</p>
+                        <p className="text-sm font-medium">{t('created.title')}</p>
                         <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                            {relationalProjectLine}
                           </li>
                           {!appwriteSource || !selectionSummary ? (
-                            <li>Test the connection to see the collections, indexes and foreign keys that come across.</li>
+                            <li>{t('created.testCollectionKeys')}</li>
                           ) : (
                             <li>
-                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
-                              {selectionSummary.rowsUnknown < selectionSummary.tables
-                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} documents`
-                                : ''}
-                              .
+                              {t.rich('created.documents', createdValues)}
                             </li>
                           )}
-                          <li>Every collection becomes a table in the public schema; the document $id is its text primary key.</li>
-                          <li>Attribute types follow the Appwrite to PostgreSQL mapping; a relationship to one document becomes a foreign key when its collection comes across too.</li>
+                          <li>{tLog('plan.layoutAppwrite')}</li>
+                          <li>{t('created.typesAppwrite')}</li>
                           {appwriteSource && appwriteSource.notMigrated.length > 0 && (
                             <li>
-                              Not copied:{' '}
-                              {appwriteSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
-                              The console lists the reasons.
+                              {t('created.notCopied', { kinds: kindsText(appwriteSource.notMigrated) })}
                             </li>
                           )}
-                          <li>Users, teams, storage buckets and files, functions, messaging and permissions are not part of an Appwrite migration.</li>
+                          <li>{tLog('plan.notPartAppwrite')}</li>
                         </ul>
                       </div>
                     )}
 
                     {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMssql && !isPocketbase && !isAppwrite && !isMongo && !isCouchbase && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
-                      <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
+                      <p className="text-sm font-medium">{reimportTarget ? t('created.runTitle') : t('created.title')}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
                         {!reimportTarget && (
                           <li>
-                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
-                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                            {relationalProjectLine}
                           </li>
                         )}
                         {!validated || !selectionSummary ? (
-                          <li>Validate the source to see the tables, indexes and foreign keys that come across.</li>
+                          <li>{t('created.validateTables')}</li>
                         ) : reimportMode === 'sync' ? (
                           <li>
-                            Rows the source gained are added to {selectionSummary.tables} selected table
-                            {selectionSummary.tables === 1 ? '' : 's'}; nothing here is dropped or rebuilt.
+                            {t('created.syncRows', { count: selectionSummary.tables })}
                           </li>
                         ) : (
                           <li>
-                            <span className="font-medium text-foreground">{createdSummary}</span>{' '}
-                            will be {reimportTarget ? 'copied again' : 'created'}
-                            {selectionSummary.rowsUnknown < selectionSummary.tables
-                              ? `, about ${selectionSummary.rows.toLocaleString('en-US')} rows`
-                              : ''}
-                            .
+                            {t.rich(reimportTarget ? 'created.rowsAgain' : 'created.rows', createdValues)}
                             {!databasePassword.trim() &&
-                              ' Without the database password only primary keys come across; indexes, unique constraints and foreign keys need the direct connection.'}
+                              ` ${t('created.withoutPassword')}`}
                             {databasePassword.trim() && sourceCatalog !== 'direct'
-                              ? ' Indexes and constraints come across with the schema; validate with the password to count them.'
+                              ? ` ${t('created.countLater')}`
                               : ''}
-                            {reimportTarget ? ' A project that already has tables keeps its own schema; only data is copied.' : ''}
+                            {reimportTarget ? ` ${t('created.keepsSchema')}` : ''}
                           </li>
                         )}
                         <li>
-                          Auth users
-                          {databasePassword.trim()
-                            ? ', with their existing passwords'
-                            : ' (they reset their password before the first sign-in)'}
+                          {databasePassword.trim() ? t('created.usersKept') : t('created.usersReset')}
                         </li>
-                        <li>Storage buckets and files</li>
+                        <li>{t('created.storage')}</li>
                       </ul>
                     </div>
                     )}
 
                     {reimportTarget && reimportMode !== 'sync' && (
                       <div className="rounded-md border border-success-border bg-success-subtle/80 px-3 py-2.5 text-xs text-success-text">
-                        <p className="font-semibold">Fewer errors and warnings</p>
+                        <p className="font-semibold">{t('reimportTips.title')}</p>
                         <ul className="mt-1.5 list-disc space-y-1 pl-4">
-                          <li>Use the <strong>service_role</strong> key, not the anon key, so every table can be read.</li>
+                          <li>{t.rich('reimportTips.key', { b: strong })}</li>
                           <li>
-                            Use the same Supabase project as before for a true refresh; a different project replaces
-                            data with that project&apos;s schema and rows.
+                            {t('reimportTips.sameProject')}
                           </li>
-                          <li>Large projects take several minutes; you can minimize this while it runs.</li>
+                          <li>{t('reimportTips.time')}</li>
                         </ul>
                       </div>
                     )}
                     {reimportMode === 'sync' && (
                       <div className="rounded-md border border-success-border bg-success-subtle/80 px-3 py-2.5 text-xs text-success-text">
-                        <p className="font-semibold">What a sync does</p>
+                        <p className="font-semibold">{t('syncTips.title')}</p>
                         <ul className="mt-1.5 list-disc space-y-1 pl-4">
                           <li>
-                            Each table&apos;s rows are compared and only rows the source has that this project does not
-                            are copied across.
+                            {t('syncTips.rows')}
                           </li>
                           <li>
-                            Rows are matched by <strong>primary key</strong>. A table without one is reported rather
-                            than guessed at; tick <strong>Add missing primary keys</strong> on the left to key it first.
+                            {t.rich('syncTips.keys', { b: strong })}
                           </li>
-                          <li>Safe to run as often as you like: an insert that would duplicate a row is ignored.</li>
+                          <li>{t('syncTips.safe')}</li>
                         </ul>
                       </div>
                     )}
@@ -6127,7 +6157,7 @@ export function CreateProjectDialog({
                         <div className="space-y-1">
                           <div
                             role="progressbar"
-                            aria-label="Migration progress"
+                            aria-label={t('progress.label')}
                             aria-valuemin={0}
                             aria-valuemax={100}
                             aria-valuenow={importPercent}
@@ -6141,7 +6171,7 @@ export function CreateProjectDialog({
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             {view === 'importing' && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
                             <span className="tabular-nums">
-                              {importPercent}%{importEta ? ` · ${importEta}` : ''}
+                              {importPercent}%{importElapsed != null ? ` · ${elapsedText(importElapsed, tElapsed)}` : ''}
                             </span>
                             {importStrategy && (
                               <Badge variant="info" icon={false} className="ml-auto">
@@ -6155,21 +6185,20 @@ export function CreateProjectDialog({
                         <div className="max-h-56 space-y-2 overflow-y-auto">
                           {importResult.tables && importResult.tables.length > 0 && (
                             <div className="space-y-1.5">
-                              <p className="text-xs font-medium text-muted-foreground">Row counts against the source</p>
-                              <ImportReconciliationTable tables={importResult.tables} compact />
+                              <p className="text-xs font-medium text-muted-foreground">{t('result.rowCounts')}</p>
+                              <ImportReconciliationTable tables={serverTexts.report(importResult).tables ?? []} compact />
                             </div>
                           )}
                           {migrationSource === 'firestore' || isMongo || isCouchbase ? (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />
-                              {importResult.database.tables} collections ·{' '}
-                              {importResult.database.rows.toLocaleString('en-US')} documents
+                              {t('result.collections', { count: importResult.database.tables })} ·{' '}
+                              {t('result.documents', { count: importResult.database.rows })}
                             </Badge>
                             {dataNotMigrated(importResult.notMigrated) > 0 && (
                               <Badge variant="warning">
-                                {dataNotMigrated(importResult.notMigrated).toLocaleString('en-US')} not migrated (see the
-                                console)
+                                {t('result.notMigrated', { count: dataNotMigrated(importResult.notMigrated) })}
                               </Badge>
                             )}
                           </div>
@@ -6177,13 +6206,12 @@ export function CreateProjectDialog({
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />
-                              {importResult.database.tables} table{importResult.database.tables === 1 ? '' : 's'} ·{' '}
-                              {importResult.database.rows.toLocaleString('en-US')} rows
+                              {t('result.tables', { count: importResult.database.tables })} ·{' '}
+                              {t('result.rows', { count: importResult.database.rows })}
                             </Badge>
                             {notMigratedTotal(importResult.notMigrated) > 0 && (
                               <Badge variant="warning">
-                                {notMigratedTotal(importResult.notMigrated).toLocaleString('en-US')} not migrated (see
-                                the console)
+                                {t('result.notMigrated', { count: notMigratedTotal(importResult.notMigrated) })}
                               </Badge>
                             )}
                           </div>
@@ -6191,16 +6219,16 @@ export function CreateProjectDialog({
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />
-                              {importResult.database.tables} tables
+                              {t('result.supabaseTables', { count: importResult.database.tables })}
                             </Badge>
                             <Badge variant="secondary">
                               <Shield className="mr-1 h-3 w-3" aria-hidden />
-                              {importResult.auth.users} users added
-                              {importResult.auth.passwords ? ` · ${importResult.auth.passwords} passwords kept` : ''}
+                              {t('result.users', { count: importResult.auth.users })}
+                              {importResult.auth.passwords ? ` · ${t('result.passwords', { count: importResult.auth.passwords })}` : ''}
                             </Badge>
                             <Badge variant="secondary">
                               <HardDrive className="mr-1 h-3 w-3" aria-hidden />
-                              {importResult.storage.objects} files
+                              {t('result.files', { count: importResult.storage.objects })}
                             </Badge>
                           </div>
                           )}
@@ -6224,38 +6252,33 @@ export function CreateProjectDialog({
                     reimportTarget ? handleOpenChange(false) : setView('db-type')
                   }
                   className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label={reimportTarget ? 'Close' : 'Back'}
+                  aria-label={reimportTarget ? tCreate('zip.close') : tCreate('zip.back')}
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
                 <div className="flex items-center gap-2">
                   <HardDrive className="h-5 w-5 text-muted-foreground" />
-                  <DialogTitle>{reimportTarget ? 'Re-import from ZIP' : 'Import from ZIP'}</DialogTitle>
+                  <DialogTitle>{reimportTarget ? tCreate('zip.reimportTitle') : tCreate('zip.title')}</DialogTitle>
                 </div>
               </div>
               <DialogDescription>
                 {reimportTarget
-                  ? (
-                    <>
-                      Upload an exported ZIP to overwrite{' '}
-                      <span className="font-medium text-foreground">{reimportTarget.projectName}</span>.
-                    </>
-                  )
-                  : 'Upload an exported ZIP and choose whether to create a duplicate project or overwrite an existing one.'}
+                  ? tCreate.rich('zip.reimportDescription', { b: emphasis, name: reimportTarget.projectName })
+                  : tCreate('zip.description')}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleImportExportZip} className="space-y-3 rounded-lg border p-3">
               <div className="space-y-1">
-                <Label htmlFor="zip-file">Import Exported ZIP</Label>
-                <Input
+                <Label htmlFor="zip-file">{tCreate('zip.file')}</Label>
+                <FileInput
                   id="zip-file"
-                  type="file"
+                  fileName={zipFile?.name ?? ''}
                   accept=".zip,application/zip"
                   onChange={(e) => {
                     const file = e.target.files?.[0] ?? null;
                     if (file && !file.name.toLowerCase().endsWith('.zip')) {
-                      toast.error('Choose a .zip file exported from basefyio.');
+                      toast.error(tCreate('zip.notZip'));
                       e.target.value = '';
                       setZipFile(null);
                       return;
@@ -6264,7 +6287,7 @@ export function CreateProjectDialog({
                   }}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Select a ZIP downloaded from the project export page.
+                  {tCreate('zip.fileHint')}
                 </p>
               </div>
 
@@ -6272,7 +6295,7 @@ export function CreateProjectDialog({
 
               {!reimportTarget && (
               <div className="space-y-2">
-                <p className="text-xs font-medium">Import target</p>
+                <p className="text-xs font-medium">{tCreate('zip.target')}</p>
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="radio"
@@ -6280,7 +6303,7 @@ export function CreateProjectDialog({
                     checked={zipImportMode === 'duplicate'}
                     onChange={() => setZipImportMode('duplicate')}
                   />
-                  Create duplicate as a new project
+                  {tCreate('zip.duplicate')}
                 </label>
                 <label className="flex items-center gap-2 text-sm">
                   <input
@@ -6289,7 +6312,7 @@ export function CreateProjectDialog({
                     checked={zipImportMode === 'override'}
                     onChange={() => setZipImportMode('override')}
                   />
-                  Override an existing project
+                  {tCreate('zip.override')}
                 </label>
                 {zipImportMode === 'override' && (
                   <FormSelect
@@ -6297,12 +6320,12 @@ export function CreateProjectDialog({
                     onChange={(e) => setZipExistingProjectId(e.target.value)}
                     className="h-9 w-full"
                     required
-                    aria-label="Project to override"
+                    aria-label={tCreate('zip.overrideProject')}
 >
                     {teamProjects.length === 0 ? (
-                      <option value="">No projects found in this team</option>
+                      <option value="">{tCreate('zip.noProjects')}</option>
                     ) : (
-                      <option value="">Select the project to overwrite…</option>
+                      <option value="">{tCreate('zip.selectProject')}</option>
                     )}
                     {teamProjects.length > 0 && (
                       teamProjects.map((p) => (
@@ -6319,15 +6342,16 @@ export function CreateProjectDialog({
               {zipImportMode === 'override' && zipOverrideTargetName && (
                 <div className="space-y-2 rounded-md border border-destructive/40 p-3">
                   <p className="text-xs text-muted-foreground">
-                    This replaces the data in{' '}
-                    <span className="font-semibold text-foreground">{zipOverrideTargetName}</span>.
-                    Type its name to confirm.
+                    {tCreate.rich('zip.overrideWarning', {
+                      b: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>,
+                      name: zipOverrideTargetName,
+                    })}
                   </p>
                   <Input
                     value={zipConfirmName}
                     onChange={(e) => setZipConfirmName(e.target.value)}
                     placeholder={zipOverrideTargetName}
-                    aria-label="Type the project name to confirm"
+                    aria-label={tCreate('zip.confirmName')}
                     autoComplete="off"
                   />
                 </div>
@@ -6335,7 +6359,7 @@ export function CreateProjectDialog({
 
               {!reimportTarget && zipImportMode === 'duplicate' && (
               <div className="space-y-2">
-                <p className="text-xs font-medium">Project name confirmation</p>
+                <p className="text-xs font-medium">{tCreate('zip.nameTitle')}</p>
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="radio"
@@ -6343,7 +6367,7 @@ export function CreateProjectDialog({
                     checked={zipNameMode === 'existing'}
                     onChange={() => setZipNameMode('existing')}
                   />
-                  Import with exported project name
+                  {tCreate('zip.nameExported')}
                 </label>
                 <label className="flex items-center gap-2 text-sm">
                   <input
@@ -6352,7 +6376,7 @@ export function CreateProjectDialog({
                     checked={zipNameMode === 'new'}
                     onChange={() => setZipNameMode('new')}
                   />
-                  Import with a new project name
+                  {tCreate('zip.nameNew')}
                 </label>
                 {zipNameMode === 'new' && (
                   <Input
@@ -6379,10 +6403,10 @@ export function CreateProjectDialog({
                 {zipImporting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Importing ZIP...
+                    {tCreate('zip.importing')}
                   </>
                 ) : (
-                  reimportTarget ? 'Start re-import' : 'Import Export ZIP'
+                  reimportTarget ? tCreate('zip.startReimport') : tCreate('zip.start')
                 )}
               </Button>
             </form>

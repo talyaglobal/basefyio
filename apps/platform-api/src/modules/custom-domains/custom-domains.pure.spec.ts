@@ -34,7 +34,7 @@ describe('validateHostname', () => {
     [`${'a'.repeat(64)}.example.com`, '63 characters'],
     ['api.basefyio.com', 'reserved'],
     ['db.basefyio.com', 'reserved'],
-    ['x.y.basefyio.com', 'Only one name'],
+    ['x.y.basefyio.com', 'cannot contain another dot'],
     ['ab.basefyio.com', 'reserved'],
     ['basefyio.com', 'belong to the platform'],
     ['app.nfyio.com', 'belong to the platform'],

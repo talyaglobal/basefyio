@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { Play, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Alert } from '@/components/ui/alert';
@@ -29,11 +30,16 @@ import {
   timeZoneOptions,
   type FunctionSchedule,
 } from '@/lib/functions';
+import { errorText } from '@/lib/i18n/error-text';
+import { known } from '@/lib/i18n/known-text';
 
 /** Cron schedules of one function, read in the schedule's time zone; a run is skipped while the previous one is still running. */
 export function SchedulesTab({ projectId, slug }: { projectId: string; slug: string }) {
+  const t = useTranslations('functions.schedules');
+  const tf = useTranslations('functions');
+  const tErrors = useTranslations('errors');
   const [items, setItems] = useState<FunctionSchedule[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ failure: unknown } | null>(null);
   const [cron, setCron] = useState('');
   const [payload, setPayload] = useState('');
   const [timezone, setTimezone] = useState('UTC');
@@ -49,7 +55,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
     try {
       setItems(await api.functions.schedules.list(projectId, slug));
     } catch (e: any) {
-      setError(e?.message || 'Could not load schedules.');
+      setError({ failure: e });
       setItems((prev) => prev ?? []);
     }
   }, [projectId, slug]);
@@ -64,8 +70,8 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
 
   const parsed = parsePayload(payload);
   const zone = timezone.trim();
-  const zoneProblem = isKnownTimeZone(zone) ? null : 'Pick a time zone from the list, for example UTC or Europe/Berlin.';
-  const problem = cronProblem(cron) ?? zoneProblem ?? (parsed.ok ? null : parsed.message);
+  const zoneProblem = isKnownTimeZone(zone) ? null : t('zoneProblem');
+  const problem = cronProblem(cron, t) ?? zoneProblem ?? (parsed.ok ? null : t('payloadInvalid'));
   const full = (items?.length ?? 0) >= MAX_SCHEDULES_PER_FUNCTION;
   const hint = cronHint(cron, zone || 'UTC');
 
@@ -81,7 +87,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
         maxRetries,
         ...(parsed.value !== undefined ? { payload: parsed.value } : {}),
       });
-      toast.success('Schedule added');
+      toast.success(t('added'));
       setCron('');
       setPayload('');
       setTimezone('UTC');
@@ -89,7 +95,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
       setTouched(false);
       await load();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not add the schedule.');
+      toast.error(errorText(err, tErrors, { fallback: t('addFailed') }));
     } finally {
       setSaving(false);
     }
@@ -100,7 +106,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
       const next = await api.functions.schedules.update(projectId, slug, s.id, { enabled });
       setItems((prev) => prev?.map((x) => (x.id === s.id ? next : x)) ?? prev);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not update the schedule.');
+      toast.error(errorText(err, tErrors, { fallback: t('updateFailed') }));
     }
   }
 
@@ -108,13 +114,13 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
     setRunning(s.id);
     try {
       await api.functions.schedules.run(projectId, slug, s.id);
-      toast.success('Run started');
+      toast.success(t('runStarted'));
       // The run happens in the background; look again once it has had time to finish.
       if (reloadTimer.current) clearTimeout(reloadTimer.current);
       reloadTimer.current = setTimeout(() => void load(), 3000);
     } catch (err: any) {
-      if (err?.status === 409 || err?.code === 'SCHEDULE_RUNNING') toast.error('The previous run is still going.');
-      else toast.error(err?.message || 'Could not start the run.');
+      if (err?.status === 409 || err?.code === 'SCHEDULE_RUNNING') toast.error(t('stillRunning'));
+      else toast.error(errorText(err, tErrors, { fallback: t('runFailed') }));
     } finally {
       setRunning(null);
     }
@@ -122,47 +128,47 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
 
   async function remove(s: FunctionSchedule) {
     const ok = await confirmDialog({
-      title: 'Delete this schedule?',
-      description: `"${s.cron}" will stop running. Past runs stay in Invocations.`,
-      confirmText: 'Delete schedule',
+      title: t('deleteTitle'),
+      description: t('deleteText', { cron: s.cron }),
+      confirmText: t('deleteConfirm'),
       destructive: true,
     });
     if (!ok) return;
     try {
       await api.functions.schedules.remove(projectId, slug, s.id);
-      toast.success('Schedule deleted');
+      toast.success(t('deleted'));
       await load();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not delete the schedule.');
+      toast.error(errorText(err, tErrors, { fallback: t('deleteFailed') }));
     }
   }
 
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">
-        A schedule calls this function with POST at the times you set, as the service role, with the header <code>x-bf-trigger: cron</code> and your payload as the body. Cron fields are read in the schedule's time zone. A run is skipped while the previous one is still running. A failed run can be retried automatically. The shortest interval is 5 minutes on the Free plan and 1 minute on paid plans.
+        {t.rich('intro', { code: (c) => <code>{c}</code> })}
       </p>
-      {error && (
-        <Alert variant="danger" title="Could not load schedules." action={<Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>}>
-          {error}
+      {error !== null && (
+        <Alert variant="danger" title={t('loadFailed')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>}>
+          {errorText(error.failure, tErrors, { fallback: t('loadFailed') })}
         </Alert>
       )}
       <form onSubmit={add} className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start" autoComplete="off">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="schedule-cron">Cron expression</Label>
+          <Label htmlFor="schedule-cron">{t('cronLabel')}</Label>
           <Input
             id="schedule-cron"
             value={cron}
             onChange={(e) => setCron(e.target.value)}
             placeholder="*/5 * * * *"
             spellCheck={false}
-            aria-invalid={touched && !!cronProblem(cron)}
+            aria-invalid={touched && !!cronProblem(cron, t)}
             aria-describedby="schedule-help"
           />
-          {hint && <p className="text-sm text-muted-foreground">Runs {hint}.</p>}
+          {hint && <p className="text-sm text-muted-foreground">{t('runs', { ...hint })}</p>}
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="schedule-payload">Payload (optional JSON)</Label>
+          <Label htmlFor="schedule-payload">{t('payloadLabel')}</Label>
           <Textarea
             id="schedule-payload"
             value={payload}
@@ -175,10 +181,10 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
           />
         </div>
         <Button type="submit" className="sm:mt-[1.625rem] sm:row-span-2" disabled={saving || full} loading={saving}>
-          Add schedule
+          {t('add')}
         </Button>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="schedule-timezone">Time zone</Label>
+          <Label htmlFor="schedule-timezone">{t('timezone')}</Label>
           <Input
             id="schedule-timezone"
             list="schedule-timezones"
@@ -196,7 +202,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
           </datalist>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="schedule-retries">Retries on failure</Label>
+          <Label htmlFor="schedule-retries">{t('retriesLabel')}</Label>
           <Select value={String(maxRetries)} onValueChange={(v) => setMaxRetries(Number(v))}>
             <SelectTrigger id="schedule-retries" aria-describedby="schedule-retries-help">
               <SelectValue />
@@ -204,51 +210,51 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
             <SelectContent>
               {Array.from({ length: MAX_SCHEDULE_RETRIES + 1 }, (_, n) => (
                 <SelectItem key={n} value={String(n)}>
-                  {n === 0 ? 'No retries' : n === 1 ? '1 retry' : `${n} retries`}
+                  {t('retries', { count: n })}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <p id="schedule-retries-help" className="text-sm text-muted-foreground">
-            A failed run (error, timeout or crash) is tried again after 1, 2 and 4 minutes; a pending retry is dropped when the next regular run starts.
+            {t('retriesHelp')}
           </p>
         </div>
         <p id="schedule-help" className={touched && problem ? 'text-sm text-danger-text sm:col-span-3' : 'text-sm text-muted-foreground sm:col-span-3'} role={touched && problem ? 'alert' : undefined}>
           {full
-            ? `A function can have at most ${MAX_SCHEDULES_PER_FUNCTION} schedules.`
+            ? t('full', { max: String(MAX_SCHEDULES_PER_FUNCTION) })
             : touched && problem
               ? problem
-              : 'Five fields: minute hour day-of-month month day-of-week.'}
+              : t('fiveFields')}
         </p>
       </form>
       {items === null ? (
         <Skeleton className="h-24 w-full" />
-      ) : items.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No schedules yet.</p>
+      ) : items.length === 0 && error !== null ? null : items.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{t('none')}</p>
       ) : (
-        <DataTable caption="Schedules of this function">
+        <DataTable caption={t('caption')}>
           <thead className="border-b bg-muted/50 text-caption text-muted-foreground">
             <tr>
-              <th scope="col" className="px-3 py-2 font-medium">Schedule</th>
-              <th scope="col" className="px-3 py-2 font-medium">Next run</th>
-              <th scope="col" className="px-3 py-2 font-medium">Last run</th>
-              <th scope="col" className="px-3 py-2 font-medium">Enabled</th>
-              <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">Actions</span></th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('column.schedule')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('column.nextRun')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('column.lastRun')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('column.enabled')}</th>
+              <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">{t('column.actions')}</span></th>
             </tr>
           </thead>
           <tbody>
             {items.map((s) => {
               const h = cronHint(s.cron, s.timezone || 'UTC');
-              const retry = retryNote(s, formatDateTime);
+              const retry = retryNote(s, formatDateTime, t);
               return (
                 <tr key={s.id} className="border-b last:border-0">
-                  <td className="px-3 py-2">
+                  <td className="min-w-44 px-3 py-2">
                     <code className="text-mono-sm">{s.cron}</code>
                     <span className="ml-2 text-muted-foreground">{s.timezone || 'UTC'}</span>
-                    {h && <div className="text-muted-foreground">{h}</div>}
+                    {h && <div className="text-muted-foreground">{t('hint', { ...h })}</div>}
                     {s.maxRetries > 0 && (
                       <div className="text-caption text-muted-foreground">
-                        {s.maxRetries === 1 ? '1 retry' : `${s.maxRetries} retries`} on failure
+                        {t('retriesOnFailure', { count: s.maxRetries })}
                       </div>
                     )}
                   </td>
@@ -257,7 +263,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
                     <div className="whitespace-nowrap">
                       {s.lastRunAt ? formatDateTime(s.lastRunAt) : '—'}
                       {s.lastStatus && (
-                        <Badge variant={SCHEDULE_STATUS_TONE[s.lastStatus] ?? 'neutral'} className="ml-2">{s.lastStatus}</Badge>
+                        <Badge variant={SCHEDULE_STATUS_TONE[s.lastStatus] ?? 'neutral'} className="ml-2">{known(tf, 'status', s.lastStatus, s.lastStatus)}</Badge>
                       )}
                     </div>
                     {s.lastError && (
@@ -268,7 +274,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
                     {retry && <div className="text-caption text-muted-foreground">{retry}</div>}
                   </td>
                   <td className="px-3 py-2">
-                    <Switch checked={s.enabled} onCheckedChange={(v) => void toggle(s, v)} aria-label={`Enable schedule ${s.cron}`} />
+                    <Switch checked={s.enabled} onCheckedChange={(v) => void toggle(s, v)} aria-label={t('enableLabel', { cron: s.cron })} />
                   </td>
                   <td className="px-3 py-2 text-right whitespace-nowrap">
                     <Button
@@ -278,11 +284,11 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
                       onClick={() => void runNow(s)}
                       disabled={running === s.id}
                       loading={running === s.id}
-                      aria-label={`Run schedule ${s.cron} now`}
+                      aria-label={t('runLabel', { cron: s.cron })}
                     >
-                      <Play aria-hidden /> Run now
+                      <Play aria-hidden /> {t('runNow')}
                     </Button>
-                    <Button size="icon-sm" variant="ghost" onClick={() => void remove(s)} aria-label={`Delete schedule ${s.cron}`}>
+                    <Button size="icon-sm" variant="ghost" onClick={() => void remove(s)} aria-label={t('deleteLabel', { cron: s.cron })}>
                       <Trash2 aria-hidden />
                     </Button>
                   </td>

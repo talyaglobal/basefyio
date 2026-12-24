@@ -1,4 +1,6 @@
 import { sendViaTsmartsend } from '../email/tsmartsend.client';
+import { projectMailHtml } from '../email/project-mail-html';
+import { sesSmtpPassword } from '../email/ses-smtp-password';
 import { decryptField } from '../../common/crypto/field-crypto';
 import {
   Optional,
@@ -30,7 +32,7 @@ import { ImportedPasswordService } from './imported-password.service';
 import { decodeJwtPayload } from './gotrue-shapes';
 import { MauTracker } from '../billing/mau-tracker.service';
 import { emitAuthUserEvent, subjectOf } from '../../common/events/function-event-hooks';
-import { classifyKeycloakUserError, validateSignupInput } from './project-signup-validation';
+import { classifyKeycloakUserError, setRealmPassword, validateSignupInput } from './project-signup-validation';
 import {
   DEFAULT_PROVIDER_PROMPT,
   OAuthPrompt,
@@ -47,6 +49,7 @@ import {
 } from '../../common/auth/unverified-email-token';
 /** `SDK_EMAIL_VERIFY_ENFORCE=on` makes SDK sign-up, sign-in and refresh refuse unconfirmed addresses (#580); off = log only. */
 export const SDK_EMAIL_VERIFY_ENFORCE_ENV = 'SDK_EMAIL_VERIFY_ENFORCE';
+import { escapeHtml, subjectLine } from '../email/html-to-text';
 import { REFRESH_REUSE_REVOKE_ENV, RefreshInFlightError, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
 import {
   installKeycloakGuard,
@@ -55,6 +58,7 @@ import {
   rethrowIfKeycloakDown,
   withKeycloakDeadline,
 } from '../../common/auth/keycloak-resilience';
+import { coded } from '../../common/errors/coded';
 
 /**
  * Ports a project's own mail server may use (SEC-1218-38): the standard mail ports and any
@@ -221,7 +225,7 @@ export class ProjectSdkAuthService {
     const cfg = await this.authConfig.getOrCreate(projectId);
 
     if (!cfg.allowSignup) {
-      throw new ForbiddenException('Self-signup is disabled for this project');
+      throw new ForbiddenException(coded('SELF_SIGNUP_DISABLED', 'Self-signup is disabled for this project'));
     }
 
     const existing = await this.keycloak.findUserInRealm(project.keycloakRealm, data.email);
@@ -654,8 +658,7 @@ export class ProjectSdkAuthService {
   }
 
   private async countFailure(key: string, windowSeconds: number): Promise<void> {
-    const n = await this.redis.incr(key);
-    if (n === 1) await this.redis.expire(key, windowSeconds + 1);
+    await this.redis.hit(key, windowSeconds + 1);
   }
 
   /**
@@ -689,8 +692,7 @@ export class ProjectSdkAuthService {
     if (email && email.trim()) {
       const hash = this.emailHash(email);
       const attemptsKey = `${kind}_attempts:${projectId}:${hash}`;
-      const attempts = await this.redis.incr(attemptsKey);
-      if (attempts === 1) await this.redis.expire(attemptsKey, 3600);
+      const attempts = await this.redis.hit(attemptsKey, 3600);
       if (attempts > ProjectSdkAuthService.CODE_ATTEMPTS_PER_ADDRESS) {
         // The counter lives an hour from the first wrong code: at most that long.
         throw this.tooManyCodes('Too many wrong codes for this address. Request a new code.', 3600);
@@ -735,7 +737,7 @@ export class ProjectSdkAuthService {
     userId: string,
     email: string,
   ): Promise<void> {
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('verify_email', project.id);
     const tokenData = JSON.stringify({
       userId,
       realmName: project.keycloakRealm,
@@ -789,8 +791,7 @@ export class ProjectSdkAuthService {
     clientIp?: string,
   ): Promise<'address' | 'ip' | null> {
     const hit = async (key: string, limit: number) => {
-      const n = await this.redis.incr(key);
-      if (n === 1) await this.redis.expire(key, 3600);
+      const n = await this.redis.hit(key, 3600);
       return n > limit;
     };
     if (await hit(`${kind}:${projectId}:${this.emailHash(address)}`, ProjectSdkAuthService.RESEND_PER_ADDRESS_PER_HOUR)) {
@@ -859,7 +860,7 @@ export class ProjectSdkAuthService {
       return { message: 'If an account exists, a reset code has been sent' };
     }
 
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('reset_password', projectId);
     const tokenData = JSON.stringify({
       userId: user.id,
       realmName: project.keycloakRealm,
@@ -883,8 +884,16 @@ export class ProjectSdkAuthService {
 
     const { key, data } = await this.takeCode('reset_password', projectId, otp, email, 'Invalid or expired reset code', clientIp);
     const { userId, realmName } = data;
-    await this.keycloak.resetRealmUserPassword(realmName, userId, newPassword);
+    // Refused by the realm's password policy: the code stays valid for another try.
+    await setRealmPassword(this.keycloak, realmName, userId, newPassword, (message) => new BadRequestException({ message, code: 'weak_password' }));
     await this.redis.del(key);
+    // The code reached the mailbox, so the address is proven, and the password set before is replaced.
+    const user = await this.keycloak.getRealmUserById(realmName, userId).catch(() => null);
+    if (user?.email && !user.emailVerified && data.emailHash === this.emailHash(user.email)) {
+      await this.keycloak
+        .setEmailVerified(realmName, userId)
+        .catch((err: any) => this.logger.warn(`Address of ${userId} not confirmed after a password reset: ${err?.message ?? err}`));
+    }
     // The reset is done without a session: every session of the account ends.
     await this.endSessionsAfterCredentialChange(realmName, userId);
 
@@ -903,7 +912,7 @@ export class ProjectSdkAuthService {
 
     // The code is for typing into the app; the link carries a long random token instead
     // (#564), and no API key (#566): the token names the project on the server side.
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('magic_link', projectId);
     const linkToken = randomBytes(32).toString('base64url');
     const linkHash = this.sha256(linkToken);
     const ttl = ProjectSdkAuthService.MAGIC_LINK_TTL_SECONDS;
@@ -1004,7 +1013,7 @@ export class ProjectSdkAuthService {
   private async completeMagicLink(data: { userId: string; realmName: string }) {
     const { userId, realmName } = data;
     const user = await this.keycloak.getRealmUserById(realmName, userId);
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
 
     if (!user.emailVerified) {
       await this.dropUnprovenPassword(realmName, userId);
@@ -1245,8 +1254,7 @@ export class ProjectSdkAuthService {
   }
 
   private async countAttempt(key: string): Promise<number> {
-    const n = await this.redis.incr(key);
-    if (n === 1) await this.redis.expire(key, ProjectSdkAuthService.CHANGE_EMAIL_TTL_SECONDS);
+    const n = await this.redis.hit(key, ProjectSdkAuthService.CHANGE_EMAIL_TTL_SECONDS);
     return n;
   }
 
@@ -1326,7 +1334,7 @@ export class ProjectSdkAuthService {
     const project = await this.getProject(projectId);
     const currentUser = await this.getUserFromToken(project, accessToken);
 
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('reauth', projectId);
     const tokenData = JSON.stringify({ userId: currentUser.id, realmName: project.keycloakRealm, projectId });
     await this.redis.set(`reauth:${projectId}:${otp}`, tokenData, 600);
 
@@ -1347,8 +1355,7 @@ export class ProjectSdkAuthService {
     const project = await this.getProject(projectId);
     const currentUser = await this.getUserFromToken(project, accessToken);
     const attemptsKey = `reauth_attempts:${projectId}:${currentUser.id}`;
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, 600);
+    const attempts = await this.redis.hit(attemptsKey, 600);
     if (attempts > ProjectSdkAuthService.CODE_ATTEMPTS_PER_ADDRESS) {
       throw this.tooManyCodes('Too many wrong codes. Request a new reauthentication code.', 600);
     }
@@ -1370,9 +1377,9 @@ export class ProjectSdkAuthService {
   async inviteUser(projectId: string, email: string) {
     const project = await this.getProject(projectId);
     const existing = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
-    if (existing) throw new ConflictException('User already exists in this project');
+    if (existing) throw new ConflictException(coded('PROJECT_USER_EXISTS', 'User already exists in this project'));
 
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('invite_user', projectId);
     const tokenData = JSON.stringify({ email, realmName: project.keycloakRealm, projectId });
     await this.redis.set(`invite_user:${projectId}:${otp}`, tokenData, 86400 * 7);
 
@@ -1918,7 +1925,7 @@ export class ProjectSdkAuthService {
     } catch (err) {
       // No answer (or a 5xx) from Keycloak is not a verdict on the token: 503, never a 401 and never a user.
       rethrowIfKeycloakDown(err);
-      throw new UnauthorizedException('Invalid or expired access token');
+      throw new UnauthorizedException(coded('ACCESS_TOKEN_INVALID', 'Invalid or expired access token'));
     }
   }
 
@@ -2194,7 +2201,7 @@ export class ProjectSdkAuthService {
       }
       // A 5xx is not a verdict on the refresh token either: never end the session on it.
       rethrowIfKeycloakDown(err);
-      throw new UnauthorizedException('Invalid or expired refresh token');
+      throw new UnauthorizedException(coded('REFRESH_TOKEN_INVALID', 'Invalid or expired refresh token'));
     }
   }
 
@@ -2228,7 +2235,7 @@ export class ProjectSdkAuthService {
       where: { id: projectId, status: 'ACTIVE' },
       select: { id: true, name: true, keycloakRealm: true, anonKey: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     return project;
   }
 
@@ -2293,22 +2300,25 @@ export class ProjectSdkAuthService {
       '{{.NewEmail}}': extraVars.new_email || '',
     };
 
-    const resolvedSubject = this.applyVars(customSubject || DEFAULT_SUBJECTS[type], vars);
+    const resolvedSubject = subjectLine(this.applyVars(customSubject || DEFAULT_SUBJECTS[type], vars));
     const resolvedBody = customBody
       ? this.applyVars(customBody, vars, true)
       : extraVars.default_html
         ? this.applyVars(extraVars.default_html, vars, true)
         : null;
 
+    // Without a template of its own the project's provider sends the mail basefyio would send.
+    const ownBody = () => projectMailHtml(type, to, projectName, extraVars);
+
     if ((rawCfg as any).emailProvider === 'tsmartsend' && (rawCfg as any).tsmartsendApiKey) {
-      await this.sendViaTsmartsendApi(rawCfg, to, projectName, resolvedSubject, resolvedBody, extraVars);
+      await this.sendViaTsmartsendApi(rawCfg, to, projectName, resolvedSubject, resolvedBody ?? ownBody());
       return;
     }
 
     const smtpOpts = this.resolveSmtpConfig(rawCfg);
 
     if (smtpOpts) {
-      await this.sendViaSmtp(rawCfg, smtpOpts, to, projectName, resolvedSubject, resolvedBody, type, extraVars);
+      await this.sendViaSmtp(rawCfg, smtpOpts, to, projectName, resolvedSubject, resolvedBody ?? ownBody());
       return;
     }
 
@@ -2323,15 +2333,14 @@ export class ProjectSdkAuthService {
   /** The project's own tsmartsend account: HTTP API, the key is stored encrypted. */
   private async sendViaTsmartsendApi(
     rawCfg: any, to: string, projectName: string,
-    subject: string, htmlBody: string | null, vars: Record<string, string>,
+    subject: string, html: string,
   ) {
     const from = rawCfg.senderEmail
       ? `${rawCfg.senderName || projectName} <${rawCfg.senderEmail}>`
       : `${projectName} <noreply@basefyio.com>`;
     await sendViaTsmartsend({
       apiKey: decryptField(rawCfg.tsmartsendApiKey) as string,
-      from, to, subject,
-      ...(htmlBody ? { html: htmlBody } : { text: `Code: ${vars.otp || 'N/A'}` }),
+      from, to, subject, html,
     });
   }
 
@@ -2346,7 +2355,7 @@ export class ProjectSdkAuthService {
     }
     if (provider === 'ses' && rawCfg.sesAccessKey && rawCfg.sesSecretKey) {
       const region = rawCfg.sesRegion || 'us-east-1';
-      return { host: `email-smtp.${region}.amazonaws.com`, port: 465, user: rawCfg.sesAccessKey, pass: rawCfg.sesSecretKey };
+      return { host: `email-smtp.${region}.amazonaws.com`, port: 465, user: rawCfg.sesAccessKey, pass: sesSmtpPassword(rawCfg.sesSecretKey, region) };
     }
     if ((provider === 'smtp' || !provider) && rawCfg.smtpHost) {
       return { host: rawCfg.smtpHost, port: rawCfg.smtpPort || 587, user: rawCfg.smtpUser, pass: rawCfg.smtpPass };
@@ -2357,7 +2366,7 @@ export class ProjectSdkAuthService {
   private async sendViaSmtp(
     rawCfg: any, smtp: { host: string; port: number; user: string; pass: string },
     to: string, projectName: string,
-    subject: string, htmlBody: string | null, type: EmailType, vars: Record<string, string>,
+    subject: string, html: string,
   ) {
     // The host and port come from the project's own settings (SEC-1218-13): a mail server on a public
     // address and a mail port, resolved once and connected to by address, with the name kept for TLS.
@@ -2379,8 +2388,7 @@ export class ProjectSdkAuthService {
       : `${projectName} <noreply@basefyio.com>`;
 
     await transporter.sendMail({
-      from, to, subject,
-      ...(htmlBody ? { html: htmlBody } : { text: `Code: ${vars.otp || 'N/A'}` }),
+      from, to, subject, html,
     });
   }
 
@@ -2408,9 +2416,18 @@ export class ProjectSdkAuthService {
    * request (redirect_to, site_url, a name) can never add markup to a mail the platform sends.
    */
   private applyVars(template: string, vars: Record<string, string>, html = false): string {
-    const esc = (v: string) =>
-      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(k, html ? esc(v) : v), template);
+    // A function as the replacement: `$&` and `` $` `` in a value are text, not patterns.
+    return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(k, () => (html ? escapeHtml(v) : v)), template);
+  }
+
+  /**
+   * A six-digit code nobody else on the project holds right now: codes are stored under the code itself,
+   * so the same one drawn twice would take it from the first user.
+   */
+  private async freshCode(kind: string, projectId: string): Promise<string> {
+    let otp = this.generateOtp();
+    for (let i = 0; i < 5 && (await this.redis.get(`${kind}:${projectId}:${otp}`)); i++) otp = this.generateOtp();
+    return otp;
   }
 
   private generateOtp(): string {

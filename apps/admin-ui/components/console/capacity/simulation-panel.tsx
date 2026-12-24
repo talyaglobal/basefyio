@@ -2,26 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
+import { uiLocale } from '@/lib/format';
 import type { CapacityOverview, SimulationInput, SimulationResult } from '@/lib/capacity-types';
 import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/console/ui';
 import { promptDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
-import { CapacityMeter, fmtUnit, utilizationTone } from './meters';
+import { CapacityMeter, useFmtUnit, utilizationTone } from './meters';
 
-const PRESET_LABELS: Record<string, string> = {
-  today: 'Today',
-  everyone_awake: 'Everyone awake',
-  customers_100: '100 customers',
-  customers_500: '500 customers',
-  customers_1000: '1 000 customers',
-  customers_5000: '5 000 customers',
-};
+/** The presets the server is known to send; a new one shows its key. */
+const PRESETS = ['today', 'everyone_awake', 'customers_100', 'customers_500', 'customers_1000', 'customers_5000'] as const;
 
 interface Field {
-  key: keyof SimulationInput;
-  label: string;
+  key: 'projects' | 'awakeShare' | 'rpsPerProject' | 'dbConnectionsPerProject' | 'dbGbPerProject' | 'storageGbPerProject' | 'sseClientsPerProject' | 'apiReplicas';
   min: number;
   max: number;
   step: number;
@@ -29,17 +24,19 @@ interface Field {
 }
 
 const FIELDS: Field[] = [
-  { key: 'projects', label: 'Projects', min: 1, max: 20000, step: 1 },
-  { key: 'awakeShare', label: 'Awake share', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 100)} %` },
-  { key: 'rpsPerProject', label: 'Requests / s per awake project', min: 0, max: 50, step: 0.01 },
-  { key: 'dbConnectionsPerProject', label: 'DB connections per awake project', min: 0, max: 50, step: 0.1 },
-  { key: 'dbGbPerProject', label: 'Database GB per project', min: 0, max: 100, step: 0.05 },
-  { key: 'storageGbPerProject', label: 'Storage GB per project', min: 0, max: 500, step: 0.1 },
-  { key: 'sseClientsPerProject', label: 'Realtime clients per awake project', min: 0, max: 100, step: 0.1 },
-  { key: 'apiReplicas', label: 'API replicas', min: 1, max: 16, step: 1 },
+  { key: 'projects', min: 1, max: 20000, step: 1 },
+  { key: 'awakeShare', min: 0, max: 1, step: 0.01, format: (v) => `${Math.round(v * 100)} %` },
+  { key: 'rpsPerProject', min: 0, max: 50, step: 0.01 },
+  { key: 'dbConnectionsPerProject', min: 0, max: 50, step: 0.1 },
+  { key: 'dbGbPerProject', min: 0, max: 100, step: 0.05 },
+  { key: 'storageGbPerProject', min: 0, max: 500, step: 0.1 },
+  { key: 'sseClientsPerProject', min: 0, max: 100, step: 0.1 },
+  { key: 'apiReplicas', min: 1, max: 16, step: 1 },
 ];
 
 export function SimulationPanel({ overview, scenarios, onScenariosChange }: { overview: CapacityOverview; scenarios: Record<string, SimulationInput>; onScenariosChange: () => void }) {
+  const fmtUnit = useFmtUnit();
+  const t = useTranslations('consoleCapacity.simulation');
   const [input, setInput] = useState<SimulationInput>(overview.presets.today);
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [pending, setPending] = useState(false);
@@ -58,7 +55,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
       try {
         setResult(await api.capacity.simulate(payload));
       } catch (err: any) {
-        toast.error(err?.message || 'Simulation failed');
+        toast.error(err?.message || t('failed'));
       } finally {
         setPending(false);
       }
@@ -66,31 +63,31 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [payload]);
+  }, [payload, t]);
 
   function set<K extends keyof SimulationInput>(key: K, value: SimulationInput[K]) {
     setInput((prev) => ({ ...prev, [key]: value }));
   }
 
   async function save() {
-    const name = await promptDialog({ title: 'Save scenario', description: 'A short name; it appears as a chip next time.', confirmText: 'Save' } as any);
+    const name = await promptDialog({ title: t('dialog.title'), description: t('dialog.description'), confirmText: t('dialog.confirm') } as any);
     if (!name) return;
     try {
       await api.capacity.saveScenario(name.trim().slice(0, 40), payload);
-      toast.success('Scenario saved');
+      toast.success(t('saved'));
       onScenariosChange();
     } catch (err: any) {
-      toast.error(err?.message || 'Could not save');
+      toast.error(err?.message || t('saveFailed'));
     }
   }
 
   return (
     <Panel
-      title="Simulation"
-      description="Move the inputs; every bar is recomputed from the measured baseline and the per-project costs. The saturating resource is the one that gives out first."
+      title={t('title')}
+      description={t('description')}
       actions={
         <Button size="sm" variant="outline" onClick={save}>
-          Save scenario
+          {t('save')}
         </Button>
       }
     >
@@ -102,7 +99,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
             onClick={() => setInput(preset)}
             className="rounded-full border px-2.5 py-1 text-xs hover:bg-accent"
           >
-            {PRESET_LABELS[key] ?? key}
+            {(PRESETS as readonly string[]).includes(key) ? t(`presets.${key as (typeof PRESETS)[number]}`) : key}
           </button>
         ))}
         {Object.entries(scenarios).map(([name, preset]) => (
@@ -111,7 +108,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
             type="button"
             onClick={() => setInput(preset)}
             className="rounded-full border border-primary/40 px-2.5 py-1 text-xs hover:bg-accent"
-            title="Saved scenario"
+            title={t('savedScenario')}
           >
             {name}
           </button>
@@ -122,10 +119,11 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
         <div className="space-y-3">
           {FIELDS.map((f) => {
             const value = Number(input[f.key] ?? 0);
+            const label = t(`fields.${f.key}`);
             return (
               <label key={f.key} className="block text-xs">
                 <span className="flex items-center justify-between text-muted-foreground">
-                  <span>{f.label}</span>
+                  <span>{label}</span>
                   <span className="tabular-nums text-foreground">{f.format ? f.format(value) : value}</span>
                 </span>
                 <span className="mt-1 flex items-center gap-2">
@@ -137,7 +135,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
                     value={value}
                     onChange={(e) => set(f.key, Number(e.target.value) as never)}
                     className="w-full accent-[hsl(var(--primary))]"
-                    aria-label={f.label}
+                    aria-label={label}
                   />
                   <input
                     type="number"
@@ -147,14 +145,14 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
                     value={value}
                     onChange={(e) => set(f.key, Number(e.target.value) as never)}
                     className="h-7 w-24 rounded-md border bg-background px-2 text-right text-xs tabular-nums"
-                    aria-label={`${f.label} (number)`}
+                    aria-label={t('numberField', { label })}
                   />
                 </span>
               </label>
             );
           })}
           <label className="block text-xs">
-            <span className="text-muted-foreground">Postgres max_connections (override, blank = measured)</span>
+            <span className="text-muted-foreground">{t('pgOverride')}</span>
             <input
               type="number"
               min={0}
@@ -175,7 +173,7 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
                   result.fits ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-red-500/40 bg-red-500/10',
                 )}
               >
-                <div className="font-medium">{result.fits ? 'Fits within every target' : 'Over target'}</div>
+                <div className="font-medium">{result.fits ? t('fits') : t('over')}</div>
                 <p className="mt-1 text-xs text-muted-foreground">{result.nextStep}</p>
               </div>
               <ul className="space-y-2.5">
@@ -187,11 +185,11 @@ export function SimulationPanel({ overview, scenarios, onScenariosChange }: { ov
                       <div className="flex items-center justify-between text-xs">
                         <span className={cn('font-medium', first && 'text-foreground')}>
                           {r.label}
-                          {first && <span className="ml-1.5 rounded bg-foreground/10 px-1 text-[10px] uppercase">first</span>}
+                          {first && <span className="ml-1.5 rounded bg-foreground/10 px-1 text-[10px] uppercase">{t('first')}</span>}
                         </span>
                         <span className="tabular-nums text-muted-foreground">
                           {fmtUnit(r.usage, r.unit)} / {fmtUnit(r.ceiling, r.unit)} · {Math.round(r.utilization * 100)} %
-                          {r.saturatesAt !== null && <> · full at ~{r.saturatesAt.toLocaleString('en-US')} projects</>}
+                          {r.saturatesAt !== null && <> · {t('fullAt', { projects: r.saturatesAt, count: r.saturatesAt.toLocaleString(uiLocale()) })}</>}
                         </span>
                       </div>
                       <CapacityMeter utilization={r.utilization} target={r.target} className="mt-1" label={`${r.label} ${Math.round(r.utilization * 100)} %`} />

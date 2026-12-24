@@ -38,6 +38,7 @@ import { AnonKeyAllowed, ServiceKeyOnly } from '../../common/decorators/api-key-
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import { DataVectorEmbedderService } from './data-vector-embedder.service';
+import { coded } from '../../common/errors/coded';
 
 /**
  * The data engine.
@@ -59,7 +60,7 @@ export function toHttpError(err: any, context: 'query' | 'write' = 'write'): unk
     return new HttpException({ statusCode: status, code: err.code, message: err.message }, status);
   }
   if (context === 'query') {
-    return new BadRequestException('The filter could not be run. Check its operators and values.');
+    return new BadRequestException(coded('DOCUMENT_FILTER_FAILED', 'The filter could not be run. Check its operators and values.'));
   }
   return err;
 }
@@ -145,7 +146,7 @@ export class DataEngineController {
     @Param('entity') entity: string,
   ) {
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    if (!def) throw new NotFoundException(`Entity "${entity}" not found`);
+    if (!def) throw new NotFoundException(coded('ENTITY_NOT_FOUND', `Entity "${entity}" not found`, { entity }));
     return def;
   }
 
@@ -242,7 +243,7 @@ export class DataEngineController {
     const col = await this.collection(projectId, entity);
     if (purgeDeletedRaw === 'true') {
       if (typeof col.purge !== 'function') {
-        throw new NotImplementedException('This data engine provider cannot purge documents');
+        throw new NotImplementedException(coded('DOCUMENT_PURGE_NOT_SUPPORTED', 'This data engine provider cannot purge documents'));
       }
       // Live documents are never purged here; the 409 below names them.
       if ((await col.count()) === 0) {
@@ -297,7 +298,10 @@ export class DataEngineController {
     const inserted: unknown[] = [];
     for (let i = 0; i < documents.length; i++) {
       try {
-        inserted.push(await col.insert(clean[i] as any, { userId: user?.sub }));
+        const doc = await col.insert(clean[i] as any, { userId: user?.sub });
+        inserted.push(doc);
+        // Same as a single insert: a platform-mode entity embeds the record in the background.
+        this.vectorJobs.afterWrite(projectId, entity, doc?._id, def?.vectorConfig ?? null);
       } catch (err: any) {
         res.status(207);
         return { inserted: inserted.length, failedIndex: i, error: String(err?.message ?? err), data: inserted };
@@ -327,7 +331,7 @@ export class DataEngineController {
     const purge = body?.purge === true;
     const col = await this.collection(projectId, entity);
     if (purge && typeof col.purge !== 'function') {
-      throw new NotImplementedException('This data engine provider cannot purge documents');
+      throw new NotImplementedException(coded('DOCUMENT_PURGE_NOT_SUPPORTED', 'This data engine provider cannot purge documents'));
     }
     const deleted: string[] = [];
     const notFound: string[] = [];
@@ -444,7 +448,7 @@ export class DataEngineController {
     const doc = await col.get(id).catch((err) => {
       throw toHttpError(err);
     });
-    if (!doc) throw new NotFoundException(`Document "${id}" not found`);
+    if (!doc) throw new NotFoundException(coded('DOCUMENT_NOT_FOUND', `Document "${id}" not found`, { id }));
     setEtag(res, doc);
     return projectDocument(doc as any, fields);
   }
@@ -523,7 +527,7 @@ export class DataEngineController {
     const col = await this.collection(projectId, entity);
     if (purgeRaw === 'true') {
       if (typeof col.purge !== 'function') {
-        throw new NotImplementedException('This data engine provider cannot purge documents');
+        throw new NotImplementedException(coded('DOCUMENT_PURGE_NOT_SUPPORTED', 'This data engine provider cannot purge documents'));
       }
       try {
         await col.purge(id);
@@ -552,7 +556,7 @@ export class DataEngineController {
     this.assertEngineAvailable();
     const col = await this.collection(projectId, entity);
     if (typeof col.restore !== 'function') {
-      throw new NotImplementedException('This data engine provider cannot restore deleted documents');
+      throw new NotImplementedException(coded('DOCUMENT_RESTORE_NOT_SUPPORTED', 'This data engine provider cannot restore deleted documents'));
     }
     let doc;
     try {
@@ -589,14 +593,14 @@ export class DataEngineController {
       const mapped = toHttpError(err);
       if (mapped instanceof HttpException) throw mapped;
       if (typeof err?.status === 'number') throw err;
-      throw new ServiceUnavailableException('The data engine is unavailable right now. Try again shortly.');
+      throw new ServiceUnavailableException(coded('DATA_ENGINE_UNAVAILABLE', 'The data engine is unavailable right now. Try again shortly.'));
     }
   }
 
   private assertEngineAvailable(): void {
     if (!this.dataEngine.isAvailable()) {
       throw new ServiceUnavailableException(
-        'Data Engine is temporarily unavailable. The backing store may still be starting up — please try again in a moment.',
+        coded('DATA_ENGINE_STARTING', 'Data Engine is temporarily unavailable. The backing store may still be starting up — please try again in a moment.'),
       );
     }
   }

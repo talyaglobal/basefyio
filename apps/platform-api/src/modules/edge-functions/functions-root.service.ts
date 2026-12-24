@@ -15,6 +15,7 @@ import { FunctionLimitsService, isFreeTier } from './function-limits';
 import { FunctionsGatewayService } from './functions-gateway.service';
 import { FunctionsPlansService } from './functions-plans.service';
 import { auditFunctions } from './functions-audit';
+import { coded } from '../../common/errors/coded';
 
 /** Egress host log: one Redis hash per UTC day, `project \t host \t port \t decision` -> count. */
 export const EGRESS_LOG_DAYS = 7;
@@ -260,7 +261,7 @@ export class FunctionsRootService {
     const text = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
     if (!text) throw new BadRequestException('A reason is required (it is shown to the project owner).');
     const project = await this.prisma.project.findUnique({ where: { id: projectId }, select: { id: true, slug: true } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const value = { at: new Date().toISOString(), by: actorId, reason: text };
     await this.prisma.$executeRawUnsafe(
       `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], $2::jsonb, true) WHERE "id" = $3`,
@@ -284,7 +285,7 @@ export class FunctionsRootService {
 
   async unsuspend(projectId: string, actorId: string) {
     const project = await this.prisma.project.findUnique({ where: { id: projectId }, select: { id: true, slug: true, modules: true } });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     if (!suspensionOf(project.modules)) return { projectId, suspended: false, switchOn: functionsSwitchOn(project.modules) };
     await this.prisma.$executeRawUnsafe(
       `UPDATE "projects" SET "modules" = (CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END) - $1::text WHERE "id" = $2`,

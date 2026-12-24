@@ -44,10 +44,10 @@ export interface S3KeyCreated extends S3KeyView {
   buckets: S3BucketRef[];
 }
 
-/** Bucket names follow the API's rule: 3-63 letters, digits and hyphens, no hyphen at either end. */
+/** Bucket names follow the API's rule: 1-63 letters, digits, `_`, `.`, spaces and hyphens, a letter or digit at both ends. */
 export function validateBucketName(name: string): string | null {
-  if (!/^[A-Za-z0-9][A-Za-z0-9-]{1,61}[A-Za-z0-9]$/.test(name ?? '')) {
-    return 'Bucket name must be 3-63 characters: letters, digits and hyphens, not starting or ending with a hyphen';
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9_. -]{0,61}[A-Za-z0-9])?$/.test(name ?? '')) {
+    return 'Bucket name must be 1-63 characters: letters, digits, hyphens, underscores, dots and spaces, starting and ending with a letter or digit';
   }
   return null;
 }

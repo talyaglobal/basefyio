@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from "next-intl";
 import { planTableRows, type PlansReading } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
 import { TableFrame } from "@/components/pricing/table-frame";
@@ -12,30 +13,32 @@ export function plansSourceHref(): string {
 /**
  * The plans as the live endpoint serves them: a row per limit, a column per plan. The source
  * line names the endpoint and the time it was read. The Pro column is picked out with the brand
- * tint (no claim attached). The first column stays in view while the table scrolls sideways on a
- * narrow screen. Callers render their own one-sentence fallback when there is no reading.
+ * tint (no claim attached). The first column stays in view while the table scrolls
+ * sideways; on a phone it is narrow, so that it does not cover the values. Callers render their own one-sentence fallback when there is no reading.
  */
 export function PlanTable({
   reading,
-  caption = "Plans and their limits",
+  caption,
 }: {
   reading: PlansReading;
   caption?: string;
 }) {
+  const t = useTranslations("pricing.table");
+  const pricing = useTranslations("pricing");
   const { plans, readAt } = reading;
-  const rows = planTableRows(plans);
+  const rows = planTableRows(plans, pricing, useLocale());
   const pro = (name: string) => name === "pro";
   return (
     <TableFrame
-      caption={caption}
-      minWidth="min-w-[34rem]"
+      caption={caption ?? t("title")}
+      minWidth="sm:min-w-[34rem]"
       source={{ label: "GET /api/billing/plans", href: plansSourceHref() }}
       sourceDate={readAt}
     >
       <THead>
         <Tr>
           <Th className="sticky left-0 z-10 !bg-subtle">
-            <span className="sr-only">Limit</span>
+            <span className="sr-only">{t("limitColumn")}</span>
           </Th>
           {plans.map((p) => (
             <Th
@@ -60,7 +63,8 @@ export function PlanTable({
               scope="row"
               className="sticky left-0 z-10 whitespace-nowrap bg-background"
             >
-              {row.label}
+              {/* On a phone the column is 10rem with its padding and labels wrap, so values show beside it. */}
+              <span className="max-sm:block max-sm:w-32 max-sm:whitespace-normal max-sm:break-words">{row.label}</span>
             </Th>
             {row.cells.map((cell, i) => (
               <Td
@@ -73,7 +77,7 @@ export function PlanTable({
                     <span aria-hidden="true" className="text-faint">
                       {"\u2014"}
                     </span>
-                    <span className="sr-only">Not included</span>
+                    <span className="sr-only">{t("notIncluded")}</span>
                   </>
                 ) : (
                   cell

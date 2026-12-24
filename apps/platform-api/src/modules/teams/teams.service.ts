@@ -7,12 +7,14 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { activeTeamOf } from './active-team';
 import { PrismaService } from '../../prisma/prisma.service';
-import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
 import { EmailService } from '../email/email.service';
 import { QuotaService } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
 import { BillingService } from '../billing/billing.service';
+import { ProjectsService } from '../projects/projects.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { getDisplayName } from '../../common/utils/display-name';
 import { PlatformMfaService, mfaUnavailable } from '../auth/platform-mfa.service';
@@ -24,6 +26,7 @@ import {
   ensureDefaultRolePermissions as seedDefaultRolePermissions,
 } from './role-permissions';
 import { newPublicId } from '../organizations/public-id';
+import { coded, type CodedError } from '../../common/errors/coded';
 
 /** How long an organization invite can be accepted after it was (re)sent. */
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -56,11 +59,31 @@ export function inviteSentMessage(input: string): { message: string } {
  * Two simultaneous invites to the same address both find none and both create one; the second
  * hits the unique index. That is the same "already pending" as a sequential repeat: 409, not 500.
  */
-function inviteRaceToConflict(message: string) {
+function inviteRaceToConflict(refusal: CodedError) {
   return (err: unknown): never => {
-    if ((err as { code?: unknown } | null)?.code === 'P2002') throw new ConflictException(message);
+    if ((err as { code?: unknown } | null)?.code === 'P2002') throw new ConflictException(refusal);
     throw err;
   };
+}
+
+/** Request bodies reach this service as they were sent: a missing or mistyped field is a 400 naming it, not a 500. */
+export function teamNameOf(value: unknown): string {
+  const name = typeof value === 'string' ? value.trim() : '';
+  if (name.length < 2 || name.length > 60) throw new BadRequestException(coded('TEAM_NAME_LENGTH', 'name must be a text of 2 to 60 characters'));
+  return name;
+}
+
+function idOf(value: unknown, field: string): string {
+  if (typeof value !== 'string' || !value) throw new BadRequestException(`${field} is required`);
+  return value;
+}
+
+/** The two roles an owner hands out. OWNER moves only with a transfer: a second owner could never be removed again. */
+function memberRoleOf(value: unknown): 'ADMIN' | 'MEMBER' {
+  if (value !== 'ADMIN' && value !== 'MEMBER') {
+    throw new BadRequestException('role must be ADMIN or MEMBER; ownership is handed over with transfer-ownership');
+  }
+  return value;
 }
 
 @Injectable()
@@ -75,7 +98,8 @@ export class TeamsService {
     private readonly billing: BillingService,
     private readonly realtime: RealtimeEventsService,
     private readonly mfa: PlatformMfaService,
-    @Optional() private readonly edgeFunctionsCleanup?: EdgeFunctionsCleanupService,
+    // Looked up when an organization is deleted: this module does not import the projects module.
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
 
   private async teamUserIds(teamId: string): Promise<string[]> {
@@ -96,6 +120,7 @@ export class TeamsService {
     userId: string,
     options: { kind?: OrganizationKind; suffixOnCollision?: boolean; paidCheckoutFollows?: boolean } = {},
   ) {
+    name = teamNameOf(name);
     // One free organization per person: a user who already owns an organization that is not on a
     // paid plan cannot open another one for free (it would multiply the free allowance). A further
     // organization that goes straight to a paid checkout is allowed; an abandoned checkout leaves
@@ -106,12 +131,14 @@ export class TeamsService {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
+    // A name without a Latin letter or digit leaves nothing.
+    if (!slug) slug = `team-${newPublicId().slice(0, 8).toLowerCase()}`;
 
     const existing = await this.prisma.team.findUnique({ where: { slug } });
     if (existing) {
       // /teams keeps its 409; the organization flow takes a short suffix
       // instead, because two companies may well share a name.
-      if (!options.suffixOnCollision) throw new ConflictException('Team name already taken');
+      if (!options.suffixOnCollision) throw new ConflictException(coded('TEAM_NAME_TAKEN', 'Team name already taken'));
       slug = `${slug}-${newPublicId().slice(0, 4)}`;
     }
 
@@ -213,10 +240,11 @@ export class TeamsService {
   }
 
   async setActiveTeam(userId: string, teamId: string) {
+    idOf(teamId, 'teamId');
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!membership) throw new ForbiddenException('Not a member of this team');
+    if (!membership) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
 
     await this.prisma.user.update({
       where: { id: userId },
@@ -237,33 +265,15 @@ export class TeamsService {
   }
 
   async getActiveTeamId(userId: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { activeTeamId: true },
-    });
-
-    if (user?.activeTeamId) return user.activeTeamId;
-
-    const firstTeam = await this.prisma.teamMember.findFirst({
-      where: { userId },
-      select: { teamId: true },
-      orderBy: { createdAt: 'asc' },
-    });
-
-    if (!firstTeam) throw new NotFoundException('No team found');
-    return firstTeam.teamId;
+    const teamId = await activeTeamOf(this.prisma, userId);
+    if (!teamId) throw new NotFoundException(coded('NO_TEAM_FOUND', 'No team found'));
+    return teamId;
   }
 
   async updateTeamName(teamId: string, userId: string, name: string) {
     await this.assertPermission(teamId, userId, 'canRenameTeam');
 
-    const trimmed = name.trim();
-    if (!trimmed || trimmed.length < 2) {
-      throw new ForbiddenException('Team name must be at least 2 characters');
-    }
-    if (trimmed.length > 60) {
-      throw new ForbiddenException('Team name must be 60 characters or less');
-    }
+    const trimmed = teamNameOf(name);
 
     const updated = await this.prisma.team.update({
       where: { id: teamId },
@@ -305,7 +315,11 @@ export class TeamsService {
     }));
   }
 
-  async sendInvite(teamId: string, ownerUserId: string, usernameOrEmail: string) {
+  /**
+   * `locale`: the language the mail should be in when the invited person has none saved. Left out,
+   * the inviter's own language is used: they usually share one with the people they invite.
+   */
+  async sendInvite(teamId: string, ownerUserId: string, usernameOrEmail: string, locale: string | null = null) {
     await this.assertPermission(teamId, ownerUserId, 'canInviteMembers');
     await this.quota.assertCanInviteMember(teamId);
 
@@ -323,35 +337,35 @@ export class TeamsService {
 
     const inviter = await this.prisma.user.findUnique({
       where: { id: ownerUserId },
-      select: { email: true, firstName: true, lastName: true },
+      select: { email: true, firstName: true, lastName: true, locale: true },
     });
 
     if (targetUser) {
       if (targetUser.id === ownerUserId) {
-        throw new ForbiddenException('Cannot invite yourself');
+        throw new ForbiddenException(coded('INVITE_YOURSELF', 'Cannot invite yourself'));
       }
 
       const existingMember = await this.prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId, userId: targetUser.id } },
       });
-      if (existingMember) throw new ConflictException('User is already a member');
+      if (existingMember) throw new ConflictException(coded('INVITE_ALREADY_MEMBER', 'User is already a member'));
 
       const existingInvite = await this.prisma.teamInvite.findUnique({
         where: { teamId_invitedUserId: { teamId, invitedUserId: targetUser.id } },
       });
       if (existingInvite?.status === 'PENDING' && !isInviteExpired(existingInvite.createdAt)) {
-        throw new ConflictException(INVITE_ALREADY_PENDING);
+        throw new ConflictException(coded('INVITE_ALREADY_PENDING', INVITE_ALREADY_PENDING));
       }
 
       if (existingInvite) {
         await this.prisma.teamInvite.update({
           where: { id: existingInvite.id },
-          data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date() },
+          data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date(), ...(locale ? { locale } : {}) },
         });
       } else {
         await this.prisma.teamInvite
-          .create({ data: { teamId, invitedUserId: targetUser.id, invitedById: ownerUserId } })
-          .catch(inviteRaceToConflict(INVITE_ALREADY_PENDING));
+          .create({ data: { teamId, invitedUserId: targetUser.id, invitedById: ownerUserId, locale } })
+          .catch(inviteRaceToConflict(coded('INVITE_ALREADY_PENDING', INVITE_ALREADY_PENDING)));
       }
 
       if (targetUser.email && team && inviter) {
@@ -364,6 +378,7 @@ export class TeamsService {
             inviterDisplay,
             team.name,
             false,
+            { userLocale: targetUser.locale, storedLocale: locale ?? existingInvite?.locale ?? inviter.locale },
           )
           .catch(() => {});
       }
@@ -386,7 +401,7 @@ export class TeamsService {
     // refused the same way whether or not anyone uses it (#632).
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(usernameOrEmail);
     if (!isEmail) {
-      throw new BadRequestException('Invites are sent by email address. Enter the email address of the person to invite.');
+      throw new BadRequestException(coded('INVITE_EMAIL_REQUIRED', 'Invites are sent by email address. Enter the email address of the person to invite.'));
     }
 
     const email = usernameOrEmail.trim().toLowerCase();
@@ -395,18 +410,18 @@ export class TeamsService {
       where: { teamId_invitedEmail: { teamId, invitedEmail: email } },
     });
     if (existingEmailInvite?.status === 'PENDING' && !isInviteExpired(existingEmailInvite.createdAt)) {
-      throw new ConflictException(INVITE_ALREADY_PENDING);
+      throw new ConflictException(coded('INVITE_ALREADY_PENDING', INVITE_ALREADY_PENDING));
     }
 
     if (existingEmailInvite) {
       await this.prisma.teamInvite.update({
         where: { id: existingEmailInvite.id },
-        data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date() },
+        data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date(), ...(locale ? { locale } : {}) },
       });
     } else {
       await this.prisma.teamInvite
-        .create({ data: { teamId, invitedEmail: email, invitedById: ownerUserId } })
-        .catch(inviteRaceToConflict(INVITE_ALREADY_PENDING));
+        .create({ data: { teamId, invitedEmail: email, invitedById: ownerUserId, locale } })
+        .catch(inviteRaceToConflict(coded('INVITE_ALREADY_PENDING', INVITE_ALREADY_PENDING)));
     }
 
     if (team && inviter) {
@@ -417,6 +432,7 @@ export class TeamsService {
           getDisplayName(inviter),
           team.name,
           true,
+          { storedLocale: locale ?? existingEmailInvite?.locale ?? inviter.locale },
         )
         .catch(() => {});
     }
@@ -547,9 +563,9 @@ export class TeamsService {
     const invite = await this.prisma.teamInvite.findFirst({
       where: { id: inviteId, ...scope.where },
     });
-    if (!invite) throw new NotFoundException('Invite not found');
+    if (!invite) throw new NotFoundException(coded('INVITE_NOT_FOUND', 'Invite not found'));
     if (isInviteExpired(invite.createdAt)) {
-      throw new BadRequestException('This invite has expired. Ask the organization to send a new one.');
+      throw new BadRequestException(coded('INVITE_EXPIRED', 'This invite has expired. Ask the organization to send a new one.'));
     }
 
     const alreadyMember = await this.prisma.teamMember.findUnique({
@@ -563,13 +579,16 @@ export class TeamsService {
       return { message: 'Invite accepted' };
     }
 
+    // The invite stays pending when the organization is full, so it can be accepted once a seat is free.
+    await this.quota.assertCanJoinTeam(invite.teamId);
+
     // The status condition is repeated in the write, so one invite cannot be accepted twice.
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.teamInvite.updateMany({
         where: { id: inviteId, status: 'PENDING' },
         data: { status: 'ACCEPTED', invitedUserId: invite.invitedUserId ?? userId },
       });
-      if (count === 0) throw new NotFoundException('Invite not found');
+      if (count === 0) throw new NotFoundException(coded('INVITE_NOT_FOUND', 'Invite not found'));
       await tx.teamMember.create({
         data: { teamId: invite.teamId, userId, role: 'MEMBER' },
       });
@@ -595,7 +614,7 @@ export class TeamsService {
     const invite = await this.prisma.teamInvite.findFirst({
       where: { id: inviteId, ...scope.where },
     });
-    if (!invite) throw new NotFoundException('Invite not found');
+    if (!invite) throw new NotFoundException(coded('INVITE_NOT_FOUND', 'Invite not found'));
 
     await this.prisma.teamInvite.update({
       where: { id: inviteId },
@@ -620,7 +639,7 @@ export class TeamsService {
       where: { id: inviteId, teamId, status: 'PENDING' },
     });
     // An id that names no pending invite of this team is a 404, not a quiet success (#632).
-    if (count === 0) throw new NotFoundException('Pending invite not found');
+    if (count === 0) throw new NotFoundException(coded('INVITE_PENDING_NOT_FOUND', 'Pending invite not found'));
     await this.realtime.publish({
       entityType: 'team_invite',
       action: 'deleted',
@@ -640,11 +659,11 @@ export class TeamsService {
     const invite = await this.prisma.teamInvite.findFirst({
       where: { id: inviteId, teamId, status: 'PENDING' },
       include: {
-        invitedUser: { select: { email: true, firstName: true, lastName: true } },
+        invitedUser: { select: { email: true, firstName: true, lastName: true, locale: true } },
       },
     });
     if (!invite) {
-      throw new NotFoundException('Pending invite not found');
+      throw new NotFoundException(coded('INVITE_PENDING_NOT_FOUND', 'Pending invite not found'));
     }
 
     const team = await this.prisma.team.findUnique({
@@ -653,15 +672,15 @@ export class TeamsService {
     });
     const inviter = await this.prisma.user.findUnique({
       where: { id: ownerUserId },
-      select: { email: true, firstName: true, lastName: true },
+      select: { email: true, firstName: true, lastName: true, locale: true },
     });
     if (!team || !inviter) {
-      throw new NotFoundException('Team or inviter not found');
+      throw new NotFoundException(coded('INVITE_TEAM_OR_INVITER_NOT_FOUND', 'Team or inviter not found'));
     }
 
     const targetEmail = invite.invitedUser?.email ?? invite.invitedEmail;
     if (!targetEmail) {
-      throw new NotFoundException('Invite target email not found');
+      throw new NotFoundException(coded('INVITE_TARGET_NOT_FOUND', 'Invite target email not found'));
     }
     const targetName = invite.invitedUser
       ? getDisplayName(invite.invitedUser)
@@ -675,7 +694,10 @@ export class TeamsService {
     });
 
     this.email
-      .sendTeamInvite(targetEmail, targetName, getDisplayName(inviter), team.name, isEmailInvite)
+      .sendTeamInvite(targetEmail, targetName, getDisplayName(inviter), team.name, isEmailInvite, {
+        userLocale: invite.invitedUser?.locale,
+        storedLocale: invite.locale ?? inviter.locale,
+      })
       .catch(() => {});
 
     return { message: `Re-invite email sent to ${targetEmail}` };
@@ -685,7 +707,7 @@ export class TeamsService {
     const actor = await this.assertPermission(teamId, ownerUserId, 'canRemoveMembers');
 
     if (targetUserId === ownerUserId) {
-      throw new ForbiddenException('Cannot remove yourself as owner');
+      throw new ForbiddenException(coded('MEMBER_REMOVE_SELF_OWNER', 'Cannot remove yourself as owner'));
     }
 
     // Rank rule: nobody removes an OWNER here (ownership is transferred, not taken), and only
@@ -693,12 +715,12 @@ export class TeamsService {
     const target = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId: targetUserId } },
     });
-    if (!target) throw new NotFoundException('Member not found');
+    if (!target) throw new NotFoundException(coded('MEMBER_NOT_FOUND', 'Member not found'));
     if (target.role === 'OWNER') {
-      throw new ForbiddenException('An owner cannot be removed from the team');
+      throw new ForbiddenException(coded('MEMBER_REMOVE_OWNER', 'An owner cannot be removed from the team'));
     }
     if (target.role === 'ADMIN' && actor.role !== 'OWNER') {
-      throw new ForbiddenException('Only the team owner can remove an admin');
+      throw new ForbiddenException(coded('MEMBER_REMOVE_ADMIN', 'Only the team owner can remove an admin'));
     }
 
     // The role condition is repeated in the delete, so a promotion between the check and the
@@ -708,7 +730,7 @@ export class TeamsService {
       where: { teamId, userId: targetUserId, role: { in: removable } },
     });
     if (count === 0) {
-      throw new ForbiddenException('This member can no longer be removed by you');
+      throw new ForbiddenException(coded('MEMBER_REMOVE_NOT_ALLOWED', 'This member can no longer be removed by you'));
     }
 
     this.usageService.decrementMemberCount(teamId).catch(() => {});
@@ -729,10 +751,12 @@ export class TeamsService {
   async leaveTeam(teamId: string, userId: string) {
     const member = await this.assertMember(teamId, userId);
     if (member.role === 'OWNER') {
-      throw new ForbiddenException('Transfer ownership before leaving this team');
+      throw new ForbiddenException(coded('TEAM_TRANSFER_BEFORE_LEAVING', 'Transfer ownership before leaving this team'));
     }
 
-    await this.prisma.teamMember.deleteMany({ where: { teamId, userId } });
+    // Asked again in the delete: ownership may have been handed over since the check.
+    const { count } = await this.prisma.teamMember.deleteMany({ where: { teamId, userId, role: { not: 'OWNER' } } });
+    if (count === 0) throw new ForbiddenException(coded('TEAM_TRANSFER_BEFORE_LEAVING', 'Transfer ownership before leaving this team'));
     this.usageService.decrementMemberCount(teamId).catch(() => {});
     await this.realtime.publish({
       entityType: 'team_member',
@@ -749,28 +773,29 @@ export class TeamsService {
 
   async transferOwnership(teamId: string, currentOwnerId: string, newOwnerId: string) {
     await this.assertOwner(teamId, currentOwnerId);
+    idOf(newOwnerId, 'userId');
 
     if (currentOwnerId === newOwnerId) {
-      throw new ForbiddenException('You are already the owner');
+      throw new ForbiddenException(coded('TEAM_ALREADY_OWNER', 'You are already the owner'));
     }
 
     const targetMember = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId: newOwnerId } },
     });
     if (!targetMember) {
-      throw new ForbiddenException('Target user is not a member of this team');
+      throw new ForbiddenException(coded('TEAM_TARGET_NOT_MEMBER', 'Target user is not a member of this team'));
     }
 
-    await this.prisma.$transaction([
-      this.prisma.teamMember.update({
-        where: { teamId_userId: { teamId, userId: currentOwnerId } },
+    // The first write is the claim: of two transfers at the same moment only one still finds an owner to replace.
+    await this.prisma.$transaction(async (tx) => {
+      const released = await tx.teamMember.updateMany({
+        where: { teamId, userId: currentOwnerId, role: 'OWNER' },
         data: { role: 'MEMBER' },
-      }),
-      this.prisma.teamMember.update({
-        where: { teamId_userId: { teamId, userId: newOwnerId } },
-        data: { role: 'OWNER' },
-      }),
-    ]);
+      });
+      if (released.count === 0) throw new ForbiddenException(coded('TEAM_OWNER_ONLY', 'Only the team owner can do this'));
+      const taken = await tx.teamMember.updateMany({ where: { teamId, userId: newOwnerId }, data: { role: 'OWNER' } });
+      if (taken.count === 0) throw new ForbiddenException(coded('TEAM_TARGET_NOT_MEMBER', 'Target user is not a member of this team'));
+    });
 
     this.logger.log(`Team ${teamId}: ownership transferred from ${currentOwnerId} to ${newOwnerId}`);
     await this.realtime.publish({
@@ -797,10 +822,10 @@ export class TeamsService {
       },
     });
     if (!team) {
-      throw new NotFoundException('Team not found');
+      throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
     }
     if (team.personalForUserId) {
-      throw new ForbiddenException('Personal teams cannot be deleted');
+      throw new ForbiddenException(coded('PERSONAL_TEAM_NOT_DELETABLE', 'Personal teams cannot be deleted'));
     }
     const activeProjectCount = await this.prisma.project.count({
       where: {
@@ -810,7 +835,7 @@ export class TeamsService {
     });
 
     if (activeProjectCount > 0) {
-      throw new ForbiddenException('Move or delete active projects first to remove this team');
+      throw new ForbiddenException(coded('TEAM_HAS_ACTIVE_PROJECTS', 'Move or delete active projects first to remove this team'));
     }
 
     // A trashed project on a reserved compute instance is never dropped with the team: only its
@@ -823,44 +848,34 @@ export class TeamsService {
       });
       if (onCompute > 0) {
         throw new ConflictException(
-          'This team has a project in the trash whose database runs on a compute size reserved for it. ' +
-            'Delete that project permanently from the trash (or wait until the trash empties itself) and try again.',
+          coded('TEAM_TRASH_RESERVED_COMPUTE', 'This team has a project in the trash whose database runs on a compute size reserved for it. ' +
+            'Delete that project permanently from the trash (or wait until the trash empties itself) and try again.'),
         );
       }
     };
     await assertNoTrashedCompute(this.prisma);
 
-    // The purge below skips the project teardown, and the Functions tables have no foreign key to the project (R4b):
-    // remove their rows, artefacts and sandboxes first. Best effort: whatever fails here is found by the Functions
-    // orphan sweep once the project rows are gone, so a storage or router outage never blocks the team delete.
-    if (this.edgeFunctionsCleanup) {
-      const trashed = await this.prisma.project.findMany({ where: { teamId, status: 'DELETED' }, select: { id: true } });
-      for (const { id } of trashed) {
-        await this.edgeFunctionsCleanup
-          .removeProjectData(id)
-          .catch((err) => this.logger.warn(`Functions data of project ${id} not removed before team delete (${teamId}); the orphan sweep retries: ${err?.message ?? err}`));
+    // The trash first, each project with its full teardown (database, sign-in realm, roles, Functions
+    // data). A project that could not be removed keeps its row and the organization stays, so
+    // nothing is left on the server without an owner; the same request can be repeated.
+    const trashed = await this.prisma.project.count({ where: { teamId, status: 'DELETED' } });
+    if (trashed > 0) {
+      const { failed } = await this.projects().purgeTrashOfTeam(teamId, ownerUserId);
+      if (failed.length > 0) {
+        throw new ConflictException(
+          coded('TEAM_TRASH_NOT_EMPTIED', `Could not empty the trash of this organization yet (${failed.join(', ')}). Try again in a few minutes.`, { projects: failed.join(', ') }),
+        );
       }
     }
 
+    // The payment processor before the rows: they hold the only record of what to cancel.
+    await this.billing.endProcessorSubscription(teamId);
+
     await this.prisma.$transaction(async (tx) => {
-      // Checked again inside the transaction: a project trashed meanwhile is refused too.
-      await assertNoTrashedCompute(tx);
-
-      // Team deletion is blocked by projects.team_id FK even for soft-deleted projects.
-      // Purge already soft-deleted project rows first.
-      const purged = await tx.project.deleteMany({
-        where: {
-          teamId,
-          status: 'DELETED',
-        },
-      });
-      if (purged.count > 0) {
-        this.logger.log(`Purged ${purged.count} soft-deleted project(s) before team delete (${teamId})`);
-      }
-
+      // Any row left stops the delete: a project created or moved to the trash meanwhile is not dropped unseen.
       const remainingProjects = await tx.project.count({ where: { teamId } });
       if (remainingProjects > 0) {
-        throw new ForbiddenException('Move or delete active projects first to remove this team');
+        throw new ForbiddenException(coded('TEAM_HAS_ACTIVE_PROJECTS', 'Move or delete active projects first to remove this team'));
       }
 
       await tx.user.updateMany({
@@ -873,6 +888,11 @@ export class TeamsService {
     });
 
     return { id: team.id, name: team.name, deleted: true as const };
+  }
+
+  private projects(): ProjectsService {
+    if (!this.moduleRef) throw new Error('TeamsService needs the module reference to empty the trash');
+    return this.moduleRef.get(ProjectsService, { strict: false });
   }
 
   async linkEmailInvitesToUser(email: string, userId: string): Promise<number> {
@@ -897,7 +917,7 @@ export class TeamsService {
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!m) throw new ForbiddenException('Not a member of this team');
+    if (!m) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     return m;
   }
 
@@ -906,7 +926,7 @@ export class TeamsService {
       where: { teamId_userId: { teamId, userId } },
     });
     if (!m || m.role !== 'OWNER') {
-      throw new ForbiddenException('Only the team owner can do this');
+      throw new ForbiddenException(coded('TEAM_OWNER_ONLY', 'Only the team owner can do this'));
     }
   }
 
@@ -915,7 +935,7 @@ export class TeamsService {
       where: { teamId_userId: { teamId, userId } },
     });
     if (!m || (m.role !== 'OWNER' && m.role !== 'ADMIN')) {
-      throw new ForbiddenException('Only team owners and admins can do this');
+      throw new ForbiddenException(coded('TEAM_ADMIN_ONLY', 'Only team owners and admins can do this'));
     }
     return m;
   }
@@ -933,7 +953,7 @@ export class TeamsService {
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
-    if (!m) throw new ForbiddenException('Not a member of this team');
+    if (!m) throw new ForbiddenException(coded('NOT_TEAM_MEMBER', 'Not a member of this team'));
     if (m.role === 'OWNER') return m;
 
     const perms = await this.prisma.teamRolePermission.findUnique({
@@ -949,7 +969,7 @@ export class TeamsService {
         ? TeamsService.ADMIN_DEFAULTS
         : TeamsService.MEMBER_DEFAULTS;
     if (!effective[permission]) {
-      throw new ForbiddenException('You do not have permission to perform this action');
+      throw new ForbiddenException(coded('ACTION_PERMISSION', 'You do not have permission to perform this action'));
     }
     return m;
   }
@@ -993,10 +1013,14 @@ export class TeamsService {
     permissions: Record<string, boolean>,
   ) {
     await this.assertOwner(teamId, ownerUserId);
+    memberRoleOf(role);
+    if (!permissions || typeof permissions !== 'object') throw new BadRequestException('Send the permissions to change as a JSON object');
     const defaults = role === 'ADMIN' ? TeamsService.ADMIN_DEFAULTS : TeamsService.MEMBER_DEFAULTS;
     const safePerms: Record<string, boolean> = {};
     for (const key of TeamsService.PERM_KEYS) {
-      if (key in permissions) safePerms[key] = permissions[key];
+      if (!(key in permissions)) continue;
+      if (typeof permissions[key] !== 'boolean') throw new BadRequestException(`${key} must be true or false`);
+      safePerms[key] = permissions[key];
     }
     const updated = await this.prisma.teamRolePermission.upsert({
       where: { teamId_role: { teamId, role } },
@@ -1019,25 +1043,27 @@ export class TeamsService {
     newRole: 'ADMIN' | 'MEMBER',
   ) {
     await this.assertOwner(teamId, ownerUserId);
+    memberRoleOf(newRole);
 
     if (targetUserId === ownerUserId) {
-      throw new ForbiddenException('Cannot change your own role');
+      throw new ForbiddenException(coded('MEMBER_ROLE_SELF', 'Cannot change your own role'));
     }
 
     const target = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId: targetUserId } },
     });
     if (!target) {
-      throw new NotFoundException('Member not found');
+      throw new NotFoundException(coded('MEMBER_NOT_FOUND', 'Member not found'));
     }
     if (target.role === 'OWNER') {
-      throw new ForbiddenException('Cannot change the role of an owner');
+      throw new ForbiddenException(coded('MEMBER_ROLE_OWNER', 'Cannot change the role of an owner'));
     }
 
-    await this.prisma.teamMember.update({
-      where: { teamId_userId: { teamId, userId: targetUserId } },
+    const { count } = await this.prisma.teamMember.updateMany({
+      where: { teamId, userId: targetUserId, role: { not: 'OWNER' } },
       data: { role: newRole },
     });
+    if (count === 0) throw new ConflictException(coded('MEMBER_CHANGED', 'This member changed at the same moment. Reload and try again.'));
 
     this.logger.log(`Team ${teamId}: ${targetUserId} role changed to ${newRole} by ${ownerUserId}`);
     await this.realtime.publish({
@@ -1073,7 +1099,7 @@ export class TeamsService {
       }),
       this.mfa.isAvailable(),
     ]);
-    if (!team) throw new NotFoundException('Team not found');
+    if (!team) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
     return {
       requireMfa: team.requireMfa,
       requireMfaUpdatedAt: team.requireMfaUpdatedAt,
@@ -1101,7 +1127,7 @@ export class TeamsService {
       where: { id: teamId },
       select: { requireMfa: true },
     });
-    if (!team) throw new NotFoundException('Team not found');
+    if (!team) throw new NotFoundException(coded('TEAM_NOT_FOUND', 'Team not found'));
 
     if (enabled) {
       // Owner decision (2026-11-23): two-factor authentication is optional and

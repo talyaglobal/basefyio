@@ -1,0 +1,127 @@
+{
+  "pageTitle": "Branch’ler",
+  "panel": {
+    "title": "Önizleme branch’leri",
+    "intro": "Branch, bu projenin şemasından (ve isteğe bağlı olarak verisinden) oluşturulan, kendi veritabanı, kimlik doğrulama alanı ve API anahtarları olan ayrı bir projedir. Bir migration’ı veya özelliği orada deneyin; bu projeye hiç dokunulmaz.",
+    "new": "Yeni branch",
+    "isBranch": "Bu projenin kendisi <parent>{name}</parent> projesinin önizleme branch’idir. Branch’ler tek seviyelidir; yeni branch’leri ana projeden oluşturun.",
+    "itsParent": "ana projesi",
+    "postgresOnly": "Önizleme branch’leri yalnızca PostgreSQL projelerinde kullanılabilir.",
+    "stale": "Aşağıdaki liste güncel olmayabilir. {error}",
+    "notLoaded": "Önizleme branch’leri yüklenemedi. {error}",
+    "loadFailed": "Önizleme branch’leri yüklenemedi",
+    "tryAgain": "Tekrar dene",
+    "loading": "Branch’ler yükleniyor…",
+    "empty": "Henüz önizleme branch’i yok.",
+    "columns": {
+      "branch": "Branch",
+      "copied": "Kopyalanan",
+      "status": "Durum",
+      "created": "Oluşturulma",
+      "actions": "İşlemler"
+    },
+    "setupFailed": "{error} Tekrar dene yeniden kurar; Sil kaldırır.",
+    "setupFailedNoReason": "Kurulum başarısız.",
+    "copyFailed": "{error} Sıfırla bu projeden yeniden kopyalar.",
+    "dataMode": {
+      "full": "Şema + veri",
+      "schema": "Yalnızca şema"
+    },
+    "retryTitle": "Bu branch’i aynı ad ve kopyalama moduyla yeniden kur",
+    "retry": "Tekrar dene",
+    "open": "Aç",
+    "diffTitle": "Bu branch’in şemasını bu projeyle karşılaştır",
+    "diff": "Farklar",
+    "resetTitle": "Bu branch’i bu projenin güncel şemasından yeniden oluştur",
+    "resetLabel": "{name} branch’ini bu projeden sıfırla",
+    "deleteLabel": "{name} branch’ini sil",
+    "deleteWhenSetUp": "Kurulumu bitince veya başarısız olunca silinebilir",
+    "removeFailed": "Bu başarısız branch’i kaldır",
+    "moveToTrash": "Bu branch’i çöp kutusuna taşı",
+    "limits": "Branch’ler planın proje limitine sayılmaz; her projede aynı anda birkaç canlı branch tutulabilir. Bu projeyi silmek branch’lerini de çöp kutusuna taşır; projeyi geri yüklemek onları geri getirmez."
+  },
+  "chip": {
+    "settingUp": "Kuruluyor",
+    "setupFailed": "Kurulum başarısız",
+    "copying": "Kopyalanıyor",
+    "failed": "Başarısız",
+    "partial": "Kısmi",
+    "ready": "Hazır"
+  },
+  "progress": {
+    "running": "{phase, select, starting {Kurulum başlatılıyor} one {{first} kuruluyor} other {{first} ve {second} kuruluyor}}… {seconds} sn",
+    "slow": "{phase, select, starting {Kurulum başlatılıyor} one {{first} kuruluyor} other {{first} ve {second} kuruluyor}}… {seconds} sn, normalden yavaş; {minutes} dk içinde bitmezse başarısız sayılır",
+    "overdue": "{phase, select, starting {Kurulum başlatılıyor} one {{first} kuruluyor} other {{first} ve {second} kuruluyor}}… {seconds} sn, süre aşıldı; başarısız olarak işaretleniyor"
+  },
+  "messages": {
+    "creating": "“{name}” önizleme branch’i oluşturuluyor. İlerlemesi listede görünür; bu sayfadan ayrılabilirsiniz.",
+    "createFailed": "Önizleme branch’i oluşturulamadı",
+    "accepted": "“{name}” önizleme branch’i kabul edildi; ilerlemesi listede görünür.",
+    "unknown": "“{name}” oluşturulurken sunucu yanıt vermedi. Zaten var olabilir: tekrar denemeden önce buradaki listeye bakın.",
+    "notListed": "“{name}” oluşturulurken sunucu yanıt vermedi ({reason}). Listede yok; tekrar deneyin.",
+    "noResponse": "yanıt yok",
+    "retrying": "“{name}” yeniden kuruluyor. İlerlemesi listede görünür.",
+    "retryFailed": "Önizleme branch’i yeniden denenemedi",
+    "movedToTrash": "“{name}” önizleme branch’i çöp kutusuna taşındı",
+    "deleteFailed": "Önizleme branch’i silinemedi",
+    "reset": "“{name}” önizleme branch’i sıfırlandı. Yenisi kuruluyor; ilerlemesi listede görünür.",
+    "resetFailed": "Önizleme branch’i sıfırlanamadı"
+  },
+  "delete": {
+    "title": "“{name}” önizleme branch’i silinsin mi?",
+    "setupFailed": "Kurulumu başarısız oldu, yani hiç veri tutmuyor; hemen kaldırılır. Bu proje etkilenmez.",
+    "description": "Branch projesi, veritabanı ve kimlik doğrulama alanı çöp kutusuna taşınır ve 24 saat sonra kalıcı olarak silinir. Bu proje etkilenmez.",
+    "confirm": "Branch’i sil"
+  },
+  "reset": {
+    "title": "“{name}” bu projeden sıfırlansın mı?",
+    "description": "{mode, select, full {Branch, {project} projesinin güncel şeması ve verisinden yeniden oluşturulur.} other {Branch, {project} projesinin güncel şemasından yeniden oluşturulur.}} Branch’te değiştirilen her şey kaybolur. Mevcut branch çöp kutusuna taşınır (24 saat geri yüklenebilir) ve yenisi kendi URL’si ve API anahtarlarını alır. Bu proje yalnızca okunur.",
+    "thisProject": "bu proje",
+    "typeToConfirm": "Onaylamak için <name>{name}</name> yazın.",
+    "moving": "Branch çöp kutusuna taşınıyor ve yenisi başlatılıyor…",
+    "cancel": "İptal",
+    "resetting": "Sıfırlanıyor…",
+    "confirm": "Branch’i sıfırla"
+  },
+  "create": {
+    "title": "Yeni önizleme branch’i",
+    "description": "{mode, select, full {{project} projesinden ayrı bir proje oluşturur. Pencere hemen kapanır ve branch listede “Kuruluyor” olarak görünür (veritabanı ve kimlik doğrulaması, genelde 20 ile 60 saniye), ardından şema ve veri kopyalanırken “Kopyalanıyor” olur. 5 dakikada bitmeyen kurulum başarısız sayılır; tekrar deneyebilir veya silebilirsiniz.} other {{project} projesinden ayrı bir proje oluşturur. Pencere hemen kapanır ve branch listede “Kuruluyor” olarak görünür (veritabanı ve kimlik doğrulaması, genelde 20 ile 60 saniye), ardından şema kopyalanırken “Kopyalanıyor” olur. 5 dakikada bitmeyen kurulum başarısız sayılır; tekrar deneyebilir veya silebilirsiniz.}}",
+    "name": "Branch adı",
+    "nameRule": "2-40 karakter: küçük harf, rakam ve tire; bir harf veya rakamla başlayıp bitmeli.",
+    "whatToCopy": "Neler kopyalanacak",
+    "schemaOnly": "Yalnızca şema",
+    "schemaOnlyHint": "Satırsız tablolar, görünümler, fonksiyonlar ve politikalar. Her boyutta hızlıdır.",
+    "schemaAndData": "Şema ve veri",
+    "schemaAndDataHint": "Şu anki her satır. Büyük veritabanları reddedilir; bunun yerine yalnızca şema branch’i oluşturun.",
+    "notCopied": "Kopyalanmayanlar: kimlik doğrulama kullanıcıları, depolama dosyaları, akışlar ve gerçek zamanlı ayarları. Branch boş bir kimlik doğrulama alanı ve boş bucket’larla başlar ve kendi API anahtarlarını alır.",
+    "cancel": "İptal",
+    "creating": "Oluşturuluyor…",
+    "confirm": "Branch oluştur"
+  },
+  "diff": {
+    "title": "“{name}” içindeki şema değişiklikleri",
+    "description": "Bu projenin güncel şemasıyla karşılaştırılır. Salt okunur: hiçbir şey uygulanmaz. Bir değişikliği taşımak için tanımını bu projenin SQL editöründe çalıştırın.",
+    "failed": "Şemalar karşılaştırılamadı",
+    "comparing": "Şemalar karşılaştırılıyor…",
+    "identical": "Branch bu projeyle aynı şemaya sahip.",
+    "summary": "yalnızca branch’te {added} · yalnızca bu projede {removed} · değişen {changed} · karşılaştırma {time}",
+    "branchOnly": "Yalnızca branch’te",
+    "missing": "Branch’te eksik",
+    "changed": "Değişen",
+    "thisProject": "Bu proje",
+    "branch": "Branch",
+    "truncated": "Diğer farklar listelenmiyor.",
+    "category": {
+      "tables": "Tablolar",
+      "columns": "Sütunlar",
+      "constraints": "Kısıtlamalar",
+      "indexes": "İndeksler",
+      "views": "Görünümler",
+      "functions": "Veritabanı fonksiyonları",
+      "triggers": "Tetikleyiciler",
+      "policies": "Politikalar",
+      "enums": "Enum’lar",
+      "extensions": "Eklentiler"
+    }
+  }
+}

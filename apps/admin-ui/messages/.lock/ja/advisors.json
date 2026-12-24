@@ -1,0 +1,250 @@
+{
+  "category.performance": [
+    "442aded87a55",
+    "cde656afeac6"
+  ],
+  "category.security": [
+    "8f6fb4eb7f42",
+    "f5480661a48d"
+  ],
+  "documentDatabase": [
+    "4dd2abfa9cd9",
+    "6db081ca495f"
+  ],
+  "filterLabel": [
+    "19cb6cd590fa",
+    "8afb28052153"
+  ],
+  "filterPlaceholder": [
+    "7640f02711dd",
+    "3adfb30158a6"
+  ],
+  "finding.apply": [
+    "b7f956ff6763",
+    "d86cf2fe6891"
+  ],
+  "finding.applyDescription": [
+    "ccfd06d516ef",
+    "2807c0a2e399"
+  ],
+  "finding.applyTitle": [
+    "c9d001300a67",
+    "3bbe0abaef2a"
+  ],
+  "finding.copy": [
+    "e21f935f11d7",
+    "70f7ae4afacd"
+  ],
+  "finding.fixed": [
+    "58eb58746c30",
+    "ebc74f299a02"
+  ],
+  "finding.notRun": [
+    "b7ce47400a6b",
+    "456b99367842"
+  ],
+  "finding.ownerOnlyDescription": [
+    "aaac800ac094",
+    "173e2f584fd2"
+  ],
+  "finding.ruleSet": [
+    "cb02af52ad95",
+    "eccaa51764b0"
+  ],
+  "finding.setRule": [
+    "f6aa66f43921",
+    "215e145841ca"
+  ],
+  "finding.setRuleTitle": [
+    "d35dced9a7ec",
+    "867067487b32"
+  ],
+  "finding.sharedDescription": [
+    "bab529ed7b59",
+    "f2a030133fc0"
+  ],
+  "finding.sqlCopied": [
+    "f066f793218c",
+    "c6e1e64769d7"
+  ],
+  "finding.suggested": [
+    "6d91e85eb182",
+    "73dd548d6617"
+  ],
+  "findingsLabel": [
+    "3880cb81b639",
+    "a347fe9bca80"
+  ],
+  "group.capped": [
+    "dc7393d00eed",
+    "4b0961d9c129"
+  ],
+  "group.copiedAll": [
+    "bb02edb23a1e",
+    "7c2a204c5611"
+  ],
+  "group.copyAll": [
+    "189e43fa305d",
+    "f32ee96da3d2"
+  ],
+  "group.shownOf": [
+    "214af50beb55",
+    "214b6830202b"
+  ],
+  "intro": [
+    "e0e44a2f9f80",
+    "ec50bd0889e9"
+  ],
+  "lastScanned": [
+    "6c2887882969",
+    "a227f8546080"
+  ],
+  "noCategoryIssues": [
+    "9d505fd03068",
+    "d775f8ef10e5"
+  ],
+  "noIssues": [
+    "fb29cf80f622",
+    "5ba51d951d58"
+  ],
+  "noIssuesHint": [
+    "3a5f1070afa9",
+    "455a097c3683"
+  ],
+  "refresh": [
+    "0e9161011702",
+    "3055a035f0eb"
+  ],
+  "scanFailed": [
+    "8ee35b792fd9",
+    "bc4f11ec98a3"
+  ],
+  "scanning": [
+    "7fead9079151",
+    "ce85c189b718"
+  ],
+  "severity.error": [
+    "54a0e8c17ebb",
+    "8f2ead9ae16c"
+  ],
+  "severity.info": [
+    "170322a32f3c",
+    "3790ac522141"
+  ],
+  "severity.warn": [
+    "e981ddae45d8",
+    "a8b7a4480407"
+  ],
+  "skipped": [
+    "a31a1c3fea28",
+    "4d631fa21ad8"
+  ],
+  "skippedCheck": [
+    "8954f4512214",
+    "41b8cceceee7"
+  ],
+  "slow.avg": [
+    "4b19f7976a4a",
+    "e7a01f1ecaad"
+  ],
+  "slow.calls": [
+    "c87e55ee5129",
+    "66566aaf535c"
+  ],
+  "slow.copy": [
+    "e21f935f11d7",
+    "70f7ae4afacd"
+  ],
+  "slow.copyQuery": [
+    "8e5a75e93167",
+    "4b4e9af03fb5"
+  ],
+  "slow.empty": [
+    "2630c0eab98d",
+    "f582dac80f0b"
+  ],
+  "slow.hidden": [
+    "855da7aa264f",
+    "d4a720108175"
+  ],
+  "slow.intro": [
+    "e0545a23ff57",
+    "d64e9052b73b"
+  ],
+  "slow.loadFailed": [
+    "e3e9d2e5675a",
+    "c15485f23a8e"
+  ],
+  "slow.loading": [
+    "ebccd1e2a393",
+    "09cea0360ae0"
+  ],
+  "slow.max": [
+    "ebdc80756865",
+    "a23426f44ff1"
+  ],
+  "slow.queryCopied": [
+    "2b5f7fe902cb",
+    "248f81f633bf"
+  ],
+  "slow.read": [
+    "a525defb66e1",
+    "83a76699ec81"
+  ],
+  "slow.refresh": [
+    "0e9161011702",
+    "3055a035f0eb"
+  ],
+  "slow.rows": [
+    "7c3a98d33db2",
+    "72945b2bb557"
+  ],
+  "slow.runInEditor": [
+    "52d878b948d2",
+    "40fb21435cad"
+  ],
+  "slow.showPlatform": [
+    "934ac534d7a7",
+    "5d1933234e97"
+  ],
+  "slow.since": [
+    "d8fcae8e927f",
+    "4c5cbcbc47be"
+  ],
+  "slow.sqlCopied": [
+    "35226284099b",
+    "e0f9ac8ed103"
+  ],
+  "slow.title": [
+    "3a42593a3230",
+    "29b7e52d9c38"
+  ],
+  "slow.total": [
+    "c80391cc6cee",
+    "82fdb50d2ff0"
+  ],
+  "slow.unavailable": [
+    "e9ae21bdf55d",
+    "02047d114c0c"
+  ],
+  "storageRule.authenticated-read": [
+    "7bf42dad7038",
+    "b85830bec73c"
+  ],
+  "storageRule.owner-only": [
+    "55a834c80aa9",
+    "64f28d8bd605"
+  ],
+  "storageRule.owner-write": [
+    "950931eeda3d",
+    "0ff06bee7dd3"
+  ],
+  "title": [
+    "10b24db652db",
+    "944b1fe3abe3"
+  ],
+  "tryAgain": [
+    "d8b8392e2c54",
+    "72bd873e9759"
+  ]
+}

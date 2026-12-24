@@ -1,16 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
 import Link from 'next/link';
-import { billingPlansPath, useDashboard, useViewTeam } from '../layout';
+import { billingPlansPath, useDashboard, useViewTeam } from '@/lib/dashboard-context';
 import { Button } from '@/components/ui/button';
 import { OrganizationChooser } from '@/components/organization-chooser';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { UsageMeter } from '@/components/usage-meter';
-import { enforcementSentence } from '@/lib/plan-resources';
+import { uiLocale } from '@/lib/format';
+import { enforcementKey, type EnforcedMetric, type EnforcementMode } from '@/lib/plan-resources';
 import { FunctionsUsageCard } from '@/components/functions/functions-usage-card';
 
 interface Usage {
@@ -35,21 +37,22 @@ interface PlanLimits {
 }
 
 interface LimitMetric {
-  metric: string;
+  metric: EnforcedMetric;
   limit: string | null;
-  mode: 'off' | 'warn' | 'enforce';
+  mode: EnforcementMode;
 }
 
 const bytesOrNull = (v: string | null) => (v ? parseInt(v, 10) : null);
 
 export default function UsagePage() {
+  const t = useTranslations('usage');
   const { activeTeamId, refreshKey, teams } = useDashboard();
   const { viewTeamId } = useViewTeam();
   const [usage, setUsage] = useState<Usage | null>(null);
   const [plan, setPlan] = useState<PlanLimits | null>(null);
   const [limits, setLimits] = useState<{ exempt: boolean; metrics: LimitMetric[] } | null>(null);
   const [loading, setLoading] = useState(true);
-  const upgradeHref = billingPlansPath(teams.find((t) => t.id === activeTeamId));
+  const upgradeHref = billingPlansPath(teams.find((team) => team.id === activeTeamId));
 
   useEffect(() => {
     if (!activeTeamId) return;
@@ -78,33 +81,34 @@ export default function UsagePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Usage"
-        description={<>Current use of your plan&apos;s limits</>}
+        title={t('title')}
+        description={t('description')}
         actions={
           <Button asChild variant="outline" size="sm">
-            <Link href={upgradeHref}>Upgrade</Link>
+            <Link href={upgradeHref}>{t('upgrade')}</Link>
           </Button>
         }
       />
       {usage && plan ? (
         <div data-tour="usage-meters" className="rounded-md border bg-card p-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <UsageMeter upgradeHref={upgradeHref} label="Projects" current={usage.projectCount} max={plan.maxProjects} />
-            <UsageMeter upgradeHref={upgradeHref} label="Team Members" current={usage.memberCount} max={plan.maxTeamMembers} />
-            <UsageMeter upgradeHref={upgradeHref} label="Storage" current={parseInt(usage.storageBytes || '0', 10)} max={bytesOrNull(plan.maxStorageBytes)} format="bytes" />
-            <UsageMeter upgradeHref={upgradeHref} label="Database Size" current={parseInt(usage.dbSizeBytes || '0', 10)} max={bytesOrNull(plan.maxDbSizeBytes)} format="bytes" />
-            <UsageMeter upgradeHref={upgradeHref} label="API Requests (this month)" current={usage.apiRequestsMonth} max={plan.maxApiRequests} />
-            <UsageMeter upgradeHref={upgradeHref} label="Bandwidth (this month)" current={parseInt(usage.bandwidthMonth || '0', 10)} max={bytesOrNull(plan.maxBandwidthBytes)} format="bytes" />
-            <UsageMeter upgradeHref={upgradeHref} label="Monthly active users" current={usage.mauCount ?? 0} max={plan.maxMau} />
+            <UsageMeter upgradeHref={upgradeHref} label={t('metric.projects')} current={usage.projectCount} max={plan.maxProjects} />
+            <UsageMeter upgradeHref={upgradeHref} label={t('metric.members')} current={usage.memberCount} max={plan.maxTeamMembers} />
+            <UsageMeter upgradeHref={upgradeHref} label={t('metric.storage')} current={parseInt(usage.storageBytes || '0', 10)} max={bytesOrNull(plan.maxStorageBytes)} format="bytes" />
+            <UsageMeter upgradeHref={upgradeHref} label={t('metric.database')} current={parseInt(usage.dbSizeBytes || '0', 10)} max={bytesOrNull(plan.maxDbSizeBytes)} format="bytes" />
+            <UsageMeter upgradeHref={upgradeHref} label={t('metric.apiRequests')} current={usage.apiRequestsMonth} max={plan.maxApiRequests} />
+            <UsageMeter upgradeHref={upgradeHref} label={t('metric.bandwidth')} current={parseInt(usage.bandwidthMonth || '0', 10)} max={bytesOrNull(plan.maxBandwidthBytes)} format="bytes" />
+            <UsageMeter upgradeHref={upgradeHref} label={t('metric.activeUsers')} current={usage.mauCount ?? 0} max={plan.maxMau} />
           </div>
           <p className="mt-4 text-xs text-muted-foreground">
-            Database size is measured every hour and file storage every 6 hours (and after an import); requests,
-            bandwidth and monthly active users update continuously. Sizes use binary units: 1 GB = 1,024 MB =
-            1,073,741,824 bytes.
+            {t('measuring')}
             {usage.lastCalculatedAt && !Number.isNaN(Date.parse(usage.lastCalculatedAt)) && (
               <>
-                {' '}Last measured{' '}
-                <time dateTime={usage.lastCalculatedAt}>{new Date(usage.lastCalculatedAt).toLocaleString()}</time>.
+                {' '}
+                {t.rich('lastMeasured', {
+                  date: new Date(usage.lastCalculatedAt).toLocaleString(uiLocale()),
+                  time: (words) => <time dateTime={usage.lastCalculatedAt}>{words}</time>,
+                })}
               </>
             )}
           </p>
@@ -113,13 +117,13 @@ export default function UsagePage() {
               {limits.metrics
                 .filter((m) => m.limit !== null)
                 .map((m) => (
-                  <li key={m.metric}>{enforcementSentence(m.metric as never, m.mode)}</li>
+                  <li key={m.metric}>{t(enforcementKey(m.metric, m.mode))}</li>
                 ))}
             </ul>
           )}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Usage is not available for this organization.</p>
+        <p className="text-sm text-muted-foreground">{t('notAvailable')}</p>
       )}
       {activeTeamId && <FunctionsUsageCard teamId={activeTeamId} />}
     </div>

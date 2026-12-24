@@ -1,0 +1,5 @@
+{
+  "unlimited": "Stands after a slash, where the limit stands: “12 / Unlimited”.",
+  "atLimit": "Under a full bar. The link leads to the more expensive plans; “it” is the limit.",
+  "nearLimit": "Under a bar that is 80% full or more. The link leads to the more expensive plans; “it” is the limit."
+}

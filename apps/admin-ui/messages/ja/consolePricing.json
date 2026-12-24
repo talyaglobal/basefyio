@@ -1,0 +1,25 @@
+{
+  "title": "ローンチ料金",
+  "description": "終了日が未来の間は、Webサイトの料金ページにローンチ特別価格が通常価格と並んで表示されます。終了後はカードに通常価格が表示されます。Proプランの価格そのもの（Stripeが請求する額）はここではなく、プラン側で編集します。",
+  "chargedPrices": "EnterpriseとProプランの実際の請求額は「料金プラン」タブで設定します。ローンチ終了時に、そちらで通常価格に更新してください。",
+  "loadFailedTitle": "読み込めませんでした。",
+  "loadFailed": "ローンチ料金を読み込めませんでした。",
+  "nowWithEnd": "現在：{state, select, launch {ローンチ特別価格を表示中} other {通常価格を表示中}}（終了：{end} UTC）。",
+  "nowWithoutEnd": "現在：{state, select, launch {ローンチ特別価格を表示中} other {通常価格を表示中}}（終了日なし）。",
+  "endDate": "終了日（UTC）",
+  "noEndDate": "終了日なし",
+  "price": {
+    "proRegularUsd": "Pro通常価格（USD/月）",
+    "enterpriseLaunchFromUsd": "Enterpriseローンチ特別価格の下限（USD/月）",
+    "enterpriseRegularFromUsd": "Enterprise通常価格の下限（USD/月）"
+  },
+  "endMissing": "日時（UTC）を入力するか、「終了日なし」にチェックを入れてください。",
+  "endInFuture": "終了日は未来の日時にしてください。",
+  "priceRange": "1～{max}の整数（USD）を入力してください。",
+  "notSavedTitle": "保存されていません。",
+  "saveFailed": "ローンチ料金を保存できませんでした。",
+  "savedTitle": "保存しました。",
+  "saved": "変更は約2分でWebサイトに反映されます。",
+  "saving": "保存中…",
+  "save": "ローンチ料金を保存"
+}

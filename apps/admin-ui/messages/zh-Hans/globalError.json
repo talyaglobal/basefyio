@@ -1,0 +1,8 @@
+{
+  "updating": "正在更新到最新版本…",
+  "title": "出错了",
+  "description": "发生意外错误。请重试。如果问题持续出现，请联系支持团队。",
+  "descriptionWithReference": "发生意外错误。请重试。如果问题持续出现，请联系支持团队并提供参考编号 {reference}。",
+  "retry": "重试",
+  "home": "前往控制台"
+}

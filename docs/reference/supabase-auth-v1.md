@@ -62,7 +62,7 @@ Errors answer in GoTrue's shape, with `X-Supabase-Api-Version: 2024-01-01`:
 | GET | `/api/auth/v1/admin/users?page&per_page` | service | `admin.listUsers` — `{ users, aud }` with `X-Total-Count` and `Link` (`per_page` ≤ 100) |
 | POST | `/api/auth/v1/admin/users` | service | `admin.createUser` — `{ email, password?, email_confirm?, user_metadata?, app_metadata?, phone?, ban_duration? }` |
 | GET | `/api/auth/v1/admin/users/:userId` | service | `admin.getUserById` |
-| PUT | `/api/auth/v1/admin/users/:userId` | service | `admin.updateUserById` — same fields; metadata merges; `ban_duration: 'none'` lifts a ban; a new `password` ends every session of the user |
+| PUT | `/api/auth/v1/admin/users/:userId` | service | `admin.updateUserById` — same fields; metadata merges; a ban ends by itself when its `ban_duration` is over (within a minute), `ban_duration: 'none'` lifts it at once; a new `password` ends every session of the user |
 | DELETE | `/api/auth/v1/admin/users/:userId` | service | `admin.deleteUser` |
 | POST | `/api/auth/v1/admin/generate_link` | service | `admin.generateLink` — `{ type, email, password?, new_email?, data? }` → the user plus `action_link`, `email_otp`, `hashed_token`, `redirect_to`, `verification_type`; nothing is mailed |
 | POST | `/api/auth/v1/invite` | service | `admin.inviteUserByEmail` — creates a password-less user and mails the invitation |

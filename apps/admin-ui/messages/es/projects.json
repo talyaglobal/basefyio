@@ -1,0 +1,269 @@
+{
+  "title": "Proyectos",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "saving": "Guardando…",
+  "create": "Crear",
+  "toolbar": {
+    "dashboard": "Panel",
+    "sidebar": "Carpetas, etiquetas y Papelera",
+    "folders": "Carpetas",
+    "search": "Buscar proyectos",
+    "searchPlaceholder": "Buscar proyectos…",
+    "clearSearch": "Borrar búsqueda",
+    "createdByMe": "Creados por mí",
+    "createdByMeHint": "Mostrar solo los proyectos que creé",
+    "sort": "Ordenar proyectos: {order}",
+    "sortBy": {
+      "newest": "Más recientes",
+      "oldest": "Más antiguos",
+      "name-asc": "Nombre (A-Z)",
+      "name-desc": "Nombre (Z-A)",
+      "size-desc": "BD más grandes",
+      "size-asc": "BD más pequeñas"
+    },
+    "refresh": "Actualizar proyectos",
+    "gridView": "Vista de cuadrícula",
+    "listView": "Vista de lista",
+    "sheetToApp": "Sheet to App",
+    "sheetToAppHint": "Convierte un archivo Excel o CSV en tablas de base de datos para un proyecto",
+    "newProject": "Nuevo proyecto"
+  },
+  "selection": {
+    "selectAll": "Seleccionar todos los proyectos",
+    "count": "{selected, number} de {total, number} seleccionados",
+    "deactivate": "{count, plural, one {Desactivar # proyecto} many {Desactivar # de proyectos} other {Desactivar # proyectos}}",
+    "delete": "{count, plural, one {Eliminar # proyecto} many {Eliminar # de proyectos} other {Eliminar # proyectos}}",
+    "clear": "Quitar selección",
+    "moveToFolder": "Mover a carpeta",
+    "noFolder": "Sin carpeta (quitar)",
+    "createFolder": "Crear carpeta nueva",
+    "addTag": "Añadir etiqueta",
+    "noTags": "Aún no hay etiquetas",
+    "createTag": "Crear etiqueta nueva"
+  },
+  "filters": {
+    "status": {
+      "ACTIVE": "Estado: Activo",
+      "PAUSED": "Estado: Pausado",
+      "DEACTIVATED": "Estado: Desactivado",
+      "DELETED": "Estado: Eliminado",
+      "PROVISIONING": "Estado: Aprovisionando",
+      "FAILED": "Estado: Fallido",
+      "unknown": "Estado: {status}"
+    },
+    "removeStatus": "Quitar filtro de estado",
+    "thisMonth": "Creados este mes",
+    "removeThisMonth": "Quitar el filtro de creados este mes",
+    "removeTag": "Quitar el filtro de etiqueta {name}",
+    "clearAll": "Quitar todo"
+  },
+  "sidebar": {
+    "folders": "Carpetas",
+    "newFolder": "Nueva carpeta",
+    "allProjects": "Todos los proyectos",
+    "folder": "{count, plural, one {Carpeta {name}, # proyecto} many {Carpeta {name}, # de proyectos} other {Carpeta {name}, # proyectos}}",
+    "folderIn": "{count, plural, one {Carpeta {name} en {organization}, # proyecto} many {Carpeta {name} en {organization}, # de proyectos} other {Carpeta {name} en {organization}, # proyectos}}",
+    "editFolder": "Editar carpeta {name}",
+    "deleteFolder": "Eliminar carpeta {name}",
+    "tags": "Etiquetas",
+    "newTag": "Nueva etiqueta",
+    "noTags": "Aún no hay etiquetas",
+    "filterByTag": "Filtrar por la etiqueta {name}",
+    "clearTagFilter": "Quitar el filtro de la etiqueta {name}",
+    "tagHint": "Clic para filtrar · Arrastra sobre un proyecto para asignarla",
+    "dropTag": "+etiqueta",
+    "editTag": "Editar etiqueta {name}",
+    "deleteTag": "Eliminar etiqueta {name}",
+    "trash": "Papelera",
+    "deactivated": "Desactivados",
+    "menu": {
+      "folder": {
+        "edit": "Editar carpeta",
+        "delete": "Eliminar carpeta"
+      },
+      "tag": {
+        "edit": "Editar etiqueta",
+        "delete": "Eliminar etiqueta"
+      }
+    }
+  },
+  "list": {
+    "count": "{count, plural, one {# proyecto} many {# de proyectos} other {# proyectos}}",
+    "showMore": "Mostrar {count, number} más (quedan {left, number})",
+    "noMatch": "No hay proyectos que coincidan",
+    "noMatchHint": "Prueba a ajustar los filtros.",
+    "none": "Todavía no hay proyectos",
+    "noneHint": "Crea tu primer proyecto para empezar.",
+    "newProject": "Nuevo proyecto"
+  },
+  "card": {
+    "summary": "Creado por {name} - {date} - Tamaño: {size}",
+    "summaryUnknown": "Creado por un usuario desconocido - {date} - Tamaño: {size}",
+    "createdBy": "Creado por {name}",
+    "createdByUnknown": "Creador desconocido",
+    "size": "Tamaño: {size}",
+    "sizeUnknown": "N/D",
+    "branch": "Rama",
+    "branchHint": "Rama preview de otro proyecto",
+    "branchHintNamed": "Rama preview «{branch}» de otro proyecto",
+    "databaseType": "Tipo de base de datos",
+    "actions": "Acciones de {name}",
+    "moreActions": "Más acciones"
+  },
+  "menu": {
+    "details": "Ir a los detalles",
+    "edit": "Cambiar nombre / Editar",
+    "moveTo": "Mover a",
+    "noFolder": "Sin carpeta",
+    "addTag": "Añadir etiqueta",
+    "moveToTeam": "Mover a un equipo",
+    "activate": "Activar proyecto",
+    "deactivate": "Desactivar",
+    "delete": "Eliminar proyecto"
+  },
+  "trash": {
+    "title": "Proyectos eliminados",
+    "back": "Volver a proyectos",
+    "policyLabel": "Política de retención de la papelera",
+    "policy": "Los proyectos permanecen en la papelera <strong>24 horas</strong> desde su eliminación. Después se <strong>eliminan de forma permanente</strong> (base de datos, realm de auth y registro). La purga se ejecuta cada hora y también al abrir esta vista. Usa <strong>Restaurar</strong> o <strong>Eliminar para siempre</strong> en cualquier momento antes de eso.",
+    "none": "La papelera está vacía",
+    "noneHint": "Los proyectos eliminados aparecerán aquí",
+    "deleted": "Eliminado",
+    "retentionEnded": "Eliminado el {date} · Retención finalizada: se elimina automáticamente en 1 hora (o actualiza)",
+    "hoursLeft": "Eliminado el {date} · Quedan {hours} h {minutes} min para la purga",
+    "minutesLeft": "Eliminado el {date} · Quedan {minutes} min para la purga",
+    "viewActivity": "Ver actividad",
+    "restore": "Restaurar",
+    "restoring": "Restaurando...",
+    "deleteForever": "Eliminar para siempre",
+    "notAllowed": "Solo el propietario del equipo, un admin o quien creó el proyecto puede restaurarlo o eliminarlo."
+  },
+  "activity": {
+    "title": "Actividad de {name}",
+    "description": "Quién hizo qué, lo más reciente primero. Se conserva mientras el proyecto esté en la papelera.",
+    "loading": "Cargando…",
+    "none": "No hay actividad registrada.",
+    "system": "Sistema",
+    "failed": "No se pudo cargar la actividad"
+  },
+  "deactivated": {
+    "title": "Proyectos desactivados",
+    "policyLabel": "Política de desactivación",
+    "policy": "Los proyectos desactivados dejan de responder a las solicitudes y cierran el inicio de sesión, pero <strong>conservan todos sus datos</strong>. <strong>Nunca se eliminan</strong>: activa uno aquí, desde su insignia de estado o simplemente enviándole una solicitud con su clave de API.",
+    "none": "No hay proyectos desactivados",
+    "noneHint": "Desactiva un proyecto para pausarlo sin eliminar nada",
+    "badge": "Desactivado",
+    "since": "Desactivado el {date} · datos conservados, actívalo cuando quieras",
+    "sinceUnknown": "Desactivado · datos conservados, actívalo cuando quieras",
+    "activate": "Activar",
+    "activating": "Activando…",
+    "delete": "Eliminar",
+    "openHint": "Abrir para ver detalles"
+  },
+  "folderDialog": {
+    "new": "Nueva carpeta",
+    "edit": "Editar carpeta",
+    "name": "Nombre de la carpeta",
+    "quickTitle": "Nueva carpeta"
+  },
+  "tagDialog": {
+    "new": "Nueva etiqueta",
+    "edit": "Editar etiqueta",
+    "name": "Nombre de la etiqueta",
+    "quickTitle": "Nueva etiqueta"
+  },
+  "color": {
+    "label": "Color",
+    "swatch": "Color {value}",
+    "custom": "Color personalizado"
+  },
+  "editDialog": {
+    "title": "Editar proyecto",
+    "name": "Nombre",
+    "namePlaceholder": "Nombre del proyecto",
+    "description": "Descripción",
+    "descriptionPlaceholder": "Descripción del proyecto (opcional)"
+  },
+  "groupDelete": {
+    "folder": {
+      "title": "Eliminar carpeta",
+      "text": "{count, plural, =0 {Esta carpeta no tiene proyectos.} one {Hay # proyecto en esta carpeta. Los proyectos se conservan; solo se elimina la carpeta.} many {Hay # de proyectos en esta carpeta. Los proyectos se conservan; solo se elimina la carpeta.} other {Hay # proyectos en esta carpeta. Los proyectos se conservan; solo se elimina la carpeta.}}",
+      "confirm": "Eliminar carpeta"
+    },
+    "tag": {
+      "title": "Eliminar etiqueta",
+      "text": "{count, plural, =0 {Esta etiqueta no tiene proyectos.} one {# proyecto tiene esta etiqueta. Los proyectos se conservan; solo se elimina la etiqueta.} many {# de proyectos tienen esta etiqueta. Los proyectos se conservan; solo se elimina la etiqueta.} other {# proyectos tienen esta etiqueta. Los proyectos se conservan; solo se elimina la etiqueta.}}",
+      "confirm": "Eliminar etiqueta"
+    }
+  },
+  "permanentDelete": {
+    "title": "Eliminar el proyecto de forma permanente",
+    "text": "Esto destruirá de forma permanente el proyecto <strong>«{name}»</strong>, incluida su base de datos, sus usuarios y todos sus datos.",
+    "warning": "Esta acción no se puede deshacer.",
+    "confirm": "Eliminar para siempre",
+    "deleting": "Eliminando..."
+  },
+  "deactivateDialog": {
+    "title": "Desactivar proyecto",
+    "lead": "Desactivar:",
+    "text": "El proyecto deja de responder a las solicitudes (REST, inicio de sesión, almacenamiento y tiempo real responden 423) y se cierran las conexiones en tiempo real abiertas, pero <strong>nunca se elimina nada</strong>. Actívalo cuando quieras desde esta lista o su insignia de estado; las solicitudes no lo activan.",
+    "confirm": "Desactivar",
+    "deactivating": "Desactivando…"
+  },
+  "bulkDeactivate": {
+    "title": "{count, plural, one {Desactivar # proyecto} many {Desactivar # de proyectos} other {Desactivar # proyectos}}",
+    "lead": "{count, plural, one {Desactivar # proyecto seleccionado.} many {Desactivar # de proyectos seleccionados.} other {Desactivar # proyectos seleccionados.}}",
+    "text": "Dejan de responder a las solicitudes y cierran el inicio de sesión, pero <strong>conservan todos sus datos: nunca se elimina nada</strong>. Activa cualquiera de ellos más adelante desde esta lista o su insignia de estado.",
+    "confirm": "Desactivar {count, number}"
+  },
+  "bulkDelete": {
+    "title": "Mover a la papelera",
+    "lead": "{count, plural, one {Mover # proyecto seleccionado a la papelera.} many {Mover # de proyectos seleccionados a la papelera.} other {Mover # proyectos seleccionados a la papelera.}}",
+    "reason": "Motivo de la eliminación",
+    "details": "Detalles adicionales (opcional)",
+    "detailsPlaceholder": "Cuéntanos por qué se eliminan estos proyectos...",
+    "retention": "Estos proyectos permanecerán en la papelera <strong>24 horas</strong>. El propietario del equipo puede restaurarlos durante ese periodo. Pasadas 24 horas se eliminarán de forma permanente.",
+    "typeWord": "Escribe <strong>{word}</strong> para confirmar.",
+    "typeWordFirst": "Escribe «{word}» para confirmar",
+    "confirm": "Mover {count, number} a la papelera",
+    "moving": "Moviendo…"
+  },
+  "moveToTeam": {
+    "title": "Mover proyecto a un equipo",
+    "lead": "Mover <strong>«{name}»</strong> a",
+    "note": "El proyecto se quitará del equipo actual y se borrará su asignación de carpeta.",
+    "confirm": "Mover proyecto",
+    "moving": "Moviendo…"
+  },
+  "toast": {
+    "folderNameMissing": "Introduce un nombre de carpeta.",
+    "folderCreated": "Carpeta creada",
+    "folderUpdated": "Carpeta actualizada",
+    "folderDeleted": "Carpeta eliminada",
+    "folderCreateFailed": "No se pudo crear la carpeta",
+    "tagNameMissing": "Introduce un nombre de etiqueta.",
+    "tagCreated": "Etiqueta creada",
+    "tagUpdated": "Etiqueta actualizada",
+    "tagDeleted": "Etiqueta eliminada",
+    "tagCreateFailed": "No se pudo crear la etiqueta",
+    "projectUpdated": "Proyecto actualizado",
+    "movedToFolder": "{count, plural, one {# proyecto movido} many {# de proyectos movidos} other {# proyectos movidos}}",
+    "movedToTeam": "«{name}» se movió a «{team}»",
+    "moveToTeamFailed": "No se pudo mover el proyecto",
+    "restored": "Proyecto restaurado",
+    "restoreFailed": "No se pudo restaurar el proyecto",
+    "permanentlyDeleted": "Proyecto eliminado de forma permanente",
+    "permanentDeleteFailed": "No se pudo eliminar el proyecto",
+    "deactivated": "Proyecto desactivado. Su API responde 423 hasta que un miembro del equipo lo active.",
+    "deactivateFailed": "No se pudo desactivar el proyecto",
+    "activated": "Proyecto activado",
+    "activateFailed": "No se pudo reactivar el proyecto",
+    "trashed": "{count, plural, one {# proyecto movido a la papelera} many {# de proyectos movidos a la papelera} other {# proyectos movidos a la papelera}}",
+    "trashFailed": "No se pudo mover a la papelera",
+    "trashPartlyFailed": "{count, plural, one {# proyecto no se pudo mover a la papelera: {reason}} many {# de proyectos no se pudieron mover a la papelera: {reason}} other {# proyectos no se pudieron mover a la papelera: {reason}}}",
+    "bulkDeactivated": "{count, plural, one {# proyecto desactivado} many {# de proyectos desactivados} other {# proyectos desactivados}}",
+    "bulkDeactivatePartlyFailed": "{count, plural, one {# proyecto no se pudo desactivar} many {# de proyectos no se pudieron desactivar} other {# proyectos no se pudieron desactivar}}",
+    "bulkDeactivateFailed": "No se pudo desactivar"
+  }
+}

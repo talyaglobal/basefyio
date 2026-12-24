@@ -1,0 +1,14 @@
+{
+  "received": {
+    "subject": "Başvurunuzu aldık ({reference})",
+    "title": "Başvurunuz alındı",
+    "intro": "Merhaba <b>{name}</b>, basefyio’da <b>{role}</b> pozisyonuna başvurduğunuz için teşekkür ederiz. Bu e-posta sizde kalacak kopyadır; yanıtlamanız gerekmez.",
+    "reference": "Referans numaranız",
+    "next": {
+      "read": "Ekipten biri başvurunuzu okur. Hiçbir başvuru otomatik olarak elenmez.",
+      "talk": "Uygun görürsek sizi birlikte çalışacağınız biriyle görüşmeye davet ederiz.",
+      "answer": "Sonuç ne olursa olsun yanıtımızı size yazarız."
+    },
+    "privacy": "Verilerinizi nasıl işlediğimiz, ne kadar süre sakladığımız ve silinmesini nasıl isteyebileceğiniz: <link>aday aydınlatma metni</link>. Bize yazarken referans numaranızı belirtin."
+  }
+}

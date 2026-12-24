@@ -1,0 +1,66 @@
+{
+  "paymentFailed": {
+    "subject": "Échec du paiement pour {team}",
+    "title": "Votre paiement a échoué",
+    "intro": "Nous n’avons pas pu encaisser <b>{amount}</b> pour l’offre {plan} de <b>{team}</b>.",
+    "introUpgrade": "Nous n’avons pas pu encaisser <b>{amount}</b> pour le passage à l’offre supérieure de <b>{team}</b>.",
+    "reason": "Votre carte a été refusée ou n’a pas pu être débitée. Vérifiez la carte, ou ajoutez-en une autre, puis payez de nouveau depuis Billing (Facturation).",
+    "freeze": "Si la somme reste impayée, l’organisation est gelée. D’ici là, nous retentons automatiquement le débit de la carte. Rien n’est supprimé.",
+    "freezeOn": "Si la somme reste impayée, l’organisation sera gelée le <b>{date}</b>. D’ici là, nous retentons automatiquement le débit de la carte. Rien n’est supprimé.",
+    "upgradeCancelled": "Nous retentons le débit de la carte pendant trois jours au maximum. Si le paiement n’aboutit pas, le changement d’offre est annulé et l’organisation reste sur l’offre Free. Rien n’est supprimé."
+  },
+  "confirmPayment": {
+    "subject": "Action requise : confirmez le paiement pour {team}",
+    "title": "Action requise : confirmez votre paiement",
+    "reason": "Votre banque vous demande de confirmer ce paiement avant qu’il puisse être effectué. Ouvrez Billing (Facturation) et payez de nouveau pour le confirmer, ou ajoutez une autre carte.",
+    "submit": "Confirmer le paiement"
+  },
+  "frozen": {
+    "subject": "Organisation {team} gelée : paiement requis",
+    "title": "L’organisation {team} est gelée",
+    "intro": "Le paiement de l’offre {plan} est resté impayé après le délai de grâce, l’organisation est donc gelée. Rien n’est supprimé.",
+    "whatToDo": "Ouvrez Billing (Facturation) et réglez le montant dû. L’organisation redevient active dès que le paiement est accepté.",
+    "submit": "Payer maintenant"
+  },
+  "planUsage": {
+    "title80": "{team} a utilisé 80 % d’une limite de son offre",
+    "title100": "{team} a atteint une limite de son offre",
+    "upgrade": "Rien n’est supprimé. Vous pouvez passer à une offre supérieure à tout moment, et le changement s’applique immédiatement.",
+    "reason": "Vous recevez cet e-mail parce que vous êtes propriétaire de cette organisation sur basefyio. Nous l’envoyons une fois par mois pour chaque limite et chaque seuil.",
+    "api_requests": {
+      "subject80": "{team} a utilisé 80 % de sa limite mensuelle de requêtes API",
+      "subject100": "{team} a atteint sa limite mensuelle de requêtes API",
+      "figure": "Requêtes API ce mois-ci : <b>{current}</b> sur une limite de <b>{limit}</b> avec l’offre {plan}.",
+      "next80": "Rien ne change pour l’instant. À 110 % de la limite, les requêtes API sont refusées (HTTP 429) jusqu’à la remise à zéro du compteur le 1er du mois ou jusqu’à ce que vous passiez à une offre supérieure.",
+      "next100": "Vous bénéficiez d’une marge de tolérance de 10 %. À 110 % de la limite, les requêtes API sont refusées (HTTP 429) jusqu’à la remise à zéro du compteur le 1er du mois ou jusqu’à ce que vous passiez à une offre supérieure."
+    },
+    "egress": {
+      "subject80": "{team} a utilisé 80 % de sa limite mensuelle de trafic sortant",
+      "subject100": "{team} a atteint sa limite mensuelle de trafic sortant",
+      "figure": "Trafic sortant ce mois-ci : <b>{current}</b> sur une limite de <b>{limit}</b> avec l’offre {plan}.",
+      "next80": "Rien ne change pour l’instant. À 110 % de la limite, les requêtes sont refusées (HTTP 429) jusqu’à la remise à zéro du compteur le 1er du mois ou jusqu’à ce que vous passiez à une offre supérieure.",
+      "next100": "Vous bénéficiez d’une marge de tolérance de 10 %. À 110 % de la limite, les requêtes sont refusées (HTTP 429) jusqu’à la remise à zéro du compteur le 1er du mois ou jusqu’à ce que vous passiez à une offre supérieure."
+    },
+    "mau": {
+      "subject80": "{team} a utilisé 80 % de sa limite d’utilisateurs actifs par mois",
+      "subject100": "{team} a atteint sa limite d’utilisateurs actifs par mois",
+      "figure": "Utilisateurs actifs par mois : <b>{current}</b> sur une limite de <b>{limit}</b> avec l’offre {plan}.",
+      "next80": "Rien ne change pour l’instant. À 110 % de la limite, les nouvelles inscriptions à vos projets sont refusées ; les utilisateurs existants peuvent toujours se connecter.",
+      "next100": "Vous bénéficiez d’une marge de tolérance de 10 %. À 110 % de la limite, les nouvelles inscriptions à vos projets sont refusées ; les utilisateurs existants peuvent toujours se connecter."
+    },
+    "db_size": {
+      "subject80": "{team} a utilisé 80 % de sa limite de taille de base de données",
+      "subject100": "{team} a atteint sa limite de taille de base de données",
+      "figure": "Taille de la base de données : <b>{current}</b> sur une limite de <b>{limit}</b> avec l’offre {plan}.",
+      "next80": "Rien ne change pour l’instant. À 110 % de la limite, les écritures qui ajoutent des données sont refusées (HTTP 402) ; la lecture et la suppression continuent de fonctionner.",
+      "next100": "Vous bénéficiez d’une marge de tolérance de 10 %. À 110 % de la limite, les écritures qui ajoutent des données sont refusées (HTTP 402) ; la lecture et la suppression continuent de fonctionner."
+    },
+    "function_calls": {
+      "subject80": "{team} a utilisé 80 % de sa limite d’appels de fonctions",
+      "subject100": "{team} a atteint sa limite d’appels de fonctions",
+      "figure": "Appels de fonctions ce mois-ci : <b>{current}</b> sur une limite de <b>{limit}</b> avec l’offre {plan}.",
+      "next80": "Rien ne change pour l’instant. À 100 % de la limite, les appels aux fonctions de ce projet sont refusés (HTTP 429, quota_exceeded) jusqu’à la remise à zéro du compteur le 1er du mois prochain (UTC) ou jusqu’à ce que vous passiez à une offre supérieure. Rien n’est facturé pour Functions.",
+      "next100": "Les appels aux fonctions de ce projet sont désormais refusés (HTTP 429, quota_exceeded) jusqu’à la remise à zéro du compteur le 1er du mois prochain (UTC) ou jusqu’à ce que vous passiez à une offre supérieure. Rien n’est facturé pour Functions ; il n’y a pas de frais de dépassement."
+    }
+  }
+}

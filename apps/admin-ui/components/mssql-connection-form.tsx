@@ -1,11 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Textarea } from '@/components/ui/textarea';
 import { MAX_CA_BYTES } from '@/lib/postgres-migration';
-import { DATABASE_FIELD_HINT } from '@/lib/migration-databases';
 import { MSSQL_READ_ONLY_USER, parseMssqlPort, type MssqlForm } from '@/lib/mssql-migration';
 
 /**
@@ -22,18 +22,20 @@ export function MssqlConnectionForm({
   /** The trust box was ticked (the dialog writes its console line once). */
   onTrustChecked: () => void;
 }) {
+  const t = useTranslations('migration.mssql');
+  const tShared = useTranslations('migration.connection');
   const portInvalid = parseMssqlPort(form.port) == null;
   const noManagers = { 'data-1p-ignore': true, 'data-lpignore': 'true' } as const;
   const plain = { autoComplete: 'off', spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' } as const;
   return (
     <>
       <fieldset className="min-w-0 space-y-1.5">
-        <legend className="mb-1.5 text-sm font-medium">Connect with</legend>
+        <legend className="mb-1.5 text-sm font-medium">{tShared('connectWith')}</legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['string', 'Connection string'],
-              ['fields', 'Separate fields'],
+              ['string', 'connectionString'],
+              ['fields', 'separateFields'],
             ] as const
           ).map(([mode, label]) => (
             <label key={mode} className="flex cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-3 py-1.5 text-sm">
@@ -46,7 +48,7 @@ export function MssqlConnectionForm({
                 // A database picked for the other form of the connection does not carry over.
                 onChange={() => onChange({ mode, database: '' })}
               />
-              {label}
+              {tShared(label)}
             </label>
           ))}
         </div>
@@ -54,11 +56,12 @@ export function MssqlConnectionForm({
 
       {form.mode === 'string' ? (
         <div className="space-y-2">
-          <Label htmlFor="mssql-connection-string">Connection string</Label>
+          <Label htmlFor="mssql-connection-string">{tShared('connectionString')}</Label>
           <PasswordInput
             id="mssql-connection-string"
             value={form.connectionString}
             onChange={(e) => onChange({ connectionString: e.target.value })}
+            // i18n-lint-disable-next-line -- a sample connection string
             placeholder="Server=tcp:host,1433;Database=dbname;User ID=user;Password=…"
             required
             // A secret being pasted, never a login for this site: keep password managers out.
@@ -71,17 +74,14 @@ export function MssqlConnectionForm({
             aria-describedby="mssql-connection-hint"
           />
           <p id="mssql-connection-hint" className="text-xs text-muted-foreground">
-            An ADO.NET string (Server=...;Database=...), a JDBC sqlserver:// string or an mssql:// URL. Without a
-            database name in it, Test connection lists the databases on the server to pick one or several (one new
-            project each). It carries the password, so it is masked, sent once over TLS and not saved. Encryption is always on;
-            SQL Server logins only, and give the port rather than an instance name.
+            {t('stringHint')}
           </p>
         </div>
       ) : (
         <>
           <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
             <div className="min-w-0 space-y-2">
-              <Label htmlFor="mssql-host">Host</Label>
+              <Label htmlFor="mssql-host">{tShared('host')}</Label>
               <Input
                 id="mssql-host"
                 value={form.host}
@@ -93,7 +93,7 @@ export function MssqlConnectionForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="mssql-port">Port</Label>
+              <Label htmlFor="mssql-port">{tShared('port')}</Label>
               <Input
                 id="mssql-port"
                 value={form.port}
@@ -108,12 +108,12 @@ export function MssqlConnectionForm({
           </div>
           {portInvalid && (
             <p id="mssql-port-error" className="text-xs text-danger-text">
-              The port must be a number from 1 to 65535.
+              {tShared('portInvalid')}
             </p>
           )}
           <div className="space-y-2">
             <Label htmlFor="mssql-database">
-              Database <span className="font-normal text-muted-foreground">(optional)</span>
+              {tShared.rich('database', { optional: (chunks) => <span className="font-normal text-muted-foreground">{chunks}</span> })}
             </Label>
             <Input
               id="mssql-database"
@@ -125,11 +125,11 @@ export function MssqlConnectionForm({
               aria-describedby="mssql-database-hint"
             />
             <p id="mssql-database-hint" className="text-xs text-muted-foreground">
-              {DATABASE_FIELD_HINT}
+              {tShared('databaseHint')}
             </p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="mssql-user">User</Label>
+            <Label htmlFor="mssql-user">{tShared('user')}</Label>
             <Input
               id="mssql-user"
               value={form.user}
@@ -142,7 +142,7 @@ export function MssqlConnectionForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="mssql-password">Password</Label>
+            <Label htmlFor="mssql-password">{tShared('password')}</Label>
             <PasswordInput
               id="mssql-password"
               value={form.password}
@@ -167,19 +167,18 @@ export function MssqlConnectionForm({
           }}
         />
         <span className="min-w-0">
-          <span className="font-medium text-foreground">Trust this certificate</span>
+          <span className="font-medium text-foreground">{tShared('trust')}</span>
           <span className="mt-0.5 block text-muted-foreground">
-            The connection stays encrypted but the server&apos;s certificate is not checked. Use this only for a
-            self-signed server you control.
+            {tShared('trustSelfSigned')}
           </span>
         </span>
       </label>
 
       <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none hover:text-foreground">Server CA certificate (optional)</summary>
+        <summary className="cursor-pointer select-none hover:text-foreground">{tShared('serverCa')}</summary>
         <div className="mt-2 space-y-1.5">
           <Label htmlFor="mssql-ca" className="text-xs">
-            CA certificate (PEM)
+            {tShared('caPem')}
           </Label>
           <Textarea
             id="mssql-ca"
@@ -187,6 +186,7 @@ export function MssqlConnectionForm({
             onChange={(e) => onChange({ caCertificate: e.target.value })}
             rows={5}
             maxLength={MAX_CA_BYTES}
+            // i18n-lint-disable-next-line -- the first line of a certificate file
             placeholder="-----BEGIN CERTIFICATE-----"
             name="mssql-ca-certificate"
             spellCheck={false}
@@ -195,22 +195,20 @@ export function MssqlConnectionForm({
             aria-describedby="mssql-ca-hint"
           />
           <p id="mssql-ca-hint">
-            The certificate authority that signed the server&apos;s certificate, for example a cloud provider&apos;s root.
-            Up to 16 KB.
+            {tShared('caHintCloud')}
           </p>
         </div>
       </details>
 
       <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none hover:text-foreground">Use a read-only user</summary>
+        <summary className="cursor-pointer select-none hover:text-foreground">{tShared('readOnlyUser')}</summary>
         <div className="mt-1 space-y-1.5">
-          <p>basefyio only reads the source. Create a user that can do nothing else:</p>
+          <p>{tShared('readOnlyIntro')}</p>
           <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 text-foreground">
             <code>{MSSQL_READ_ONLY_USER}</code>
           </pre>
           <p>
-            The server must accept encrypted connections from basefyio&apos;s addresses. With SNAPSHOT isolation allowed
-            on the database, every table is read from one point in time.
+            {t('readOnlyAfter')}
           </p>
         </div>
       </details>

@@ -1,0 +1,198 @@
+{
+  "unavailable": {
+    "title": "AI 어시스턴트를 사용할 수 없음",
+    "message": "여기에서는 AI 어시스턴트를 사용할 수 없습니다.",
+    "upgradeOrOwnKey": "<link>플랜을 업그레이드</link>하거나 프로젝트의 AI 설정에서 직접 발급한 AI 제공업체 키를 추가하세요.",
+    "proFeature": "AI 어시스턴트는 Pro 기능입니다",
+    "upgrade": "플랜 업그레이드",
+    "orOwnKey": "또는 프로젝트의 AI 설정에서 직접 발급한 AI 제공업체 키를 추가하세요.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "basefyio AI 어시스턴트는 Pro 플랜 이상에서 사용할 수 있습니다. 사용하려면 결제 화면에서 팀 플랜을 업그레이드하세요.",
+      "AI_NOT_CONFIGURED": "이 플랫폼에는 AI 어시스턴트가 설정되어 있지 않습니다.",
+      "AI_KEY_UNREADABLE": "이 프로젝트에 저장된 AI 키를 읽을 수 없습니다. 프로젝트의 AI 설정을 열고 키를 다시 입력해 저장하세요."
+    }
+  },
+  "panel": {
+    "newChat": "새 대화",
+    "open": "AI 어시스턴트 열기",
+    "resize": "드래그해 너비 조절",
+    "closeTitle": "AI 패널 닫기(대화는 유지됩니다)",
+    "close": "AI 패널 닫기",
+    "conversation": "대화",
+    "deleteChatLabel": "{title} 대화 삭제",
+    "deleteChatTitle": "이 대화와 기록 삭제",
+    "clearChat": "대화 지우기",
+    "stopLabel": "생성 중지",
+    "stopTitle": "중지(Esc)",
+    "send": "메시지 보내기",
+    "agentHint": "에이전트 모드는 읽기 전용 쿼리를 스스로 실행하며, 데이터나 스키마 변경은 승인을 기다립니다",
+    "jumpToLatest": "최신 메시지로 이동",
+    "loadingData": "프로젝트 데이터 불러오는 중…",
+    "preparing": "답변 준비 중…",
+    "mentionHint": "프로젝트 이름을 언급하면 맥락을 불러옵니다 — 예: <example>‘{name}’</example>",
+    "modeHeading": "{mode, select, ask {질문 모드} plan {계획 모드} other {에이전트 모드}}",
+    "projectDescription": "‘{project}’ · {description}"
+  },
+  "mode": {
+    "ask": {
+      "label": "질문",
+      "description": "빠른 Q&A",
+      "placeholder": "무엇이든 물어보세요…"
+    },
+    "plan": {
+      "label": "계획",
+      "description": "단계별 계획",
+      "placeholder": "무엇을 계획할까요?"
+    },
+    "agent": {
+      "label": "에이전트",
+      "description": "SQL 자동 실행",
+      "placeholder": "무엇을 분석할까요?"
+    }
+  },
+  "badge": {
+    "ask": "질문",
+    "plan": "계획",
+    "agent": "에이전트"
+  },
+  "suggestion": {
+    "tables": "어떤 테이블이 있나요?",
+    "rls": "RLS는 어떻게 설정하나요?",
+    "indexes": "인덱스는 언제 필요한가요?",
+    "whatCanDo": "basefyio로 무엇을 할 수 있나요?",
+    "connect": "PostgreSQL에는 어떻게 연결하나요?",
+    "migrationPlan": "내 스키마의 마이그레이션 계획 초안 작성",
+    "softDelete": "소프트 삭제 전략 계획",
+    "newSchema": "새 프로젝트 스키마 계획",
+    "auth": "인증은 어떻게 설계해야 하나요?",
+    "analyze": "모든 테이블을 분석하고 요약",
+    "missingIndexes": "누락된 인덱스 찾기",
+    "review": "내 프로젝트를 검토하고 권장 사항 정리",
+    "healthCheck": "데이터베이스 상태 점검 실행"
+  },
+  "confirm": {
+    "deleteTitle": "이 대화 삭제",
+    "deleteDescription": "대화와 기록이 삭제됩니다. 남겨 두려면 대신 AI 패널을 닫으세요.",
+    "deleteConfirm": "대화 삭제",
+    "publicWriteTitle": "누구나 쓰기가 가능해집니다",
+    "publicWriteDescription": "이 정책 중 하나가 쓰기에 USING (true) 또는 WITH CHECK (true)를 사용하므로 공개 키를 가진 모든 방문자가 이 행을 변경할 수 있습니다. 그래도 실행할까요?",
+    "publicWriteConfirm": "그래도 실행",
+    "runsOn": "{description} ‘{project}’에서 실행됩니다."
+  },
+  "confirmRun": {
+    "destructiveTitle": "파괴적인 SQL을 실행할까요?",
+    "changeTitle": "데이터베이스를 변경하는 SQL을 실행할까요?",
+    "run": "실행",
+    "destructive": "{publicWrite, select, yes {이 SQL은 데이터나 스키마 객체를 삭제합니다. 백업이 없으면 되돌릴 수 없습니다. 정책 중 하나가 쓰기에 USING (true) 또는 WITH CHECK (true)를 사용하므로 공개 키를 가진 누구나 이 행을 변경할 수 있습니다. 실행 전에 검토하세요.} other {이 SQL은 데이터나 스키마 객체를 삭제합니다. 백업이 없으면 되돌릴 수 없습니다. 실행 전에 검토하세요.}}",
+    "change": "{publicWrite, select, yes {이 SQL은 데이터베이스(데이터, 스키마 또는 권한)를 변경합니다. 정책 중 하나가 쓰기에 USING (true) 또는 WITH CHECK (true)를 사용하므로 공개 키를 가진 누구나 이 행을 변경할 수 있습니다. 실행 전에 검토하세요.} other {이 SQL은 데이터베이스(데이터, 스키마 또는 권한)를 변경합니다. 실행 전에 검토하세요.}}",
+    "readThatWrites": "이 쿼리는 읽기처럼 보이지만 데이터베이스를 변경합니다(예: 쓰기를 하는 함수 또는 시퀀스 업데이트). 실행 전에 검토하세요."
+  },
+  "run": {
+    "openProject": "SQL을 실행하려면 프로젝트를 여세요",
+    "finished": "쿼리 완료 — {count, plural, other {#행}}",
+    "ok": "쿼리가 실행되었습니다.",
+    "result": "**결과**({count, plural, other {#행}}):",
+    "sqlError": "SQL 오류: {message}",
+    "sendToChat": "대화로 보내기",
+    "aiError": "AI 오류: {message}"
+  },
+  "notify": {
+    "title": "AI가 답변했습니다",
+    "message": "어시스턴트에 새 AI 답변이 있습니다."
+  },
+  "status": {
+    "generating": "쿼리 생성 중…",
+    "analyzing": "결과 분석 중…",
+    "readOnly": "읽기 전용 쿼리 실행 중…({step}/{total})",
+    "approved": "승인된 SQL 실행 중…({step}/{total})"
+  },
+  "reply": {
+    "openProject": "이 계획을 실행하려면 프로젝트를 여세요.",
+    "handoffAwaiting": "위 계획의 SQL 블록입니다. 읽기는 자동으로 실행했고 아래 변경은 승인을 기다립니다.",
+    "stopped": "_중지했습니다._",
+    "cutOff": "_답변이 중간에 끊겼습니다. 메시지를 다시 보내 보세요._"
+  },
+  "announce": {
+    "generating": "답변 생성 중",
+    "waiting": "에이전트가 승인을 기다리고 있습니다",
+    "ready": "답변이 준비되었습니다",
+    "stopped": "중지됨",
+    "cutOff": "답변이 중간에 끊겼습니다",
+    "failed": "어시스턴트가 답변하지 못했습니다"
+  },
+  "error": {
+    "planRequired": "AI 어시스턴트는 Pro 플랜 이상에서 사용할 수 있습니다.",
+    "forbidden": "여기에서 AI 어시스턴트를 사용할 권한이 없습니다.",
+    "failedWith": "어시스턴트가 답변하지 못했습니다: {message}",
+    "failed": "어시스턴트가 답변하지 못했습니다. 다시 시도하세요."
+  },
+  "project": {
+    "writtenFor": "‘{name}’용으로 작성되었습니다. 실행하려면 해당 프로젝트를 여세요.",
+    "writtenForOther": "다른 프로젝트용으로 작성되었습니다. 실행하려면 해당 프로젝트를 여세요."
+  },
+  "handoff": {
+    "notAPlan": "완성된 계획만 에이전트 모드에 넘길 수 있습니다.",
+    "tooMany": "이 계획에는 SQL 블록이 {count}개 있습니다. 에이전트 모드는 한 번에 최대 {max}개를 처리합니다. 더 짧은 계획을 요청하거나 블록을 하나씩 실행하세요.",
+    "runPlan": "위 계획을 에이전트 모드로 실행해 주세요(SQL {count, plural, other {블록}} {count}개).",
+    "carryOut": "위 계획을 에이전트 모드로 수행해 주세요.",
+    "titleSql": "에이전트 모드로 전환해 이 계획의 SQL을 순서대로 실행합니다. 읽기는 바로 실행되고 변경은 승인을 기다립니다.",
+    "title": "에이전트 모드로 전환해 이 계획을 수행하게 합니다. 변경은 승인을 기다립니다.",
+    "button": "에이전트 모드로 실행(SQL {count}개)",
+    "buttonNoSql": "에이전트에 넘기기"
+  },
+  "outcome": {
+    "sentence": "{total, plural, other {구문 #개}}: {parts}.",
+    "ran": "{count}개 성공",
+    "failed": "{count}개 실패, 변경 없음",
+    "skipped": "{count}개는 이전 구문 실패로 실행 안 됨",
+    "cancelled": "{count}개 사용자가 취소",
+    "pending": "{count}개 승인 대기",
+    "none": "실행 없음"
+  },
+  "trace": {
+    "awaitingHeading": "에이전트가 데이터베이스를 변경하려 합니다 — {outcome}",
+    "heading": "에이전트 — {outcome}",
+    "failedNote": "{count, plural, other {구문 #개}}가 실패했습니다. 아래 요약 내용과 관계없이 실패한 구문은 아무것도 변경하지 않습니다.",
+    "step": {
+      "ran": "성공",
+      "failed": "실패, 변경 없음",
+      "pending": "승인 대기 중",
+      "skipped": "실행 안 됨(이전 구문 실패)",
+      "cancelled": "취소됨"
+    },
+    "restored": "승인 대기 중이었으며 이후 실행 여부는 저장되지 않았습니다. 다시 실행하기 전에 데이터를 확인하세요.",
+    "affected": "성공 · {count, plural, other {#행}} 영향",
+    "returned": "{count, plural, other {#행}} 반환",
+    "publicWarning": "경고: 이 정책은 공개 키를 가진 누구나 이 행에 쓸 수 있게 합니다.",
+    "run": "{count, plural, other {구문 #개}} 실행",
+    "cancel": "취소",
+    "nothingChanged": "{named, select, yes {아직 아무것도 변경되지 않았습니다. ‘{project}’에서 순서대로 실행되며 첫 오류에서 중단됩니다.} other {아직 아무것도 변경되지 않았습니다. 순서대로 실행되며 첫 오류에서 중단됩니다.}}"
+  },
+  "message": {
+    "showLess": "접기",
+    "showFull": "전체 보기",
+    "editResend": "수정 후 다시 보내기",
+    "cancel": "취소",
+    "sendAgain": "다시 보내기"
+  },
+  "code": {
+    "code": "코드",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copySql": "SQL 복사",
+    "copyCode": "코드 복사",
+    "run": "실행",
+    "running": "실행 중…"
+  },
+  "sqlCheck": {
+    "checking": "확인 중…",
+    "valid": "유효",
+    "error": "오류",
+    "notChecked": "확인 안 됨",
+    "retry": "확인 실패, 다시 시도",
+    "check": "확인",
+    "checkTitle": "실행하지 않고 이 SQL을 프로젝트 데이터베이스에서 확인",
+    "invalidTitle": "확인에서 오류가 발견되었습니다. 실행하면 실패할 가능성이 높습니다",
+    "askFix": "AI에게 수정 요청"
+  }
+}

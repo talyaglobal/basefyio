@@ -1,0 +1,17 @@
+{
+  "step1.nosqlBadge": "Small label next to NoSQL.",
+  "limit.text": "{plan} is a plan name.",
+  "form.starter": "{name} is the name of a set of starter tables.",
+  "form.starterCollections": "{collections} is a list of names.",
+  "form.computeSize": "A size of a dedicated server.",
+  "form.passwordNeeds": "{rules} is a list of phrases from “passwordRules”.",
+  "passwordRules": "What a password still lacks; used in “Needs …”, separated by commas.",
+  "form.show": "Opens the advanced settings.",
+  "regions.default": "The only region that can be chosen today.",
+  "regions": "Regions of the world where servers will run.",
+  "freePlan.used": "How many projects a team already has.",
+  "progress.text": "“Create” is the button below (form.create).",
+  "zip.completedWarnings": "{first} is the first warning, from the server.",
+  "zip.duplicate": "One of two choices: the other replaces a project that exists.",
+  "toast.uncertain": "Shown when the server did not answer in time."
+}

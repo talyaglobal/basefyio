@@ -40,9 +40,15 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
+import { parseIntQuery } from '../../common/utils/query-int';
 import { ProjectActivityService } from './project-activity.service';
 import { parseUpdatePrecondition } from './project-update-conflict';
 import { ProjectArchiveImportService } from './project-archive-import.service';
+import { streamJobEvents, type JobStreamStatus } from '../../common/utils/job-event-stream';
+import { sendStream } from '../../common/utils/send-stream';
+import { coded } from '../../common/errors/coded';
+import { withTextCodes } from '../../common/text-codes/text-codes';
+import { TextCodesInterceptor } from '../../common/text-codes/text-codes.interceptor';
 
 @Controller('projects')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
@@ -120,7 +126,7 @@ export class ProjectsController {
 
   @Scopes('projects:write')
   @Post('import-export-zip')
-  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 256 * 1024 * 1024, files: 1 } }))
+  @UseInterceptors(FileInterceptor('file', { storage: undefined, limits: { fileSize: 256 * 1024 * 1024, files: 1 } }), TextCodesInterceptor)
   async importExportZip(
     @CurrentUser() user: JwtPayload,
     @Body()
@@ -138,6 +144,7 @@ export class ProjectsController {
 
   @Scopes('projects:write')
   @Post('import-supabase/validate')
+  @UseInterceptors(TextCodesInterceptor)
   async validateSupabase(
     @Body() body: ValidateSupabaseDto,
     @CurrentUser() user: JwtPayload,
@@ -176,100 +183,25 @@ export class ProjectsController {
     @Res() res: Response,
     @CurrentUser() user: JwtPayload,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
-
-    const sendEvent = (event: string, data: any) => {
-      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    };
-
-    sendEvent('connected', { jobId });
-
-    let lastProgressJson = '';
-    let lastState = '';
-    let finished = false;
-    const pollInterval = 500;
-
-    const poll = async () => {
-      if (finished) return;
-
-      try {
-        const status = await this.supabaseImport.getJobStatus(jobId, user.sub);
-
-        if (!status) {
-          sendEvent('failed', { error: 'Job not found' });
-          finished = true;
-          res.end();
-          return;
-        }
-
-        if (status.state !== lastState) {
-          lastState = status.state;
-          sendEvent('state', { state: status.state });
-        }
-
-        const progressJson = JSON.stringify(status.progress || {});
-        if (progressJson !== lastProgressJson && progressJson !== '{}') {
-          lastProgressJson = progressJson;
-          sendEvent('progress', status.progress);
-        }
-
-        if (status.state === 'completed') {
-          let resultData = status.result;
-          if (!resultData || (typeof resultData === 'object' && !resultData.database)) {
-            const freshStatus = await this.supabaseImport.getJobStatus(jobId, user.sub);
-            if (freshStatus?.result) {
-              resultData = freshStatus.result;
-            }
-          }
-          if (!resultData) {
-            const p = status.progress;
-            if (
-              p &&
-              typeof p === 'object' &&
-              'progress' in p &&
-              (p as { progress?: unknown }).progress != null
-            ) {
-              resultData = (p as { progress: typeof resultData }).progress;
-            }
-          }
-          sendEvent('completed', {
-            progress: resultData,
-          });
-          finished = true;
-          res.end();
-          return;
-        }
-
-        if (status.state === 'failed') {
-          sendEvent('failed', {
-            error: status.failedReason || 'Import failed',
-          });
-          finished = true;
-          res.end();
-          return;
-        }
-      } catch (err: any) {
-        sendEvent('failed', { error: err.message || 'Import status stream failed' });
-        finished = true;
-        res.end();
-        return;
-      }
-
-      if (!finished) {
-        setTimeout(poll, pollInterval);
-      }
-    };
-
-    poll();
-
-    // Clean up on client disconnect
-    res.on('close', () => {
-      finished = true;
+    streamJobEvents(res, {
+      jobId,
+      read: () => this.supabaseImport.getJobStatus(jobId, user.sub),
+      failedFallback: 'Import failed',
+      completed: async (status) => ({ progress: await this.importResult(status, jobId, user.sub) }),
     });
+  }
+
+  /**
+   * The outcome of a finished import. The result can be written a moment after the state
+   * turns to completed, so an empty one is read once more; the last progress stands in for it.
+   */
+  private async importResult(status: JobStreamStatus, jobId: string, userId: string): Promise<unknown> {
+    const complete = (r: unknown) => !!r && (typeof r !== 'object' || !!(r as { database?: unknown }).database);
+    if (complete(status.result)) return status.result;
+    const fresh = await this.supabaseImport.getJobStatus(jobId, userId);
+    if (fresh?.result) return fresh.result;
+    if (status.result) return status.result;
+    return (status.progress as { progress?: unknown } | undefined)?.progress ?? undefined;
   }
 
   @Scopes('projects:read')
@@ -444,7 +376,7 @@ export class ProjectsController {
     @CurrentUser() user: JwtPayload,
     @Query('limit') limitRaw?: string,
   ) {
-    const limit = limitRaw ? parseInt(limitRaw, 10) : undefined;
+    const limit = parseIntQuery('limit', limitRaw);
     return this.projectsService.listDeletionReasons(user.sub, limit);
   }
 
@@ -460,8 +392,8 @@ export class ProjectsController {
     @Query('from') fromRaw?: string,
     @Query('to') toRaw?: string,
   ) {
-    const limit = limitRaw ? parseInt(limitRaw, 10) : undefined;
-    const page = pageRaw ? parseInt(pageRaw, 10) : undefined;
+    const limit = parseIntQuery('limit', limitRaw);
+    const page = parseIntQuery('page', pageRaw);
     const date = (v?: string) => {
       if (!v) return undefined;
       const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00Z` : v);
@@ -502,7 +434,10 @@ export class ProjectsController {
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.projectsService.findOne(id, user.sub);
+    const project = await this.projectsService.findOne(id, user.sub);
+    return project.supabaseImportLog
+      ? { ...project, supabaseImportLog: withTextCodes(project.supabaseImportLog) }
+      : project;
   }
 
   @Scopes('projects:write')
@@ -821,7 +756,7 @@ export class ProjectsController {
     const status = await this.projectExport.getJobStatus(id, jobId, user.sub);
     if (!status) {
       throw new NotFoundException(
-        'Export job not found. Manual exports and their jobs are kept for 24 hours and then removed.',
+        coded('EXPORT_JOB_GONE', 'Export job not found. Manual exports and their jobs are kept for 24 hours and then removed.'),
       );
     }
     return status;
@@ -835,75 +770,10 @@ export class ProjectsController {
     @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
-
-    const sendEvent = (event: string, data: unknown) => {
-      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    };
-
-    sendEvent('connected', { jobId });
-
-    let lastProgressJson = '';
-    let lastState = '';
-    let finished = false;
-    const pollInterval = 500;
-
-    const poll = async () => {
-      if (finished) return;
-
-      try {
-        const status = await this.projectExport.getJobStatus(id, jobId, user.sub);
-
-        if (!status) {
-          sendEvent('error', { message: 'Job not found' });
-          finished = true;
-          res.end();
-          return;
-        }
-
-        if (status.state !== lastState) {
-          lastState = status.state;
-          sendEvent('state', { state: status.state });
-        }
-
-        const progressJson = JSON.stringify(status.progress || {});
-        if (progressJson !== lastProgressJson && progressJson !== '{}') {
-          lastProgressJson = progressJson;
-          sendEvent('progress', status.progress);
-        }
-
-        if (status.state === 'completed') {
-          sendEvent('completed', status.result || {});
-          finished = true;
-          res.end();
-          return;
-        }
-
-        if (status.state === 'failed') {
-          sendEvent('failed', {
-            error: status.failedReason || 'Export failed',
-          });
-          finished = true;
-          res.end();
-          return;
-        }
-      } catch (err: any) {
-        sendEvent('error', { message: err.message });
-      }
-
-      if (!finished) {
-        setTimeout(poll, pollInterval);
-      }
-    };
-
-    poll();
-
-    res.on('close', () => {
-      finished = true;
+    streamJobEvents(res, {
+      jobId,
+      read: () => this.projectExport.getJobStatus(id, jobId, user.sub),
+      failedFallback: 'Export failed',
     });
   }
 
@@ -924,8 +794,7 @@ export class ProjectsController {
     if (file.stat?.size != null) {
       res.setHeader('Content-Length', String(file.stat.size));
     }
-    file.stream.on('error', () => res.destroy());
-    file.stream.pipe(res);
+    sendStream(res, file.stream);
   }
 
   @Scopes('backups:read')
@@ -951,8 +820,7 @@ export class ProjectsController {
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${file.filename.replace(/"/g, '')}"`);
     if (file.size != null) res.setHeader('Content-Length', String(file.size));
-    file.stream.on('error', () => res.destroy());
-    file.stream.pipe(res);
+    sendStream(res, file.stream);
   }
 
   /** Delete a manual export from cloud backups (#34). Nightly backups follow retention. */
@@ -968,6 +836,7 @@ export class ProjectsController {
 
   @Scopes('backups:write')
   @Post(':id/backups/restore')
+  @UseInterceptors(TextCodesInterceptor)
   async restoreCloudBackup(
     @Param('id') id: string,
     @CurrentUser() user: JwtPayload,

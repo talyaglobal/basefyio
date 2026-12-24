@@ -6,6 +6,9 @@ import {
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { allVercelProjects } from './provider-lists';
+import { coded } from '../../common/errors/coded';
+import { saveFailure, type UnsavedVariable } from './save-failure';
 
 export interface VercelProject {
   id: string;
@@ -52,7 +55,10 @@ export class VercelService {
       );
       return { username: data.user?.username || data.user?.name || 'unknown' };
     } catch (err: any) {
-      throw new BadRequestException('Invalid Vercel token');
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) throw new BadRequestException(coded('VERCEL_TOKEN_INVALID', 'Invalid Vercel token'));
+      this.logger.warn(`Vercel token check failed: ${this.vercelErrorReason(err)}`);
+      throw new BadGatewayException(coded('VERCEL_NO_ANSWER', 'Vercel did not answer the token check. Try again in a moment.'));
     }
   }
 
@@ -63,7 +69,7 @@ export class VercelService {
   ): Promise<string | null> {
     try {
       const { data: proj } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/v9/projects/${projectId}`, {
+        this.http.get(`${this.baseUrl}/v9/projects/${encodeURIComponent(projectId)}`, {
           headers: this.headers(token),
           params: { ...this.teamParam(teamId) },
           timeout: 10000,
@@ -111,15 +117,18 @@ export class VercelService {
 
   async listProjects(token: string, teamId?: string | null): Promise<VercelProject[]> {
     try {
-      const { data } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/v9/projects`, {
-          headers: this.headers(token),
-          params: { limit: 100, ...this.teamParam(teamId) },
-          timeout: 15000,
-        }),
-      );
+      const projects = await allVercelProjects(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get(`${this.baseUrl}/v9/projects`, {
+            headers: this.headers(token),
+            params: { limit: 100, ...this.teamParam(teamId), ...page },
+            timeout: 15000,
+          }),
+        );
+        return data;
+      });
 
-      return (data.projects || []).map((p: any) => ({
+      return projects.map((p: any) => ({
         id: p.id,
         name: p.name,
         framework: p.framework || null,
@@ -200,7 +209,7 @@ export class VercelService {
     let existing: any;
     try {
       const res = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/v9/projects/${projectId}/env`, {
+        this.http.get(`${this.baseUrl}/v9/projects/${encodeURIComponent(projectId)}/env`, {
           headers: hdrs,
           params: tp,
           timeout: 15000,
@@ -210,7 +219,7 @@ export class VercelService {
     } catch (err: any) {
       const reason = this.vercelErrorReason(err);
       this.logger.warn(`Vercel env list failed for ${projectId}: ${reason}`);
-      throw new BadGatewayException(`Vercel rejected the request: ${reason}`);
+      throw new BadGatewayException(coded('VERCEL_REJECTED', `Vercel rejected the request: ${reason}`, { reason }));
     }
 
     // Collect *all* entry ids per key (a key can span multiple targets).
@@ -224,12 +233,12 @@ export class VercelService {
     let created = 0;
     let updated = 0;
     const targets = ['production', 'preview', 'development'];
-    const failures: string[] = [];
+    const failures: UnsavedVariable[] = [];
 
     for (const [key, value] of Object.entries(vars)) {
       // Never push an empty/missing value — Vercel rejects it with a 400.
       if (value === undefined || value === null || value === '') {
-        failures.push(`${key} (no value available on this project)`);
+        failures.push({ key });
         continue;
       }
 
@@ -241,7 +250,7 @@ export class VercelService {
           for (const envId of ids) {
             await firstValueFrom(
               this.http.patch(
-                `${this.baseUrl}/v9/projects/${projectId}/env/${envId}`,
+                `${this.baseUrl}/v9/projects/${encodeURIComponent(projectId)}/env/${envId}`,
                 { value },
                 { headers: hdrs, params: tp, timeout: 10000 },
               ),
@@ -251,7 +260,7 @@ export class VercelService {
         } else {
           await firstValueFrom(
             this.http.post(
-              `${this.baseUrl}/v10/projects/${projectId}/env`,
+              `${this.baseUrl}/v10/projects/${encodeURIComponent(projectId)}/env`,
               { key, value, target: targets, type: 'encrypted' },
               { headers: hdrs, params: tp, timeout: 10000 },
             ),
@@ -259,7 +268,7 @@ export class VercelService {
           created++;
         }
       } catch (err: any) {
-        failures.push(`${key} (${this.vercelErrorReason(err)})`);
+        failures.push({ key, reason: this.vercelErrorReason(err) });
       }
     }
 
@@ -268,9 +277,8 @@ export class VercelService {
     );
 
     if (failures.length > 0) {
-      throw new BadGatewayException(
-        `Vercel could not save: ${failures.join('; ')}`,
-      );
+      const unsaved = saveFailure(failures);
+      throw new BadGatewayException(coded('VERCEL_SAVE_FAILED', `Vercel could not save: ${unsaved.reason}`, { ...unsaved }));
     }
 
     return { created, updated };

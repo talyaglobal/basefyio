@@ -1,0 +1,38 @@
+{
+  "title": "Setting up your project",
+  "progress": "This usually takes under a minute. You can leave this page; the project keeps being set up. {done, number} of {total, number} steps done.",
+  "failedTitle": "Project setup failed",
+  "failedDescription": "Nothing was left behind: everything created for this project was removed.",
+  "failedReason": "Project setup failed.",
+  "ready": "Project \"{name}\" is ready",
+  "steps": {
+    "database": {
+      "label": "Database",
+      "description": "PostgreSQL database, roles and row-level security"
+    },
+    "authentication": {
+      "label": "Authentication",
+      "description": "Sign-in realm and API keys"
+    },
+    "api": {
+      "label": "API",
+      "description": "REST API and connection pooler"
+    }
+  },
+  "state": {
+    "pending": "Waiting",
+    "running": "In progress",
+    "done": "Done",
+    "failed": "Failed"
+  },
+  "retry": "Retry setup",
+  "retryFailed": "Could not retry the setup",
+  "delete": {
+    "button": "Delete project",
+    "title": "Delete this project?",
+    "description": "\"{name}\" could not be set up. Deleting it removes it at once; nothing goes to the trash.",
+    "confirm": "Delete",
+    "done": "Project deleted",
+    "failed": "Could not delete the project"
+  }
+}

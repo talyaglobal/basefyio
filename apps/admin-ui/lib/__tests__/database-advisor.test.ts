@@ -1,10 +1,15 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
+import databaseAdvisor from '../../messages/en/databaseAdvisor.json';
 import { QUESTIONS, buildRecommendation, type Option } from '../../components/database-advisor';
+
+const t = createTranslator({ locale: 'en', messages: { databaseAdvisor }, namespace: 'databaseAdvisor' });
 
 function pick(labels: Record<string, string>): Record<string, Option> {
   const out: Record<string, Option> = {};
   for (const q of QUESTIONS) {
-    const opt = q.options.find((o) => o.label === labels[q.id]);
+    const texts: Record<string, string> = databaseAdvisor.questions[q.id].options;
+    const opt = q.options.find((o) => texts[o.id] === labels[q.id]);
     if (!opt) throw new Error(`no option "${labels[q.id]}" for ${q.id}`);
     out[q.id] = opt;
   }
@@ -22,6 +27,7 @@ describe('database advisor rationale (feedback #37)', () => {
         priority: 'Search across content',
         scale: '10,000 – 1 million',
       }),
+      t,
     );
     expect(rec.model).toBe('NOSQL');
     const line = rec.reasoning[0];
@@ -42,6 +48,7 @@ describe('database advisor rationale (feedback #37)', () => {
         priority: 'Collaboration',
         scale: 'Under 10,000 records',
       }),
+      t,
     );
     expect(rec.model).toBe('NOSQL');
     expect(rec.reasoning[0]).toContain('"Forms with flexible / changing fields"');

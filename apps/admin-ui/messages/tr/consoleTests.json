@@ -1,0 +1,53 @@
+{
+  "title": "Testler",
+  "description": "Sprint’e göre planlanan kontroller ve kaydedilen tüm test çalıştırmaları. 30 saniyede bir yenilenir.",
+  "refresh": "Yenile",
+  "loadFailed": "Test sonuçları yüklenemedi",
+  "status": {
+    "passed": "Geçti",
+    "fixed": "Düzeltildi",
+    "failed": "Başarısız",
+    "running": "Çalışıyor",
+    "blocked": "Engellendi",
+    "planned": "Planlandı"
+  },
+  "stats": {
+    "lastRun": "Son çalıştırma",
+    "noneYet": "Henüz yok",
+    "skipped": "{count, plural, one {# test atlandı} other {# test atlandı}}",
+    "version": "Sürüm {version}",
+    "plannedDone": "Tamamlanan planlı kontroller",
+    "sprints": "{count, plural, one {# sprint} other {# sprint}}"
+  },
+  "runs": {
+    "title": "Çalıştırmalar",
+    "description": "En yeni önce. Takımlarını ve hatalarını görmek için bir çalıştırmayı açın.",
+    "empty": "Henüz çalıştırma kaydedilmedi.",
+    "caption": "Test çalıştırmaları",
+    "loadFailed": "Bu çalıştırma yüklenemedi"
+  },
+  "columns": {
+    "run": "Çalıştırma",
+    "result": "Sonuç",
+    "where": "Ortam",
+    "passed": "Geçen",
+    "failed": "Başarısız",
+    "skipped": "Atlanan",
+    "took": "Süre",
+    "started": "Başlangıç",
+    "check": "Kontrol",
+    "area": "Alan",
+    "proves": "Neyi kanıtlıyor",
+    "status": "Durum"
+  },
+  "sprint": {
+    "progress": "{total} kontrolün {done} tanesi tamamlandı",
+    "progressFailed": "{total} kontrolün {done} tanesi tamamlandı, {failed} başarısız"
+  },
+  "suiteSummary": "{passed, plural, one {# geçti} other {# geçti}}, {failed, plural, one {# başarısız} other {# başarısız}}, {skipped, plural, one {# atlandı} other {# atlandı}} · {duration}",
+  "flaky": "İkinci denemede geçti: {name}",
+  "duration": {
+    "seconds": "{seconds}sn",
+    "minutes": "{minutes}dk {seconds}sn"
+  }
+}

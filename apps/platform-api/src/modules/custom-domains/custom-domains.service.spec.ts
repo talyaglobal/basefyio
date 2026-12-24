@@ -203,6 +203,7 @@ describe('CustomDomainsService', () => {
     const v = await svc.verify('p1', 'u1', d.id);
     expect(v.status).toBe('pending_dns');
     expect(v.lastError).toContain('TXT record');
+    expect(v.lastErrorCode).toMatchObject({ code: 'DOMAIN_TXT_MISSING', params: { record: '_basefyio-challenge.api.example.com' } });
     expect(await svc.projectForHost('api.example.com')).toBeNull();
   });
 
@@ -213,6 +214,7 @@ describe('CustomDomainsService', () => {
     const v = await svc.verify('p1', 'u1', d.id);
     expect(v.status).toBe('verified');
     expect(v.lastError).toContain('forbidden');
+    expect(v.lastErrorCode).toEqual({ code: 'DOMAIN_CERTIFICATE_NOT_REQUESTED', params: { error: 'forbidden' } });
   });
 
   it('removes the cluster objects before the row', async () => {
@@ -309,5 +311,18 @@ describe('CustomDomainsService', () => {
       manual.svc.useDependencies({ provisioner: { mode: 'manual', apply: jest.fn(), certificate: jest.fn(), remove: jest.fn() } as any });
       await expect(manual.svc.sweepOrphans()).resolves.toEqual([]);
     });
+  });
+
+  it('the background pass reaches every waiting domain, however many wait for an operator', async () => {
+    const existing = Array.from({ length: 401 }, (_, i) => ({
+      id: `d${String(i).padStart(4, '0')}`, projectId: 'p1', hostname: `h${i}.example.com`, kind: 'custom', status: 'verified',
+      createdAt: new Date(), project: { teamId: 't1' },
+    }));
+    const { svc, prisma, provisioner } = make({ existing });
+    prisma.projectCustomDomain.findMany.mockImplementation(async ({ where, take }: any) =>
+      existing.filter((r) => !where?.id || r.id > where.id.gt).slice(0, take ?? existing.length),
+    );
+    await svc.reconcileAll();
+    expect(provisioner.apply).toHaveBeenCalledTimes(401);
   });
 });

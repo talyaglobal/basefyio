@@ -39,6 +39,7 @@ import { StorageAccessService } from '../storage/storage-access.service';
 import { StorageCatalogService } from '../storage/storage-catalog.service';
 import { BucketLimitsService } from '../storage/bucket-limits.service';
 import { StorageService } from '../storage/storage.service';
+import { BUCKET_NAME_RE, BUCKET_NAME_RULE } from '../storage/bucket-names';
 import { ProjectWakeService } from './project-wake.service';
 import { StorageFacadeService } from './storage-facade.service';
 import { StorageSigningService } from './storage-signing.service';
@@ -143,8 +144,11 @@ class FakeStore {
     body: Readable,
     _size: number,
     contentType: string,
-    meta: Record<string, string> = {},
+    headers: Record<string, string> = {},
+    _knownEmpty = false,
+    userMetadata?: Record<string, unknown>,
   ) {
+    const meta = { ...headers, ...(userMetadata ? { 'x-amz-meta-user-metadata': JSON.stringify(userMetadata) } : {}) };
     const chunks: Buffer[] = [];
     for await (const c of body) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
     const buf = Buffer.concat(chunks);
@@ -222,9 +226,7 @@ class FakeStore {
     return [...this.buckets.entries()].map(([name, b]) => ({ name, physical: this.physical(name), createdAt: b.createdAt }));
   }
   async createBucket(_p: string, _u: string | undefined, name: string, isPublic = false) {
-    if (!/^[A-Za-z0-9][A-Za-z0-9-]{1,60}[A-Za-z0-9]$/.test(name)) {
-      throw new Error('Bucket name must be 3-63 chars, alphanumeric and hyphens');
-    }
+    if (!BUCKET_NAME_RE.test(name)) throw new Error(BUCKET_NAME_RULE);
     if (this.buckets.has(name)) throw new ConflictException(`Bucket "${name}" already exists`);
     this.buckets.set(name, { public: isPublic, createdAt: '2026-10-28T00:00:00.000Z', objects: new Map() });
     return { id: this.physical(name), name, public: isPublic };
@@ -245,7 +247,7 @@ class FakeStore {
  * user owns what they upload and sees everything; the service role sees all.
  */
 function rlsRunnerStub(store: FakeStore) {
-  const calls: Array<{ role: string; sql: string; dryRun: boolean }> = [];
+  const calls: Array<{ role: string; sql: string; dryRun: boolean; values?: unknown[] }> = [];
   const client = (ctx: { role: string; jwtClaims?: Record<string, unknown> }) => ({
     query: async (text: string, values: unknown[] = []) => {
       const sql = text.replace(/\s+/g, ' ').trim();
@@ -328,7 +330,7 @@ function rlsRunnerStub(store: FakeStore) {
       const c = client(ctx);
       const wrapped = {
         query: async (text: string, values?: unknown[]) => {
-          calls.push({ role: ctx.role, sql: text.replace(/\s+/g, ' ').trim().slice(0, 40), dryRun: !!opts.dryRun });
+          calls.push({ role: ctx.role, sql: text.replace(/\s+/g, ' ').trim().slice(0, 40), dryRun: !!opts.dryRun, values });
           return c.query(text, values);
         },
       };
@@ -455,6 +457,8 @@ beforeAll(async () => {
     ),
     upsertBucket: jest.fn().mockResolvedValue(undefined),
     ensureBucket: jest.fn().mockResolvedValue(undefined),
+    // The catalog knows a bucket by the name it was created with.
+    bucketId: jest.fn(async (_p: string, name: string) => name.toLowerCase()),
     updateBucket: jest.fn().mockResolvedValue(undefined),
     emptyBucket: jest.fn().mockResolvedValue(undefined),
   };
@@ -1227,6 +1231,21 @@ describe('rls mode', () => {
     expect(catalogStub.upsertBucket).not.toHaveBeenCalled();
   });
 
+  it('the policies judge a bucket under its own name, however the request spells it', async () => {
+    await service().from('docs').upload('own/a.txt', 'x');
+    // As in the real store, both spellings lead to the same files.
+    store.buckets.set('DOCS', store.buckets.get('docs')!);
+    runner.calls.length = 0;
+    await user('alice').from('DOCS').upload('own/a.txt', 'y', { upsert: true });
+    await user('alice').from('DOCS').download('own/a.txt');
+    await user('alice').from('DOCS').list('own');
+    await user('alice').from('DOCS').remove(['own/a.txt']);
+    const named = runner.calls.flatMap((c) => c.values ?? []).filter((v) => typeof v === 'string' && /^docs$/i.test(v));
+    expect(named.length).toBeGreaterThanOrEqual(4);
+    expect(named.every((v) => v === 'docs')).toBe(true);
+    store.buckets.delete('DOCS');
+  });
+
   it('download, info and signed URLs go through a SELECT the policies filter', async () => {
     await user('alice').from('docs').upload('a.txt', 'x');
     expect(((await anon().from('docs').download('a.txt')).error as StorageApiError).statusCode).toBe('404');
@@ -1265,6 +1284,24 @@ describe('rls mode', () => {
     expect(store.catalog.has('docs/b.txt')).toBe(true);
     expect((await user('bob').from('docs').copy('b.txt', 'c.txt')).error).toBeNull();
     expect(store.catalog.get('docs/c.txt')?.owner_id).toBe('bob');
+  });
+
+  it('a move onto the same name keeps the file', async () => {
+    await user('alice').from('docs').upload('a.txt', 'x');
+    expect((await user('alice').from('docs').move('a.txt', 'a.txt')).error).toBeNull();
+    expect(store.buckets.get('docs')!.objects.has('a.txt')).toBe(true);
+    expect(await text((await user('alice').from('docs').download('a.txt')).data)).toBe('x');
+  });
+
+  it('a move whose transaction fails at the end keeps the original file', async () => {
+    await user('alice').from('docs').upload('a.txt', 'x');
+    const run = runner.runRlsTransaction.getMockImplementation()!;
+    runner.runRlsTransaction.mockImplementationOnce(async (...args: any[]) => {
+      await (run as any)(...args);
+      throw Object.assign(new Error('Connection terminated unexpectedly'), { code: '08006' });
+    });
+    expect((await user('alice').from('docs').move('a.txt', 'b.txt')).error).not.toBeNull();
+    expect(store.buckets.get('docs')!.objects.has('a.txt')).toBe(true);
   });
 
   it('buckets are read from storage.buckets under the role', async () => {

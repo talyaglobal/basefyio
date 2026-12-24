@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { SqlService } from './sql.service';
+import { wantsExactValues } from '../../common/pg/exact-values';
 import { ExecuteSqlDto } from './dto/execute-sql.dto';
 import { CancelSqlDto, CreateSavedQueryDto, UpdateSavedQueryDto } from './dto/sql-workbench.dto';
 import { SqlWorkbenchService } from './sql-workbench.service';
@@ -24,6 +25,7 @@ import {
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
+import { coded } from '../../common/errors/coded';
 
 @Controller('sql')
 @UseGuards(JwtOrApiKeyGuard)
@@ -39,7 +41,7 @@ export class SqlController {
    */
   private dashboardUser(req: Request & { apiKeyPayload?: ApiKeyPayload }, user?: JwtPayload): string {
     if (req.apiKeyPayload || !user?.sub) {
-      throw new ForbiddenException('This is part of the dashboard SQL editor; sign in to use it.');
+      throw new ForbiddenException(coded('SQL_EDITOR_ONLY', 'This is part of the dashboard SQL editor; sign in to use it.'));
     }
     return user.sub;
   }
@@ -69,6 +71,7 @@ export class SqlController {
       readOnly: dto.readOnly === true,
       separateStatements: dto.separateStatements === true,
       runId: key ? undefined : dto.runId,
+      exactValues: !key && wantsExactValues(req.headers),
     });
   }
 

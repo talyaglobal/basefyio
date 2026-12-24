@@ -1,0 +1,386 @@
+{
+  "buildfyio.hint": [
+    "c6cd269589a3",
+    "8bad3b6c6b13"
+  ],
+  "buildfyio.loadProjects": [
+    "5daa70e24871",
+    "8e1a6e1933b0"
+  ],
+  "buildfyio.loadProjectsFailed": [
+    "8d7cb53b87d1",
+    "401b2a267701"
+  ],
+  "buildfyio.noProjects": [
+    "2638443bb16e",
+    "b7e8eb035a1a"
+  ],
+  "buildfyio.noWorkspace": [
+    "637df162836c",
+    "e58d6566d1b6"
+  ],
+  "buildfyio.tokenHelp": [
+    "feacdb18d261",
+    "a5b19ef9abec"
+  ],
+  "buildfyio.tokenLabel": [
+    "b20d1e011675",
+    "991e658ee5c2"
+  ],
+  "buildfyio.useOwnToken": [
+    "d3031a165a54",
+    "bf36a83dd032"
+  ],
+  "buildfyio.useTeam": [
+    "c62b9f8cd617",
+    "4110fa76f75a"
+  ],
+  "buildfyio.usingTeam": [
+    "0596fcab193b",
+    "c615a78bd727"
+  ],
+  "buildfyio.usingTeamAs": [
+    "61283e82ff49",
+    "7a56564e64da"
+  ],
+  "buildfyio.workspaceEmpty": [
+    "2d74a01cd8e3",
+    "6eaca84227db"
+  ],
+  "buildfyio.workspaceLabel": [
+    "87bb59ba2f92",
+    "b326fc96874e"
+  ],
+  "buildfyio.workspacePlaceholder": [
+    "70a8ce66743e",
+    "784f82d1ae23"
+  ],
+  "buildfyio.workspaceSearch": [
+    "5c192a3e6f23",
+    "cced81fbd0a6"
+  ],
+  "card.cancel": [
+    "19766ed6ccb2",
+    "bb9dbb406dcb"
+  ],
+  "card.change": [
+    "c0bf75bd78bf",
+    "b32216792412"
+  ],
+  "card.connectProject": [
+    "618a0b8a61cd",
+    "eb3dbcfe9b2a"
+  ],
+  "card.connectedTo": [
+    "656809ce590c",
+    "722e382e0c96"
+  ],
+  "card.connecting": [
+    "5f04ae9ed6a8",
+    "d6ac190ed5df"
+  ],
+  "card.currentProject": [
+    "9e4bb4dd1ffc",
+    "ab9f8b8c67d5"
+  ],
+  "card.disconnect": [
+    "acfc5be785a9",
+    "89130f77b7fa"
+  ],
+  "card.disconnected": [
+    "520ee7a2ad1f",
+    "450a30f9622e"
+  ],
+  "card.disconnecting": [
+    "cb5a85cad9bd",
+    "1b6389cfdffa"
+  ],
+  "card.loadingProjects": [
+    "ed1573abda08",
+    "650daba95af0"
+  ],
+  "card.noCommitMessage": [
+    "a1906a31ac47",
+    "ca26a2ad239e"
+  ],
+  "card.noDeployments": [
+    "d75443fde133",
+    "116286c23d77"
+  ],
+  "card.notConnected": [
+    "0303e1824670",
+    "48e64302cbfe"
+  ],
+  "card.projectEmpty": [
+    "26e92309ba5b",
+    "e898a5b291f7"
+  ],
+  "card.projectLabel": [
+    "985959785319",
+    "f3b525782609"
+  ],
+  "card.projectPlaceholder": [
+    "dd18e6f08d5e",
+    "a1fc8c5d1a3f"
+  ],
+  "card.projectSearch": [
+    "c59dd5a3c5a2",
+    "cdc25be0faab"
+  ],
+  "card.recentDeployments": [
+    "37082d43aac2",
+    "8d303756d2db"
+  ],
+  "card.switchProject": [
+    "14d59996e683",
+    "e8cc9c1939fc"
+  ],
+  "card.switching": [
+    "e367dfd91c2e",
+    "e46f5739bce4"
+  ],
+  "card.syncEnv": [
+    "2dadf30e26ab",
+    "10e5fba9e6ec"
+  ],
+  "card.team": [
+    "5985039f106d",
+    "c29446754ae1"
+  ],
+  "card.unread": [
+    "b767f604d930",
+    "ad71be05c1e2"
+  ],
+  "card.view": [
+    "dcc839a4015c",
+    "20ab386d12d9"
+  ],
+  "env.buildfyio": [
+    "bc190cf709ed",
+    "cbd1544d1023"
+  ],
+  "env.buildfyioStorage": [
+    "c1439560b6d5",
+    "7c5a98b76e24"
+  ],
+  "env.skip": [
+    "28d03596d24e",
+    "33ff21586705"
+  ],
+  "env.sync": [
+    "45daa59c7e77",
+    "10e5fba9e6ec"
+  ],
+  "env.syncFailed": [
+    "1ffa2eb126fb",
+    "c1dbc10716a0"
+  ],
+  "env.synced": [
+    "579bac605be3",
+    "506ee4618bd8"
+  ],
+  "env.syncing": [
+    "1567e1dadfa1",
+    "6f5d1b88f467"
+  ],
+  "env.title": [
+    "d1075d05b126",
+    "ed0865ac9354"
+  ],
+  "env.vercel": [
+    "d417d3526a2e",
+    "8f32779c44c0"
+  ],
+  "env.vercelStorage": [
+    "8edc5bf1855f",
+    "01d74b4ec4af"
+  ],
+  "github.askConnect": [
+    "a730d1bc5571",
+    "330e44265b68"
+  ],
+  "github.askReconnect": [
+    "efe4b0b96b83",
+    "f4d472f89405"
+  ],
+  "github.branchEmpty": [
+    "98436a9be220",
+    "7c63c91ad9ef"
+  ],
+  "github.branchLabel": [
+    "52656e8104ee",
+    "0fc18a0d3012"
+  ],
+  "github.branchPlaceholder": [
+    "71bf03ad1f6b",
+    "b48644769e97"
+  ],
+  "github.branchSearch": [
+    "12643994ab2a",
+    "8a679bfbcd83"
+  ],
+  "github.branches": [
+    "6c9fa0cd497d",
+    "0119dbfddf94"
+  ],
+  "github.connectInSettings": [
+    "f4e3214f444e",
+    "966466924b4f"
+  ],
+  "github.connectRepository": [
+    "c662d8d84c21",
+    "ba4b1e612efe"
+  ],
+  "github.currentRepository": [
+    "b73802b4a56e",
+    "89877d1d5e4b"
+  ],
+  "github.expiredText": [
+    "e911e09aac9b",
+    "7eec5e5ccdd1"
+  ],
+  "github.expiredTitle": [
+    "b8ae6e3e83a7",
+    "31686dc02ff7"
+  ],
+  "github.loadReposFailed": [
+    "59224914200e",
+    "8b4b6f27cbdc"
+  ],
+  "github.loadingBranches": [
+    "118ecabc5e4f",
+    "a7de1ec85978"
+  ],
+  "github.loadingRepos": [
+    "48db4a3d7dc5",
+    "f9a263ce0ef4"
+  ],
+  "github.notConnectedText": [
+    "e8a95f5930d0",
+    "1ad4816195eb"
+  ],
+  "github.notConnectedTitle": [
+    "bee1a6215159",
+    "781c140acebd"
+  ],
+  "github.private": [
+    "c63eb6720c6e",
+    "cc47b77d64b5"
+  ],
+  "github.protected": [
+    "b0ed26337336",
+    "1f447b27c678"
+  ],
+  "github.public": [
+    "591935b15b1c",
+    "7135869a6228"
+  ],
+  "github.recentCommits": [
+    "57081a07e73b",
+    "4874e593ac4d"
+  ],
+  "github.reconnect": [
+    "aa7b6cd19325",
+    "81e45f9fde83"
+  ],
+  "github.repositoryEmpty": [
+    "784455aae45b",
+    "3f4e70aec2bc"
+  ],
+  "github.repositoryLabel": [
+    "13d6ff07b8a5",
+    "85477234e6b3"
+  ],
+  "github.repositoryPlaceholder": [
+    "b1a4e413f5f2",
+    "a97b4c9bfaf6"
+  ],
+  "github.repositorySearch": [
+    "303a84e178ea",
+    "aeb653bdd8f3"
+  ],
+  "github.switchRepository": [
+    "72ca9d87af62",
+    "8ddd3b55034a"
+  ],
+  "github.usingTeam": [
+    "00227351d02c",
+    "0196d8b4ea0c"
+  ],
+  "page.buildfyioConnected": [
+    "ba0556334216",
+    "0b13b0280aeb"
+  ],
+  "page.buildfyioNotConnected": [
+    "1eb7372756ef",
+    "767bea4bd7b1"
+  ],
+  "page.buildfyioReconnect": [
+    "a8d4f698e1b2",
+    "5ca19b87b679"
+  ],
+  "page.description": [
+    "dd1b0f456427",
+    "4c2611f37551"
+  ],
+  "page.expired": [
+    "5be47bcebf5e",
+    "e81ff4746d4f"
+  ],
+  "page.githubNotConnected": [
+    "bee1a6215159",
+    "781c140acebd"
+  ],
+  "page.manage": [
+    "5a23444828db",
+    "20489f9611a1"
+  ],
+  "page.teamConnections": [
+    "782c8733a5cb",
+    "fbe689e89562"
+  ],
+  "page.title": [
+    "090512d93fcc",
+    "5beed665025d"
+  ],
+  "page.vercelNotConnected": [
+    "10959dbc2ddf",
+    "b5d8db661183"
+  ],
+  "time.days": [
+    "3c2bec040e91",
+    "9ec708ffc937"
+  ],
+  "time.hours": [
+    "e951e6562488",
+    "a23b1839c402"
+  ],
+  "time.justNow": [
+    "7ddb44d8a533",
+    "da255ce0c2ee"
+  ],
+  "time.minutes": [
+    "190bf52875c6",
+    "306ff722744e"
+  ],
+  "vercel.connectInSettings": [
+    "5e74bc0caa7e",
+    "fb9f7620b75d"
+  ],
+  "vercel.loadProjectsFailed": [
+    "6f5b681ec8aa",
+    "1c179340a457"
+  ],
+  "vercel.notConnectedText": [
+    "15e7a4f84cb8",
+    "bcfeda0a893b"
+  ],
+  "vercel.notConnectedTitle": [
+    "10959dbc2ddf",
+    "b5d8db661183"
+  ],
+  "vercel.usingTeam": [
+    "71719f728b69",
+    "18a075fa6790"
+  ]
+}

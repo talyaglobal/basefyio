@@ -1,0 +1,198 @@
+{
+  "unavailable": {
+    "title": "KI-Assistent nicht verfügbar",
+    "message": "Der KI-Assistent ist hier nicht verfügbar.",
+    "upgradeOrOwnKey": "<link>Wechseln Sie den Tarif</link> oder hinterlegen Sie in den KI-Einstellungen des Projekts den Schlüssel Ihres eigenen KI-Anbieters.",
+    "proFeature": "Der KI-Assistent ist eine Pro-Funktion",
+    "upgrade": "Tarif upgraden",
+    "orOwnKey": "oder hinterlegen Sie in den KI-Einstellungen des Projekts den Schlüssel Ihres eigenen KI-Anbieters.",
+    "reason": {
+      "AI_PLAN_REQUIRED": "Der KI-Assistent von basefyio ist ab dem Pro-Tarif verfügbar. Upgraden Sie den Tarif Ihres Teams unter „Abrechnung“, um ihn zu nutzen.",
+      "AI_NOT_CONFIGURED": "Der KI-Assistent ist auf dieser Plattform nicht eingerichtet.",
+      "AI_KEY_UNREADABLE": "Der gespeicherte KI-Schlüssel dieses Projekts lässt sich nicht lesen. Öffnen Sie die KI-Einstellungen des Projekts, geben Sie den Schlüssel erneut ein und speichern Sie ihn."
+    }
+  },
+  "panel": {
+    "newChat": "Neuer Chat",
+    "open": "KI-Assistenten öffnen",
+    "resize": "Zum Ändern der Breite ziehen",
+    "closeTitle": "KI-Bereich schließen (Ihre Chats bleiben erhalten)",
+    "close": "KI-Bereich schließen",
+    "conversation": "Unterhaltung",
+    "deleteChatLabel": "Chat {title} löschen",
+    "deleteChatTitle": "Diesen Chat und seinen Verlauf löschen",
+    "clearChat": "Chat leeren",
+    "stopLabel": "Generierung stoppen",
+    "stopTitle": "Stoppen (Esc)",
+    "send": "Nachricht senden",
+    "agentHint": "Im Agent-Modus laufen reine Leseabfragen selbstständig; Änderungen an Daten oder Schema warten auf Ihre Freigabe",
+    "jumpToLatest": "Zum Neuesten springen",
+    "loadingData": "Projektdaten werden geladen …",
+    "preparing": "Antwort wird vorbereitet …",
+    "mentionHint": "Nennen Sie ein Projekt beim Namen, um seinen Kontext zu laden, z. B. <example>\"{name}\"</example>",
+    "modeHeading": "{mode, select, ask {Frage-Modus} plan {Plan-Modus} other {Agent-Modus}}",
+    "projectDescription": "\"{project}\" · {description}"
+  },
+  "mode": {
+    "ask": {
+      "label": "Fragen",
+      "description": "Kurze Fragen und Antworten",
+      "placeholder": "Fragen Sie etwas …"
+    },
+    "plan": {
+      "label": "Plan",
+      "description": "Schrittweise Planung",
+      "placeholder": "Was möchten Sie planen?"
+    },
+    "agent": {
+      "label": "Agent",
+      "description": "Führt SQL automatisch aus",
+      "placeholder": "Was soll ich analysieren?"
+    }
+  },
+  "badge": {
+    "ask": "Frage",
+    "plan": "Plan",
+    "agent": "Agent"
+  },
+  "suggestion": {
+    "tables": "Welche Tabellen gibt es?",
+    "rls": "Wie richte ich RLS ein?",
+    "indexes": "Wann brauche ich Indizes?",
+    "whatCanDo": "Was kann basefyio?",
+    "connect": "Wie verbinde ich mich mit PostgreSQL?",
+    "migrationPlan": "Entwirf einen Migrationsplan für mein Schema",
+    "softDelete": "Plane eine Soft-Delete-Strategie",
+    "newSchema": "Plane ein neues Projektschema",
+    "auth": "Wie soll ich die Anmeldung aufbauen?",
+    "analyze": "Analysiere alle Tabellen und fasse zusammen",
+    "missingIndexes": "Finde fehlende Indizes",
+    "review": "Prüfe mein Projekt und liste Empfehlungen auf",
+    "healthCheck": "Führe eine Zustandsprüfung der Datenbank durch"
+  },
+  "confirm": {
+    "deleteTitle": "Diesen Chat löschen",
+    "deleteDescription": "Dadurch werden die Unterhaltung und ihr Verlauf gelöscht. Wenn Sie sie behalten möchten, schließen Sie stattdessen den KI-Bereich.",
+    "deleteConfirm": "Chat löschen",
+    "publicWriteTitle": "Damit kann jeder schreiben",
+    "publicWriteDescription": "Eine dieser Richtlinien verwendet USING (true) oder WITH CHECK (true) für Schreibzugriffe, sodass jeder Besucher mit Ihrem öffentlichen Schlüssel diese Zeilen ändern könnte. Trotzdem ausführen?",
+    "publicWriteConfirm": "Trotzdem ausführen",
+    "runsOn": "{description} Die Ausführung erfolgt in \"{project}\"."
+  },
+  "confirmRun": {
+    "destructiveTitle": "Destruktives SQL ausführen?",
+    "changeTitle": "SQL ausführen, das die Datenbank ändert?",
+    "run": "Ausführen",
+    "destructive": "{publicWrite, select, yes {Dieses SQL löscht Daten oder Schemaobjekte. Ohne Backup lässt sich das nicht rückgängig machen. Eine dieser Richtlinien verwendet USING (true) oder WITH CHECK (true) für Schreibzugriffe, sodass jeder mit Ihrem öffentlichen Schlüssel diese Zeilen ändern könnte. Prüfen Sie es vor dem Ausführen.} other {Dieses SQL löscht Daten oder Schemaobjekte. Ohne Backup lässt sich das nicht rückgängig machen. Prüfen Sie es vor dem Ausführen.}}",
+    "change": "{publicWrite, select, yes {Dieses SQL ändert Ihre Datenbank (Daten, Schema oder Berechtigungen). Eine dieser Richtlinien verwendet USING (true) oder WITH CHECK (true) für Schreibzugriffe, sodass jeder mit Ihrem öffentlichen Schlüssel diese Zeilen ändern könnte. Prüfen Sie es vor dem Ausführen.} other {Dieses SQL ändert Ihre Datenbank (Daten, Schema oder Berechtigungen). Prüfen Sie es vor dem Ausführen.}}",
+    "readThatWrites": "Diese Abfrage sieht wie ein Lesezugriff aus, ändert aber die Datenbank (zum Beispiel eine schreibende Funktion oder eine Sequenzänderung). Prüfen Sie sie vor dem Ausführen."
+  },
+  "run": {
+    "openProject": "Öffnen Sie ein Projekt, um SQL auszuführen",
+    "finished": "Abfrage abgeschlossen – {count, plural, one {# Zeile} other {# Zeilen}}",
+    "ok": "Die Abfrage wurde erfolgreich ausgeführt.",
+    "result": "**Ergebnis** ({count, plural, one {# Zeile} other {# Zeilen}}):",
+    "sqlError": "SQL-Fehler: {message}",
+    "sendToChat": "An den Chat senden",
+    "aiError": "KI-Fehler: {message}"
+  },
+  "notify": {
+    "title": "KI hat geantwortet",
+    "message": "Eine neue KI-Antwort steht im Assistenten bereit."
+  },
+  "status": {
+    "generating": "Abfragen werden erzeugt …",
+    "analyzing": "Ergebnisse werden analysiert …",
+    "readOnly": "Reine Leseabfrage wird ausgeführt … ({step}/{total})",
+    "approved": "Freigegebenes SQL wird ausgeführt … ({step}/{total})"
+  },
+  "reply": {
+    "openProject": "Öffnen Sie ein Projekt, um diesen Plan auszuführen.",
+    "handoffAwaiting": "Dies sind die SQL-Blöcke des obigen Plans. Lesezugriffe wurden selbstständig ausgeführt; die Änderungen unten warten auf Ihre Freigabe.",
+    "stopped": "_Gestoppt._",
+    "cutOff": "_Die Antwort wurde abgeschnitten. Senden Sie die Nachricht erneut._"
+  },
+  "announce": {
+    "generating": "Antwort wird erzeugt",
+    "waiting": "Der Agent wartet auf Ihre Freigabe",
+    "ready": "Antwort bereit",
+    "stopped": "Gestoppt",
+    "cutOff": "Die Antwort wurde abgeschnitten",
+    "failed": "Der Assistent konnte nicht antworten"
+  },
+  "error": {
+    "planRequired": "Der KI-Assistent ist ab dem Pro-Tarif verfügbar.",
+    "forbidden": "Sie haben hier keinen Zugriff auf den KI-Assistenten.",
+    "failedWith": "Der Assistent konnte nicht antworten: {message}",
+    "failed": "Der Assistent konnte nicht antworten. Versuchen Sie es erneut."
+  },
+  "project": {
+    "writtenFor": "Dies wurde für \"{name}\" geschrieben. Öffnen Sie dieses Projekt, um es auszuführen.",
+    "writtenForOther": "Dies wurde für ein anderes Projekt geschrieben. Öffnen Sie jenes Projekt, um es auszuführen."
+  },
+  "handoff": {
+    "notAPlan": "Nur ein fertiger Plan kann an den Agent-Modus übergeben werden.",
+    "tooMany": "Dieser Plan hat {count} SQL-Blöcke; der Agent-Modus übernimmt höchstens {max} auf einmal. Bitten Sie um einen kürzeren Plan oder führen Sie die Blöcke einzeln aus.",
+    "runPlan": "Führe den obigen Plan im Agent-Modus aus ({count} SQL-{count, plural, one {Block} other {Blöcke}}).",
+    "carryOut": "Setze den obigen Plan im Agent-Modus um.",
+    "titleSql": "In den Agent-Modus wechseln und das SQL dieses Plans der Reihe nach ausführen. Lesezugriffe laufen sofort; Änderungen warten auf Ihre Freigabe.",
+    "title": "In den Agent-Modus wechseln und ihn diesen Plan umsetzen lassen. Änderungen warten auf Ihre Freigabe.",
+    "button": "Im Agent-Modus ausführen ({count} SQL)",
+    "buttonNoSql": "An den Agent übergeben"
+  },
+  "outcome": {
+    "sentence": "{total, plural, one {# Anweisung} other {# Anweisungen}}: {parts}.",
+    "ran": "{count} erfolgreich",
+    "failed": "{count} fehlgeschlagen ohne Änderung",
+    "skipped": "{count} nicht ausgeführt, weil eine frühere Anweisung fehlschlug",
+    "cancelled": "{count} vom Nutzer abgebrochen",
+    "pending": "{count} warten auf Freigabe",
+    "none": "keine ausgeführt"
+  },
+  "trace": {
+    "awaitingHeading": "Der Agent möchte Ihre Datenbank ändern – {outcome}",
+    "heading": "Agent – {outcome}",
+    "failedNote": "{count, plural, one {# Anweisung ist} other {# Anweisungen sind}} fehlgeschlagen. Eine fehlgeschlagene Anweisung ändert nichts, egal was die Zusammenfassung unten sagt.",
+    "step": {
+      "ran": "Erfolgreich",
+      "failed": "Fehlgeschlagen, nichts geändert",
+      "pending": "Wartet auf Ihre Freigabe",
+      "skipped": "Nicht ausgeführt (eine frühere Anweisung ist fehlgeschlagen)",
+      "cancelled": "Abgebrochen"
+    },
+    "restored": "Wartete auf Freigabe; ob sie später ausgeführt wurde, wurde nicht gespeichert. Prüfen Sie die Daten, bevor Sie sie erneut ausführen.",
+    "affected": "Erfolgreich · {count, plural, one {# Zeile} other {# Zeilen}} betroffen",
+    "returned": "{count, plural, one {# Zeile} other {# Zeilen}} zurückgegeben",
+    "publicWarning": "Warnung: Mit dieser Richtlinie kann jeder mit Ihrem öffentlichen Schlüssel diese Zeilen schreiben.",
+    "run": "{count, plural, one {# Anweisung} other {# Anweisungen}} ausführen",
+    "cancel": "Abbrechen",
+    "nothingChanged": "{named, select, yes {Noch wurde nichts geändert. Die Anweisungen laufen der Reihe nach in \"{project}\" und stoppen beim ersten Fehler.} other {Noch wurde nichts geändert. Die Anweisungen laufen der Reihe nach und stoppen beim ersten Fehler.}}"
+  },
+  "message": {
+    "showLess": "Weniger anzeigen",
+    "showFull": "Ganz anzeigen",
+    "editResend": "Bearbeiten und erneut senden",
+    "cancel": "Abbrechen",
+    "sendAgain": "Erneut senden"
+  },
+  "code": {
+    "code": "Code",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copySql": "SQL kopieren",
+    "copyCode": "Code kopieren",
+    "run": "Ausführen",
+    "running": "Wird ausgeführt …"
+  },
+  "sqlCheck": {
+    "checking": "Wird geprüft …",
+    "valid": "Gültig",
+    "error": "Fehler",
+    "notChecked": "Nicht geprüft",
+    "retry": "Prüfung fehlgeschlagen, erneut",
+    "check": "Prüfen",
+    "checkTitle": "Dieses SQL gegen die Projektdatenbank prüfen, ohne es auszuführen",
+    "invalidTitle": "Die Prüfung hat einen Fehler gefunden; die Ausführung schlägt sehr wahrscheinlich fehl",
+    "askFix": "KI um Korrektur bitten"
+  }
+}

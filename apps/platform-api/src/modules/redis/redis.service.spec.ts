@@ -15,3 +15,14 @@ describe('RedisService shutdown order', () => {
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
 });
+
+it('connects on first use when a queue worker asks before the init hook, and only once', () => {
+  const Redis = jest.requireMock('ioredis') as jest.Mock;
+  Redis.mockClear();
+  const svc = new RedisService({ get: () => undefined } as any);
+  const early = svc.getDurableClient();
+  expect(early).toBeDefined();
+  svc.onModuleInit();
+  expect(svc.getClient()).toBe(early);
+  expect(Redis).toHaveBeenCalledTimes(1);
+});

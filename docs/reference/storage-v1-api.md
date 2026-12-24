@@ -79,7 +79,8 @@ signature).
 
 An upload body is either multipart (the file under the empty field name, plus `cacheControl`
 and `metadata` text fields) or the raw bytes with `content-type`, `cache-control: max-age=<n>`
-and `x-metadata` (base64 JSON). The answer is `{ Id, Key: "bucket/path" }`. The ceiling is
+and `x-metadata` (base64 JSON). The metadata is a JSON object in any language, kept whole in the
+project's `storage.objects`; one over about 1.9 KB is not repeated on the stored file itself. The answer is `{ Id, Key: "bucket/path" }`. The ceiling is
 `STORAGE_MAX_UPLOAD_MB` (default 500 MB; bodies are spooled to disk); a bucket's own
 `file_size_limit` and `allowed_mime_types` apply as well, also to `uploadToSignedUrl` and to a
 copy or move into another bucket: `statusCode: "413"` (`Payload too large`) or `"415"`
@@ -140,7 +141,8 @@ Changing the secret, or the service key when it stands in, invalidates every URL
 | DELETE | `/api/storage/v1/bucket/:id` | service | must be empty → `{ message: "Successfully deleted" }` |
 
 ¹ In `rls` mode, what the policies on `storage.buckets` allow; in `presets` mode, a signed-in
-user or the service key. Bucket names are 3–63 characters of letters, digits and hyphens.
+user or the service key. Bucket names are 1–63 characters: letters, digits, hyphens, underscores, dots and spaces, with a
+letter or digit at both ends.
 
 `file_size_limit` is bytes or a size string (`"5MB"`, `"1.5GB"`; binary units), `null` for none;
 `allowed_mime_types` is a list of `type/subtype`, `type/*` or `*/*`, `null` for any type. The

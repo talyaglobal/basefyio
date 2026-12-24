@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | basefyio Docs",
+    "documentation": "Dokumentasi",
+    "description": "Dokumentasi basefyio: database SQL tersendiri per proyek, data engine NoSQL, autentikasi, penyimpanan, REST API, SDK, CLI, dan panduan self-hosting."
+  },
+  "bar": {
+    "sections": "Bagian dokumentasi"
+  },
+  "tree": {
+    "tabPages": "Halaman {tab}",
+    "allPages": "Halaman dokumentasi"
+  },
+  "drawer": {
+    "open": "Halaman",
+    "label": "Menu dokumentasi",
+    "closeMenu": "Tutup menu dokumentasi",
+    "title": "Dokumentasi",
+    "close": "Tutup"
+  },
+  "search": {
+    "open": "Cari docs",
+    "closeSearch": "Tutup pencarian",
+    "title": "Cari di dokumentasi",
+    "placeholder": "Cari di semua halaman docs",
+    "close": "Tutup",
+    "failed": "Indeks pencarian gagal dimuat. Periksa koneksi lalu coba lagi.",
+    "loading": "Memuat indeks…",
+    "hint": "Ketik kata: metode, route, atau pesan error.",
+    "noMatch": "Tidak ada halaman yang menyebut “{query}”.",
+    "corrected": "Tidak ada hasil untuk “{query}”. Menampilkan hasil untuk “{corrected}”.",
+    "results": "Hasil",
+    "toMove": "{keys} untuk berpindah",
+    "toOpen": "{keys} untuk membuka",
+    "toClose": "{keys} untuk menutup"
+  },
+  "copyMarkdown": {
+    "copy": "Salin sebagai Markdown",
+    "copied": "Tersalin",
+    "failed": "Gagal menyalin",
+    "copiedStatus": "Halaman ada di clipboard sebagai Markdown.",
+    "failedStatus": "Tidak dapat menyalin: buka versi Markdown dan salin dari sana."
+  },
+  "toc": {
+    "title": "Di halaman ini"
+  },
+  "page": {
+    "helpful": "Apakah halaman ini membantu? Beri tahu kami apa yang kurang atau salah: <feedback></feedback>.",
+    "pager": "Halaman sebelumnya dan berikutnya",
+    "previous": "Sebelumnya · {group}",
+    "next": "Berikutnya · {group}"
+  },
+  "heading": {
+    "link": "Tautan ke bagian ini: {title}"
+  },
+  "codeTabs": {
+    "label": "Bahasa"
+  },
+  "template": {
+    "secret": "Secret",
+    "required": "Wajib",
+    "purpose": "Kegunaan",
+    "yes": "Ya",
+    "no": "Tidak",
+    "noSecrets": "Template ini tidak memerlukan secret.",
+    "authMode": "Mode autentikasi: <code>{mode}</code>. Buat dari template, atur secret yang wajib, lalu deploy:"
+  }
+}

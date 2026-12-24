@@ -1,0 +1,85 @@
+{
+  "ago": {
+    "now": "az önce",
+    "minutes": "{count, plural, one {# dakika önce} other {# dakika önce}}",
+    "hours": "{count, plural, one {# saat önce} other {# saat önce}}",
+    "days": "{count, plural, one {# gün önce} other {# gün önce}}"
+  },
+  "items": {
+    "deactivated": {
+      "title": "Proje devre dışı",
+      "body": "Yeniden etkinleştirilene kadar API, giriş, depolama ve gerçek zamanlı hizmetleri yanıt vermez."
+    },
+    "noImport": {
+      "title": "Supabase’den içe aktar",
+      "body": "Barındırılan bir kopya için Supabase projenizdeki tabloları, kimlik doğrulama kullanıcılarını ve depolamayı basefyio’ya kopyalayın.",
+      "action": "Bağlantı ve içe aktarma"
+    },
+    "tableFailed": {
+      "title": "“{table}” tablosu içe aktarılamadı",
+      "body": "Supabase RLS’yi ve service role erişimini kontrol edin veya doğrudan veritabanı kopyası için yeniden içe aktarırken veritabanı parolasını ekleyin.",
+      "action": "Yeniden içe aktar"
+    },
+    "usersSkipped": {
+      "title": "{count} kimlik doğrulama kullanıcısı atlandı",
+      "body": "Bu projede zaten bulunan veya e-postası olmayan kullanıcılar atlanır. Ayrıntılar için içe aktarma uyarılarını inceleyin.",
+      "action": "Kimlik doğrulama ayarları"
+    },
+    "warning": {
+      "security": "Güvenlik / erişim notu",
+      "performance": "İçe aktarma performans notu",
+      "other": "İçe aktarma notu",
+      "action": "Günlüğü görüntüle"
+    },
+    "github": {
+      "title": "GitHub’ı bağla",
+      "body": "Commit’leri izlemek ve Entegrasyonlar sayfasından deploy akışlarını açmak için bir depo bağlayın.",
+      "action": "Entegrasyonlar"
+    },
+    "vercel": {
+      "title": "Vercel’i bağla",
+      "body": "Deploy durumunu projenizin yanında görün ve Vercel panelini tek tıkla açın.",
+      "action": "Entegrasyonlar"
+    }
+  },
+  "tiles": {
+    "lastBackup": "Son yedek",
+    "checkFailed": "Kontrol edilemedi",
+    "noBackup": "Henüz yedek yok",
+    "lastImport": "Son içe aktarma",
+    "integrations": "Entegrasyonlar",
+    "noneLinked": "Bağlı olan yok",
+    "snapshot": "Veri özeti",
+    "snapshotValue": "{tables, plural, one {# tablo} other {# tablo}} · ~{rows} satır",
+    "snapshotImport": "Son içe aktarma: {tables} tablo · {rows} satır kopyalandı"
+  },
+  "card": {
+    "title": "Öneri",
+    "count": "{count, plural, one {# öğe} other {# öğe}}",
+    "subtitle": "Bu proje için öneriler",
+    "noneTitle": "Sorun tespit edilmedi",
+    "noneHint": "Daha ayrıntılı kontroller için veri içe aktarın ve entegrasyonları bağlayın. Supabase’de değişiklik yaptıktan sonra bu listeyi yenilemek için yeniden içe aktarın."
+  },
+  "marker": {
+    "SECURITY": {
+      "label": "Yüksek · Güvenlik",
+      "title": "Güvenlik · yüksek"
+    },
+    "PERFORMANCE": {
+      "label": "Orta · Performans",
+      "title": "Performans · orta"
+    },
+    "DATABASE": {
+      "label": "Orta · Veritabanı",
+      "title": "Veritabanı · orta"
+    },
+    "AUTH": {
+      "label": "Düşük · Kimlik doğrulama",
+      "title": "Kimlik doğrulama · düşük"
+    },
+    "INTEGRATIONS": {
+      "label": "Düşük · Entegrasyonlar",
+      "title": "Entegrasyonlar · düşük"
+    }
+  }
+}

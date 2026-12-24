@@ -1,0 +1,105 @@
+{
+  "title": "मार्केटिंग एजेंसी",
+  "intro": "ब्रीफ़ डालें, Claude पोस्ट लिखता है, fal.ai इमेज और वीडियो रेंडर करता है, ElevenLabs स्क्रिप्ट को आवाज़ देता है और Pubbler उसे वितरित करता है। अगला चरण चलने से पहले हर चरण की समीक्षा होती है।",
+  "back": "कंसोल",
+  "refresh": "रीफ़्रेश करें",
+  "pipeline": {
+    "copy": "कॉपी · Claude",
+    "visuals": "विज़ुअल · fal.ai",
+    "voice": "वॉइस · ElevenLabs",
+    "publish": "प्रकाशन · Pubbler",
+    "connected": "कनेक्टेड",
+    "set": "{env} सेट करें"
+  },
+  "status": {
+    "DRAFT": "ड्राफ़्ट",
+    "GENERATING": "बन रहा है",
+    "READY": "तैयार",
+    "PUBLISHING": "प्रकाशित हो रहा है",
+    "PUBLISHED": "प्रकाशित",
+    "FAILED": "विफल"
+  },
+  "asset": {
+    "renderedImage": "रेंडर की गई इमेज",
+    "kind": {
+      "IMAGE": "इमेज",
+      "VIDEO": "वीडियो",
+      "AUDIO": "ऑडियो"
+    },
+    "selected": "चुना गया",
+    "use": "इसे इस्तेमाल करें"
+  },
+  "form": {
+    "title": "नया कैंपेन",
+    "name": "कैंपेन का नाम",
+    "optional": "वैकल्पिक",
+    "channel": "चैनल",
+    "briefLabel": "कैंपेन ब्रीफ़",
+    "briefPlaceholder": "इस पोस्ट में क्या कहना है? जैसे: घोषणा करें कि Postgres ब्रांचिंग लाइव है, इस हफ़्ते हमें आज़मा रहे बैकएंड डेवलपर्स के लिए।",
+    "language": "भाषा",
+    "tone": "टोन",
+    "pubblerChannel": "Pubbler चैनल",
+    "pickChannel": "Pubbler चैनल चुनें",
+    "noChannels": "कोई चैनल लोड नहीं",
+    "submit": "कैंपेन लिखें",
+    "copyOff": "कॉपी लेखन बंद है: सर्वर पर ANTHROPIC_API_KEY सेट नहीं है।"
+  },
+  "campaigns": {
+    "title": "कैंपेन",
+    "none": "अभी कुछ नहीं।",
+    "summary": "{count, plural, one {{channel} · {count} एसेट} other {{channel} · {count} एसेट}}",
+    "pick": "कोई कैंपेन चुनें या नया लिखें।"
+  },
+  "detail": {
+    "deleteLabel": "कैंपेन डिलीट करें",
+    "noCopy": "अभी कोई कॉपी नहीं।",
+    "rewrite": "कॉपी दोबारा लिखें",
+    "renderImage": "इमेज रेंडर करें",
+    "renderVideo": "वीडियो रेंडर करें",
+    "recordVoiceover": "वॉइसओवर रिकॉर्ड करें",
+    "voiceLabel": "वॉइसओवर की आवाज़",
+    "defaultVoice": "डिफ़ॉल्ट आवाज़",
+    "imagePrompt": "इमेज प्रॉम्प्ट",
+    "videoPrompt": "वीडियो प्रॉम्प्ट",
+    "voiceover": "वॉइसओवर"
+  },
+  "publish": {
+    "title": "प्रकाशित करें",
+    "explanation": "ड्राफ़्ट समीक्षा के लिए Pubbler में जाता है और अपने-आप कभी पोस्ट नहीं होता। “अभी प्रकाशित करें” दबाने पर जुड़े अकाउंट पर तुरंत पोस्ट होता है।",
+    "postType": "Instagram पोस्ट का प्रकार",
+    "feedPost": "फ़ीड पोस्ट",
+    "story": "स्टोरी",
+    "sendDraft": "Pubbler को ड्राफ़्ट भेजें",
+    "now": "अभी प्रकाशित करें",
+    "posted": "Pubbler पोस्ट {id} · {mode}",
+    "mode": {
+      "draft": "ड्राफ़्ट",
+      "now": "अभी",
+      "schedule": "शेड्यूल"
+    }
+  },
+  "dialog": {
+    "publishTitle": "अभी प्रकाशित करें",
+    "publishDescription": "यह जुड़े अकाउंट पर तुरंत पोस्ट करता है। यहाँ से इसे पहले जैसा नहीं किया जा सकता — पोस्ट को Pubbler में या प्लेटफ़ॉर्म पर ही हटाना होगा।",
+    "publishConfirm": "अभी प्रकाशित करें",
+    "deleteTitle": "कैंपेन डिलीट करें",
+    "deleteDescription": "“{name}” और उसके लिए रेंडर की गई हर चीज़ डिलीट करें?",
+    "deleteConfirm": "डिलीट करें"
+  },
+  "toast": {
+    "channelsFailed": "Pubbler चैनल सूची पढ़ी नहीं जा सकी",
+    "loadFailed": "मार्केटिंग एजेंसी लोड नहीं हो सकी",
+    "stepFailed": "वह चरण विफल हुआ",
+    "briefFirst": "पहले ब्रीफ़ लिखें",
+    "written": "कैंपेन लिखा गया",
+    "draftCreated": "Pubbler में ड्राफ़्ट बनाया गया",
+    "published": "प्रकाशित",
+    "deleted": "कैंपेन डिलीट किया गया",
+    "deleteFailed": "कैंपेन डिलीट नहीं हो सका",
+    "rewritten": "कॉपी दोबारा लिखी गई",
+    "imageRendered": "इमेज रेंडर हो गई",
+    "videoRendered": "वीडियो रेंडर हो गया",
+    "voiceRecorded": "वॉइसओवर रिकॉर्ड हुआ",
+    "selectionUpdated": "चयन अपडेट हुआ"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "logs": {
+    "unreachable": "監査ログサービスに接続できませんでした。",
+    "title": "監査ログ",
+    "summary": "{count, plural, other {#件}}・{page, number}/{pages, number}ページ{loading, select, yes {・読み込み中…} other {}}",
+    "summaryAbout": "{count, plural, other {約#件}}・{page, number}/{pages, number}+ページ{loading, select, yes {・読み込み中…} other {}}",
+    "notLoaded": "未読み込み",
+    "window": "{count, plural, other {直近{count}日間を検索しています。さらに前を検索するには開始日を選択してください。}}",
+    "search": "操作、実行者、リソース、トレースIDを検索…",
+    "from": "開始",
+    "fromDate": "開始日",
+    "to": "終了",
+    "toDate": "終了日",
+    "severityFilter": "重要度で絞り込み",
+    "severity": {
+      "ALL": "重要度：すべて",
+      "LOW": "重要度：低",
+      "MEDIUM": "重要度：中",
+      "HIGH": "重要度：高",
+      "CRITICAL": "重要度：緊急"
+    },
+    "resultFilter": "結果で絞り込み",
+    "result": {
+      "ALL": "結果：すべて",
+      "SUCCESS": "結果：成功",
+      "FAILED": "結果：失敗"
+    },
+    "clear": "絞り込みを解除",
+    "timeZoneHint": "ブラウザーのタイムゾーンで表示",
+    "column": {
+      "time": "日時 <zone>（{timeZone}）</zone>",
+      "severity": "重要度",
+      "result": "結果",
+      "action": "操作",
+      "actor": "実行者",
+      "resource": "リソース",
+      "trace": "トレースID"
+    },
+    "localTime": "ローカル時刻",
+    "failed": "監査ログを読み込めませんでした：{reason}",
+    "rangeInvalid": "「開始」の日付が「終了」の日付より後です。",
+    "empty": "一致する監査記録はありません。",
+    "success": "成功",
+    "failure": "失敗",
+    "openDetails": "{action}：クリックで詳細を表示",
+    "actorId": "実行者ID",
+    "resourceId": "リソースID",
+    "traceId": "トレースID",
+    "range": "{total, number}件中{from, number}～{to, number}件を表示"
+  },
+  "deletions": {
+    "title": "プロジェクト削除理由",
+    "intro": "{count, plural, other {直近{count}件のイベントです。削除したプロジェクトは24時間ごみ箱に残り、その後完全に削除されます。両方のイベントが記録され、完全に削除されたプロジェクトもこの一覧に残ります。}}",
+    "column": {
+      "by": "実行者",
+      "organization": "組織",
+      "project": "プロジェクト",
+      "event": "イベント",
+      "reason": "理由",
+      "details": "詳細",
+      "status": "ステータス",
+      "time": "日時"
+    },
+    "empty": "プロジェクト削除理由の記録はまだありません。",
+    "system": "システム（24時間後の自動削除）",
+    "previewBranch": "プレビューブランチ",
+    "event": {
+      "permanent": "完全に削除",
+      "restored": "復元",
+      "trashed": "ごみ箱へ移動"
+    },
+    "status": {
+      "trashed": "ごみ箱内（24時間）",
+      "restored": "復元済み",
+      "permanent": "完全に削除済み"
+    },
+    "noReason": "理由の記入なし"
+  },
+  "entry": {
+    "title": "監査対象の操作",
+    "who": "実行者：",
+    "when": "日時：",
+    "organization": "組織：",
+    "project": "プロジェクト：",
+    "resource": "リソース：",
+    "trace": "トレース：",
+    "http": "HTTP：",
+    "latency": "レイテンシ：",
+    "metadata": "追加メタデータ",
+    "logId": "ログID：{id}"
+  }
+}

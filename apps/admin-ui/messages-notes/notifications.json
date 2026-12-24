@@ -1,0 +1,14 @@
+{
+  "someone": "Stands in for {actor} when the name of the person is not known. Start of a sentence.",
+  "unnamedFeedback": "Stands in for {title} when it is not known, inside the quotation marks. “Feedback” is one item of the feedback page: a problem or an idea.",
+  "unnamedProject": "Stands in for {name} when the name of the project is not known, inside the quotation marks.",
+  "unnamedRole": "Stands in for {role} when the job is not known, inside the quotation marks.",
+  "projectField": "What was changed on a project, listed in brackets: Ada updated \"Shop\" (name, tags).",
+  "FEEDBACK_CREATED": "A notification of the bell: a bold line (title) and one sentence (message). {actor} is the name of a person, or basefyio; {title} is the person's own text. The same in every FEEDBACK_ group.",
+  "FEEDBACK_STATUS_CHANGED.message": "The states are the ones shown on the feedback page: use the same words as there.",
+  "FEEDBACK_REPORTER_NOTIFIED": "To the person who wrote the feedback. The same sentences as in the mail about it (apps/platform-api/messages, feedback.update): translate them the same way.",
+  "FEEDBACK_REPORTER_NOTIFIED.message": "{changes} is one or more of the sentences below.",
+  "FEEDBACK_COMMENT_ADDED.messageWithComment": "{comment} is the start of the comment. The name of the person, where the comment was written, then its text.",
+  "JOB_APPLICATION_CREATED": "To operators. {role} is the title of a job, {reference} a code like BF-ABC123.",
+  "PROJECT_CREATED": "{actor} is the name of a person, {name} the name of the project. The same in every PROJECT_ group."
+}

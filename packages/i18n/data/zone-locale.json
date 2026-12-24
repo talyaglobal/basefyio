@@ -1,0 +1,13 @@
+{
+  "tr": "Asia/Istanbul Europe/Istanbul Turkey",
+  "es": "Africa/Ceuta America/Argentina/Buenos_Aires,Argentina/Catamarca,Argentina/ComodRivadavia,Argentina/Cordoba,Argentina/Jujuy,Argentina/La_Rioja,Argentina/Mendoza,Argentina/Rio_Gallegos,Argentina/Salta,Argentina/San_Juan,Argentina/San_Luis,Argentina/Tucuman,Argentina/Ushuaia,Asuncion,Bahia_Banderas,Bogota,Buenos_Aires,Cancun,Caracas,Catamarca,Chihuahua,Ciudad_Juarez,Cordoba,Costa_Rica,Coyhaique,El_Salvador,Ensenada,Guatemala,Guayaquil,Havana,Hermosillo,Jujuy,La_Paz,Lima,Managua,Matamoros,Mazatlan,Mendoza,Merida,Mexico_City,Monterrey,Montevideo,Ojinaga,Panama,Puerto_Rico,Punta_Arenas,Rosario,Santa_Isabel,Santiago,Santo_Domingo,Tegucigalpa,Tijuana Atlantic/Canary Chile/Continental,EasterIsland Cuba Europe/Madrid Mexico/BajaNorte,BajaSur,General Pacific/Easter,Galapagos",
+  "pt-BR": "Africa/Luanda,Maputo,Sao_Tome America/Araguaina,Bahia,Belem,Boa_Vista,Campo_Grande,Cuiaba,Eirunepe,Fortaleza,Maceio,Manaus,Noronha,Porto_Acre,Porto_Velho,Recife,Rio_Branco,Santarem,Sao_Paulo Atlantic/Azores,Cape_Verde,Madeira Brazil/Acre,DeNoronha,East,West Europe/Lisbon Portugal",
+  "fr": "Africa/Abidjan,Bamako,Bangui,Brazzaville,Conakry,Dakar,Kinshasa,Libreville,Lome,Lubumbashi,Niamey,Ouagadougou,Porto-Novo,Timbuktu America/Cayenne,Guadeloupe,Marigot,Martinique,Miquelon,Port-au-Prince,St_Barthelemy Europe/Monaco,Paris Indian/Antananarivo,Mayotte,Reunion Pacific/Gambier,Marquesas,Noumea,Tahiti,Wallis",
+  "de": "Europe/Berlin,Busingen,Vaduz,Vienna",
+  "ru": "Asia/Anadyr,Barnaul,Chita,Irkutsk,Kamchatka,Khandyga,Krasnoyarsk,Magadan,Novokuznetsk,Novosibirsk,Omsk,Sakhalin,Srednekolymsk,Tomsk,Ust-Nera,Vladivostok,Yakutsk,Yekaterinburg Europe/Astrakhan,Kaliningrad,Kirov,Minsk,Moscow,Samara,Saratov,Ulyanovsk,Volgograd W-SU",
+  "zh-Hans": "Asia/Chongqing,Chungking,Harbin,Kashgar,Shanghai,Urumqi PRC",
+  "ja": "Asia/Tokyo Japan",
+  "ko": "Asia/Seoul ROK",
+  "id": "Asia/Jakarta,Jayapura,Makassar,Pontianak,Ujung_Pandang",
+  "ar": "Africa/Cairo,Khartoum,Tripoli Asia/Aden,Amman,Baghdad,Bahrain,Damascus,Gaza,Hebron,Kuwait,Muscat,Riyadh Egypt,Libya"
+}

@@ -5,9 +5,29 @@
    Colours are HSL triplets, consumed as hsl(var(--token)) or hsl(var(--token) / <alpha>). */
 @import "@basefyio/ui/tokens.css";
 @import "@basefyio/ui/base.css";
+@import "@basefyio/ui/fonts-i18n.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Line breaking where a language needs more than the browser's default (the website has the same
+ * rules). Korean puts spaces between words, so a line breaks there and not inside one. Japanese keeps
+ * small kana and the like off the start of a line, and breaks a headline between phrases where the
+ * browser can.
+ */
+html:lang(ko) body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+html:lang(ja) body {
+  line-break: strict;
+}
+
+html:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
+}
 
 @layer base {
   /* Dashboard-only names, mapped onto the shared tokens. One shadow (floating layers only);

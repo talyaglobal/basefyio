@@ -1,7 +1,8 @@
-import { BadRequestException, ForbiddenException, HttpException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, PayloadTooLargeException } from '@nestjs/common';
+import { BucketNameInUseException } from '../storage/storage.service';
 import { QuotaExceededException } from '../billing/quota.service';
 import AdmZip = require('adm-zip');
-import { ProjectArchiveImportService, skippedAuthUserWarnings } from './project-archive-import.service';
+import { ProjectArchiveImportService } from './project-archive-import.service';
 
 describe('ProjectArchiveImportService guards', () => {
   const projects = {
@@ -250,6 +251,79 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
     expect(res.warnings.join(' ')).toMatch(/3 psql command line\(s\) in database\/dump.sql were not run/);
   });
 
+  describe('files of a restored project', () => {
+    const files: any[] = [];
+    const store = {
+      ...storage,
+      createBucket: jest.fn(async () => undefined),
+      setBucketLimits: jest.fn(async () => undefined),
+      uploadObjectStream: jest.fn(async (...a: any[]) => {
+        const chunks: Buffer[] = [];
+        for await (const c of a[4]) chunks.push(c);
+        if (a[3] === 'big.bin') throw new PayloadTooLargeException('larger than the limit');
+        if (a[3] === 'odd.bin') throw new Error('connect 10.0.0.1');
+        files.push({ bucket: a[2], name: a[3], body: Buffer.concat(chunks).toString(), size: a[5], type: a[6], headers: a[7], meta: a[9] });
+      }),
+    };
+    const restore = (entries: Record<string, unknown>) => {
+      files.length = 0;
+      const zip = new AdmZip();
+      zip.addFile('project.json', Buffer.from('{"name":"x"}'));
+      for (const [name, v] of Object.entries(entries)) zip.addFile(name, Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)));
+      const importer = new ProjectArchiveImportService(projects as any, {} as any, store as any, { append: jest.fn() } as any, prisma as any);
+      return importer.importArchiveBuffer(zip.toBuffer(), 'u1', { teamId: 't1', nameMode: 'new', newProjectName: 'Copy' });
+    };
+
+    it('come back with their type, cache time and metadata, and the bucket with its limits', async () => {
+      await restore({
+        'storage/buckets.json': [{ name: 'pics', public: true, fileSizeLimit: 1000, allowedMimeTypes: ['image/*'] }, { name: 'empty' }],
+        'storage/files.json': [{ bucket: 'pics', name: 'a/b', contentType: 'image/png', cacheControl: 'max-age=60', metadata: '{"alt":"x"}' }],
+        'storage/pics/a/b': 'png',
+        'storage/pics/zero.txt': '',
+      });
+      expect(files).toEqual([
+        { bucket: 'pics', name: 'a/b', body: 'png', size: 3, type: 'image/png', headers: { 'Cache-Control': 'max-age=60' }, meta: { alt: 'x' } },
+        { bucket: 'pics', name: 'zero.txt', body: '', size: 0, type: 'text/plain', headers: {}, meta: undefined },
+      ]);
+      expect(store.setBucketLimits.mock.calls).toEqual([
+        ['p2', 'pics', { fileSizeLimit: 1000, allowedMimeTypes: ['image/*'] }],
+        ['p2', 'empty', { fileSizeLimit: null, allowedMimeTypes: null }],
+      ]);
+    });
+
+    it('an older archive takes the type from the name; nonsense in the list is ignored', async () => {
+      await restore({
+        'storage/buckets.json': [{ name: 'pics' }],
+        'storage/files.json': [null, 5, { bucket: 'pics', name: 'b.PNG', contentType: 'a\r\nX: y', metadata: '{broken' }],
+        'storage/pics/b.PNG': 'x',
+        'storage/pics/c.unknown': 'x',
+      });
+      expect(files.map((f) => [f.name, f.type, f.meta])).toEqual([
+        ['b.PNG', 'image/png', undefined],
+        ['c.unknown', 'application/octet-stream', undefined],
+      ]);
+    });
+
+    it('never restores files into a bucket of another name that shares the storage name', async () => {
+      store.createBucket.mockRejectedValueOnce(new BucketNameInUseException('user_files', 'user-files'));
+      const res = await restore({ 'storage/buckets.json': [{ name: 'user_files' }], 'storage/user_files/a.txt': 'x' });
+      expect(files).toEqual([]);
+      expect(res.warnings).toContainEqual(expect.stringContaining('already used by the bucket "user-files"'));
+    });
+
+    it('a bucket that was already there keeps its limits, and a refused file says why', async () => {
+      store.createBucket.mockRejectedValueOnce(new Error('exists'));
+      const res = await restore({
+        'storage/buckets.json': [{ name: 'pics', fileSizeLimit: 5 }],
+        'storage/pics/big.bin': 'x',
+        'storage/pics/odd.bin': 'x',
+      });
+      expect(store.setBucketLimits).not.toHaveBeenCalled();
+      expect(res.warnings).toContain('Storage object skipped: pics/big.bin: larger than the limit');
+      expect(res.warnings).toContain('Storage object skipped: pics/odd.bin');
+    });
+  });
+
   describe('extensions and skipped tables (#467)', () => {
     const importDump = (sql: string) => {
       const zip = new AdmZip();
@@ -321,34 +395,40 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
   });
 });
 
-describe('auth users skipped on restore (#617)', () => {
-  it('collapses every skipped user into one line per cause', async () => {
+describe('auth users on restore (#617)', () => {
+  const run = async (authUsers?: any) => {
     const { mkdtempSync, writeFileSync } = require('node:fs');
     const { tmpdir } = require('node:os');
     const { join } = require('node:path');
-    const dir = mkdtempSync(join(tmpdir(), 'au-'));
-    const file = join(dir, 'users.json');
-    const users = Array.from({ length: 5 }, (_, i) => ({ email: `u${i}@x.io` }));
-    writeFileSync(file, JSON.stringify(users));
+    const file = join(mkdtempSync(join(tmpdir(), 'au-')), 'users.json');
+    writeFileSync(file, JSON.stringify(Array.from({ length: 5 }, (_, i) => ({ email: `u${i}@x.io` }))));
     const keycloak = {
-      createUser: jest.fn(async (_r: string, u: { email: string }) => {
-        if (u.email === 'u0@x.io') return { id: 'ok' };
-        if (u.email === 'u4@x.io') throw new Error('boom');
-        throw Object.assign(new Error('conflict'), { response: { status: 409 } });
+      importRealmUsers: jest.fn(async (_r: string, users: any[]) => {
+        if (users.some((u) => u.email === 'u4@x.io')) throw new Error('boom');
+        return users.map((u) => ({ action: u.email === 'u0@x.io' ? 'ADDED' : 'SKIPPED', username: u.username, id: u.id }));
       }),
     };
-    const svc = new ProjectArchiveImportService({} as any, keycloak as any, {} as any, { append: jest.fn() } as any);
+    const svc = new ProjectArchiveImportService(
+      {} as any, keycloak as any, {} as any, { append: jest.fn() } as any, undefined, undefined, authUsers,
+    );
     const warnings: string[] = [];
-    const restored = await (svc as any).restoreAuthUsers('r1', file, warnings);
+    return { restored: await (svc as any).restoreAuthUsers('r1', file, warnings), warnings };
+  };
+
+  it('collapses every skipped user into one line per cause, without addresses', async () => {
+    const { restored, warnings } = await run();
     expect(restored).toBe(1);
-    expect(warnings).toEqual([
-      '3 auth user(s) skipped because they already exist in the project.',
-      '1 auth user(s) could not be restored; see the project activity log or create them again.',
-    ]);
+    expect(warnings).toContain('3 auth user(s) skipped because they already exist in the project.');
+    expect(warnings).toContain('1 auth user(s) could not be restored; see the project activity log or create them again.');
     expect(warnings.join(' ')).not.toContain('@x.io');
   });
 
-  it('says nothing when no user was skipped', () => {
-    expect(skippedAuthUserWarnings(0, 0)).toEqual([]);
+  it('refreshes auth.users of a project that keeps it, and a failure there does not fail the restore', async () => {
+    const on = { projectForRealm: jest.fn(async () => 'p1'), backfill: jest.fn(async () => { throw new Error('refused'); }) };
+    expect((await run(on)).restored).toBe(1);
+    expect(on.backfill).toHaveBeenCalledWith('p1');
+    const off = { projectForRealm: jest.fn(async () => null), backfill: jest.fn() };
+    await run(off);
+    expect(off.backfill).not.toHaveBeenCalled();
   });
 });

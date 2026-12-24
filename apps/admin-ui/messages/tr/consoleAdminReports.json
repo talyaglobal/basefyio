@@ -1,0 +1,70 @@
+{
+  "title": "E-posta raporları",
+  "intro": "{email} adresine gönderilen otomatik e-posta özetlerini yapılandırın",
+  "content": {
+    "saved": "Rapor içeriği kaydedildi",
+    "title": "Rapor içeriği",
+    "newUsers": {
+      "label": "Yeni kullanıcılar",
+      "description": "Dönem içindeki kullanıcı kayıtları"
+    },
+    "newProjects": {
+      "label": "Yeni projeler",
+      "description": "Dönem içinde oluşturulan projeler"
+    },
+    "deletedProjects": {
+      "label": "Silinen projeler",
+      "description": "Dönem içinde silinen projeler"
+    },
+    "newTeams": {
+      "label": "Yeni organizasyonlar",
+      "description": "Dönem içinde oluşturulan organizasyonlar"
+    },
+    "deletedTeams": {
+      "label": "Silinen organizasyonlar",
+      "description": "Dönem içinde silinen organizasyonlar"
+    },
+    "searchConsole": {
+      "label": "Search Console",
+      "description": "Google Search Console özeti"
+    },
+    "analytics": {
+      "label": "Analytics",
+      "description": "Google Analytics (GA4) özeti"
+    },
+    "stripe": {
+      "label": "Stripe",
+      "description": "Gelir, abonelikler ve tahsilatlara genel bakış"
+    }
+  },
+  "updateFailed": "Güncellenemedi",
+  "schedule": {
+    "title": "Zamanlama",
+    "hint": "Kutuyu işaretlediğiniz anda değişiklik kaydedilir. Raporlar sunucudaki {variable} ayarında belirtilen adrese gider.",
+    "none": "Etkin zamanlama yok. Rapor almak için en az birini etkinleştirin.",
+    "daily": {
+      "label": "Günlük",
+      "description": "Her gün {time}",
+      "enabled": "Günlük rapor açıldı",
+      "disabled": "Günlük rapor kapatıldı"
+    },
+    "weekly": {
+      "label": "Haftalık",
+      "description": "Her cuma {time}",
+      "enabled": "Haftalık rapor açıldı",
+      "disabled": "Haftalık rapor kapatıldı"
+    },
+    "monthly": {
+      "label": "Aylık",
+      "description": "Her ayın son günü {time}",
+      "enabled": "Aylık rapor açıldı",
+      "disabled": "Aylık rapor kapatıldı"
+    },
+    "yearly": {
+      "label": "Yıllık",
+      "description": "31 Aralık {time}",
+      "enabled": "Yıllık rapor açıldı",
+      "disabled": "Yıllık rapor kapatıldı"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "title": "Adicionar chaves primárias ausentes",
+  "description": "Tabelas importadas para <project>{name}</project> sem chave primária recebem a chave da origem, quando as linhas daqui são únicas nela. Veja a prévia primeiro; nada muda até você aplicar. Cada tabela reparada fica bloqueada por pouco tempo enquanto o índice é criado.",
+  "url": "URL do projeto Supabase",
+  "serviceKey": "Chave Service Role",
+  "serviceKeyHint": "A chave informa a chave primária de cada tabela publicada. Adicione a senha do banco de dados para ler as chaves direto do catálogo de origem.",
+  "password": "Senha do banco de dados (opcional)",
+  "allKeyed": "Todas as tabelas já têm chave primária.",
+  "nothing": "Nada a adicionar",
+  "noneKeyable": "Nenhuma tabela pode receber chave como está; veja o motivo na lista.",
+  "added": "{count, plural, one {Chave primária adicionada a {count} tabela} many {Chave primária adicionada a {count} de tabelas} other {Chave primária adicionada a {count} tabelas}}",
+  "waiting": "{count, plural, one {{count} tabela ainda aguardando} many {{count} de tabelas ainda aguardando} other {{count} tabelas ainda aguardando}}",
+  "waitingHint": "A execução parou no limite de tempo. Aplique novamente para continuar.",
+  "notKeyed": "{count, plural, one {Não foi possível dar chave a {count} tabela} many {Não foi possível dar chave a {count} de tabelas} other {Não foi possível dar chave a {count} tabelas}}",
+  "failed": "Não foi possível executar o reparo",
+  "summary": {
+    "applied": "Aplicado: {added} adicionadas, {skipped} ignoradas, {failed} com falha",
+    "appliedPending": "Aplicado: {added} adicionadas, {skipped} ignoradas, {failed} com falha, {pending} pendentes",
+    "preview": "Prévia: {toAdd} a adicionar, {skipped} ignoradas de {examined} examinadas"
+  },
+  "results": "Resultados do reparo de chaves primárias",
+  "result": {
+    "present": "já tem chave primária",
+    "wouldAdd": "uma chave será adicionada em ({columns})",
+    "added": "chave adicionada em ({columns})",
+    "noSourceKey": "a origem não tem chave primária para esta tabela",
+    "columnMissing": "falta aqui uma coluna da chave",
+    "notUnique": "as linhas não são únicas em ({columns})",
+    "notUniqueGroups": "as linhas não são únicas em ({columns}): {groups, plural, one {{groups} grupo de valores duplicados} many {{groups} de grupos de valores duplicados} other {{groups} grupos de valores duplicados}}",
+    "notUniqueNulls": "as linhas não são únicas em ({columns}): {rows, plural, one {{rows} linha com coluna de chave nula} many {{rows} de linhas com coluna de chave nula} other {{rows} linhas com coluna de chave nula}}",
+    "notUniqueBoth": "as linhas não são únicas em ({columns}): {groups, plural, one {{groups} grupo de valores duplicados} many {{groups} de grupos de valores duplicados} other {{groups} grupos de valores duplicados}}, {rows, plural, one {{rows} linha com coluna de chave nula} many {{rows} de linhas com coluna de chave nula} other {{rows} linhas com coluna de chave nula}}",
+    "failed": "a instrução foi recusada",
+    "pending": "o tempo acabou; execute novamente para continuar"
+  },
+  "close": "Fechar",
+  "preview": "Ver prévia",
+  "checking": "Verificando…",
+  "apply": "Aplicar",
+  "applyCount": "Aplicar ({count})",
+  "applying": "Adicionando…"
+}

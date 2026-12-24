@@ -1,0 +1,5 @@
+{
+  "title": "Fonksiyonlar",
+  "description": "Bu ay proje başına çağrılar. {calls, plural, one {Planınız proje başına ayda # çağrıya} other {Planınız proje başına ayda # çağrıya}} ve {functions, plural, one {proje başına # fonksiyona} other {proje başına # fonksiyona}} izin verir. Limitte, çağrılar gelecek ayın 1’ine (UTC) veya plan yükseltilene kadar reddedilir (HTTP 429). Fonksiyonlar plana dahildir; ücret kesilmez ve aşım ücreti yoktur.",
+  "suspendedProject": "{name} (askıda)"
+}

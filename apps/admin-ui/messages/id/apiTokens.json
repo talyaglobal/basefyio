@@ -1,0 +1,246 @@
+{
+  "form": {
+    "notFound": "Token tidak ditemukan",
+    "loadFailed": "Gagal memuat token",
+    "nameRequired": "Nama wajib diisi",
+    "scopeRequired": "Aktifkan setidaknya satu scope",
+    "expiryPast": "Pilih tanggal kedaluwarsa di masa depan, atau kosongkan.",
+    "updated": "Token diperbarui",
+    "updateFailed": "Pembaruan gagal",
+    "createFailed": "Pembuatan gagal",
+    "breadcrumb": "Token API",
+    "editTitle": "Edit token API",
+    "createTitle": "Buat token API",
+    "editDescription": "Ubah nama, izin, atau masa berlaku. Secret token tetap sama.",
+    "createDescription": "Aktifkan hanya izin yang dibutuhkan token ini.",
+    "name": "Nama token",
+    "organization": "Organisasi",
+    "allOrganizations": "Semua organisasi saya",
+    "reachAll": "Token ini bisa menjangkau proyek dari setiap organisasi Anda.",
+    "reachOne": "Token ini hanya bisa menjangkau proyek dan pengaturan organisasi ini.",
+    "loading": "Memuat izin…",
+    "preset": {
+      "title": "MCP (hanya baca)",
+      "text": "Untuk agen AI di server MCP: membaca tim, proyek, tabel, baris, daftar penyimpanan, pengguna auth, fungsi, dan log, serta menjalankan SQL hanya-baca. Tidak ada yang bisa mengubah data.",
+      "applied": "Preset diterapkan",
+      "use": "Pakai preset",
+      "clear": "Bersihkan"
+    },
+    "all": "Semua izin",
+    "enabled": "{count} dari {total} aktif",
+    "disableAll": "Nonaktifkan semua",
+    "enableRest": "Aktifkan sisanya",
+    "enableAll": "Aktifkan semua",
+    "groupAll": "Semua",
+    "groupAllLabel": "Semua izin {group}",
+    "mcpOnly": "Hanya MCP",
+    "mcpOnlyHint": "Hanya berfungsi di server MCP. Rute REST untuk SQL dan penyimpanan menerima key proyek dan menolak token API.",
+    "expiry": "Kedaluwarsa (opsional)",
+    "expiryHint": "Kosongkan untuk token yang tidak pernah kedaluwarsa.",
+    "selected": "{count, plural, other {# scope dipilih}}",
+    "cancel": "Batal",
+    "save": "Simpan perubahan",
+    "create": "Buat token"
+  },
+  "created": {
+    "title": "Token dibuat",
+    "warning": "Token hanya ditampilkan sekali ini. Salin dan simpan dengan aman — Anda tidak bisa melihatnya lagi.",
+    "token": "Token “{name}”",
+    "copy": "Salin token",
+    "copyFailed": "Tidak dapat menyalin. Pilih token dan salin secara manual.",
+    "done": "Selesai"
+  },
+  "list": {
+    "loadFailed": "Gagal memuat token API",
+    "revokeTitle": "Cabut token",
+    "revokeText": "Cabut \"{name}\"? Agen yang memakainya akan langsung berhenti berfungsi. Pencabutan bersifat permanen.",
+    "revoke": "Cabut",
+    "removeTitle": "Hapus token",
+    "removeText": "Hapus token tercabut \"{name}\" dari daftar?",
+    "remove": "Hapus",
+    "revoked": "Token dicabut",
+    "removed": "Token dihapus",
+    "revokeFailed": "Pencabutan gagal",
+    "rollTitle": "Ganti secret token",
+    "rollText": "Buat secret baru untuk \"{name}\"? Secret saat ini langsung berhenti berfungsi.",
+    "roll": "Ganti",
+    "rollFailed": "Penggantian gagal",
+    "title": "Token API",
+    "description": "Token dengan scope terbatas agar agen dan skrip Anda bisa mengelola akun dan proyek lewat API.",
+    "create": "Buat Token",
+    "search": "Cari token…",
+    "filter": {
+      "all": "Semua",
+      "active": "Aktif",
+      "revoked": "Dicabut atau kedaluwarsa"
+    },
+    "column": {
+      "token": "Token",
+      "permissions": "Izin",
+      "lastUsed": "Terakhir dipakai",
+      "created": "Dibuat",
+      "expires": "Berakhir",
+      "status": "Status",
+      "actions": "Aksi"
+    },
+    "empty": "Belum ada token API. Buat satu agar agen bisa memakai akun Anda.",
+    "noMatch": "Tidak ada token yang cocok dengan filter Anda.",
+    "expired": "Kedaluwarsa",
+    "never": "Tidak pernah",
+    "edit": "Edit",
+    "rollSecret": "Ganti secret",
+    "removeFromList": "Hapus dari daftar",
+    "ago": {
+      "justNow": "baru saja",
+      "minutes": "{count} mnt lalu",
+      "hours": "{count} j lalu",
+      "days": "{count} hr lalu",
+      "months": "{count} bln lalu",
+      "years": "{count} thn lalu"
+    },
+    "state": {
+      "active": "Aktif",
+      "expired": "Kedaluwarsa",
+      "revoked": "Dicabut"
+    }
+  },
+  "secret": {
+    "title": "Salin token API Anda",
+    "warning": "Token hanya ditampilkan sekali ini. Simpan dengan aman — Anda tidak bisa melihatnya lagi.",
+    "copy": "Salin token",
+    "copyFailed": "Tidak dapat menyalin. Pilih token dan salin secara manual.",
+    "mcp": "Memakai token ini dengan agen AI? Dapatkan cara penyiapan dan prompt siap pakai di <link>halaman MCP</link>.",
+    "done": "Selesai"
+  },
+  "permissions": {
+    "category": {
+      "account": "Akun",
+      "projects": "Proyek",
+      "database": "Database",
+      "storageAuth": "Penyimpanan & autentikasi",
+      "realtimeAutomation": "Waktu nyata & otomatisasi",
+      "platform": "Platform"
+    },
+    "group": {
+      "account": {
+        "label": "Akun",
+        "description": "Profil, keamanan, dan preferensi Anda",
+        "read": "Membaca profil dan tim Anda",
+        "write": "Memperbarui profil dan preferensi notifikasi Anda"
+      },
+      "team": {
+        "label": "Tim & anggota",
+        "description": "Daftar anggota tim, role, dan undangan",
+        "read": "Menampilkan daftar tim, anggota, dan undangan",
+        "write": "Mengundang dan mengeluarkan anggota serta mengubah role mereka"
+      },
+      "billing": {
+        "label": "Penagihan",
+        "description": "Paket, langganan, tagihan, dan pemakaian",
+        "read": "Membaca paket, langganan, pemakaian, dan tagihan",
+        "write": "Dicadangkan: perubahan paket dan pembayaran memerlukan sesi dashboard, tidak ada rute yang menerima token untuk itu"
+      },
+      "projects": {
+        "label": "Proyek",
+        "description": "Proyek itu sendiri dan siklus hidupnya",
+        "read": "Menampilkan daftar proyek dan detailnya",
+        "write": "Membuat, mengganti nama, menonaktifkan, memulihkan, dan menghapus proyek"
+      },
+      "settings": {
+        "label": "Pengaturan proyek",
+        "description": "Konfigurasi, folder, dan tag",
+        "read": "Membaca pengaturan proyek, folder, dan tag",
+        "write": "Memperbarui pengaturan proyek, folder, dan tag"
+      },
+      "data": {
+        "label": "Data (baris & dokumen)",
+        "description": "Isi tabel dan koleksi",
+        "read": "Membaca baris dan dokumen",
+        "write": "Menyisipkan, memperbarui, dan menghapus baris dan dokumen"
+      },
+      "schema": {
+        "label": "Skema (tabel & koleksi)",
+        "description": "Tabel, koleksi, indeks, trigger, dan fungsi",
+        "read": "Melihat tabel, koleksi, dan objek database",
+        "write": "Membuat, mengubah, dan menghapus tabel, koleksi, dan objek"
+      },
+      "sql": {
+        "label": "SQL",
+        "description": "Akses SQL langsung ke database proyek",
+        "read": "Menjalankan SQL hanya-baca: satu pernyataan jenis SELECT dalam transaksi hanya-baca yang tidak pernah di-commit",
+        "run": "Menjalankan SQL apa pun sebagai pemilik database, termasuk penulisan dan pernyataan destruktif seperti DROP"
+      },
+      "embeddings": {
+        "label": "Embedding & vektor",
+        "description": "Pencarian semantik dan indeks vektor",
+        "read": "Melakukan kueri embedding dan pencarian vektor",
+        "write": "Membuat dan memperbarui indeks embedding"
+      },
+      "storage": {
+        "label": "Penyimpanan",
+        "description": "Bucket dan objek",
+        "read": "Menampilkan daftar bucket dan objek serta mengunduhnya",
+        "write": "Mengunggah dan menghapus bucket dan objek"
+      },
+      "auth": {
+        "label": "Autentikasi",
+        "description": "Realm auth pengguna akhir, pengguna, dan sesi",
+        "read": "Menampilkan daftar pengguna dan sesi realm",
+        "write": "Membuat, memperbarui, dan mereset pengguna serta memperbaiki realm"
+      },
+      "realtime": {
+        "label": "Waktu nyata",
+        "description": "Siaran perubahan secara langsung",
+        "read": "Menampilkan daftar binding waktu nyata",
+        "write": "Mengaktifkan dan menonaktifkan siaran waktu nyata"
+      },
+      "flows": {
+        "label": "Alur",
+        "description": "Alur otomatisasi dan run-nya",
+        "read": "Menampilkan daftar alur dan riwayat run",
+        "write": "Membuat, mengedit, dan memicu alur"
+      },
+      "functions": {
+        "label": "Edge function",
+        "description": "Fungsi serverless dan pemanggilannya",
+        "read": "Menampilkan daftar fungsi dan log",
+        "write": "Men-deploy, memperbarui, dan memanggil fungsi"
+      },
+      "blueprints": {
+        "label": "Sheet to App",
+        "description": "Blueprint yang mengubah spreadsheet menjadi backend",
+        "read": "Menampilkan daftar blueprint",
+        "write": "Menganalisis, menyetujui, dan membuat aplikasi"
+      },
+      "integrations": {
+        "label": "Integrasi",
+        "description": "GitHub, Vercel, dan koneksi lainnya",
+        "read": "Menampilkan daftar integrasi yang terhubung",
+        "write": "Menghubungkan dan memutuskan integrasi"
+      },
+      "backups": {
+        "label": "Backup & ekspor",
+        "description": "Backup, ekspor, dan pemulihan proyek",
+        "read": "Menampilkan daftar backup dan pekerjaan ekspor",
+        "write": "Membuat backup serta mengekspor dan memulihkan proyek"
+      },
+      "secrets": {
+        "label": "API key & secret",
+        "description": "API key proyek dan kredensial koneksi",
+        "read": "Membaca API key proyek dan info koneksi",
+        "write": "Merotasi API key dan kredensial proyek"
+      },
+      "logs": {
+        "label": "Log & aktivitas",
+        "description": "Riwayat aktivitas dan log permintaan",
+        "read": "Membaca riwayat aktivitas dan log"
+      },
+      "feedback": {
+        "label": "Masukan",
+        "description": "Masukan produk: laporan Anda sendiri, atau semua laporan untuk administrator root",
+        "read": "Menampilkan daftar masukan beserta komentar dan riwayatnya",
+        "write": "Mengomentari masukan dan mengubah statusnya"
+      }
+    }
+  }
+}

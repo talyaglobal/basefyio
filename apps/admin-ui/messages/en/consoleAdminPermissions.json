@@ -1,0 +1,25 @@
+{
+  "title": "Role Permission Matrix",
+  "intro": "Root users can configure what USER and ADMIN can do. Root permissions stay fixed. Each change is saved the moment you tick the box.",
+  "role": "Role",
+  "column": {
+    "canAccessManagement": "Admin Access",
+    "canManageUsers": "Manage Users",
+    "canManageTeams": "Manage Organizations",
+    "canManagePlans": "Manage Plans",
+    "canManageUserPackages": "Manage User Plans",
+    "canModerateFeedback": "Moderate Feedback",
+    "canViewAuditLogs": "View Audit Logs",
+    "canViewRootAlerts": "View Root Alerts"
+  },
+  "grant": {
+    "title": "Grant \"{permission}\" to {role}?",
+    "description": "Every {role} account will be able to use \"{permission}\" straight away. This affects customer accounts, plans and billing.",
+    "confirm": "Grant permission"
+  },
+  "saved": "Saved",
+  "updated": "{role} permissions updated",
+  "failed": "Failed to update role permissions",
+  "saving": "Saving…",
+  "checkbox": "{role}: {permission}"
+}

@@ -3,6 +3,7 @@ import { Pool, PoolClient } from 'pg';
 import type { AdminTarget } from './project-provisioning.service';
 import { CLUSTER_PREFIX_ROLES_SQL, isValidPrefixedRoleName } from './project-role-prefix';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { coded } from '../../common/errors/coded';
 
 export type ExtraRoleMember = 'anon' | 'authenticated' | 'service_role';
 /** Kept for callers that name one role; `none` means no membership. */
@@ -65,7 +66,7 @@ export function parseMemberOf(input: unknown, groups: readonly string[] | 'any' 
     const groupOk = isPlatformGroupName(name) && (groups === 'any' || groups.includes(name));
     if (!isBuiltInMember(name) && !groupOk) {
       throw new BadRequestException(
-        `Invalid memberOf value: ${name} (use anon, authenticated, service_role, one of this project's group roles, or none)`,
+        coded('DB_ROLE_MEMBER_OF_INVALID', `Invalid memberOf value: ${name} (use anon, authenticated, service_role, one of this project's group roles, or none)`, { role: name }),
       );
     }
     wanted.add(name);
@@ -85,13 +86,13 @@ export function memberOfFromColumn(value: string | null | undefined): string[] {
 
 function toMs(value: unknown, key: string): number {
   if (typeof value === 'number' && Number.isInteger(value)) {
-    if (value < 0 || value > MAX_SETTING_MS) throw new BadRequestException(`${key} must be between 0 and 24 h`);
+    if (value < 0 || value > MAX_SETTING_MS) throw new BadRequestException(coded('DB_ROLE_TIMEOUT_RANGE', `${key} must be between 0 and 24 h`, { setting: key }));
     return value;
   }
   const m = typeof value === 'string' ? /^\s*(\d{1,8})\s*(ms|s|min|h)?\s*$/i.exec(value) : null;
-  if (!m) throw new BadRequestException(`${key} must be milliseconds or a value like "30s", "5min"`);
+  if (!m) throw new BadRequestException(coded('DB_ROLE_TIMEOUT_INVALID', `${key} must be milliseconds or a value like "30s", "5min"`, { setting: key }));
   const ms = Number(m[1]) * UNIT_MS[(m[2] ?? 'ms').toLowerCase()];
-  if (ms > MAX_SETTING_MS) throw new BadRequestException(`${key} must be between 0 and 24 h`);
+  if (ms > MAX_SETTING_MS) throw new BadRequestException(coded('DB_ROLE_TIMEOUT_RANGE', `${key} must be between 0 and 24 h`, { setting: key }));
   return ms;
 }
 
@@ -122,7 +123,7 @@ function assertIdent(value: string, what: string): void {
 }
 
 function roleTaken(name: string): ConflictException {
-  return new ConflictException(`A database role named "${name}" already exists; choose another name`);
+  return new ConflictException(coded('DB_ROLE_EXISTS', `A database role named "${name}" already exists; choose another name`, { name }));
 }
 
 function sqlLiteral(value: string): string {
@@ -171,7 +172,8 @@ export class ProjectExtraRoleService {
 
   /**
    * Create or repair the role. Idempotent: a re-run re-asserts attributes,
-   * password and membership and strips any extra memberships.
+   * password and membership and strips any extra memberships. All in one transaction, so a failure
+   * leaves the role as it was.
    */
   async provision(p: AdminTarget & {
     dbName: string;
@@ -181,8 +183,7 @@ export class ProjectExtraRoleService {
     memberOf: ExtraRoleMemberOf | string[];
     settings?: ExtraRoleSettings;
     /**
-     * A new role with a chosen name: refuse (409) when any role of that name exists in the
-     * cluster, and run everything in one transaction so a failure leaves nothing behind.
+     * A new role with a chosen name: refuse (409) when any role of that name exists in the cluster.
      */
     mustNotExist?: boolean;
   }): Promise<void> {
@@ -192,7 +193,7 @@ export class ProjectExtraRoleService {
     const settings = parseRoleSettings(p.settings ?? {});
     if (!p.rolePassword) throw new BadRequestException('A password is required');
 
-    await this.withClient(p, (c) => this.inTransaction(c, Boolean(p.mustNotExist), async () => {
+    await this.withClient(p, (c) => this.inTransaction(c, async () => {
       const { rows } = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [p.roleName]);
       if (rows.length && p.mustNotExist) throw roleTaken(p.roleName);
       if (rows.length) {
@@ -208,19 +209,7 @@ export class ProjectExtraRoleService {
       }
       await c.query(`GRANT CONNECT ON DATABASE "${p.dbName}" TO "${p.roleName}"`);
 
-      // Strip any existing memberships (idempotency / drift repair).
-      const { rows: memberships } = await c.query<{ rolename: string }>(
-        `SELECT r.rolname FROM pg_auth_members m
-           JOIN pg_roles r ON r.oid = m.roleid
-           JOIN pg_roles mr ON mr.oid = m.member
-          WHERE mr.rolname = $1`,
-        [p.roleName],
-      );
-      for (const { rolename } of memberships) {
-        await c.query(`REVOKE "${rolename}" FROM "${p.roleName}" CASCADE`).catch((err) =>
-          this.logger.warn(`REVOKE ${rolename} FROM ${p.roleName}: ${err?.message}`),
-        );
-      }
+      await this.stripMemberships(c, p.roleName);
 
       // A built-in role is entered on purpose (INHERIT FALSE, SET TRUE: SET ROLE first). The project's
       // own group roles work as ordinary Postgres groups: their grants apply without SET ROLE.
@@ -242,25 +231,14 @@ export class ProjectExtraRoleService {
   async provisionGroup(p: AdminTarget & { roleName: string; ownerRole: string; mustNotExist?: boolean }): Promise<void> {
     assertIdent(p.roleName, 'group role');
     assertIdent(p.ownerRole, 'owner role');
-    if (!isPlatformGroupName(p.roleName)) throw new BadRequestException('Invalid group role name');
-    await this.withClient(p, (c) => this.inTransaction(c, Boolean(p.mustNotExist), async () => {
+    if (!isPlatformGroupName(p.roleName)) throw new BadRequestException(coded('DB_ROLE_GROUP_NAME_INVALID', 'Invalid group role name'));
+    await this.withClient(p, (c) => this.inTransaction(c, async () => {
       const attrs = 'NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOREPLICATION';
       const { rows } = await c.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [p.roleName]);
       if (rows.length && p.mustNotExist) throw roleTaken(p.roleName);
       await c.query(`${rows.length ? 'ALTER' : 'CREATE'} ROLE "${p.roleName}" WITH ${attrs}`);
       await c.query(`ALTER ROLE "${p.roleName}" RESET ALL`);
-      const { rows: memberships } = await c.query<{ rolename: string }>(
-        `SELECT r.rolname FROM pg_auth_members m
-           JOIN pg_roles r ON r.oid = m.roleid
-           JOIN pg_roles mr ON mr.oid = m.member
-          WHERE mr.rolname = $1`,
-        [p.roleName],
-      );
-      for (const { rolename } of memberships) {
-        await c.query(`REVOKE "${rolename}" FROM "${p.roleName}" CASCADE`).catch((err) =>
-          this.logger.warn(`REVOKE ${rolename} FROM ${p.roleName}: ${err?.message}`),
-        );
-      }
+      await this.stripMemberships(c, p.roleName);
       await c.query(`GRANT "${p.roleName}" TO "${p.ownerRole}" WITH INHERIT FALSE, SET TRUE, ADMIN FALSE`);
     }));
     this.logger.log(`Group role "${p.roleName}" ready, owner "${p.ownerRole}" may SET ROLE to it`);
@@ -276,7 +254,7 @@ export class ProjectExtraRoleService {
     assertIdent(p.roleName, 'role');
     if (!isBuiltInMember(p.defaultRole)) throw new BadRequestException('Invalid default role');
     const limit = Math.trunc(p.connectionLimit);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException('connectionLimit must be 1 to 100');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new BadRequestException(coded('DB_ROLE_CONNECTION_LIMIT_RANGE', 'connectionLimit must be 1 to 100'));
     await this.withClient(p, async (c) => {
       await c.query(`ALTER ROLE "${p.roleName}" SET role = ${sqlLiteral(p.defaultRole)}`);
       await c.query(`ALTER ROLE "${p.roleName}" CONNECTION LIMIT ${limit}`);
@@ -300,9 +278,48 @@ export class ProjectExtraRoleService {
     });
   }
 
-  /** `BEGIN … COMMIT` around `fn` when `tx`; role DDL is transactional, so a failure undoes it all. */
-  private async inTransaction<T>(c: PoolClient, tx: boolean, fn: () => Promise<T>): Promise<T> {
-    if (!tx) return fn();
+  /**
+   * Takes away every membership of the role; the caller grants the wanted ones in the same transaction.
+   * GRANTED BY, because a plain REVOKE only removes what the current user granted and merely warns about
+   * the rest. A membership that cannot be removed fails the change: reporting a right as gone while the
+   * role still holds it is worse than an error.
+   */
+  private async stripMemberships(c: PoolClient, roleName: string): Promise<void> {
+    for (const m of await this.membershipsOf(c, [roleName])) {
+      await c.query(`REVOKE "${m.member_of}" FROM "${roleName}" GRANTED BY "${m.grantor}" CASCADE`);
+    }
+  }
+
+  private async membershipsOf(
+    c: PoolClient,
+    roleNames: string[],
+  ): Promise<Array<{ role_name: string; member_of: string; grantor: string }>> {
+    const { rows } = await c.query<{ role_name: string; member_of: string; grantor: string }>(
+      `SELECT mr.rolname AS role_name, r.rolname AS member_of, g.rolname AS grantor
+         FROM pg_auth_members m
+         JOIN pg_roles r ON r.oid = m.roleid
+         JOIN pg_roles mr ON mr.oid = m.member
+         JOIN pg_roles g ON g.oid = m.grantor
+        WHERE mr.rolname = ANY($1::text[])`,
+      [roleNames],
+    );
+    return rows;
+  }
+
+  /** The roles each of `roleNames` is a member of, as Postgres has them. Reads only. */
+  async memberships(target: AdminTarget, roleNames: string[]): Promise<Map<string, string[]>> {
+    const out = new Map<string, string[]>();
+    if (roleNames.length === 0) return out;
+    await this.withClient(target, async (c) => {
+      for (const m of await this.membershipsOf(c, roleNames)) {
+        out.set(m.role_name, [...new Set([...(out.get(m.role_name) ?? []), m.member_of])].sort());
+      }
+    });
+    return out;
+  }
+
+  /** `BEGIN … COMMIT` around `fn`; role DDL is transactional, so a failure undoes it all. */
+  private async inTransaction<T>(c: PoolClient, fn: () => Promise<T>): Promise<T> {
     await c.query('BEGIN');
     try {
       const out = await fn();
@@ -311,7 +328,7 @@ export class ProjectExtraRoleService {
     } catch (err: any) {
       await c.query('ROLLBACK').catch(() => undefined);
       // Another session created the same name between our check and CREATE ROLE.
-      if (err?.code === '42710') throw new ConflictException('A database role with that name already exists');
+      if (err?.code === '42710') throw new ConflictException(coded('DB_ROLE_NAME_TAKEN', 'A database role with that name already exists'));
       throw err;
     }
   }

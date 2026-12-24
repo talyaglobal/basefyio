@@ -21,6 +21,7 @@ import {
 import { ObservabilityService } from '../observability/observability.service';
 import { RequestWithTraceId } from '../../common/middleware/trace-id.middleware';
 import { UpdateTeamSecurityDto } from './dto/update-team-security.dto';
+import { optionalLocale } from '../../common/utils/optional-locale';
 import { parseSendInviteBody } from './dto/send-invite.body';
 
 @Controller('teams')
@@ -37,7 +38,7 @@ export class TeamsController {
     @Body() body: { name: string },
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.teamsService.create(body.name, user.sub);
+    return this.teamsService.create(body?.name, user.sub);
   }
 
   @Scopes('team:read')
@@ -59,7 +60,7 @@ export class TeamsController {
     @Body() body: { teamId: string },
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.teamsService.setActiveTeam(user.sub, body.teamId);
+    return this.teamsService.setActiveTeam(user.sub, body?.teamId);
   }
 
   @JwtOnly()
@@ -96,7 +97,7 @@ export class TeamsController {
   ) {
     const startedAt = Date.now();
     try {
-      const result = await this.teamsService.updateTeamName(id, user.sub, body.name);
+      const result = await this.teamsService.updateTeamName(id, user.sub, body?.name);
       await this.observability.captureRootAction({
         traceId: req.traceId || 'unknown',
         actorUserId: user.sub,
@@ -146,14 +147,15 @@ export class TeamsController {
   async sendInvite(
     @Req() req: RequestWithTraceId,
     @Param('id') id: string,
-    @Body() body: { usernameOrEmail?: string; email?: string; role?: string },
+    @Body() body: { usernameOrEmail?: string; email?: string; role?: string; locale?: string | null },
     @CurrentUser() user: JwtPayload,
   ) {
     // A malformed body is a 400 naming the field, before anything is sent or recorded (#562).
     const usernameOrEmail = parseSendInviteBody(body);
+    const locale = optionalLocale(body.locale);
     const startedAt = Date.now();
     try {
-      const result = await this.teamsService.sendInvite(id, user.sub, usernameOrEmail);
+      const result = await this.teamsService.sendInvite(id, user.sub, usernameOrEmail, locale);
       await this.observability.captureRootAction({
         traceId: req.traceId || 'unknown',
         actorUserId: user.sub,
@@ -267,7 +269,7 @@ export class TeamsController {
     @Body() body: { role: 'ADMIN' | 'MEMBER' },
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.teamsService.updateMemberRole(id, user.sub, targetUserId, body.role);
+    return this.teamsService.updateMemberRole(id, user.sub, targetUserId, body?.role);
   }
 
   @Scopes('team:write')

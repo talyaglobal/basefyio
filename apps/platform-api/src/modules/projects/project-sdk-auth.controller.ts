@@ -29,6 +29,7 @@ import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import { parseAppState, parseOAuthPrompt } from './oauth-return.util';
 import { sessionIdOf } from '../../common/auth/session-revocation';
 import { authResultPage } from './auth-result-page';
+import { coded } from '../../common/errors/coded';
 
 @Controller('rest/v1/auth')
 @UseGuards(ApiKeyGuard, ProjectRateLimitGuard)
@@ -514,7 +515,7 @@ export class ProjectSdkAuthController {
   }
 
   private passkeyService(): ProjectPasskeyService {
-    if (!this.passkeys) throw new ForbiddenException('Passkeys are not available');
+    if (!this.passkeys) throw new ForbiddenException(coded('PASSKEYS_NOT_AVAILABLE', 'Passkeys are not available'));
     return this.passkeys;
   }
 

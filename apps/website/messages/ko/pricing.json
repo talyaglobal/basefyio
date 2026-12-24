@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "요금",
+    "description": "플랜 엔드포인트에서 실시간으로 읽어 온 basefyio 플랜과 한도: 각 한도의 집계 대상, 한도에 도달했을 때의 처리, 사용 요율, 결제.",
+    "productDescription": "백엔드 플랫폼: 프로젝트별 전용 SQL 데이터베이스, 인증, 스토리지, 실시간, REST API.",
+    "enterpriseOffer": "시작가입니다. 프로젝트 {maxProjects, plural, other {#개}}, 데이터베이스 {databaseGb, number} GB, 파일 스토리지 {fileStorageGb, number} GB, 월 대역폭 {egressGbPerMonth, number} GB, 월 API 요청 {apiRequestsPerMonth, plural, other {#건}}이 포함되며, 더 높은 한도는 견적을 드립니다.",
+    "enterprisePriceName": "월 시작가"
+  },
+  "hero": {
+    "lead": "조직 전체에 적용되는 명확한 월 요금과 명확한 한도. 무료로 시작하고 성장하면 상위 플랜으로 올리세요. 한도를 넘는 사용량은 청구 금액에 추가되지 않습니다."
+  },
+  "unavailable": {
+    "body": "지금은 플랜 정보를 표시할 수 없습니다. 잠시 후 다시 시도하거나 <link>문서</link>에서 한도를 확인하세요."
+  },
+  "cards": {
+    "price": "<unit>월</unit><amount>{price}</amount><regular></regular>",
+    "enterprisePrice": "<unit>월</unit><amount>{price}</amount><from>부터</from><regular></regular>",
+    "regularPrice": "정상가",
+    "regularPriceTitle": "출시 특가 종료 후 정상가",
+    "regularStartingPrice": "정상 시작가",
+    "regularStartingPriceTitle": "출시 특가 종료 후 정상 시작가",
+    "launchBadge": "출시 기념 특가",
+    "noCard": "신용카드 불필요",
+    "startingLimits": "아래 시작 한도 기준",
+    "flatPrice": "월 정액",
+    "start": "프로젝트 시작",
+    "choose": "{plan} 선택",
+    "audience": {
+      "free": "체험해 보거나 소규모 프로젝트에 적합합니다.",
+      "pro": "프로덕션에서 운영하는 앱을 위한 플랜입니다.",
+      "enterprise": "더 높은 한도가 필요한 워크로드를 위한 플랜입니다."
+    },
+    "includes": {
+      "free": "백엔드 전체: SQL 데이터베이스, REST API, 인증, 파일 스토리지, 실시간.",
+      "pro": "Free 플랜의 모든 기능에 AI 어시스턴트와 플랫폼 키를 사용하는 임베딩 추가.",
+      "enterprise": "Pro 플랜의 모든 기능에 우선 지원 추가."
+    },
+    "needMore": {
+      "free": "이 한도보다 더 필요하신가요? 준비되면 언제든 Pro로 올리세요. 한도를 넘는 사용량은 청구 금액에 추가되지 않습니다.",
+      "pro": "이 한도보다 더 필요하신가요? Enterprise를 선택하거나 평가를 요청하시면 필요한 만큼 견적을 드립니다. 한도를 넘는 사용량은 청구 금액에 추가되지 않습니다.",
+      "enterprise": "이 한도보다 더 필요하신가요? 평가를 요청하시면 차액 견적을 드립니다. 사용량이 많아지면 가격이 오를 수 있지만, 자동으로 오르는 일은 없습니다."
+    }
+  },
+  "limitNames": {
+    "projects": "프로젝트",
+    "databaseSize": "데이터베이스 크기",
+    "fileStorage": "파일 스토리지",
+    "bandwidth": "월 대역폭",
+    "apiRequests": "월 API 요청",
+    "activeUsers": "월간 활성 사용자"
+  },
+  "basics": {
+    "title": "모든 플랜 공통 제공",
+    "backend": {
+      "title": "백엔드 전체",
+      "text": "모든 프로젝트에 SQL 데이터베이스, REST API, 인증, 파일 스토리지, 실시간이 제공됩니다."
+    },
+    "functions": {
+      "title": "함수",
+      "text": "직접 작성한 서버 코드를 플랜 한도까지 실행합니다. 프로젝트별로 순차 개방 중입니다."
+    },
+    "backups": {
+      "title": "일일 백업",
+      "text": "모든 활성 프로젝트를 매일 밤 백업합니다. 백업은 {days, plural, other {#일}} 동안 보관됩니다."
+    },
+    "overage": {
+      "title": "초과 요금 없음",
+      "text": "한도를 넘는 사용량은 청구 금액에 추가되지 않습니다. Free는 신용카드가 필요 없습니다."
+    }
+  },
+  "education": {
+    "line": "교육 할인: 학술 기관 <nowrap>이메일</nowrap> 주소를 인증하면 Pro 플랜 월 요금을 {discount} 할인해 드립니다."
+  },
+  "table": {
+    "title": "플랜과 한도",
+    "limitColumn": "한도",
+    "notIncluded": "미포함"
+  },
+  "counts": {
+    "title": "집계 대상",
+    "caption": "각 한도의 측정 방식",
+    "source": "문서의 요금 및 한도",
+    "limitColumn": "한도",
+    "countsColumn": "집계 대상",
+    "projects": {
+      "limit": "프로젝트",
+      "counts": "조직의 프로젝트. 휴지통에 있는 프로젝트, 비활성화된 프로젝트, 프리뷰 브랜치는 포함하지 않습니다."
+    },
+    "databaseSize": {
+      "limit": "데이터베이스 크기",
+      "counts": "조직의 모든 프로젝트 데이터베이스를 합산하며, 매시간 측정합니다."
+    },
+    "fileStorage": {
+      "limit": "파일 스토리지",
+      "counts": "조직의 모든 버킷에 있는 파일을 합산합니다. 완료된 업로드는 즉시 반영되며, 합계는 {hours, plural, other {#시간}}마다 다시 측정합니다."
+    },
+    "apiRequests": {
+      "limit": "API 요청",
+      "counts": "조직의 프로젝트에 대한 요청 수로, 달력 기준 월별로 집계합니다."
+    },
+    "bandwidth": {
+      "limit": "대역폭",
+      "counts": "송신 트래픽: API가 보내는 응답의 바이트 수로, API를 통한 파일 다운로드를 포함해 달력 기준 월별로 집계합니다. 업로드는 포함하지 않습니다."
+    },
+    "activeUsers": {
+      "limit": "월간 활성 사용자",
+      "counts": "달력 기준 한 달 동안 로그인했거나, 세션을 갱신했거나, 자신의 토큰으로 API를 호출한 조직 프로젝트의 고유 최종 사용자. 매시간 다시 계산하는 추정치(오차 약 {error})로 집계합니다."
+    },
+    "members": {
+      "limit": "팀 멤버",
+      "counts": "조직의 멤버."
+    },
+    "reset": "월간 카운터(API 요청, 대역폭, 월간 활성 사용자)는 매월 1일 00:00 UTC에 다시 시작됩니다."
+  },
+  "reach": {
+    "title": "한도에 도달하면",
+    "add": "프로젝트, 팀 멤버, 파일 스토리지는 추가할 때 확인합니다. 한도를 넘게 되는 새 프로젝트, 초대, 업로드는 HTTP <code>{status}</code> 응답과 함께 해당 한도와 플랜을 알려 주는 메시지를 반환하며 거부됩니다.",
+    "addExample": "프로젝트, 팀 멤버, 파일 스토리지는 추가할 때 확인합니다. 한도를 넘게 되는 새 프로젝트, 초대, 업로드는 HTTP <code>{status}</code> 응답과 함께 해당 한도와 플랜을 알려 주는 메시지를 반환하며 거부됩니다. 예: “{example}”",
+    "measured": "API 요청, 대역폭, 월간 활성 사용자, 데이터베이스 크기는 지속적으로 측정합니다. 네 항목 각각에 대해 플랫폼에는 한도 적용 설정이 있습니다. 경고(warn)로 설정된 동안에는 아무것도 거부되지 않으며, 한도를 넘는 사용량은 Billing(결제)에 표시됩니다. 적용(enforce)으로 설정된 경우에는 한도의 {first}와 {second}에 도달할 때 조직 소유자에게 이메일이 발송되고, {third}를 넘어야만 거부가 시작됩니다. 요청은 다음 달 1일까지 HTTP <code>{rateStatus}</code> 응답으로 거부되고(API 요청, 대역폭), 신규 가입은 <code>{paymentStatus}</code> 응답으로 거부되지만 기존 사용자는 계속 로그인할 수 있으며(월간 활성 사용자), 데이터를 추가하는 쓰기는 <code>{paymentStatus}</code> 응답으로 거부되지만 읽기와 삭제는 계속 작동합니다(데이터베이스 크기).",
+    "keep": "한도를 넘어도 아무것도 삭제되지 않습니다. 더 작은 플랜으로 옮기려면 먼저 조직의 프로젝트, 멤버, 파일 스토리지, 데이터베이스 크기가 해당 플랜에 맞아야 합니다."
+  },
+  "rates": {
+    "title": "사용 요율",
+    "intro": "이 요율은 Billing(결제)의 프로젝트별 비용 추정에 사용됩니다. 추정치일 뿐이며 플랜 요금에 추가로 청구되지 않습니다.",
+    "usageCaption": "스토리지, 송신 트래픽, 요청",
+    "itemColumn": "항목",
+    "rateColumn": "요율",
+    "storage": "데이터베이스 및 파일 스토리지",
+    "egress": "송신 트래픽(egress)",
+    "apiRequests": "API 요청",
+    "perGbMonth": "GB-월당 {rate}",
+    "perGb": "GB당 {rate}",
+    "perMillion": "100만 건당 {rate}",
+    "included": "포함",
+    "computeCaption": "출시 예정인 전용 컴퓨트 크기",
+    "sizeColumn": "크기",
+    "memoryColumn": "메모리",
+    "perHourColumn": "시간당",
+    "perMonthColumn": "월당",
+    "shared": "현재 모든 프로젝트는 공유 데이터베이스 서버에서 실행되며, 개별 프로젝트에 예약되는 CPU나 메모리는 없습니다. 위의 전용 크기는 출시 예정이며 아직 선택할 수 없습니다.",
+    "unavailable": "지금은 사용 요율을 표시할 수 없습니다."
+  },
+  "billing": {
+    "title": "결제",
+    "advance": "플랜은 월 요금이 미국 달러로 선청구됩니다. 가격에는 해당 세금이 포함되지 않습니다. 시작 한도를 넘는 Enterprise 한도는 견적에서 합의한 대로 청구됩니다.",
+    "upgrade": "상위 플랜으로 변경하면 즉시 청구되며, 현재 결제 기간의 미사용분은 일할 계산해 크레딧으로 차감합니다.",
+    "cancel": "Dashboard > Billing(대시보드 > 결제)에서 언제든 해지할 수 있습니다. 해지하거나 더 저렴한 플랜 또는 Free로 변경하면 결제된 기간이 끝날 때 적용됩니다. Free로 변경하려면 미납 잔액도 먼저 결제해야 합니다.",
+    "card": "유료 플랜에는 카드가 등록되어 있어야 합니다. Free 플랜에는 카드가 필요 없습니다.",
+    "trial": "무료 체험은 없습니다. 비용이 없는 플랜은 Free 플랜입니다.",
+    "failed": "갱신 결제가 실패하고 {days, plural, other {#일}}이 지나도 미납 상태이면, 결제가 완료될 때까지 조직 계정이 동결됩니다."
+  },
+  "faq": {
+    "title": "자주 묻는 질문",
+    "cost": {
+      "question": "basefyio 요금은 얼마인가요?",
+      "answer": "basefyio에는 세 가지 플랜이 있습니다: {free, select, listed {Free {freePrice}(프로젝트 {count, plural, other {{projects}개}}, 데이터베이스 {database}, 파일 스토리지 {storage})} other {Free {freePrice}}}{pro, select, launch {; Pro 월 {proPrice}(출시 기념 특가이며, 출시 특가가 끝나면 정상가 월 {proRegular} 적용)} regular {; Pro 월 {proPrice}} other {}}; {launch, select, active {Enterprise 월 {enterprisePrice}부터(출시 기념 특가, 정상 시작가 월 {enterpriseRegular})} other {Enterprise 월 {enterprisePrice}부터}}. 가격은 미국 달러 기준이고 해당 세금은 별도이며 매월 청구됩니다. 한도는 조직 전체에 적용됩니다."
+    },
+    "enterprise": {
+      "question": "Enterprise 가격은 어떻게 정해지나요?",
+      "answer": "Enterprise는 월 {price}부터 시작합니다{launch, select, active {(출시 기념 특가이며, 정상 시작가는 월 {regular})} other {}}. 여기에는 프로젝트 {maxProjects, plural, other {#개}}, 데이터베이스 {databaseGb, number} GB, 파일 스토리지 {fileStorageGb, number} GB, 월 대역폭 {egressGbPerMonth, number} GB, 월 API 요청 {apiRequestsPerMonth, plural, other {#건}}이 포함되며 바로 선택할 수 있습니다. 사용량이 이 한도를 넘으면 플랜 가격이 더 높게 책정될 수 있습니다. 평가를 요청해 운영 중인 시스템을 알려 주시면 차액 견적을 드립니다. 청구 금액에 자동으로 추가되는 것은 없습니다."
+    },
+    "perProject": {
+      "question": "한도는 프로젝트별로 적용되나요?",
+      "answer": "아니요. 모든 한도는 조직 전체에 적용됩니다. 데이터베이스 크기와 파일 스토리지는 조직의 모든 프로젝트를 합산한 값입니다."
+    },
+    "overage": {
+      "question": "플랜을 초과한 사용량은 청구 금액에 추가되나요?",
+      "answer": "아니요. 모든 플랜은 월 요금으로 청구되며, Enterprise는 더 높은 한도에 대한 견적에 합의하지 않은 한 시작가로 청구됩니다. 데이터베이스 크기, 파일 스토리지, 대역폭, API 요청은 청구 금액에 추가되지 않습니다."
+    },
+    "trial": {
+      "question": "무료 체험이 있나요?",
+      "answer": "아니요. 비용이 없는 플랜은 Free 플랜이며 카드가 필요 없습니다. 유료 플랜은 선택한 날부터 청구됩니다."
+    },
+    "education": {
+      "question": "교육 할인이 있나요?",
+      "answer": "예. 조직 소유자가 학술 기관 이메일 주소로 받은 코드를 입력해 해당 주소를 인증하면, 조직은 Pro 플랜 월 요금을 {discount} 할인받습니다."
+    }
+  },
+  "planRows": {
+    "price": "월 요금",
+    "members": "팀 멤버",
+    "functionsPerProject": "프로젝트당 함수",
+    "functionCalls": "월 함수 호출",
+    "functionDuration": "함수 호출 최대 시간",
+    "functionMemory": "함수 메모리",
+    "functionConcurrency": "함수 동시 호출",
+    "cronInterval": "cron 최소 간격",
+    "embeddings": "플랫폼 키를 사용하는 임베딩",
+    "support": "지원"
+  },
+  "planValues": {
+    "noLimit": "무제한",
+    "included": "포함",
+    "priority": "우선"
+  }
+}

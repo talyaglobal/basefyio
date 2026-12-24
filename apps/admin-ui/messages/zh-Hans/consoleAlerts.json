@@ -1,0 +1,90 @@
+{
+  "markRead": "标记为已读",
+  "markDone": "标记为已完成",
+  "reopen": "重新打开",
+  "failed": {
+    "read": "无法将告警标记为已读",
+    "done": "无法将告警标记为已完成",
+    "reopen": "无法重新打开告警"
+  },
+  "indicator": {
+    "open": "{count, plural, other {Root 告警：# 条未处理}}",
+    "noneOpen": "Root 告警：无未处理项",
+    "title": "Root 告警",
+    "counts": "{open, plural, other {# 条未处理}} · {unread, plural, other {# 条未读}}",
+    "none": "没有未处理的告警。",
+    "unread": "未读：",
+    "showing": "显示 {shown, number} / {total, number}",
+    "all": "全部告警"
+  },
+  "panel": {
+    "title": "Root 告警",
+    "titleUnread": "Root 告警（未读）",
+    "markAllReadDone": "将已读项标记为完成",
+    "markAllReadDoneHint": "将所有已读但仍未处理的告警标记为已完成",
+    "refresh": "刷新",
+    "statusLabel": "告警状态",
+    "status": {
+      "open": "未处理",
+      "resolved": "已完成",
+      "all": "全部"
+    },
+    "none": {
+      "open": "没有未处理的告警。",
+      "resolved": "还没有标记为已完成的告警。",
+      "all": "没有告警。"
+    },
+    "loading": "正在加载告警…",
+    "loadFailed": "Root 告警加载失败",
+    "actor": "操作者：",
+    "target": "目标：",
+    "resolved": "已完成",
+    "resolvedBy": "由 {name} 完成",
+    "details": "详情",
+    "done": "标记为已完成",
+    "bulkDone": "{count, plural, other {# 条告警已标记为完成}}",
+    "bulkFailed": "无法将已读告警标记为完成"
+  },
+  "details": {
+    "title": "Root 告警详情",
+    "description": "完整的警告/错误上下文，包括相关审计记录。",
+    "loadFailed": "告警详情加载失败",
+    "kind": "类型：",
+    "created": "创建时间：",
+    "read": "已读：",
+    "done": "已完成：",
+    "yes": "是",
+    "no": "否",
+    "doneAt": "是，{date}",
+    "doneBy": "是，由 {name}",
+    "doneByAt": "是，由 {name} 于 {date} 完成",
+    "doneByYouAt": "是，由你，{date}",
+    "note": "备注：",
+    "id": "ID：",
+    "auditId": "相关审计 ID：",
+    "noAuditId": "（无）",
+    "whoActed": "操作者：",
+    "whoAffected": "受影响的对象：",
+    "noteLabel": "标记完成时的备注（可选）",
+    "notePlaceholder": "对此做了哪些处理",
+    "noAudit": "此告警没有相关的审计日志。",
+    "auditMissing": "在近期记录范围内找不到相关的审计日志。"
+  },
+  "audit": {
+    "title": "相关审计",
+    "traceId": "追踪 ID：",
+    "action": "操作：",
+    "actor": "操作者：",
+    "role": "角色：",
+    "resource": "资源：",
+    "result": "结果：",
+    "success": "成功",
+    "fail": "失败",
+    "severity": "严重程度：",
+    "time": "时间：",
+    "before": "变更前",
+    "after": "变更后",
+    "metadata": "元数据",
+    "notStored": "（无 — 旧版记录或未存储该字段）"
+  }
+}

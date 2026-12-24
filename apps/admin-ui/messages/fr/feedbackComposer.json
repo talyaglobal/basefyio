@@ -1,0 +1,62 @@
+{
+  "choose": {
+    "title": "Que souhaitez-vous partager ?",
+    "issue": "Problème",
+    "issueHint": "avec mon projet",
+    "idea": "Idée",
+    "ideaHint": "pour améliorer basefyio"
+  },
+  "issue": {
+    "title": "Signaler un problème",
+    "description": "Décrivez le problème rencontré. Vous pouvez joindre jusqu’à {max, plural, one {# image ou courte vidéo} many {# d’images ou de courtes vidéos} other {# images ou courtes vidéos}}.",
+    "placeholder": "Décrivez le problème rencontré...",
+    "submit": "Envoyer le rapport",
+    "sent": "Problème signalé, merci !"
+  },
+  "idea": {
+    "title": "Partager une idée",
+    "description": "Proposez une fonctionnalité ou une amélioration pour basefyio. Vous pouvez joindre jusqu’à {max, plural, one {# image ou courte vidéo} many {# d’images ou de courtes vidéos} other {# images ou courtes vidéos}}.",
+    "placeholder": "Mon idée pour améliorer basefyio...",
+    "submit": "Envoyer l’idée",
+    "sent": "Idée envoyée, merci !"
+  },
+  "discard": {
+    "title": "Abandonner votre retour ?",
+    "description": "Ce que vous avez saisi n’a pas encore été envoyé.",
+    "confirm": "Abandonner"
+  },
+  "back": "Retour",
+  "page": "Page",
+  "description": "Description <required>*</required>",
+  "attachments": "Pièces jointes",
+  "addFile": "Ajouter une image ou une vidéo",
+  "takeScreenshot": "Capturer l’écran",
+  "capturing": "Capture en cours...",
+  "cancel": "Annuler",
+  "pasteTip": "Astuce : collez avec Ctrl+V",
+  "removeFile": "Retirer {name}",
+  "uploading": "Envoi {current, number} sur {total, number}…",
+  "sending": "Envoi…",
+  "failed": "Impossible d’envoyer le retour",
+  "file": {
+    "notMedia": "{name} : images ou vidéos uniquement",
+    "imageTooLarge": "{name} : les images sont limitées à 5 MB",
+    "videoTooLarge": "{name} : les vidéos sont limitées à 20 MB",
+    "uploadFailed": "{name} : {reason}",
+    "uploadFailedUnknown": "{name} : échec de l’envoi",
+    "skipped": "Au maximum {max, plural, one {# fichier} many {# de fichiers} other {# fichiers}}",
+    "limit": "Maximum autorisé : {max, plural, one {# fichier} many {# de fichiers} other {# fichiers}}",
+    "pasted": "{count, plural, one {# média collé} many {# de médias collés} other {# médias collés}}"
+  },
+  "screenshot": {
+    "captured": "Écran capturé !",
+    "timedOut": "Écran non capturé : aucune réponse du sélecteur d’écran. Utilisez « Ajouter une image ou une vidéo » ou collez avec Ctrl+V.",
+    "blocked": "La capture d’écran a été bloquée ou annulée. Autorisez le partage d’écran pour ce site, ou utilisez plutôt « Ajouter une image ou une vidéo ».",
+    "noScreen": "Aucun écran à capturer n’était disponible. Utilisez « Ajouter une image ou une vidéo » ou collez avec Ctrl+V.",
+    "failed": "Impossible de capturer l’écran"
+  },
+  "preview": {
+    "title": "Aperçu de la pièce jointe",
+    "unavailable": "L’aperçu n’est pas disponible pour ce type de fichier."
+  }
+}

@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards, UseInterceptors } from '@nestjs/common';
 import { JwtOrPlatformTokenGuard } from '../../../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../../../api-tokens/scopes.guard';
 import { Scopes } from '../../../api-tokens/scopes.decorator';
@@ -6,6 +6,7 @@ import { CurrentUser, type JwtPayload } from '../../../../common/decorators/curr
 import { MongoMigrationService } from './mongodb-migration.service';
 import { StartMongoDto, ValidateMongoDto } from './mongodb-migration.dto';
 import { MongoEnabledGuard } from './mongodb-enabled.guard';
+import { TextCodesInterceptor } from '../../../../common/text-codes/text-codes.interceptor';
 
 /**
  * Copy a MongoDB database into a new project's document collections (plan: migration-sources, section 2(b)). Off
@@ -15,6 +16,7 @@ import { MongoEnabledGuard } from './mongodb-enabled.guard';
 @Controller('projects/migrate')
 // The switch first: while the source is off its routes answer 404 to everyone, signed in or not.
 @UseGuards(MongoEnabledGuard, JwtOrPlatformTokenGuard, ScopesGuard)
+@UseInterceptors(TextCodesInterceptor)
 export class MongoMigrationController {
   constructor(private readonly mongodb: MongoMigrationService) {}
 

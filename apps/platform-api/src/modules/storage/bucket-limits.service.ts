@@ -1,6 +1,7 @@
 import { Injectable, Logger, Optional, PayloadTooLargeException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProjectRlsRunner } from '../project-db/project-rls-runner';
+import { sameBucketName } from './bucket-names';
 import { StorageCatalogService } from './storage-catalog.service';
 import {
   BucketLimits,
@@ -9,10 +10,12 @@ import {
   applyLimitsPatch,
   checkUpload,
 } from './bucket-limits';
+import { coded } from '../../common/errors/coded';
 
 /** The Nest exception for a refused upload, with the bucket's limit in the message. */
 export function violationException(v: BucketLimitViolation): PayloadTooLargeException | UnsupportedMediaTypeException {
-  return v.status === 413 ? new PayloadTooLargeException(v.message) : new UnsupportedMediaTypeException(v.message);
+  const refusal = coded(v.code, v.message, v.details);
+  return v.status === 413 ? new PayloadTooLargeException(refusal) : new UnsupportedMediaTypeException(refusal);
 }
 
 /**
@@ -34,9 +37,7 @@ export class BucketLimitsService {
 
   /** The bucket's limits, or null when it has none. */
   async get(projectId: string, bucket: string): Promise<BucketLimits | null> {
-    const row = await this.prisma.storageBucketLimit.findUnique({
-      where: { projectId_bucket: { projectId, bucket } },
-    });
+    const row = await this.rowOf(projectId, bucket);
     if (row) return this.fromRow(row);
     return this.fromCatalog(projectId, bucket);
   }
@@ -53,14 +54,16 @@ export class BucketLimitsService {
       return (await this.get(projectId, bucket)) ?? { fileSizeLimit: null, allowedMimeTypes: null };
     }
     const next = applyLimitsPatch(await this.get(projectId, bucket), patch);
+    // Kept under the name the row already has, so one bucket never holds two sets of limits.
+    const name = (await this.rowOf(projectId, bucket))?.bucket ?? bucket;
     const data = {
       fileSizeLimit: next.fileSizeLimit === null ? null : BigInt(next.fileSizeLimit),
       allowedMimeTypes: next.allowedMimeTypes ?? [],
       updatedBy: updatedBy ?? null,
     };
     await this.prisma.storageBucketLimit.upsert({
-      where: { projectId_bucket: { projectId, bucket } },
-      create: { projectId, bucket, ...data },
+      where: { projectId_bucket: { projectId, bucket: name } },
+      create: { projectId, bucket: name, ...data },
       update: data,
     });
     // Best effort and gated on the Supabase switch inside the catalog service.
@@ -73,10 +76,19 @@ export class BucketLimitsService {
     return next;
   }
 
+  /** The bucket's row, under whichever spelling of its name it is kept; the exact one first. */
+  private async rowOf(projectId: string, bucket: string) {
+    const exact = await this.prisma.storageBucketLimit.findUnique({ where: { projectId_bucket: { projectId, bucket } } });
+    if (exact) return exact;
+    const rows = await this.prisma.storageBucketLimit.findMany({ where: { projectId } });
+    return rows.find((r) => sameBucketName(r.bucket, bucket)) ?? null;
+  }
+
   /** Drops the row of a deleted bucket, so a new bucket of the same name starts without limits. */
   async remove(projectId: string, bucket: string): Promise<void> {
+    const row = await this.rowOf(projectId, bucket).catch(() => null);
     await this.prisma.storageBucketLimit
-      .deleteMany({ where: { projectId, bucket } })
+      .deleteMany({ where: { projectId, bucket: { in: [...new Set([bucket, row?.bucket ?? bucket])] } } })
       .catch((err: any) => this.logger.warn(`Limits of deleted bucket ${bucket} not removed: ${err?.message ?? err}`));
   }
 

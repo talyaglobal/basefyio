@@ -12,6 +12,15 @@ variables rather than edits, so the next node gets the same scripts unchanged.
 | `restore-image-names.sh` | after each disk-guard prune, and in the deploy before `up -d` | Re-tags every running container's image with the name the container was started from, when that name is gone. Same name, same image, so compose recreates nothing; without it `up -d` tries to pull the name, which fails for images the registry no longer serves anonymously (`minio/minio`). |
 | `postgres-pin.sh` | once, in a window the operator chooses (`basefyio-postgres-pin.timer`) | Rebuilds the cluster image from `docker/postgres/Dockerfile` on `PIN_BRANCH`, recreates **only** the Postgres container (`--no-deps`, Keycloak untouched), and verifies: healthy → project row count → glibc unchanged → an index probe that catches a collation change → HTTPS → Keycloak container unchanged. Anything short of that rolls back to the previous image. The outcome lands in the autopilot's event log, so it shows in the console. |
 
+Release helpers (run by the operator's release tooling, not by a timer; see `../../docs/ops/blue-green-deploys.md`):
+
+| Script | What it does |
+|---|---|
+| `migration-guard.mjs <live-sha> <target-sha>` | Refuses a release whose new Prisma migrations would break the version still running beside it (drops, renames, type changes, `NOT NULL` without a default, row removal, edited migrations). `--allow-destructive` is the explicit override. |
+| `bluegreen.mjs` | The pure parts of a blue/green switch: full-SHA validation, the Service selector and HPA patch bodies, the pre-warm size against the quota headroom. |
+| `test/*.test.mjs` | Unit tests for both: `node --test scripts/ops/test/*.test.mjs`. |
+| `deploy-probe.sh` | Requests the sign-in page, dashboard, API health and website every second during a deploy and lists every answer that is not 2xx/3xx. |
+
 ## Configuration (environment of the systemd unit)
 
 | Variable | Default | Used by |

@@ -3,6 +3,8 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { SchemaIndexerService } from '../embedding/schema-indexer.service';
+import { escapeLike } from '../../common/utils/escape-like';
+import { coded } from '../../common/errors/coded';
 
 /** Stored in DB `kind` — keep lowercase dot notation for API stability */
 export const ProjectActivityKind = {
@@ -232,12 +234,12 @@ export class ProjectActivityService {
       where: { id: projectId },
       select: { id: true, teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     const member = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId: project.teamId, userId } },
     });
-    if (!member) throw new NotFoundException('Project not found');
+    if (!member) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
 
     // Clamp to sane bounds. 500 is generous — anyone wanting more uses paging.
     const limit = Math.min(Math.max(opts.limit ?? 50, 1), 500);
@@ -245,7 +247,7 @@ export class ProjectActivityService {
     const skip = (page - 1) * limit;
 
     // Search and filters run on the server over the whole history, not one page (#27).
-    const q = opts.q?.trim();
+    const q = opts.q?.trim() ? escapeLike(opts.q.trim()) : undefined;
     const where: Prisma.ProjectActivityLogWhereInput = {
       projectId,
       ...(q

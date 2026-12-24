@@ -1,0 +1,77 @@
+{
+  "title": "개요",
+  "description": "팀 활동을 한눈에 확인하세요.",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "Excel 또는 CSV 파일을 프로젝트의 데이터베이스 테이블로 변환합니다",
+  "newProject": "새 프로젝트",
+  "teamSwitched": "다른 팀으로 전환했습니다. 이전 팀에는 접근할 수 없었습니다.",
+  "scope": {
+    "all": "{org, select, organization {모든 조직} other {모든 팀}}",
+    "select": "{org, select, organization {조직 선택} other {팀 선택}}",
+    "none": "{org, select, organization {조직이 없습니다.} other {팀이 없습니다.}}"
+  },
+  "search": {
+    "placeholder": "모든 팀의 프로젝트 검색…",
+    "clear": "검색어 지우기",
+    "loading": "프로젝트를 불러오는 중…",
+    "noMatch": "해당 이름과 일치하는 프로젝트가 없습니다.",
+    "none": "아직 팀에 프로젝트가 없습니다."
+  },
+  "loading": "프로젝트를 불러오는 중",
+  "stats": {
+    "total": "전체 프로젝트",
+    "byStatus": {
+      "ACTIVE": "{count, plural, other {활성 #개}}",
+      "PAUSED": "{count, plural, other {비활성 #개}}",
+      "DEACTIVATED": "{count, plural, other {비활성 #개}}",
+      "DELETED": "{count, plural, other {삭제 #개}}",
+      "PROVISIONING": "{count, plural, other {생성 중 #개}}",
+      "FAILED": "{count, plural, other {실패 #개}}"
+    },
+    "active": "활성 프로젝트",
+    "activeShare": "전체의 {percent}%",
+    "members": "팀 멤버",
+    "owners": "{count, plural, other {소유자 #명}} · 현재 팀",
+    "activeTeam": "현재 팀",
+    "thisMonth": "이번 달",
+    "trend": {
+      "more": "↑ 지난달보다 증가",
+      "less": "↓ 지난달보다 감소",
+      "same": "지난달과 동일",
+      "none": "지난달 프로젝트 없음"
+    }
+  },
+  "creation": {
+    "title": "프로젝트 생성",
+    "description": "최근 6개월",
+    "projects": "프로젝트",
+    "month": "{month}: {count, plural, other {프로젝트 #개}}",
+    "createdIn": "{month}에 생성",
+    "clear": "지우기",
+    "none": "{month}에 생성된 프로젝트가 없습니다."
+  },
+  "status": {
+    "title": "상태별",
+    "description": "현재 분포",
+    "none": "아직 프로젝트가 없습니다",
+    "projects": "프로젝트",
+    "name": {
+      "ACTIVE": "활성",
+      "DEACTIVATED": "비활성",
+      "DELETED": "삭제됨"
+    },
+    "view": {
+      "ACTIVE": "활성 프로젝트 보기",
+      "DEACTIVATED": "비활성화된 프로젝트 보기",
+      "DELETED": "삭제된 프로젝트 보기"
+    }
+  },
+  "recent": {
+    "title": "최근 프로젝트",
+    "description": "마지막 업데이트순",
+    "viewAll": "모두 보기",
+    "none": "아직 프로젝트가 없습니다",
+    "createFirst": "첫 프로젝트 만들기",
+    "updated": "업데이트: {date}"
+  }
+}

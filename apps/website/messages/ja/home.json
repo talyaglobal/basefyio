@@ -1,0 +1,409 @@
+{
+  "meta": {
+    "ogTitle": "basefyio — オープンソースのデータベースプラットフォーム",
+    "description": "開発者向けBaaS：すべてのプロジェクトに専用のSQLデータベース、認証、ストレージ、自動生成のREST API、JS SDK、CLI。"
+  },
+  "common": {
+    "start": "プロジェクトを始める"
+  },
+  "status": {
+    "operational": "全システム正常",
+    "degraded": "一部システムで機能低下",
+    "down": "一部システム停止",
+    "unknown": "ステータス不明"
+  },
+  "hero": {
+    "title": "すべてのプロジェクトに<accent>専用のSQLデータベース</accent>",
+    "lead": "その上にREST API、ログイン、ファイルストレージ、リアルタイム、ドキュメントストア、ベクトル検索。ホスティング版を使うことも、同じコードを自社サーバーで動かすこともできます。",
+    "freePlan": "Freeプラン：{price}、プロジェクト{projects, plural, other {#件}}、データベース{database}。カード不要。",
+    "freePlanUncapped": "Freeプラン：{price}、プロジェクト{projects}、データベース{database}。カード不要。",
+    "freePlanNoCard": "Freeプランはカード不要です。",
+    "tabsLabel": "サンプルプロジェクトの機能",
+    "version": "バージョン <link>{version}</link>",
+    "licence": "ライセンス <link>サーバーはAGPL-3.0、クライアントはMIT</link>",
+    "views": {
+      "table": "テーブルエディター",
+      "sql": "SQLエディター"
+    },
+    "slides": {
+      "table": {
+        "label": "テーブル",
+        "alt": "サンプルプロジェクトtodo-appのテーブルエディター。todosテーブルの行が表示されています。",
+        "title": "データをテーブルで",
+        "text": "スプレッドシートのように行を閲覧、編集、追加できます。中身は本物のSQLデータベースです。"
+      },
+      "sql": {
+        "alt": "サンプルプロジェクトtodo-appのSQLエディター。クエリと実行結果が表示されています。",
+        "title": "ブラウザーでフルSQL",
+        "text": "クエリを書いて実行し、結果を確認。クライアントのインストールも接続設定も不要です。"
+      },
+      "rest": {
+        "alt": "サンプルプロジェクトtodo-appのREST APIページ。リクエストとレスポンスが表示されています。",
+        "title": "すべてのテーブルにAPI",
+        "text": "テーブルは作成した瞬間からRESTで読み書きできます。構築もデプロイも不要です。"
+      },
+      "auth": {
+        "label": "認証",
+        "alt": "サンプルプロジェクトtodo-appのログインプロバイダーのページ。Google、Microsoft、Apple、GitHub、GitLabが並んでいます。",
+        "title": "ログイン機能を内蔵",
+        "text": "ユーザー、セッション、ソーシャルプロバイダーがすべてのプロジェクトに備わっています。プロバイダーをオンにすれば、アプリで使えます。"
+      },
+      "storage": {
+        "label": "ストレージ",
+        "alt": "サンプルプロジェクトtodo-appのストレージバケット。アップロードされた3つのファイルがあります。",
+        "title": "ファイルもデータのそばに",
+        "text": "アップロードは非公開または公開のバケットに保存し、必要なときはリンクでファイルを共有できます。"
+      },
+      "realtime": {
+        "label": "リアルタイム",
+        "alt": "サンプルプロジェクトtodo-appのリアルタイムページ。todosテーブルがオンになり、ライブイベントが表示されています。",
+        "title": "変更をその場で反映",
+        "text": "テーブルでリアルタイムをオンにすると、行レベルセキュリティを適用したうえで、すべての挿入、更新、削除がアプリに届きます。"
+      },
+      "backup": {
+        "label": "バックアップ",
+        "alt": "サンプルプロジェクトtodo-appのバックアップとエクスポートのページ。バックアップの状態とエクスポートの選択肢が表示されています。",
+        "title": "復元できるバックアップ",
+        "text": "毎晩のバックアップはサーバー外にコピーされます。データベース、ユーザー、ファイルはいつでもエクスポートできます。"
+      },
+      "advisors": {
+        "label": "改善提案",
+        "alt": "サンプルプロジェクトtodo-appの「改善提案」ページ。セキュリティの指摘と推奨される修正が表示されています。",
+        "title": "問題が起きる前にチェック",
+        "text": "改善提案機能がスキーマを読み取ってセキュリティと速度の問題を検出し、それぞれを直すSQLを提示します。"
+      }
+    }
+  },
+  "editor": {
+    "menu": {
+      "data": "データ",
+      "sqlEditor": "SQLエディター",
+      "auth": "認証",
+      "storage": "ストレージ",
+      "realtime": "リアルタイム",
+      "flows": "フロー",
+      "backupExport": "バックアップと出力"
+    },
+    "sampleProject": "サンプルプロジェクト",
+    "sampleData": "サンプルデータ",
+    "rows": "{count, plural, other {#行}}",
+    "rls": "行レベルセキュリティ有効",
+    "addColumn": "カラム",
+    "addRow": "行",
+    "tableLabel": "{table}のサンプル行",
+    "run": "実行",
+    "queryLabel": "SQLクエリ",
+    "results": "結果",
+    "resultLabel": "クエリ結果のサンプル行",
+    "sameRequest": "{tool}で同じリクエスト"
+  },
+  "partners": {
+    "title": "パートナー",
+    "blurbs": {
+      "buildfyio": "どんなリポジトリも本番へ",
+      "nfyio": "SaaS向け開発者クラウド",
+      "payfyio": "統合決済API",
+      "authfyio": "パスキーとMFA対応の認証",
+      "envfyio": "セルフホスト型シークレット管理",
+      "gitfyio": "チーム向けGitホスティング",
+      "codefyio": "AIネイティブなコードエディター",
+      "sharefyio": "データベースをAPIとMCPに",
+      "excelfyio": "Excelをダッシュボードとアプリに",
+      "mcpfyio": "どんなリポジトリもMCPサーバーに"
+    }
+  },
+  "capabilities": {
+    "title": "1つのプロジェクトに、バックエンドのすべて",
+    "lead": "1つのダッシュボード、1つのSDK、1組のキーで、必要な部分だけを使えます。",
+    "docsLink": "ドキュメント",
+    "docsLinkLabel": "{name}のドキュメント",
+    "notIncludedTitle": "含まれないもの",
+    "notIncluded": "GraphQL、データベースcron、SAMLシングルサインオン、SMS認証コード。",
+    "limitsTitle": "機能ごとに知っておきたい上限",
+    "tableCaption": "プロジェクトの機能",
+    "tableSource": "料金と上限（ドキュメント）",
+    "columns": {
+      "capability": "機能",
+      "does": "できること",
+      "worthKnowing": "注意点"
+    },
+    "databaseCell": "共有サーバー上に、プロジェクトごとの専用データベースとログインロール。SQLエディター、ブランチ、行レベルセキュリティ、テーブルと関数のREST API。",
+    "functionsCell": "サーバーで動く独自のTypeScript：Webhook、定期ジョブ、トリガー、秘密鍵が必要な呼び出し。プロジェクトごとに順次開放しています。",
+    "items": {
+      "database": {
+        "name": "データベース",
+        "does": "共有サーバー上に、プロジェクトごとの専用データベースとログインロール。SQLエディター、ブランチ、行レベルセキュリティ。",
+        "worthKnowing": "v5.4.6以降に作成したプロジェクトのステートメントタイムアウトは60秒。"
+      },
+      "restApi": {
+        "name": "REST API",
+        "does": "テーブルと関数をHTTPで利用：フィルター、並べ替え、ページング、upsert、rpc。",
+        "worthKnowing": "1リクエストあたり最大1,000行。JSONのみ。OpenAPI記述はまだありません。"
+      },
+      "auth": {
+        "name": "認証",
+        "does": "メールとパスワード、マジックリンク、匿名ログイン、8種のOAuthプロバイダー、パスキー、第2要素としてのTOTP。",
+        "worthKnowing": "各OAuthプロバイダーとパスキーは、プロジェクトごとに有効化します。"
+      },
+      "functions": {
+        "name": "関数",
+        "does": "サーバーで動く独自のTypeScript：Webhook、定期ジョブ、トリガー、秘密鍵が必要な呼び出し。",
+        "worthKnowing": "プロジェクトごとに順次開放中。すべてのプランに、各プランの上限まで含まれます。"
+      },
+      "storage": {
+        "name": "ストレージ",
+        "does": "公開・非公開バケット、署名付きURL、画像変換、再開可能なアップロード。",
+        "worthKnowing": "署名付きダウンロードURLの有効期間は60秒〜7日間。"
+      },
+      "realtime": {
+        "name": "リアルタイム",
+        "does": "Server-Sent Eventsによるデータベースの変更通知、ブロードキャスト、プレゼンス。",
+        "worthKnowing": "プレゼンスの一覧は最大1,000メンバー。フィルターは1サブスクリプションあたり4つ。"
+      },
+      "documents": {
+        "name": "ドキュメントストア",
+        "does": "テーブルと並べて使えるJSONドキュメントのコレクション。",
+        "worthKnowing": "1クエリあたりデフォルト50件、最大1,000件。1ドキュメントあたり10 MB。"
+      },
+      "vectors": {
+        "name": "AIとベクトル",
+        "does": "データベース内のベクトルカラムと検索、自分のプロバイダーキーを使う埋め込みと検索拡張。",
+        "worthKnowing": "プロバイダーのキーはご自身で用意します。"
+      },
+      "flows": {
+        "name": "フロー",
+        "does": "スケジュールやWebhookで起動する実行。",
+        "worthKnowing": "現在のアクション：ログ、HTTPリクエスト、読み取り専用SQL。"
+      },
+      "backups": {
+        "name": "バックアップ",
+        "does": "全プランで、稼働中のすべてのプロジェクトを毎晩アーカイブ。14日間保管し、ダッシュボードから復元。",
+        "worthKnowing": "削除したプロジェクトは24時間ごみ箱に残ります。"
+      }
+    }
+  },
+  "snippets": {
+    "rls": "行レベルセキュリティ有効",
+    "tableLabel": "{table}のサンプル行",
+    "sqlEditor": "SQLエディター",
+    "policyLabel": "行レベルセキュリティのポリシー",
+    "signInCardLabel": "ログインカードのサンプル：GoogleかGitHubで続行、またはメールに届く6桁のコードを使用",
+    "signInTitle": "{project}にログイン",
+    "sampleApp": "サンプルアプリ",
+    "continueWith": "{provider}で続行",
+    "orCode": "またはメールのコードで",
+    "functionLabel": "関数",
+    "deployLabel": "関数をデプロイして呼び出す",
+    "bucketPrivate": "非公開",
+    "signedUrl": "署名付きURL",
+    "signedUrlRange": "60秒〜7日間",
+    "signedUrlLabel": "署名付きURLを作成",
+    "serverSentEvents": "Server-Sent Events",
+    "presenceLabel": "3人がオンライン（サンプル）",
+    "eventsLabel": "イベント（サンプル）",
+    "documentLabel": "ドキュメントのサンプル",
+    "searchQuery": "「パスワードを再設定したい」",
+    "vectorsLabel": "保存されたベクトルを点で表示。クエリの点は最も近い3点と線で結ばれています",
+    "resultsLabel": "近い順の結果（サンプル）",
+    "resultReset": "パスワードを再設定するには、設定を開き…",
+    "resultEmail": "アカウントのメールアドレスを変更…",
+    "resultTwoFactor": "ログインの2段階認証を有効にする…",
+    "distance": "距離 {value}",
+    "flowLabel": "フローのサンプルと直近の実行",
+    "trigger": "トリガー",
+    "action": "アクション {number, number}",
+    "backupsLabel": "14回分の夜間バックアップ。そのうち1つを復元ポイントに選択",
+    "nightlyBackup": "夜間バックアップ",
+    "restorePoint": "復元ポイント",
+    "nightlyKept": "毎晩実行、保管期間",
+    "keptDays": "{days, plural, other {#日間}}",
+    "restoreTo": "復元先",
+    "newProject": "新しいプロジェクト"
+  },
+  "agents": {
+    "title": "コーディングエージェントにバックエンドを任せる",
+    "lead": "Claude Code、Cursor、その他のMCPクライアントを接続できます。許可した範囲で、スキーマの読み取り、SQLの実行、マイグレーションの適用、関数のデプロイができます。",
+    "rules": {
+      "token": {
+        "title": "できる範囲はトークンで決まる",
+        "text": "ツールごとに権限が必要です。トークンの権限に含まれないツールはエージェントの一覧に表示されず、権限は呼び出しのたびに再確認されます。"
+      },
+      "readOnly": {
+        "title": "読み取り専用は、本当に読み取り専用",
+        "text": "読み取りクエリは、必ずロールバックされる読み取り専用トランザクションで実行されます。そのため、関数内に隠れた書き込みも失敗します。"
+      },
+      "migrations": {
+        "title": "危険なマイグレーションは停止して確認",
+        "text": "データを削除する可能性のあるマイグレーションは、エージェントが確認を示すまで拒否されます。拒否の応答は、まずユーザーに確認するようエージェントに伝えます。"
+      },
+      "audit": {
+        "title": "すべての呼び出しを記録",
+        "text": "監査ログには、トークン、ツール、プロジェクト、結果が残ります。"
+      }
+    },
+    "connect": "エージェントを接続",
+    "clientLabel": "MCPクライアント",
+    "toolsTitle": "読み取り専用トークンでエージェントに見えるもの",
+    "toolsSome": "ツールの一部",
+    "tools": {
+      "describe_table": "カラム、型、キー",
+      "query_sql": "読み取り専用の文を1つ実行",
+      "search_docs": "ドキュメントを検索",
+      "apply_migration": "マイグレーションを実行して記録",
+      "update_rows": "条件に一致する行を変更"
+    },
+    "available": "利用可",
+    "hidden": "非表示<detail>（{permission}が必要）</detail>"
+  },
+  "worksWith": {
+    "title": "いつものスタックからクエリ",
+    "lead": "テーブルを作成し、<package>{name}</package>でアプリから読み取れます。API層を書く必要はなく、各ユーザーに何が見えるかは行レベルセキュリティが決めます。",
+    "guidesLabel": "連携ガイド",
+    "allGuides": "すべての連携ガイド",
+    "codeLabel": "フレームワーク"
+  },
+  "moveIn": {
+    "title": "今あるデータを持ち込む",
+    "supabase": {
+      "title": "Supabaseから",
+      "text": "スキーマ、データ、ユーザーをインポートでき、ユーザーのIDは変わりません。データベースのパスワードを指定すれば、ユーザーのパスワードもそのまま引き継げます。",
+      "link": "移行ガイド"
+    },
+    "database": {
+      "title": "他のデータベースから",
+      "text": "PostgreSQL、MySQL、MariaDB、SQL Server、MongoDB、Couchbase、Appwrite、PocketBaseに対応（移行元がチームで有効な場合）。移行元は読み取るだけです。",
+      "link": "新規プロジェクトから始める"
+    },
+    "file": {
+      "title": "ファイルから",
+      "text": "CSV、Excel、JSONファイルをテーブルに読み込むか、Sheet to Appでスプレッドシート全体をテーブルに変換できます。",
+      "link": "ファイルをインポート"
+    }
+  },
+  "testimonials": {
+    "title": "basefyioで開発している方々の声"
+  },
+  "showcase": {
+    "title": "現在のダッシュボード",
+    "lead": "テーブル、クエリ、プロジェクトの概要をひとつの場所で。ご自身の画面は<link>ダッシュボード</link>にログインして確認できます。",
+    "tabsLabel": "ダッシュボードの画面",
+    "captured": "{date}にダッシュボードv{version}からキャプチャ。",
+    "caption": "テスト用プロジェクトで、顧客データは含まれません。",
+    "views": {
+      "tables": {
+        "label": "テーブルエディター",
+        "alt": "テスト用プロジェクトのテーブルエディター：左にテーブル一覧、右に選択したテーブルの行。"
+      },
+      "sql": {
+        "label": "SQLエディター",
+        "alt": "テスト用プロジェクトのSQLエディター：information_schemaへのクエリと結果のグリッド。"
+      },
+      "overview": {
+        "label": "プロジェクトの概要",
+        "alt": "テスト用プロジェクトの概要ページ：ステータス、直近のインポート、連携、データスナップショット、リソース。"
+      }
+    }
+  },
+  "hosting": {
+    "title": "当社のホスティング、または自社サーバーで",
+    "hosted": {
+      "title": "ホスティング版",
+      "text": "サーバー、アップデート、バックアップは当社が運用します。",
+      "start": "始め方",
+      "startValue": "ダッシュボードでプロジェクトを作成します。Freeプランはカード不要です。",
+      "backups": "バックアップ",
+      "backupsValue": "稼働中の全プロジェクトを毎晩、14日間保管",
+      "bill": "料金",
+      "billValue": "月額固定。上限を超えた使用量が加算されることはありません。",
+      "statusLink": "現在のステータスと履歴"
+    },
+    "selfHosted": {
+      "title": "セルフホスト版",
+      "text": "同じコードを自社サーバーで動かせます。",
+      "install": "自社サーバーにインストール",
+      "copySubject": "インストールコマンド",
+      "needs": "要件",
+      "needsValue": "Compose 2.24以降を備えたDocker Engine、git、bash 4以降",
+      "server": "サーバーとダッシュボード",
+      "clients": "SDK、CLI、その他のクライアント",
+      "docs": "セルフホストのドキュメント"
+    },
+    "clients": {
+      "title": "クライアント",
+      "sdkDocs": "SDKドキュメント",
+      "mcp": "MCPサーバー",
+      "platformApi": "プラットフォームAPIの一部です。<link>ドキュメント</link>",
+      "unpublished": "リポジトリにありますが、レジストリにはまだ公開していません。"
+    }
+  },
+  "pricing": {
+    "title": "料金",
+    "lead": "上限はプロジェクトごとではなく、組織全体に適用されます。",
+    "compare": "すべての上限を比較",
+    "unavailable": "現在、プラン情報を表示できません。<link>{path}</link>をご覧ください。"
+  },
+  "shipped": {
+    "title": "最近のリリース",
+    "lead": "直近5件のリリースを新しい順に。",
+    "read": "変更履歴を読む",
+    "source": "変更履歴",
+    "unavailable": "現在、リリース一覧を表示できません。<link>変更履歴</link>をご覧ください。"
+  },
+  "faq": {
+    "title": "よくある質問",
+    "items": {
+      "whatIs": {
+        "question": "basefyioとは何ですか？",
+        "answer": "basefyioは開発者向けのバックエンドプラットフォームです。各プロジェクトには、共有データベースサーバー上の専用SQLデータベースとログインロール、専用の認証レルム、ファイルストレージ、リアルタイム、自動生成されるREST API、さらにJavaScript SDKとCLIが用意されます。ホスティング版を使うことも、自社サーバーで動かすこともできます。"
+      },
+      "getStarted": {
+        "question": "basefyioはどうやって始めますか？",
+        "answer": "ホスティング版のダッシュボードに登録してプロジェクトを作成し、anonキーとserviceキーを取得してから、basefyio-js SDK（''{sdkInstall}''）で接続します。ターミナルからプロジェクトを管理するには、''{cliInstall}''でCLIをインストールします。basefyioを自分で運用する場合は、リポジトリのインストーラーを使います。"
+      },
+      "isFree": {
+        "question": "basefyioは無料ですか？",
+        "answer": "はい。Freeプランは{price}で、プロジェクト{projects, plural, other {#件}}と{databaseGb, number} GBのデータベースが含まれ、カードは不要です。有料プランでは、プロジェクト数、ストレージ、データベースサイズ、チームメンバー数、APIリクエスト数の上限が引き上げられます。セルフホストは無料です。"
+      },
+      "cost": {
+        "question": "basefyioの料金はいくらですか？",
+        "answer": "Freeプランは{freePrice}です。Proは月額{proPrice}です（ローンチ特別価格。ローンチ価格の終了後は通常価格の月額{proRegularPrice}が適用されます）。Enterpriseは月額{enterprisePrice}からです（ローンチ特別価格。通常の開始価格は月額{enterpriseRegularPrice}）。上限は組織単位で計算され、プランを超えた使用量が請求に加算されることはありません。セルフホストは無料です。"
+      },
+      "migrate": {
+        "question": "既存のデータベースをbasefyioに移行できますか？",
+        "answer": "はい。新しいプロジェクトを作成してMigration from other databases（他のデータベースからの移行）を選ぶと、データがあるサーバーに直接接続し、basefyioがスキーマとデータを新しいプロジェクトにコピーします。移行元は変更されません。Supabaseのプロジェクトは直接インポートできます。PostgreSQL、MySQLとMariaDB、SQL Server、MongoDB、Couchbase、Appwrite、PocketBaseからの直接移行は、インストール環境またはチームで移行元が有効になっている場合に利用できます。移行元の認証情報はTLSで送信され、移行の実行中のみ暗号化して保持し、完了時に消去します。プロジェクトと一緒に保存されることはありません。"
+      },
+      "database": {
+        "question": "データベースはどういう仕組みですか？",
+        "answer": "各プロジェクトには、プラットフォームの共有データベースサーバー上に専用のSQLデータベースとログインロールが用意されます。単一のプロジェクト専用に確保されるCPUやメモリはありません。クエリは、REST API、basefyio-js SDK、ダッシュボードのSQLエディター、またはコネクションプーラー経由の直接接続で実行できます。"
+      },
+      "auth": {
+        "question": "basefyioでユーザー認証はどう行いますか？",
+        "answer": "各プロジェクトには専用の認証レルムがあり、メールとパスワード、マジックリンク、匿名ログイン、パスキー、8種のOAuthプロバイダー（Google、Microsoft、Apple、GitHub、GitLab、LinkedIn、Facebook、Twitter）を利用でき、それぞれプロジェクトごとに有効化します。認証アプリ（TOTP）は第2要素として使えます。SDKはアカウント登録、ログイン、セッションに対応しています。"
+      },
+      "selfHost": {
+        "question": "basefyioはセルフホストできますか？",
+        "answer": "はい。リポジトリをクローンして{installScript}を実行すると、プラットフォームAPIとダッシュボードを含むスタック全体がDocker Composeでセットアップされます。Compose 2.24以降を備えたDocker Engine、git、bash 4以降が必要です。"
+      },
+      "run": {
+        "question": "basefyioはどうやって運用できますか？",
+        "answer": "当社が運用するホスティング版のbasefyioを利用できます。公開リポジトリのインストーラーを使い、Docker Composeで自社サーバー上で動かすこともできます。"
+      },
+      "quality": {
+        "question": "basefyioの品質は？",
+        "answer": "basefyioは一般提供中のバックエンドプラットフォームです。すべてのプロジェクトに専用のSQLデータベースとログインロール、ログイン、ファイルストレージ、リアルタイム、REST APIがあり、JavaScript SDKとCLIも提供しています。サーバーはオープンソース（AGPL-3.0-or-later）、クライアントライブラリはMITライセンスなので、コードを読んで確かめられます。"
+      },
+      "startups": {
+        "question": "スタートアップにおすすめのデータベースソフトウェアは？",
+        "answer": "SQLデータベースに加えて認証、ストレージ、APIが必要なスタートアップなら、これらがまとめてセットアップされているバックエンドプラットフォームが最も時間を節約できます。各プロジェクトを専用データベースにしたい場合や、同じコードを自社サーバーで動かす選択肢がほしい場合は、basefyioが適しています。"
+      },
+      "smallBusiness": {
+        "question": "小規模企業向けの手頃なデータベースソフトウェアは？",
+        "answer": "技術面の支援がある小規模企業は、無料で始められます。basefyioのFreeプランは{freePrice}、Proは月額{proPrice}で、プロジェクト{proProjects, plural, other {#件}}と{proDatabaseGb, number} GBのデータベースが含まれます。スタッフがコードを書かずにスプレッドシート感覚で使えるツールが必要な場合は、AirtableやNotionのデータベースのほうが始めやすいですが、料金はユーザー数単位です。"
+      },
+      "tracking": {
+        "question": "プロジェクト管理に最適なデータベースアプリは？",
+        "answer": "非技術系チームの日々のタスク管理には、ClickUp、Notion、Airtableのような既製ツールが最適です。SQLデータベース上に独自の管理ツールをつくりたい場合は、basefyioが適しています。CSV、Excel、JSONファイルをテーブルにインポートでき、REST APIを使ってツールから読み書きできます。"
+      }
+    }
+  }
+}

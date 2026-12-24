@@ -1,0 +1,105 @@
+{
+  "questions": {
+    "building": {
+      "prompt": "무엇을 만드시나요?",
+      "options": {
+        "crm": "CRM / 영업 관리",
+        "inventory": "재고 관리 시스템",
+        "erp": "ERP / 회계 / 인사",
+        "marketplace": "마켓플레이스 / 이커머스",
+        "saas": "SaaS 애플리케이션",
+        "cms": "콘텐츠 관리(CMS)",
+        "ai": "AI 애플리케이션 / 지식 베이스",
+        "analytics": "분석 / 대시보드",
+        "files": "파일 / 문서 라이브러리",
+        "other": "기타"
+      }
+    },
+    "users": {
+      "prompt": "누가 사용하나요?",
+      "options": {
+        "me": "나 혼자",
+        "smallTeam": "소규모 팀",
+        "department": "부서 전체",
+        "company": "회사 전체",
+        "customers": "고객 / 최종 사용자"
+      }
+    },
+    "structure": {
+      "prompt": "데이터를 가장 잘 설명하는 것은 무엇인가요?",
+      "options": {
+        "tables": "주로 테이블과 스프레드시트",
+        "flexible": "유동적으로 바뀌는 필드가 있는 양식",
+        "connected": "서로 많이 연결된 관계",
+        "files": "대용량 파일과 문서",
+        "timeSeries": "시계열 / 측정 데이터",
+        "mix": "위 항목의 혼합"
+      }
+    },
+    "priority": {
+      "prompt": "가장 중요한 것은 무엇인가요?",
+      "options": {
+        "reliable": "신뢰할 수 있는 레코드, 트랜잭션, 일관성",
+        "iteration": "빠른 반복과 유연한 스키마",
+        "reporting": "보고서, 대시보드, 집계",
+        "search": "콘텐츠 전반 검색",
+        "files": "파일 저장 및 공유",
+        "collaboration": "협업"
+      }
+    },
+    "scale": {
+      "prompt": "데이터가 얼마나 될 것으로 예상하나요?",
+      "options": {
+        "under10k": "레코드 10,000개 미만",
+        "upTo1m": "10,000 ~ 1,000,000개",
+        "upTo100m": "1,000,000 ~ 100,000,000개",
+        "over100m": "100,000,000개 초과"
+      }
+    }
+  },
+  "templates": {
+    "CRM": "CRM 스타터",
+    "Inventory": "재고 관리 스타터",
+    "ERP": "ERP 스타터",
+    "Marketplace": "마켓플레이스 스타터",
+    "SaaS": "SaaS 스타터",
+    "CMS": "CMS 스타터",
+    "AI": "AI 지식 스타터",
+    "Analytics": "분석 스타터",
+    "Files": "파일 라이브러리 스타터",
+    "General": "범용 스타터"
+  },
+  "recommendation": {
+    "relationalTitle": "관계형 데이터베이스",
+    "documentTitle": "문서 데이터베이스",
+    "describedTables": "데이터를 ‘{answer}’(이)라고 설명하셨으며, 이는 잘 정의된 테이블에 적합합니다.",
+    "stableShape": "답변을 보면 레코드 형태가 안정적이어서 잘 정의된 테이블에 적합합니다.",
+    "transactions": "신뢰할 수 있는 레코드와 일관성이 필요하며, 이는 이 모델의 강점입니다.",
+    "connected": "레코드 간 연결이 많아, 관련 테이블로 그 관계를 깔끔하게 표현할 수 있습니다.",
+    "reporting": "보고서나 시계열 데이터를 중시하며, 이는 구조화된 테이블에서 효율적으로 처리됩니다.",
+    "describedChanging": "데이터를 ‘{answer}’(이)라고 설명하셨으므로 필드가 시간이 지나며 바뀝니다.",
+    "variableShape": "{count, select, 0 {답변을 보면 레코드 형태가 다양할 수 있어 문서가 적합합니다.} 1 {답변 ‘{first}’에 따르면 레코드 형태가 다양할 수 있어 문서가 적합합니다.} 2 {답변 ‘{first}’, ‘{second}’에 따르면 레코드 형태가 다양할 수 있어 문서가 적합합니다.} 3 {답변 ‘{first}’, ‘{second}’, ‘{third}’에 따르면 레코드 형태가 다양할 수 있어 문서가 적합합니다.} other {답변 ‘{first}’, ‘{second}’, ‘{third}’, ‘{fourth}’에 따르면 레코드 형태가 다양할 수 있어 문서가 적합합니다.}}",
+    "flexible": "유연한 문서 모델을 사용하면 마이그레이션 없이 형태를 발전시킬 수 있습니다.",
+    "search": "콘텐츠 전반 검색을 원하시면, 프로젝트를 만든 후 AI 임베딩(pgvector)을 사용 설정해 의미 검색을 하세요.",
+    "scaleLarge": "모든 프로젝트에는 자체 데이터베이스가 있습니다. 이 정도 규모라면 인덱스, 파티셔닝, 아카이빙을 계획하고 플랜의 스토리지 한도를 확인하세요.",
+    "scaleMedium": "적절한 인덱스가 있으면 이 규모는 프로젝트의 자체 데이터베이스로 충분히 처리할 수 있습니다.",
+    "scaleSmall": "이 규모는 단일 프로젝트로 충분하며, 시작할 때 별도의 확장은 필요 없습니다.",
+    "filesNote": "참고: 대용량 파일(PDF, 이미지, 동영상)은 프로젝트의 스토리지에 넣고, 데이터베이스에는 파일 메타데이터와 링크를 보관하세요.",
+    "documentAlternative": "문서 모델 — 필드가 자주 바뀌거나 레코드마다 모양이 다를 수 있을 때.",
+    "relationalAlternative": "관계형 모델 — 데이터가 고정된 형태로 정착되고 조인이나 엄격한 규칙이 필요할 때."
+  },
+  "view": {
+    "recommends": "basefyio의 추천",
+    "suggestedTemplate": "추천 템플릿",
+    "starterTables": "시작 테이블:",
+    "starterCollections": "시작 컬렉션:",
+    "scale": "<label>규모:</label> {text}",
+    "alternative": "<label>대안:</label> {text}",
+    "startOver": "처음부터 다시",
+    "use": "이것 사용 — 계속",
+    "back": "뒤로",
+    "advisor": "basefyio 어드바이저",
+    "progress": "{step} / {total}",
+    "footer": "어려운 데이터베이스 용어 없이 맞는 것만 고르세요. 나중에 모두 바꿀 수 있습니다."
+  }
+}

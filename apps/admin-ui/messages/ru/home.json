@@ -1,0 +1,77 @@
+{
+  "title": "Обзор",
+  "description": "Активность вашей команды с первого взгляда.",
+  "sheetToApp": "Sheet to App",
+  "sheetToAppHint": "Превратить файл Excel или CSV в таблицы базы данных проекта",
+  "newProject": "Новый проект",
+  "teamSwitched": "Выполнено переключение на другую команду: предыдущая была недоступна.",
+  "scope": {
+    "all": "{org, select, organization {Все организации} other {Все команды}}",
+    "select": "{org, select, organization {Выберите организацию} other {Выберите команду}}",
+    "none": "{org, select, organization {Организации не найдены.} other {Команды не найдены.}}"
+  },
+  "search": {
+    "placeholder": "Поиск проектов во всех ваших командах...",
+    "clear": "Очистить поиск",
+    "loading": "Загрузка проектов…",
+    "noMatch": "Нет проектов с таким названием.",
+    "none": "В ваших командах пока нет проектов."
+  },
+  "loading": "Загрузка проектов",
+  "stats": {
+    "total": "Всего проектов",
+    "byStatus": {
+      "ACTIVE": "{count, plural, one {# активный} few {# активных} many {# активных} other {# активных}}",
+      "PAUSED": "{count, plural, one {# деактивирован} few {# деактивировано} many {# деактивировано} other {# деактивировано}}",
+      "DEACTIVATED": "{count, plural, one {# деактивирован} few {# деактивировано} many {# деактивировано} other {# деактивировано}}",
+      "DELETED": "{count, plural, one {# удалён} few {# удалено} many {# удалено} other {# удалено}}",
+      "PROVISIONING": "{count, plural, one {# создаётся} few {# создаются} many {# создаются} other {# создаются}}",
+      "FAILED": "{count, plural, one {# с ошибкой} few {# с ошибкой} many {# с ошибкой} other {# с ошибкой}}"
+    },
+    "active": "Активные проекты",
+    "activeShare": "{percent} % от всех",
+    "members": "Участники команды",
+    "owners": "{count, plural, one {# владелец} few {# владельца} many {# владельцев} other {# владельца}} · активная команда",
+    "activeTeam": "активная команда",
+    "thisMonth": "За этот месяц",
+    "trend": {
+      "more": "↑ больше, чем в прошлом месяце",
+      "less": "↓ меньше, чем в прошлом месяце",
+      "same": "Как в прошлом месяце",
+      "none": "В прошлом месяце — ни одного"
+    }
+  },
+  "creation": {
+    "title": "Создание проектов",
+    "description": "Последние 6 месяцев",
+    "projects": "Проекты",
+    "month": "{month}: {count, plural, one {# проект} few {# проекта} many {# проектов} other {# проекта}}",
+    "createdIn": "Созданы: {month}",
+    "clear": "Сбросить",
+    "none": "Проекты не создавались: {month}."
+  },
+  "status": {
+    "title": "По статусам",
+    "description": "Текущее распределение",
+    "none": "Проектов пока нет",
+    "projects": "Проекты",
+    "name": {
+      "ACTIVE": "Активные",
+      "DEACTIVATED": "Деактивированы",
+      "DELETED": "Удалены"
+    },
+    "view": {
+      "ACTIVE": "Показать активные проекты",
+      "DEACTIVATED": "Показать деактивированные проекты",
+      "DELETED": "Показать удалённые проекты"
+    }
+  },
+  "recent": {
+    "title": "Недавние проекты",
+    "description": "Последние изменения",
+    "viewAll": "Смотреть все",
+    "none": "Проектов пока нет",
+    "createFirst": "Создать первый проект",
+    "updated": "Изменён {date}"
+  }
+}

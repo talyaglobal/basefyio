@@ -94,6 +94,8 @@ model User {
   /// Set when ROOT deactivates the account (Keycloak user disabled), cleared when it is activated again.
   /// Platform API tokens (`bf_pat_`) of a deactivated account are refused while it is set.
   disabledAt            DateTime? @map("disabled_at") @db.Timestamptz(6)
+  /// Interface language the user chose, a code of packages/i18n (e.g. "pt-BR"). NULL = no choice yet: detected per request.
+  locale                String?
   createdAt             DateTime  @default(now()) @map("created_at")
 
   activeTeam       Team?             @relation("ActiveTeam", fields: [activeTeamId], references: [id])
@@ -105,8 +107,44 @@ model User {
   feedbackComments FeedbackComment[]
   feedbackEvents   FeedbackEvent[]
   notifications    Notification[]
+  devices          Device[]
 
   @@map("users")
+}
+
+/// A phone or tablet signed in to the basefyio mobile app. Written at mobile sign-in; signing out sets revoked_at.
+model Device {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  /// ios or android.
+  platform        String    @db.VarChar(16)
+  /// Chosen by the app; shown to the user, never trusted.
+  name            String    @db.VarChar(64)
+  model           String?   @db.VarChar(64)
+  osVersion       String?   @map("os_version") @db.VarChar(64)
+  appVersion      String    @map("app_version") @db.VarChar(32)
+  locale          String?   @db.VarChar(64)
+  timezone        String?   @db.VarChar(64)
+  pushToken       String?   @map("push_token")
+  /// SHA-256 of push_token, hex. Indexed in its place: a long token does not fit in an index entry. One row that is
+  /// not revoked per value: constraint devices_live_push_token_excl, which Prisma cannot express.
+  pushTokenHash   String?   @map("push_token_hash") @db.Char(64)
+  /// sandbox or production (APNs).
+  pushEnvironment String?   @map("push_environment") @db.VarChar(16)
+  /// Owner of the session in Keycloak. Can differ from user_id, which JwtStrategy may have matched by e-mail.
+  keycloakUserId  String    @map("keycloak_user_id")
+  /// The device's own Keycloak offline session. No browser and no other device has it.
+  sessionId       String    @map("session_id")
+  lastSeenAt      DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([keycloakUserId])
+  @@index([pushTokenHash])
+  @@map("devices")
 }
 
 /// One row per user and changelog entry announced to them by mail, so a re-run never sends the same entry twice.
@@ -280,6 +318,8 @@ model TeamInvite {
   invitedEmail  String?      @map("invited_email")
   invitedById   String       @map("invited_by_id")
   status        InviteStatus @default(PENDING)
+  /// Language of the invitation mail when the inviter's page stated one (packages/i18n code).
+  locale        String?
   createdAt     DateTime     @default(now()) @map("created_at")
 
   team        Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
@@ -1009,12 +1049,16 @@ model Feedback {
 }
 
 /// Bell notifications. dedupeKey (the realtime eventId) makes a push seen by several tabs one row.
+/// title and message are the English text; kind and params say the same as data, for the dashboard to write it in the
+/// reader's language (null: a row from before they existed).
 model Notification {
   id        String    @id @default(uuid())
   userId    String    @map("user_id")
   type      String
   title     String
   message   String
+  kind      String?
+  params    Json?
   href      String?
   dedupeKey String?   @map("dedupe_key")
   readAt    DateTime? @map("read_at")
@@ -2741,6 +2785,8 @@ model PlatformStatusSubscriber {
   confirmedAt    DateTime? @map("confirmed_at")
   unsubscribedAt DateTime? @map("unsubscribed_at")
   lastNotifiedAt DateTime? @map("last_notified_at")
+  /// Language of the page the address subscribed on (packages/i18n code). NULL = English.
+  locale         String?
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
@@ -2888,6 +2934,8 @@ model ProjectS3Key {
 model StorageBucketOwner {
   physicalName String   @id @map("physical_name")
   projectId    String   @map("project_id")
+  /// The name the bucket was created with; null = read it from the physical name (buckets made before the column).
+  name         String?
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([projectId])
@@ -3201,6 +3249,8 @@ model JobApplication {
   retainUntil          DateTime             @map("retain_until")
   ipHash               String?              @map("ip_hash") @db.VarChar(64)
   userAgent            String?              @map("user_agent") @db.VarChar(300)
+  /// Language of the page the application was sent from (packages/i18n code). NULL = English.
+  locale               String?
   createdAt            DateTime             @default(now()) @map("created_at")
   updatedAt            DateTime             @updatedAt @map("updated_at")
 

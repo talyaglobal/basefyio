@@ -50,6 +50,10 @@ func FormatValue(v any) string {
 		return "false"
 	case time.Time:
 		return x.Format(time.RFC3339Nano)
+	case float64: // JSON numbers are float64; Sprint would send 1e+06, which an integer column refuses
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case float32:
+		return strconv.FormatFloat(float64(x), 'f', -1, 32)
 	default:
 		return fmt.Sprint(v)
 	}
@@ -109,8 +113,12 @@ func newQuery(h *httpClient, table string) *Query {
 
 // Select reads rows. columns is passed through verbatim, so embedded relations
 // such as "id,author:users(name)" work as the data API defines them.
+// After Insert, Update or Delete it does not turn the write into a read: it
+// names the columns the write returns.
 func (q *Query) Select(columns string) *Query {
-	q.op = "select"
+	if q.op != "select" {
+		q.prefer = "return=representation"
+	}
 	q.cols = strings.TrimSpace(columns)
 	if q.cols == "" {
 		q.cols = "*"
@@ -141,6 +149,7 @@ func (q *Query) Returning(r Returning) *Query {
 
 func (q *Query) write(op string, body any) *Query {
 	q.op = op
+	q.cols = "*"
 	q.body = body
 	q.prefer = "return=representation"
 	return q
@@ -293,10 +302,12 @@ func (q *Query) Single() *Query {
 // Params is the query string as ordered key/value pairs.
 func (q *Query) Params() [][2]string {
 	var p [][2]string
-	if q.op == "select" {
+	if q.op == "select" || q.cols != "*" {
 		p = append(p, [2]string{"select", q.cols})
 	}
-	p = append(p, q.filters...)
+	if q.op != "insert" {
+		p = append(p, q.filters...)
+	}
 	if q.op == "select" {
 		if len(q.order) > 0 {
 			p = append(p, [2]string{"order", strings.Join(q.order, ",")})
@@ -316,6 +327,9 @@ func (q *Query) Execute() (*Result, error) {
 	if q.err != nil {
 		return nil, q.err
 	}
+	if (q.op == "update" || q.op == "delete") && (q.offset != nil || (q.limit != nil && !q.single)) {
+		return nil, newError("Limit, Offset and Range do not apply to an %s: it changes every row the filters match", q.op)
+	}
 	vals := url.Values{}
 	for _, kv := range q.Params() {
 		vals.Add(kv[0], kv[1])
@@ -331,7 +345,7 @@ func (q *Query) Execute() (*Result, error) {
 	case "select":
 		err = q.http.doJSON(request{method: "GET", path: path, query: vals}, &raw)
 	case "insert":
-		err = q.http.doJSON(request{method: "POST", path: path, json: q.body, headers: headers}, &raw)
+		err = q.http.doJSON(request{method: "POST", path: path, query: vals, json: q.body, headers: headers}, &raw)
 	case "update":
 		err = q.http.doJSON(request{method: "PATCH", path: path, query: vals, json: q.body, headers: headers}, &raw)
 	default:

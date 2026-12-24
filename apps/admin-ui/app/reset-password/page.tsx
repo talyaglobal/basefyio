@@ -4,20 +4,23 @@ import { useState, Suspense, useEffect } from 'react';
 import { AuthShell } from '@/components/auth-shell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
+import { errorText } from '@/lib/i18n/error-text';
 import { setTokens, startProactiveRefresh } from '@/lib/auth';
 import { passwordChangeFollowUp } from '@/lib/session-end';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
-import {
-  PLATFORM_PASSWORD_RULES,
-  validatePlatformPassword,
-} from '@/lib/password-policy';
+import { validatePlatformPassword } from '@/lib/password-policy';
 
 function ResetPasswordForm() {
+  const t = useTranslations('auth.resetPassword');
+  const tErrors = useTranslations('errors');
+  const tSessions = useTranslations('common.sessions');
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
@@ -57,14 +60,13 @@ function ResetPasswordForm() {
     return (
       <div className="space-y-4 text-center">
         <p className="text-sm text-destructive">
-          Invalid or missing reset token. Please request a new password reset
-          link.
+          {t('missingToken')}
         </p>
         <Link
           href="/forgot-password"
           className="inline-flex items-center gap-1 text-sm font-medium text-link hover:underline"
         >
-          Request new link
+          {t('requestNewLink')}
         </Link>
       </div>
     );
@@ -74,7 +76,7 @@ function ResetPasswordForm() {
     return (
       <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
-        <p>Checking your reset link…</p>
+        <p>{t('checkingLink')}</p>
       </div>
     );
   }
@@ -83,14 +85,13 @@ function ResetPasswordForm() {
     return (
       <div className="space-y-4 text-center">
         <p className="text-sm text-destructive">
-          This reset link is invalid, expired, or has already been used. For
-          security, links only work for a limited time and only once.
+          {t('badLink')}
         </p>
         <Link
           href="/forgot-password"
           className="inline-flex items-center gap-1 text-sm font-medium text-link hover:underline"
         >
-          Request a new link
+          {t('requestAnotherLink')}
         </Link>
       </div>
     );
@@ -100,13 +101,13 @@ function ResetPasswordForm() {
     e.preventDefault();
 
     if (password !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error(t('error.mismatch'));
       return;
     }
 
     const pwdError = validatePlatformPassword(password);
     if (pwdError) {
-      toast.error(pwdError);
+      toast.error(t(`error.${pwdError}`));
       return;
     }
 
@@ -115,19 +116,19 @@ function ResetPasswordForm() {
     try {
       const result = await api.auth.resetPassword(token!, password);
       const { warning } = passwordChangeFollowUp(result);
-      if (warning) toast.warning(warning);
+      if (warning) toast.warning(tSessions('othersNotEnded'));
       // Platform reset auto-signs-in: go straight to the dashboard.
       if (result?.accessToken) {
         setTokens(result as any);
         startProactiveRefresh();
-        toast.success('Password reset — signing you in…');
+        toast.success(t('toast.signingIn'));
         router.replace('/dashboard');
         return;
       }
       setSuccess(true);
-      toast.success('Password has been reset!');
+      toast.success(t('toast.done'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to reset password');
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.failed') }));
     } finally {
       setLoading(false);
     }
@@ -142,37 +143,36 @@ function ResetPasswordForm() {
           </div>
           <div>
             <p className="font-medium text-success-text">
-              Password reset successful
+              {t('successTitle')}
             </p>
             <p className="mt-1 text-sm text-success-text">
-              Your password has been updated. You can now sign in with your new
-              password.
+              {t('successText')}
             </p>
           </div>
         </div>
 
         <Button className="w-full" onClick={() => router.push('/login')}>
-          Go to Sign in
+          {t('goToSignIn')}
         </Button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form method="post" onSubmit={handleSubmit} className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Choose a new password for your account. {PLATFORM_PASSWORD_RULES}
+        {t('intro')}
       </p>
 
       <div className="space-y-2">
-        <Label htmlFor="password">New Password</Label>
+        <Label htmlFor="password">{t('newPassword')}</Label>
         <PasswordInput
           id="password"
           name="password"
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Strong password"
+          placeholder={t('newPasswordPlaceholder')}
           required
           minLength={8}
           autoFocus
@@ -180,31 +180,33 @@ function ResetPasswordForm() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="confirmPassword">Confirm Password</Label>
+        <Label htmlFor="confirmPassword">{t('confirmPassword')}</Label>
         <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
           autoComplete="new-password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
-          placeholder="Repeat your password"
+          placeholder={t('confirmPasswordPlaceholder')}
           required
           minLength={8}
         />
       </div>
 
       <Button type="submit" className="w-full" disabled={loading}>
-        {loading ? 'Resetting...' : 'Reset password'}
+        {loading ? t('submitting') : t('submit')}
       </Button>
     </form>
   );
 }
 
 export default function ResetPasswordPage() {
+  const t = useTranslations('auth.resetPassword');
+  const tShared = useTranslations('auth.shared');
   return (
-    <AuthShell title="Set your new password">
+    <AuthShell title={t('title')}>
 
-        <Suspense fallback={<div className="text-center text-sm text-muted-foreground">Loading...</div>}>
+        <Suspense fallback={<div className="text-center text-sm text-muted-foreground">{t('loading')}</div>}>
           <ResetPasswordForm />
         </Suspense>
 
@@ -214,7 +216,7 @@ export default function ResetPasswordPage() {
             className="inline-flex items-center gap-1 font-medium text-link hover:underline"
           >
             <ArrowLeft className="h-3 w-3" />
-            Back to sign in
+            {tShared('backToSignIn')}
           </Link>
         </p>
     </AuthShell>

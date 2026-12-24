@@ -1,0 +1,358 @@
+{
+  "assessment.title": [
+    "aba2533cef96",
+    "2fed38fd74e7"
+  ],
+  "form.about": [
+    "428f4d00b7ff",
+    "1e6d1cc942b3"
+  ],
+  "form.apiRequests": [
+    "ffb745ff190d",
+    "f7d7f9e3647a"
+  ],
+  "form.banner.captchaFailed": [
+    "6ba5aa3249b1",
+    "2456e252ec7c"
+  ],
+  "form.banner.captchaFailedTitle": [
+    "f38eba8856da",
+    "928ee7afdb0d"
+  ],
+  "form.banner.captchaNeeded": [
+    "ef71c9b404e5",
+    "2a2f5e8283c5"
+  ],
+  "form.banner.captchaNeededTitle": [
+    "08ff7d2662db",
+    "71b492cd027b"
+  ],
+  "form.banner.failed": [
+    "c33e29b1750e",
+    "624e2ba3db8b"
+  ],
+  "form.banner.failedTitle": [
+    "96302439b135",
+    "36896ef2fa71"
+  ],
+  "form.banner.rate": [
+    "386b9144ee22",
+    "8fed3ad75f1b"
+  ],
+  "form.banner.rateTitle": [
+    "802600d12446",
+    "784ae7f727d3"
+  ],
+  "form.banner.unreachable": [
+    "1b3a0ff8f192",
+    "0f4e98942b6a"
+  ],
+  "form.banner.unreachableTitle": [
+    "6b0d0f0b2859",
+    "14588a248a48"
+  ],
+  "form.building": [
+    "2dbce05c7358",
+    "c757fa84c2fb"
+  ],
+  "form.buildingHint": [
+    "34a1b854d979",
+    "93bc430a9848"
+  ],
+  "form.captchaBroken": [
+    "d4d3863a2aed",
+    "896c681e6909"
+  ],
+  "form.choices.apiRequests.10m-100m": [
+    "244cb93ffacb",
+    "7d66d8fdf09f"
+  ],
+  "form.choices.apiRequests.1m-10m": [
+    "4d51be5cf2b7",
+    "07fa747c146b"
+  ],
+  "form.choices.apiRequests.over-100m": [
+    "bf9acbe8c6e7",
+    "b5ef709d527e"
+  ],
+  "form.choices.apiRequests.under-1m": [
+    "c301cf74cd18",
+    "5ff779229aca"
+  ],
+  "form.choices.apiRequests.unsure": [
+    "42ebd6c8ac2a",
+    "b2ef8d2d6fb5"
+  ],
+  "form.choices.databaseSize.10-100gb": [
+    "46e75d2008c7",
+    "9e42d1cb692d"
+  ],
+  "form.choices.databaseSize.100gb-1tb": [
+    "7a9d1f353d5f",
+    "e5c13bd16154"
+  ],
+  "form.choices.databaseSize.over-1tb": [
+    "ff6ca2841baa",
+    "fd510e1a422d"
+  ],
+  "form.choices.databaseSize.under-10gb": [
+    "530ffc1e2188",
+    "12315c36defb"
+  ],
+  "form.choices.databaseSize.unsure": [
+    "42ebd6c8ac2a",
+    "b2ef8d2d6fb5"
+  ],
+  "form.choices.monthlyActiveUsers.100k-1m": [
+    "a0e00ced74a5",
+    "a2a820170151"
+  ],
+  "form.choices.monthlyActiveUsers.10k-100k": [
+    "80bec04d4af7",
+    "f5f0e2b72fcd"
+  ],
+  "form.choices.monthlyActiveUsers.over-1m": [
+    "0b4e25cd5d7b",
+    "b1eeb7d74456"
+  ],
+  "form.choices.monthlyActiveUsers.under-10k": [
+    "912340958cf8",
+    "59fb28ccd0d1"
+  ],
+  "form.choices.monthlyActiveUsers.unsure": [
+    "42ebd6c8ac2a",
+    "b2ef8d2d6fb5"
+  ],
+  "form.choices.projects.1-5": [
+    "a2ed32c23374",
+    "9bd9733ede35"
+  ],
+  "form.choices.projects.100+": [
+    "5b39b29699e9",
+    "c2992743ae36"
+  ],
+  "form.choices.projects.21-100": [
+    "7e552c105d33",
+    "3877d809a122"
+  ],
+  "form.choices.projects.6-20": [
+    "d128343c32be",
+    "b4873911b92e"
+  ],
+  "form.choices.projects.unsure": [
+    "42ebd6c8ac2a",
+    "b2ef8d2d6fb5"
+  ],
+  "form.choices.startWhen.1-3-months": [
+    "c5f73352150b",
+    "6d5018784848"
+  ],
+  "form.choices.startWhen.3-6-months": [
+    "7474a5036468",
+    "92d781453ced"
+  ],
+  "form.choices.startWhen.exploring": [
+    "18b92373e6c0",
+    "e73eced089b4"
+  ],
+  "form.choices.startWhen.later": [
+    "d11ee4eb7897",
+    "fba8a96958ff"
+  ],
+  "form.choices.startWhen.now": [
+    "bb38ef1bd7aa",
+    "55af6e22ff76"
+  ],
+  "form.chooseOne": [
+    "0b24aed53ab6",
+    "b3176589503b"
+  ],
+  "form.company": [
+    "4e3ca1448e6a",
+    "dd0768d1f9f6"
+  ],
+  "form.compliance": [
+    "87c23306871a",
+    "ecdeaf6c3eb1"
+  ],
+  "form.complianceHint": [
+    "a3743c8ed445",
+    "8853104e1072"
+  ],
+  "form.databaseSize": [
+    "9632a7120a14",
+    "469711f2b3f0"
+  ],
+  "form.done.body": [
+    "7d350d8073b5",
+    "f3b0713bf925"
+  ],
+  "form.done.close": [
+    "7d9eb7acb13e",
+    "ef9cca4a55ee"
+  ],
+  "form.done.title": [
+    "afb4a9bc19a4",
+    "37fbe5b8baf9"
+  ],
+  "form.email": [
+    "13e6e731afc1",
+    "499ba08cc790"
+  ],
+  "form.errors.company": [
+    "3793baffd1ed",
+    "afa8e5c8a0f8"
+  ],
+  "form.errors.email": [
+    "4eaeccba7475",
+    "e3c2d9c86ffa"
+  ],
+  "form.errors.emailFormat": [
+    "f83aad6c32fe",
+    "99de0c84854f"
+  ],
+  "form.errors.name": [
+    "a480220a0f59",
+    "35867cd4cda7"
+  ],
+  "form.errors.tooLong": [
+    "fb043f1488cb",
+    "81acd0206b9a"
+  ],
+  "form.errors.tooShort": [
+    "e406170f2a50",
+    "877b91c75a64"
+  ],
+  "form.humanCheck": [
+    "6714fd926d74",
+    "61a385260094"
+  ],
+  "form.intro": [
+    "5ec35cfa96d3",
+    "a0c66fae0c01"
+  ],
+  "form.monthlyActiveUsers": [
+    "0f29d6a6fa91",
+    "de009caf1461"
+  ],
+  "form.name": [
+    "dcd1d5223f73",
+    "209019beaee5"
+  ],
+  "form.privacy": [
+    "ade8e9c79432",
+    "f1a1398e882e"
+  ],
+  "form.projects": [
+    "04e2a9728af7",
+    "aaa3121ca69f"
+  ],
+  "form.scale": [
+    "e09d21a54df4",
+    "2b86192e2ea5"
+  ],
+  "form.sending": [
+    "b8ed5279e897",
+    "8f051b748e33"
+  ],
+  "form.stack": [
+    "91ac29b930f6",
+    "a70abe0bf040"
+  ],
+  "form.stackHint": [
+    "8e6f84a6a629",
+    "2884ae6344d1"
+  ],
+  "form.startWhen": [
+    "f3806407feb0",
+    "4e4abf8a459f"
+  ],
+  "form.submit": [
+    "aba2533cef96",
+    "2fed38fd74e7"
+  ],
+  "form.system": [
+    "79352c8675b1",
+    "9c5855fe2459"
+  ],
+  "includes.everythingPro": [
+    "15d4e893f337",
+    "0dac46cd70a3"
+  ],
+  "includes.limit": [
+    "92e3ba3fe0ba",
+    "92e3ba3fe0ba"
+  ],
+  "includes.note": [
+    "6e43805e0c85",
+    "8cc05bb5329a"
+  ],
+  "includes.support": [
+    "acea4b408437",
+    "eb405df4a568"
+  ],
+  "includes.title": [
+    "6fe15742a154",
+    "02d0673979ae"
+  ],
+  "meta.description": [
+    "27ca21a842ce",
+    "f36335811587"
+  ],
+  "meta.schemaName": [
+    "7a408fa22a11",
+    "7a408fa22a11"
+  ],
+  "meta.title": [
+    "3fbe5ed156f1",
+    "3fbe5ed156f1"
+  ],
+  "modal.button": [
+    "aba2533cef96",
+    "2fed38fd74e7"
+  ],
+  "modal.close": [
+    "7d9eb7acb13e",
+    "ef9cca4a55ee"
+  ],
+  "modal.intro": [
+    "b3a5f308dbe1",
+    "d431d307f44d"
+  ],
+  "modal.loading": [
+    "fc1dff4708c2",
+    "2507ea339dc9"
+  ],
+  "modal.title": [
+    "26c573690124",
+    "4d5af887548d"
+  ],
+  "page.breadcrumbHome": [
+    "3a78695388b3",
+    "1d705ac2a3bd"
+  ],
+  "page.lead": [
+    "b2c9b66520bf",
+    "ff98f4f7ee21"
+  ],
+  "price.currency": [
+    "81cc1288182c",
+    "4d5d0e9ce5bd"
+  ],
+  "price.higher": [
+    "f2ab725415d8",
+    "ed16cee313d5"
+  ],
+  "price.starts": [
+    "3d681ef6d4da",
+    "d3a6859894df"
+  ],
+  "price.startsLaunch": [
+    "5e9b8e32428a",
+    "3777e27c7d1a"
+  ],
+  "price.title": [
+    "51dba4a52251",
+    "e7707258d5fc"
+  ]
+}

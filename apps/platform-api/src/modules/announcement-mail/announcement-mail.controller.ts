@@ -5,6 +5,7 @@ import { AnnouncementMailService } from './announcement-mail.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RootRoleGuard } from '../../common/guards/root-role.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { authError } from '../../common/errors/auth-errors';
 import { RateLimitGuard, RateLimit } from '../../common/guards/rate-limit.guard';
 import { escapeHtml } from '../email/html-to-text';
 
@@ -70,7 +71,7 @@ export class AnnouncementMailController {
         );
       return;
     }
-    res.status(ok ? 200 : 400).json(ok ? { unsubscribed: true } : { unsubscribed: false, message: 'Invalid unsubscribe link' });
+    res.status(ok ? 200 : 400).json(ok ? { unsubscribed: true } : { unsubscribed: false, ...authError.unsubscribeLinkInvalid() });
   }
 
   /** Undo from the same link (the dashboard's unsubscribe page offers it). */

@@ -4,10 +4,10 @@
  * Two surfaces:
  *   * `samplePreview(buffer, opts)` — synchronously yield up to N rows for
  *     the wizard's preview step. Used by the inspect endpoint.
- *   * `streamRows(buffer, onChunk)` — async chunked iteration over the full
- *     file for the import worker. Backed by Papaparse's stream API for CSV;
- *     for XLSX and JSON we materialize the rows (neither streams) and yield
- *     them in fixed-size chunks so the worker sees uniform shape.
+ *   * `streamRows(file, onChunk)` — async chunked iteration over the full
+ *     file for the import worker. CSV is read and parsed piece by piece, so
+ *     its size does not matter; XLSX and JSON cannot be, and are parsed in a
+ *     process with a memory limit (document-child.ts).
  *
  * Both return a consistent `{ headers: string[], rows: unknown[][] }` shape
  * so downstream code (type inference, validation, insert) doesn't branch on
@@ -28,13 +28,21 @@
 // the actual module and gives us `Papa.parse(...)` as expected.
 import * as Papa from 'papaparse';
 import * as XLSX from 'xlsx';
-import { Readable } from 'node:stream';
+import { extname, join } from 'node:path';
+import { fork, type ChildProcess } from 'node:child_process';
+import { pipeline } from 'node:stream/promises';
+import { parseJsonExact, RawJson } from '../../../common/pg/exact-values';
 import {
+  decodePieces,
   decodeText,
+  detectSourceEncoding,
   looksBinary,
   looksLikeZip,
   type ImportEncoding,
 } from './text-decoding';
+import { bufferSource, pieces, type RowSource } from './row-source';
+import type { DocumentMessage } from './document-child';
+import { coded, type CodedError } from '../../../common/errors/coded';
 
 export type FileFormat = 'csv' | 'xlsx' | 'json';
 
@@ -42,7 +50,11 @@ export type FileFormat = 'csv' | 'xlsx' | 'json';
  * A problem with the uploaded file itself (not text, unparseable JSON, …).
  * The service turns it into a 400 with this message.
  */
-export class ImportFileError extends Error {}
+export class ImportFileError extends Error {
+  constructor(readonly refusal: CodedError) {
+    super(refusal.message);
+  }
+}
 
 export interface ParsePreview {
   headers: string[];
@@ -150,25 +162,47 @@ function syntheticHeaders(count: number): string[] {
   return out;
 }
 
-/** Decode a text upload, refusing binaries renamed to a text extension. */
-function decodeUpload(buffer: Buffer, opts: ParseOptions, kind: 'CSV' | 'JSON') {
-  if (looksLikeZip(buffer)) {
+/**
+ * The header row as unique names. Columns are mapped by header, so two called "Name" would both
+ * read the last one; the second becomes "Name (2)". A blank header is named after its position.
+ */
+export function headerNames(row: unknown[]): string[] {
+  const names = row.map((h, i) => (String(h ?? '').trim() ? String(h) : `column_${i + 1}`));
+  const taken = new Set(names);
+  const seen = new Set<string>();
+  return names.map((base) => {
+    let name = base;
+    for (let i = 2; seen.has(name) || (name !== base && taken.has(name)); i++) name = `${base} (${i})`;
+    seen.add(name);
+    return name;
+  });
+}
+
+/** Without a header row, as many columns as the widest row has: the first row may be a short one. */
+const headersFor = (rows: unknown[][]): string[] => syntheticHeaders(rows.reduce((m, r) => Math.max(m, r.length), 0));
+
+/** Refuse a workbook, an image or an archive renamed to a text extension. */
+function assertText(head: Buffer, encoding: ImportEncoding | null, kind: 'CSV' | 'JSON'): void {
+  if (looksLikeZip(head)) {
     throw new ImportFileError(
-      `This file is a packed document (for example an Excel workbook), not ${kind} text. ` +
-        (kind === 'CSV'
-          ? 'Upload it with its .xlsx extension, or save it from Excel as "CSV UTF-8".'
-          : 'Export the data as JSON text and upload that.'),
+      kind === 'CSV'
+        ? coded('IMPORT_FILE_PACKED_NOT_CSV', 'This file is a packed document (for example an Excel workbook), not CSV text. Upload it with its .xlsx extension, or save it from Excel as "CSV UTF-8".')
+        : coded('IMPORT_FILE_PACKED_NOT_JSON', 'This file is a packed document (for example an Excel workbook), not JSON text. Export the data as JSON text and upload that.'),
     );
   }
+  if (encoding && looksBinary(head, encoding)) {
+    throw new ImportFileError(
+      coded('IMPORT_FILE_BINARY', `This file does not look like ${kind} text (it contains binary data). Check that you picked the right file.`, { format: kind }),
+    );
+  }
+}
+
+function decodeUpload(buffer: Buffer, opts: ParseOptions, kind: 'CSV' | 'JSON') {
+  assertText(buffer, null, kind);
   const decoded = decodeText(buffer, opts.encoding ?? 'auto', {
     mayBeTruncated: opts.truncated,
   });
-  if (looksBinary(buffer, decoded.encoding)) {
-    throw new ImportFileError(
-      `This file does not look like ${kind} text (it contains binary data). ` +
-        'Check that you picked the right file.',
-    );
-  }
+  assertText(buffer, decoded.encoding, kind);
   return decoded;
 }
 
@@ -249,7 +283,7 @@ function previewCsv(
   }
 
   if (firstRowIsHeader) {
-    const headers = (allRows[0] as string[]).map((h) => String(h ?? ''));
+    const headers = headerNames(allRows[0]);
     const rows = allRows.slice(1, maxRows + 1);
     return { ...base, headers, rows, totalRowsApprox, totalRowsExact: !stoppedEarly };
   }
@@ -328,7 +362,7 @@ function previewXlsx(
     wb = XLSX.read(buffer, { type: 'buffer', cellNF: true, sheetRows: maxRows + 1 });
   } catch (err: any) {
     throw new ImportFileError(
-      `This spreadsheet could not be opened: ${err?.message ?? 'unknown error'}.`,
+      coded('IMPORT_FILE_SPREADSHEET', `This spreadsheet could not be opened: ${err?.message ?? 'unknown error'}.`, { reason: String(err?.message ?? 'unknown error') }),
     );
   }
   const empty: ParsePreview = {
@@ -356,7 +390,7 @@ function previewXlsx(
   let headers: string[];
   let rows: unknown[][];
   if (firstRowIsHeader) {
-    headers = (aoa[0] as unknown[]).map((h) => String(h ?? ''));
+    headers = headerNames(aoa[0]);
     rows = aoa.slice(1, maxRows + 1);
   } else {
     const widest = aoa.reduce((m, r) => Math.max(m, (r as unknown[]).length), 0);
@@ -403,15 +437,15 @@ export function parseJsonRecords(
 
   let records: unknown[];
   try {
-    const doc = JSON.parse(trimmed);
+    const doc = parseJsonExact(trimmed);
     if (Array.isArray(doc)) {
       records = doc;
-    } else if (doc && typeof doc === 'object') {
+    } else if (doc && typeof doc === 'object' && !RawJson.isRawJSON(doc)) {
       // { "data": [ ... ] } — use the single array-valued property when there is exactly one.
       const arrays = Object.values(doc as Record<string, unknown>).filter(Array.isArray);
       records = arrays.length === 1 ? (arrays[0] as unknown[]) : [doc];
     } else {
-      throw new ImportFileError('The JSON file holds a single value, not records.');
+      throw new ImportFileError(coded('IMPORT_FILE_JSON_VALUE', 'The JSON file holds a single value, not records.'));
     }
   } catch (err) {
     if (err instanceof ImportFileError) throw err;
@@ -422,11 +456,14 @@ export function parseJsonRecords(
       const line = lines[i].trim();
       if (!line) continue;
       try {
-        records.push(JSON.parse(line));
+        records.push(parseJsonExact(line));
       } catch (lineErr: any) {
         throw new ImportFileError(
-          `The JSON file could not be parsed (line ${i + 1}: ${lineErr?.message ?? 'syntax error'}). ` +
-            'Expected an array of objects, or one JSON object per line.',
+          coded(
+            'IMPORT_FILE_JSON_LINE',
+            `The JSON file could not be parsed (line ${i + 1}: ${lineErr?.message ?? 'syntax error'}). Expected an array of objects, or one JSON object per line.`,
+            { line: i + 1, reason: String(lineErr?.message ?? 'syntax error') },
+          ),
         );
       }
     }
@@ -435,6 +472,7 @@ export function parseJsonRecords(
   const toCell = (v: unknown): unknown => {
     if (v === null || v === undefined) return null;
     if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v;
+    if (RawJson.isRawJSON(v)) return v.rawJSON;
     return JSON.stringify(v);
   };
 
@@ -442,7 +480,7 @@ export function parseJsonRecords(
     const arrays = records as unknown[][];
     if (firstRowIsHeader) {
       return {
-        headers: (arrays[0] ?? []).map((h) => String(h ?? '')),
+        headers: headerNames(arrays[0] ?? []),
         rows: arrays.slice(1).map((r) => r.map(toCell)),
       };
     }
@@ -456,7 +494,7 @@ export function parseJsonRecords(
   for (const r of records) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) {
       throw new ImportFileError(
-        'Every record in the JSON file must be an object (or every record an array).',
+        coded('IMPORT_FILE_JSON_RECORDS', 'Every record in the JSON file must be an object (or every record an array).'),
       );
     }
     for (const key of Object.keys(r as Record<string, unknown>)) {
@@ -470,13 +508,26 @@ export function parseJsonRecords(
   return { headers, rows };
 }
 
-function decodeJson(buffer: Buffer, opts: ParseOptions) {
-  if (buffer.length > MAX_JSON_BYTES) {
+/** An Excel file this large cannot be opened in the memory there is: its rows take many times its size. */
+export const MAX_XLSX_BYTES = 200 * 1024 * 1024;
+
+/** Excel and JSON are read in one piece, so they are refused by size before anything is fetched. */
+export function assertDocumentSize(format: FileFormat, bytes: number): void {
+  if (format === 'csv') return;
+  const max = format === 'json' ? MAX_JSON_BYTES : MAX_XLSX_BYTES;
+  if (bytes > max) {
     throw new ImportFileError(
-      `JSON files are limited to ${Math.round(MAX_JSON_BYTES / 1024 / 1024)} MB. ` +
-        'Split the file, or convert it to CSV for larger imports.',
+      coded(
+        'IMPORT_FILE_OVER_LIMIT',
+        `${format === 'json' ? 'JSON' : 'Excel'} files are limited to ${Math.round(max / 1024 / 1024)} MB. Split the file, or convert it to CSV for larger imports.`,
+        { format: format === 'json' ? 'JSON' : 'Excel', max: Math.round(max / 1024 / 1024) },
+      ),
     );
   }
+}
+
+function decodeJson(buffer: Buffer, opts: ParseOptions) {
+  assertDocumentSize('json', buffer.length);
   return decodeUpload(buffer, opts, 'JSON');
 }
 
@@ -501,121 +552,216 @@ function previewJson(
 }
 
 /**
- * Async row stream. The callback receives chunks of up to WORKER_CHUNK_ROWS
- * already-aligned rows. Returns when the file is fully consumed.
- *
- * CSV path: uses Papaparse's `step` callback to avoid materializing the whole
- * file. We buffer rows into chunks ourselves so each `onChunk` call sees a
- * predictable batch size.
- *
- * XLSX path: SheetJS does not stream — we materialize the workbook then yield
- * in chunks. For very large XLSX (>500MB) this can be expensive; we treat
- * Excel-sized files (a few hundred MB at worst) as a known limit and surface
- * it in the wizard.
- *
- * JSON path: parsed in one piece (size-capped by MAX_JSON_BYTES), then chunked.
+ * Async row stream. The callback receives chunks of up to `chunkSize` rows; the next chunk is read
+ * only when it has returned. Returns when the file is fully consumed.
  */
 export async function streamRows(
-  buffer: Buffer,
+  file: Buffer | RowSource,
   format: FileFormat,
   onChunk: (headers: string[], rows: unknown[][]) => Promise<void>,
-  opts: { chunkSize?: number; firstRowIsHeader?: boolean; encoding?: ImportEncoding | 'auto' } = {},
+  opts: { chunkSize?: number; firstRowIsHeader?: boolean; encoding?: ImportEncoding | 'auto'; pieceBytes?: number } = {},
 ): Promise<{ totalRows: number; encoding?: ImportEncoding }> {
+  const source = Buffer.isBuffer(file) ? bufferSource(file) : file;
   const chunkSize = opts.chunkSize ?? WORKER_CHUNK_ROWS;
   const firstRowIsHeader = opts.firstRowIsHeader ?? true;
-  if (format === 'csv') {
-    return streamRowsCsv(buffer, onChunk, chunkSize, firstRowIsHeader, opts.encoding ?? 'auto');
-  }
-  if (format === 'json') {
-    const decoded = decodeJson(buffer, { encoding: opts.encoding ?? 'auto' });
-    const { headers, rows } = parseJsonRecords(decoded.text, firstRowIsHeader);
-    for (let i = 0; i < rows.length; i += chunkSize) {
-      await onChunk(headers, rows.slice(i, i + chunkSize));
+  const encoding = opts.encoding ?? 'auto';
+  return format === 'csv'
+    ? streamRowsCsv(source, onChunk, chunkSize, firstRowIsHeader, encoding, opts.pieceBytes)
+    : streamRowsDocument(source, format, onChunk, chunkSize, firstRowIsHeader, encoding);
+}
+
+/** One CSV row may be this long; a longer one is a quote that is never closed. */
+const MAX_ROW_CHARS = 128 * 1024 * 1024;
+
+/**
+ * CSV text in pieces → the complete rows of each piece, without blank lines (as `skipEmptyLines:
+ * 'greedy'` leaves them out). Papaparse's own streaming splits all remaining text again at every
+ * pause, so its time grows with the square of the file; here each piece is parsed once.
+ */
+async function* csvRows(texts: AsyncIterable<string>): AsyncGenerator<string[][]> {
+  let parser: { parse(input: string, baseIndex: number, ignoreLastRow: boolean): Papa.ParseResult<string[]> } | null = null;
+  let text = '';
+  let wanted = 0;
+  const parse = (last: boolean): string[][] => {
+    if (!parser) {
+      const { delimiter, linebreak } = Papa.parse(text, { preview: 1, skipEmptyLines: 'greedy' }).meta;
+      parser = new Papa.Parser({ delimiter, newline: linebreak as '\n' });
     }
-    return { totalRows: rows.length, encoding: decoded.encoding };
+    const { data, meta } = parser.parse(text, 0, !last);
+    text = last ? '' : text.slice(meta.cursor);
+    return data.filter((row) => row.join('').trim() !== '');
+  };
+  for await (const piece of texts) {
+    text += piece;
+    if (text.length < wanted && text.length <= MAX_ROW_CHARS) continue;
+    const rows = parse(false);
+    if (text.length > MAX_ROW_CHARS) {
+      throw new ImportFileError(
+        coded(
+          'IMPORT_FILE_QUOTE_OPEN',
+          `A quoted value that starts with ${JSON.stringify(text.slice(0, 40))} is never closed, so the rest of the file reads as one row. Check the quotation marks at that place.`,
+          { start: JSON.stringify(text.slice(0, 40)) },
+        ),
+      );
+    }
+    // A row that is still open is looked at again only when the text has doubled.
+    wanted = rows.length > 0 ? 0 : text.length * 2;
+    if (rows.length > 0) yield rows;
   }
-  return streamRowsXlsx(buffer, onChunk, chunkSize, firstRowIsHeader);
+  if (text) {
+    const rows = parse(true);
+    if (rows.length > 0) yield rows;
+  }
 }
 
 async function streamRowsCsv(
-  buffer: Buffer,
+  source: RowSource,
+  onChunk: (headers: string[], rows: unknown[][]) => Promise<void>,
+  chunkSize: number,
+  firstRowIsHeader: boolean,
+  requested: ImportEncoding | 'auto',
+  pieceBytes?: number,
+): Promise<{ totalRows: number; encoding: ImportEncoding }> {
+  assertText(await source.read(0, Math.min(4, source.size)), null, 'CSV');
+  const { encoding, bomLength, head } = await detectSourceEncoding(source, requested);
+  assertText(head, encoding, 'CSV');
+
+  let headers: string[] | null = null;
+  let batch: unknown[][] = [];
+  let totalRows = 0;
+  const flush = async () => {
+    const rows = batch;
+    batch = [];
+    await onChunk(firstRowIsHeader ? headers! : headersFor(rows), rows);
+  };
+  // Parse problems do not stop the file: the worker validates and reports per row.
+  for await (const rows of csvRows(decodePieces(source, encoding, bomLength, pieceBytes))) {
+    for (const row of rows) {
+      if (firstRowIsHeader && headers === null) {
+        headers = headerNames(row);
+        continue;
+      }
+      batch.push(row);
+      totalRows++;
+      if (batch.length >= chunkSize) await flush();
+    }
+  }
+  if (batch.length > 0) await flush();
+  return { totalRows, encoding };
+}
+
+/** What document-child.ts is started with. */
+export interface DocumentRequest {
+  /** Bytes that will come on standard input. */
+  size: number;
+  format: 'xlsx' | 'json';
+  firstRowIsHeader: boolean;
+  encoding: ImportEncoding | 'auto';
+  chunkSize: number;
+}
+
+/** Heap of the process that parses an Excel or JSON file; the API's own memory is not part of it. */
+const documentHeapMb = () => Number(process.env.DATA_IMPORT_DOCUMENT_HEAP_MB) || 1024;
+
+function startDocumentChild(request: DocumentRequest): ChildProcess {
+  const ext = extname(__filename); // .js in the build, .ts under the test runner
+  const env: NodeJS.ProcessEnv = {};
+  // Nothing else: no secrets, and no NODE_OPTIONS with the API's own memory limit.
+  for (const k of ['PATH', 'NODE_ENV', 'TZ']) if (process.env[k] !== undefined) env[k] = process.env[k];
+  return fork(join(__dirname, `document-child${ext}`), [JSON.stringify(request)], {
+    env,
+    execArgv: [`--max-old-space-size=${documentHeapMb()}`, ...(ext === '.ts' ? ['-r', 'ts-node/register/transpile-only'] : [])],
+    stdio: ['pipe', 'ignore', 'ignore', 'ipc'],
+    serialization: 'advanced', // dates and undefined arrive as they are
+  });
+}
+
+async function streamRowsDocument(
+  source: RowSource,
+  format: 'xlsx' | 'json',
   onChunk: (headers: string[], rows: unknown[][]) => Promise<void>,
   chunkSize: number,
   firstRowIsHeader: boolean,
   encoding: ImportEncoding | 'auto',
-): Promise<{ totalRows: number; encoding: ImportEncoding }> {
-  // Papaparse's Node stream mode wants a Readable. We adapt the buffer.
-  const decoded = decodeUpload(buffer, { encoding }, 'CSV');
-  const stream = Readable.from([decoded.text]);
-
-  // When the file has no header row we synthesize column_1..N from the FIRST
-  // observed row's length. Set after we see row 0 below.
-  let headers: string[] | null = firstRowIsHeader ? null : [];
-  let batch: unknown[][] = [];
-  let totalRows = 0;
-  // Collect errors but don't abort — the worker validates and reports per-row.
-  await new Promise<void>((resolve, reject) => {
-    Papa.parse<string[]>(stream as unknown as NodeJS.ReadableStream, {
-      header: false,
-      skipEmptyLines: 'greedy',
-      worker: false,
-      dynamicTyping: false,
-      step: async (result, parser) => {
-        const row = result.data as unknown[];
-        if (!Array.isArray(row)) return;
-        if (firstRowIsHeader && headers === null) {
-          headers = row.map((h) => String(h ?? ''));
-          return;
-        }
-        if (!firstRowIsHeader && headers !== null && headers.length === 0) {
-          // Lazy-init synthetic headers from the first observed data row.
-          headers = syntheticHeaders(row.length);
-        }
-        batch.push(row);
-        totalRows++;
-        if (batch.length >= chunkSize && headers !== null) {
-          // headers is guaranteed non-null here: either the file had a header
-          // and we set it on row 0, or no-header mode lazy-set it from the
-          // first data row above. The null-check keeps TS happy.
-          const safeHeaders = headers;
-          parser.pause();
-          try {
-            await onChunk(safeHeaders, batch);
-            batch = [];
-            parser.resume();
-          } catch (e) {
-            parser.abort();
-            reject(e);
-          }
-        }
-      },
-      complete: async () => {
-        if (headers !== null && batch.length > 0) {
-          try {
-            await onChunk(headers, batch);
-            batch = [];
-          } catch (e) {
-            return reject(e);
-          }
-        }
-        resolve();
-      },
-      error: (err) => reject(err),
+): Promise<{ totalRows: number; encoding?: ImportEncoding }> {
+  assertDocumentSize(format, source.size);
+  const child = startDocumentChild({ size: source.size, format, firstRowIsHeader, encoding, chunkSize });
+  // A process that is being stopped may still report something; nobody waits for it then.
+  child.on('error', () => undefined);
+  const exited = new Promise<void>((resolve) => void child.once('exit', () => resolve()).once('error', () => resolve()));
+  const answer = () =>
+    new Promise<DocumentMessage>((resolve, reject) => {
+      const onMessage = (m: DocumentMessage) => {
+        settle();
+        if (m.kind !== 'error') resolve(m);
+        else reject(m.fileProblem ? new ImportFileError(coded(m.code ?? 'IMPORT_FILE_UNREADABLE', m.message, m.details)) : new Error(m.message));
+      };
+      const onError = (err: Error) => {
+        settle();
+        reject(err);
+      };
+      const onExit = (code: number | null, signal: string | null) => {
+        settle();
+        // Node ends itself with SIGABRT at its heap limit; the system uses SIGKILL.
+        reject(
+          signal === 'SIGABRT' || signal === 'SIGKILL'
+            ? new ImportFileError(
+                format === 'xlsx'
+                  ? coded('IMPORT_FILE_SPREADSHEET_TOO_BIG', 'This spreadsheet is too large to be read in one piece. Save it as CSV and import that: CSV files are read piece by piece and may be much larger.')
+                  : coded('IMPORT_FILE_JSON_TOO_BIG', 'This JSON file is too large to be read in one piece. Save it as CSV and import that: CSV files are read piece by piece and may be much larger.'),
+              )
+            : new Error(`The file reader stopped unexpectedly (${signal ?? `exit code ${code}`}).`),
+        );
+      };
+      const settle = () => void child.off('message', onMessage).off('error', onError).off('exit', onExit);
+      child.on('message', onMessage).on('error', onError).on('exit', onExit);
     });
-  });
 
-  return { totalRows, encoding: decoded.encoding };
+  let readError: unknown;
+  const file = async function* () {
+    try {
+      yield* pieces(source);
+    } catch (err) {
+      readError = err ?? new Error('The import file could not be read.');
+      throw err;
+    }
+  };
+  try {
+    const first = answer();
+    // A storage failure ends the process, which ends the wait below; a process that ended says why itself.
+    pipeline(file, child.stdin!).catch(() => readError && child.kill('SIGKILL'));
+    const ready = await first.catch((err) => {
+      throw readError ?? err;
+    });
+    if (ready.kind !== 'ready') throw new Error('The file reader answered out of order.');
+    for (let sent = 0; sent < ready.total; sent += chunkSize) {
+      const next = answer();
+      child.send('next', () => undefined); // a failed send is a process that ended: `next` rejects
+      const m = await next;
+      if (m.kind !== 'rows') throw new Error('The file reader answered out of order.');
+      await onChunk(ready.headers, m.rows);
+    }
+    return { totalRows: ready.total, encoding: ready.encoding as ImportEncoding | undefined };
+  } finally {
+    child.kill('SIGKILL');
+    await exited;
+  }
 }
 
-async function streamRowsXlsx(
+/** Every row of an Excel or JSON file. Runs in document-child.ts. */
+export function readDocument(
   buffer: Buffer,
-  onChunk: (headers: string[], rows: unknown[][]) => Promise<void>,
-  chunkSize: number,
+  format: 'xlsx' | 'json',
   firstRowIsHeader: boolean,
-): Promise<{ totalRows: number }> {
+  encoding: ImportEncoding | 'auto',
+): { headers: string[]; rows: unknown[][]; encoding?: ImportEncoding } {
+  if (format === 'json') {
+    const decoded = decodeJson(buffer, { encoding });
+    return { ...parseJsonRecords(decoded.text, firstRowIsHeader), encoding: decoded.encoding };
+  }
   const wb = XLSX.read(buffer, { type: 'buffer', cellNF: true });
   const sheetName = wb.SheetNames[0];
-  if (!sheetName) return { totalRows: 0 };
+  if (!sheetName) return { headers: [], rows: [] };
   const sheet = wb.Sheets[sheetName];
   normalizeXlsxDates(sheet, wb);
   const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
@@ -624,23 +770,7 @@ async function streamRowsXlsx(
     defval: null,
     blankrows: false,
   });
-  if (aoa.length === 0) return { totalRows: 0 };
-
-  let headers: string[];
-  let firstDataRow: number;
-  if (firstRowIsHeader) {
-    headers = (aoa[0] as unknown[]).map((h) => String(h ?? ''));
-    firstDataRow = 1;
-  } else {
-    const widest = aoa.reduce((m, r) => Math.max(m, (r as unknown[]).length), 0);
-    headers = syntheticHeaders(widest);
-    firstDataRow = 0;
-  }
-  let total = 0;
-  for (let i = firstDataRow; i < aoa.length; i += chunkSize) {
-    const batch = aoa.slice(i, i + chunkSize);
-    total += batch.length;
-    await onChunk(headers, batch as unknown[][]);
-  }
-  return { totalRows: total };
+  if (aoa.length === 0) return { headers: [], rows: [] };
+  if (firstRowIsHeader) return { headers: headerNames(aoa[0]), rows: aoa.slice(1) };
+  return { headers: headersFor(aoa), rows: aoa };
 }

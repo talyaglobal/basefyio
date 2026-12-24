@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "title": "採用情報",
+    "description": "Talya Smartの小さなチームがオープンに開発する、オープンソースのバックエンドプラットフォームbasefyioの募集中ポジションと採用の進め方。",
+    "notFoundTitle": "ポジションが見つかりません",
+    "postingDescription": "basefyioの{title}。",
+    "applyTitle": "応募：{title}",
+    "applyDescription": "basefyioの{title}に応募する。"
+  },
+  "common": {
+    "breadcrumbHome": "ホーム",
+    "changelog": "変更履歴",
+    "howWeHire": "採用の進め方",
+    "notTaking": "現在、応募は受け付けていません。",
+    "sendOpen": "オープンポジションに応募"
+  },
+  "labels": {
+    "locationMode": "{location}（{mode}）",
+    "workMode": {
+      "REMOTE": "リモート",
+      "HYBRID": "ハイブリッド",
+      "ONSITE": "オフィス勤務"
+    },
+    "employment": {
+      "FULL_TIME": "フルタイム",
+      "PART_TIME": "パートタイム",
+      "CONTRACT": "業務委託・契約",
+      "INTERNSHIP": "インターン"
+    }
+  },
+  "hero": {
+    "badge": "採用中",
+    "title": "開発者が頼るプラットフォームをつくる",
+    "lead": "basefyioはオープンソースのバックエンドプラットフォームです。すべてのプロジェクトにSQLデータベースがあり、その上にログイン、ストレージ、リアルタイム機能が載っています。開発しているのはTalya Smartの小さなチームで、開発はオープンです。変更履歴、ステータスページ、ソースコードを公開しています。",
+    "factsLabel": "数字で見るbasefyio"
+  },
+  "window": {
+    "label": "basefyioの変更履歴の最新項目",
+    "open": "開く"
+  },
+  "facts": {
+    "releases": {
+      "unit": "{count, plural, other {件のリリース}}",
+      "label": "直近30日間"
+    },
+    "version": "現在のバージョン",
+    "licence": {
+      "label": "サーバーのライセンス（クライアントライブラリはMIT）",
+      "source": "GitHubのLICENSE"
+    }
+  },
+  "principles": {
+    "title": "働き方",
+    "lead": "5つの習慣。どれも社外から確かめられます。",
+    "items": {
+      "ship": {
+        "title": "小さく、頻繁にリリース",
+        "text": "変更は小さな単位で出し、ひとつずつ誰でも読める形で書き残します。"
+      },
+      "numbers": {
+        "title": "数字を公開する",
+        "text": "稼働率は自動チェックで計測し、良い月もそうでない月も公開します。",
+        "proof": "ステータスページ"
+      },
+      "source": {
+        "title": "ソースを公開し続ける",
+        "text": "サーバーとダッシュボードはAGPL-3.0、クライアントライブラリはMITで、すべてGitHubにあります。",
+        "proof": "GitHubのソースコード"
+      },
+      "write": {
+        "title": "書き残す",
+        "text": "プラットフォームの仕組みと上限は、誰かの頭の中ではなくドキュメントにあります。",
+        "proof": "ドキュメント"
+      },
+      "limits": {
+        "title": "できないことも伝える",
+        "text": "ホームページには、プロジェクトに含まれるものと並べて、含まれないものも明記しています。",
+        "proof": "含まれないもの"
+      }
+    }
+  },
+  "roles": {
+    "title": "募集中のポジション",
+    "lead": "募集中のポジション{count, plural, other {#件}}。チーム別に表示しています。",
+    "see": "募集中のポジションを見る",
+    "seeCount": "募集中のポジションを見る（{count}）",
+    "teamLabel": "{team}のポジション",
+    "unavailable": "現在、募集中のポジションを読み込めません。しばらくしてからもう一度ご確認ください。",
+    "none": "現在、募集中のポジションはありません。"
+  },
+  "openApplication": {
+    "title": "希望のポジションがありませんか？何をつくりたいか教えてください。",
+    "body": "オープンポジションにご応募ください。すべて担当者が読みます。取り組みたいことはご自身で選べます。"
+  },
+  "hiring": {
+    "lead": "4つのステップ。各ステップで必要なことは事前にお伝えします。",
+    "steps": {
+      "application": {
+        "title": "応募",
+        "text": "すべての応募を担当者が読みます。"
+      },
+      "conversation": {
+        "title": "面談",
+        "text": "一緒に働くことになるメンバーと話します。"
+      },
+      "sample": {
+        "title": "課題",
+        "text": "実際の業務に近い小さな課題です。想定所要時間は事前にお伝えします。"
+      },
+      "decision": {
+        "title": "結果",
+        "text": "合否にかかわらず、必ず返信します。"
+      }
+    },
+    "privacy": "応募者について保管する情報と保管期間は、<link>応募者向けプライバシー通知</link>に記載しています。"
+  },
+  "posting": {
+    "sections": {
+      "about": "このポジションについて",
+      "do": "業務内容",
+      "lookFor": "求める人物像",
+      "nice": "歓迎する経験",
+      "offer": "提供するもの"
+    },
+    "steps": {
+      "read": "担当者が応募内容を読みます。",
+      "talk": "一緒に働くことになるメンバーと話します。",
+      "sample": "実際の業務に近い小さな課題です。想定所要時間は事前にお伝えします。",
+      "answer": "合否にかかわらず、必ず返信します。"
+    },
+    "more": "詳しくは<hire>採用の進め方</hire>と<privacy>応募者向けプライバシー通知</privacy>をご覧ください。",
+    "aside": "このポジションの概要"
+  },
+  "sidebar": {
+    "title": "募集要項",
+    "team": "チーム",
+    "location": "勤務地",
+    "workMode": "勤務形態",
+    "employmentType": "雇用形態",
+    "compensation": "報酬",
+    "posted": "掲載日",
+    "closes": "応募締切",
+    "apply": "このポジションに応募",
+    "barApply": "応募する"
+  },
+  "closed": {
+    "title": "現在、応募を受け付けていません",
+    "body": "{title}の応募受付は現在停止しています。しばらくしてから採用情報ページをもう一度ご確認ください。",
+    "back": "採用情報に戻る"
+  },
+  "apply": {
+    "crumbs": {
+      "careers": "採用情報",
+      "apply": "応募"
+    },
+    "title": "応募：{title}",
+    "formLabel": "{title}の応募フォーム",
+    "progress": "ステップ {step}/{total} · <muted>{section}</muted>",
+    "draftSaved": "下書きを保存しました",
+    "rail": "応募内容",
+    "sectionsNav": "フォームのセクション",
+    "optional": "任意",
+    "complete": "、入力済み",
+    "sections": {
+      "about": "プロフィール",
+      "work": "これまでの仕事",
+      "practical": "実務面"
+    },
+    "allOptional": "すべて任意",
+    "next": {
+      "title": "応募後の流れ",
+      "read": "basefyioの担当者が応募内容を読みます。",
+      "talk": "マッチしそうな場合は、一緒に働くことになるメンバーとの面談にお招きします。",
+      "answer": "どのような結果でも、必ず返信します。"
+    },
+    "draft": {
+      "savedAt": "下書きをこの端末に保存しました · {time}",
+      "hint": "入力内容は、入力するそばからこの端末に保存されます。",
+      "confirm": "下書きを削除してフォームを空にしますか？",
+      "yes": "はい、破棄する",
+      "keep": "残す",
+      "discard": "下書きを破棄",
+      "cvNote": "履歴書は下書きに含まれません。戻ってきた場合は、もう一度選択してください。",
+      "restored": "この端末で書き始めた下書きを復元しました。"
+    },
+    "fields": {
+      "fullName": "氏名",
+      "email": "メールアドレス",
+      "location": "お住まいの地域",
+      "locationPlaceholder": "市区町村、国",
+      "phone": "電話番号（任意）",
+      "cv": "履歴書",
+      "cvRules": "PDFまたはDOCX、10 MBまで",
+      "cvPrompt": "履歴書をここにドロップするか、<choose>ファイルを選択</choose>",
+      "cvRelease": "ドロップして履歴書を追加",
+      "github": "GitHub（任意）",
+      "githubPlaceholder": "ユーザー名",
+      "linkedin": "LinkedIn（任意）",
+      "linkedinPlaceholder": "your-name",
+      "website": "Webサイトまたはポートフォリオ（任意）",
+      "proudOf": "自分がつくったもので誇りに思うもの",
+      "proudOfPlaceholder": "何をつくったか、何を担当したか、何が壊れてどう直したか。公開コードがあれば歓迎しますが、必須ではありません。",
+      "interest": "どんなことに取り組みたいですか？",
+      "interestHint": "プラットフォームのどの部分で、何をしたいか。",
+      "availability": "いつから働けますか？",
+      "availabilityPlaceholder": "例：2か月後",
+      "note": "ほかに伝えておきたいことはありますか？",
+      "heardFrom": "basefyioをどこで知りましたか？",
+      "chooseOne": "選択してください"
+    },
+    "heardFrom": {
+      "searchEngine": "検索エンジン",
+      "github": "GitHub",
+      "changelog": "変更履歴またはブログ",
+      "friend": "知人や同僚",
+      "social": "SNS",
+      "other": "その他"
+    },
+    "consent": "<link>応募者向けプライバシー通知</link>（Aday Aydınlatma Metni）を読みました。<muted>（必須）</muted>",
+    "talent": "今後の募集について連絡できるよう、応募内容を最長24か月間保管することに同意します。この同意はいつでも撤回できます。",
+    "humanCheck": "ロボットではないことの確認",
+    "captchaBroken": "ロボットではないことの確認を読み込めませんでした。このページでコンテンツブロッカーをオフにして再読み込みするか、{email}までご連絡ください。",
+    "uploadProgress": "アップロードの進行状況",
+    "processing": "処理中…",
+    "sending": "送信中… {percent}%",
+    "submit": "応募を送信",
+    "requiredNote": "「必須」と表示された項目は入力が必要です。",
+    "errors": {
+      "fullName": "氏名を入力してください。",
+      "tooLong": "{count, plural, other {{max}文字}}以内で入力してください。",
+      "tooShort": "{count, plural, other {{min}文字}}以上入力してください。",
+      "email": "有効なメールアドレスを入力してください。",
+      "location": "お住まいの地域（市区町村、国）を入力してください。",
+      "phone": "電話番号は数字とスペースで入力してください。先頭に+を付けることもできます。",
+      "github": "GitHubのユーザー名またはgithub.comのアドレスを入力してください。",
+      "linkedin": "LinkedInのプロフィール名またはlinkedin.comのアドレスを入力してください。",
+      "website": "example.com/portfolioのようなWebアドレスを入力してください。",
+      "interest": "取り組みたいことを入力してください。",
+      "cvMissing": "履歴書をPDFまたはDOCXファイルで添付してください。",
+      "cvType": "履歴書はPDFまたはWord（.docx）ファイルにしてください。",
+      "cvSize": "履歴書が10 MBを超えています。より小さいファイルを選択してください。",
+      "cvEmpty": "ファイルが空です。履歴書をもう一度選択してください。",
+      "cvAgain": "履歴書をもう一度選択してください。",
+      "consent": "応募者向けプライバシー通知を読んだことを確認してください。"
+    },
+    "failures": {
+      "captchaNeeded": {
+        "title": "ロボットではないことを確認してください",
+        "body": "送信ボタンの上の確認にチェックを入れて、もう一度送信してください。"
+      },
+      "timeout": {
+        "title": "アップロードに時間がかかりすぎました"
+      },
+      "network": {
+        "title": "サーバーに接続できませんでした",
+        "body": "接続を確認してもう一度送信してください。入力内容はこのページとこの端末に残っています。"
+      },
+      "validation": {
+        "title": "確認が必要な項目があります",
+        "body": "下に示された項目を修正して、もう一度送信してください。"
+      },
+      "captcha": {
+        "title": "ロボットではないことを確認できませんでした",
+        "body": "送信ボタンの上の確認を完了して、もう一度送信してください。"
+      },
+      "upload": {
+        "title": "アップロードを読み取れませんでした",
+        "body": "履歴書（PDFまたはDOCXファイル1つ）をもう一度選択して送信してください。"
+      },
+      "tooLarge": {
+        "title": "履歴書が大きすぎます",
+        "body": "上限は10 MBです。履歴書を小さいサイズで保存し直し、もう一度選択して送信してください。ほかの入力内容は残っています。"
+      },
+      "fileType": {
+        "title": "このファイルは受け付けられません",
+        "body": "履歴書はPDFまたはWord（.docx）ファイルにしてください。いずれかの形式で書き出し、もう一度選択して送信してください。"
+      },
+      "applied": {
+        "title": "このポジションには応募済みです",
+        "body": "過去60日以内にこのポジションへ応募されています。こちらからご連絡します。"
+      },
+      "rate": {
+        "title": "この接続元からの応募が多すぎます",
+        "later": "しばらくしてからもう一度お試しください。入力内容はこのページとこの端末に残っています。",
+        "seconds": "約{seconds, plural, other {#秒}}後にもう一度お試しください。入力内容はこのページとこの端末に残っています。",
+        "minutes": "約{minutes, plural, other {#分}}後にもう一度お試しください。入力内容はこのページとこの端末に残っています。",
+        "hours": "約{hours, plural, other {#時間}}後にもう一度お試しください。入力内容はこのページとこの端末に残っています。",
+        "hoursMinutes": "約{hours, plural, other {#時間}}{minutes, plural, other {#分}}後にもう一度お試しください。入力内容はこのページとこの端末に残っています。"
+      },
+      "careersClosed": {
+        "title": "現在、応募を受け付けていません",
+        "body": "現在、応募受付は停止しています。再開に備えて、入力内容はこの端末に残ります。"
+      },
+      "roleClosed": {
+        "title": "このポジションの募集は終了しました",
+        "body": "入力中にこのポジションの募集が終了または削除されました。入力内容はこの端末に残ります。"
+      },
+      "storage": {
+        "title": "履歴書を保存できませんでした",
+        "body": "こちら側の問題です。入力内容とファイルは残っています。数分後にもう一度送信してください。"
+      },
+      "server": {
+        "title": "こちら側で問題が発生しました",
+        "body": "入力内容は残っています。数分後にもう一度送信してください。繰り返し発生する場合は{email}までご連絡ください。"
+      }
+    },
+    "done": {
+      "title": "応募を受け付けました",
+      "thanks": "<role>{title}</role>へのご応募ありがとうございます。",
+      "reference": "受付番号",
+      "referenceLabel": "受付番号 {reference}",
+      "copySubject": "受付番号",
+      "sent": "控えを<address>{email}</address>に送信しました。お問い合わせの際は受付番号をお伝えください。",
+      "back": "採用情報に戻る"
+    }
+  }
+}

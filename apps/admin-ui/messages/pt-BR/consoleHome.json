@@ -1,0 +1,130 @@
+{
+  "title": "Visão geral",
+  "description": "{days, plural, one {Mês civil {month} · falta {days} dia · atualizado {updated}} many {Mês civil {month} · faltam {days} de dias · atualizado {updated}} other {Mês civil {month} · faltam {days} dias · atualizado {updated}}}",
+  "refresh": "Atualizar",
+  "loadFailed": "Não foi possível carregar a visão geral",
+  "stats": {
+    "mrr": {
+      "label": "MRR contratado",
+      "hint": "Somente organizações clientes · preço de tabela do plano, não recebido · {teams, plural, one {{paying} pagante de {teams} organização (ACTIVE, TRIALING ou PAST_DUE em plano pago)} many {{paying} pagantes de {teams} de organizações (ACTIVE, TRIALING ou PAST_DUE em plano pago)} other {{paying} pagantes de {teams} organizações (ACTIVE, TRIALING ou PAST_DUE em plano pago)}}",
+      "pastDue": "{count, plural, one {{count} em atraso} many {{count} de assinaturas em atraso} other {{count} em atraso}}",
+      "pastDueWithAmount": "{count, plural, one {{count} em atraso, {amount} desse total} many {{count} de assinaturas em atraso, {amount} desse total} other {{count} em atraso, {amount} desse total}}",
+      "billedNote": "o provedor de pagamento mostra o que foi cobrado"
+    },
+    "bill": {
+      "label": "Conta de infraestrutura",
+      "hint": "Os projetos respondem por {amount} dela neste mês (a parcela deles, nunca acima da conta)"
+    },
+    "margin": {
+      "label": "Margem x conta",
+      "hint": "MRR contratado (preço de tabela) menos a conta mensal de infraestrutura"
+    },
+    "priced": {
+      "label": "Uso precificado",
+      "hint": "Quanto o uso vale com markup de {markup}×, projetado"
+    },
+    "users": {
+      "label": "Usuários",
+      "hint": "Todos os usuários cadastrados · +{recent} em 30 dias · {active} entraram nos últimos 30 dias"
+    },
+    "projects": {
+      "label": "Projetos ativos",
+      "hint": "Somente projetos reais, sem previews · {deactivated} desativados · {deleted} na lixeira · {gone} excluídos definitivamente"
+    },
+    "databases": {
+      "label": "Bancos de dados",
+      "hint": "Projetos ACTIVE + PAUSED · {requests} requisições de API neste mês civil (mesmos projetos)"
+    },
+    "storage": {
+      "label": "Armazenamento de arquivos",
+      "hint": "{bucketCount, plural, one {O único bucket ({buckets}):} many {Todos os {buckets} de buckets:} other {Todos os {buckets} buckets:}} {live} em projetos ativos e desativados, {deleted} em projetos excluídos, {backups} em backups, {platform} da plataforma, {orphan} sem proprietário · {egress} de saída"
+    }
+  },
+  "internalLine": "Internas (excluídas dos KPIs): {teams, plural, one {{teams} organização} many {{teams} de organizações} other {{teams} organizações}} · {projects, plural, one {{projects} projeto} many {{projects} de projetos} other {{projects} projetos}}{hasSubscriptions, select, yes { · {subscriptions, plural, one {{subscriptions} assinatura de plano pago} many {{subscriptions} de assinaturas de plano pago} other {{subscriptions} assinaturas de plano pago}}} other {}}. Os números de dinheiro, organizações, projetos, bancos de dados e uso acima abrangem somente organizações clientes.",
+  "growth": {
+    "title": "Crescimento",
+    "description": "Novos usuários e novos projetos por mês",
+    "newUsers": "Novos usuários",
+    "newProjects": "Novos projetos"
+  },
+  "fileStorage": {
+    "title": "Para onde vai o armazenamento de arquivos",
+    "measured": "Todos os buckets, medidos {when}",
+    "notMeasured": "Ainda não medido",
+    "bucketsLink": "Buckets",
+    "categories": {
+      "project": "Projetos ativos e desativados",
+      "deleted_project": "Projetos excluídos",
+      "backups": "Backups e arquivo de WAL",
+      "platform": "Buckets da plataforma",
+      "orphan": "Sem projeto proprietário"
+    },
+    "reclaimable": "{size} estão em buckets de projetos excluídos ou sem projeto proprietário e provavelmente podem ser recuperados. Projetos desativados, buckets da plataforma e backups não entram na conta.",
+    "empty": "O inventário de buckets é preenchido após a próxima passagem de armazenamento. Inicie uma em Armazenamento."
+  },
+  "top": {
+    "costTitle": "Projetos mais caros",
+    "costDescription": "Nosso custo bruto, projetado até o fim do mês",
+    "sizeTitle": "Maiores projetos",
+    "sizeDescription": "Banco de dados mais armazenamento de arquivos",
+    "ourCost": "Nosso custo",
+    "priced": "Preço",
+    "total": "Total",
+    "database": "Banco de dados",
+    "project": "Projeto",
+    "empty": "Nenhum projeto faturável ainda."
+  },
+  "plans": {
+    "title": "Distribuição de planos",
+    "description": "Clique em um plano para ver as organizações dele",
+    "plan": "Plano",
+    "price": "Preço",
+    "teams": "Organizações",
+    "paying": "Pagantes",
+    "revenue": "Receita mensal"
+  },
+  "planDialog": {
+    "title": "{plan} · {count, plural, one {{count} organização} many {{count} de organizações} other {{count} organizações}}",
+    "description": "{paying, plural, one {{price} por mês · {paying} pagante · os projetos delas nos custam {cost} neste mês, projetado} many {{price} por mês · {paying} de pagantes · os projetos delas nos custam {cost} neste mês, projetado} other {{price} por mês · {paying} pagantes · os projetos delas nos custam {cost} neste mês, projetado}}",
+    "team": "Organização",
+    "owner": "Proprietário",
+    "status": "Status",
+    "projects": "Projetos",
+    "members": "Membros",
+    "footprint": "Espaço",
+    "ourCost": "Nosso custo",
+    "since": "No plano desde",
+    "renews": "Renovação",
+    "showProjects": "Mostrar os projetos desta organização",
+    "lapsedHint": "O período de faturamento terminou e não foi renovado",
+    "lapsed": "Expirou em {date}"
+  },
+  "disk": {
+    "title": "Disco do servidor",
+    "overLine": "Acima do limite de alerta",
+    "filling": "Enchendo",
+    "measuredLive": "Medido ao vivo no host",
+    "guard": "Medido ao vivo · o guard limpa o cache de build e imagens antigas {schedule} e alerta em {percent}%",
+    "guardWithBreakdown": "Medido ao vivo · o guard limpa o cache de build e imagens antigas {schedule} e alerta em {percent}% · detalhamento {when}",
+    "alertAt": "Alerta em {percent}%",
+    "used": "{used} de {total} usados",
+    "free": "{size} livres",
+    "notMeasured": "Não medido",
+    "refresh": "Atualizar",
+    "reading": "Lendo sistemas de arquivos…",
+    "readFailed": "Não foi possível ler o uso do disco",
+    "fills": "O que ocupa o volume de dados",
+    "loading": "Carregando…",
+    "pending": "Medindo o que ocupa o volume… na primeira vez isso leva alguns segundos.",
+    "other": {
+      "label": "Todo o resto",
+      "hintDocker": "{volumes, plural, one {{volumes} volume Docker} many {{volumes} de volumes Docker} other {{volumes} volumes Docker}} não medidos individualmente ({dedicated, plural, one {{dedicated} volume de banco dedicado} many {{dedicated} de volumes de banco dedicados} other {{dedicated} volumes de banco dedicados}}), MongoDB, Redis, WAL do Postgres, logs",
+      "hint": "Volumes, WAL, logs"
+    },
+    "objectStorageS3": "Armazenamento de objetos (compatível com S3, fora deste volume) · {size}",
+    "objectStorageMinio": "Armazenamento de objetos (MinIO, fora deste volume) · {size}",
+    "unreadable": "Não foi possível ler: {items}.",
+    "unreadableNoDocker": "Não medido neste ambiente (sem host Docker): {items}.",
+    "everyHours": "{hours, plural, one {a cada hora} many {a cada # de horas} other {a cada # horas}}"
+  }
+}

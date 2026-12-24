@@ -1,0 +1,1191 @@
+{
+  "components": {
+    "schemas": {
+      "ExchangeMobileCodeDto": {
+        "properties": {
+          "code": {
+            "description": "`code` of the callback URL. Works once, for 2 minutes.",
+            "type": "string"
+          },
+          "device": {
+            "$ref": "#/components/schemas/MobileDeviceDetailsDto"
+          },
+          "nonce": {
+            "description": "The nonce this sign-in was started with.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "nonce"
+        ],
+        "type": "object"
+      },
+      "MobileBootstrapDto": {
+        "properties": {
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Feature flags for this user. A missing name means off; ignore unknown names.",
+            "type": "object"
+          },
+          "minimumVersions": {
+            "$ref": "#/components/schemas/MobileMinimumVersionsDto"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/MobileTeamDto"
+            },
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/MobileUserDto"
+          }
+        },
+        "required": [
+          "minimumVersions",
+          "features",
+          "user",
+          "teams"
+        ],
+        "type": "object"
+      },
+      "MobileDeviceDetailsDto": {
+        "properties": {
+          "id": {
+            "description": "`deviceId` of an earlier sign-in on this device, so it is not listed twice. An unknown one is ignored.",
+            "type": "string"
+          },
+          "locale": {
+            "description": "Language tag of the device.",
+            "example": "tr-TR",
+            "type": "string"
+          },
+          "model": {
+            "example": "iPhone18,1",
+            "type": "string"
+          },
+          "osVersion": {
+            "example": "26.2",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone of the device.",
+            "example": "Europe/Istanbul",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MobileDeviceDto": {
+        "properties": {
+          "appVersion": {
+            "example": "1.0.0",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "Equals the `deviceId` of the sign-in on that device.",
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "model": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "example": "Pixel 10",
+            "type": "string"
+          },
+          "osVersion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "type": "string"
+          },
+          "pushEnabled": {
+            "description": "Whether a push token is registered.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "platform",
+          "name",
+          "model",
+          "osVersion",
+          "appVersion",
+          "pushEnabled",
+          "lastSeenAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "MobileDeviceListDto": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/MobileDeviceDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "devices"
+        ],
+        "type": "object"
+      },
+      "MobileDeviceRevokedDto": {
+        "properties": {
+          "sessionEnded": {
+            "description": "True when this ended the session of the device. False when it had ended before. The device is signed out either way.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sessionEnded"
+        ],
+        "type": "object"
+      },
+      "MobileErrorDto": {
+        "properties": {
+          "code": {
+            "description": "Stable machine code; localise by this.",
+            "example": "upgrade_required",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "description": "Structured detail of some codes: `upgrade_required` has `minimumVersion` and `platform`; a 429 or 503 may have `retryAfterSeconds`.",
+            "type": "object"
+          },
+          "message": {
+            "description": "English explanation, for logs and as a fallback.",
+            "type": "string"
+          },
+          "statusCode": {
+            "example": 426,
+            "type": "integer"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "MobileHomeDto": {
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/MobilePlatformStatusDto"
+          },
+          "projects": {
+            "$ref": "#/components/schemas/MobileProjectCountsDto"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "unreadNotifications": {
+            "$ref": "#/components/schemas/MobileUnreadDto"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/MobilePlanUsageDto"
+          }
+        },
+        "required": [
+          "teamId",
+          "projects",
+          "unreadNotifications"
+        ],
+        "type": "object"
+      },
+      "MobileLoginStartedDto": {
+        "properties": {
+          "authorizeUrl": {
+            "description": "Open this page in the system browser sheet. It ends at https://<dashboard>/mobile-callback with `code` or `error`: access_denied, account_locked, too_many_attempts, wrong_account, no_sign_in_method or session_not_created. Treat an unknown one as session_not_created.",
+            "type": "string"
+          },
+          "state": {
+            "description": "Id of this sign-in request. Valid for 15 minutes.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "authorizeUrl"
+        ],
+        "type": "object"
+      },
+      "MobileMinimumVersionsDto": {
+        "properties": {
+          "android": {
+            "description": "Oldest supported version of the Android app.",
+            "example": "1.0.0",
+            "type": "string"
+          },
+          "ios": {
+            "description": "Oldest supported version of the iOS app.",
+            "example": "1.0.0",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ios",
+          "android"
+        ],
+        "type": "object"
+      },
+      "MobileOpenIncidentDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "impact": {
+            "description": "NONE, MINOR, MAJOR or CRITICAL.",
+            "example": "MINOR",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "impact",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "MobilePlanUsageDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MobileUsageItemDto"
+            },
+            "type": "array"
+          },
+          "planName": {
+            "example": "Pro",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "planName",
+          "items"
+        ],
+        "type": "object"
+      },
+      "MobilePlatformStatusDto": {
+        "properties": {
+          "openIncidents": {
+            "items": {
+              "$ref": "#/components/schemas/MobileOpenIncidentDto"
+            },
+            "type": "array"
+          },
+          "overall": {
+            "description": "operational, degraded, down or unknown. Treat any other value as unknown.",
+            "example": "operational",
+            "type": "string"
+          }
+        },
+        "required": [
+          "overall",
+          "openIncidents"
+        ],
+        "type": "object"
+      },
+      "MobileProjectCountsDto": {
+        "properties": {
+          "active": {
+            "type": "integer"
+          },
+          "deactivated": {
+            "description": "Not part of GET /projects.",
+            "type": "integer"
+          },
+          "failed": {
+            "description": "The setup failed.",
+            "type": "integer"
+          },
+          "settingUp": {
+            "type": "integer"
+          },
+          "sleeping": {
+            "description": "Asleep: keeps its data and stops answering until someone wakes it.",
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "sleeping",
+          "deactivated",
+          "settingUp",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "MobileProjectDetailDto": {
+        "properties": {
+          "branchName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "canManage": {
+            "description": "Whether the user may deactivate or delete the project. The server checks again.",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "databaseType": {
+            "description": "RELATIONAL or NOSQL.",
+            "example": "RELATIONAL",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastImportAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentProjectId": {
+            "description": "Set for a preview branch: the project it belongs to.",
+            "nullable": true,
+            "type": "string"
+          },
+          "region": {
+            "example": "eu-central",
+            "type": "string"
+          },
+          "setup": {
+            "$ref": "#/components/schemas/MobileProjectSetupDto"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "description": "ACTIVE, PAUSED (asleep), DEACTIVATED, PROVISIONING (being set up) or FAILED (the setup failed). Show an unknown value as it is.",
+            "example": "ACTIVE",
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "description",
+          "teamId",
+          "status",
+          "databaseType",
+          "parentProjectId",
+          "branchName",
+          "createdAt",
+          "updatedAt",
+          "region",
+          "canManage",
+          "lastImportAt"
+        ],
+        "type": "object"
+      },
+      "MobileProjectDto": {
+        "properties": {
+          "branchName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "databaseType": {
+            "description": "RELATIONAL or NOSQL.",
+            "example": "RELATIONAL",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentProjectId": {
+            "description": "Set for a preview branch: the project it belongs to.",
+            "nullable": true,
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "description": "ACTIVE, PAUSED (asleep), DEACTIVATED, PROVISIONING (being set up) or FAILED (the setup failed). Show an unknown value as it is.",
+            "example": "ACTIVE",
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "description",
+          "teamId",
+          "status",
+          "databaseType",
+          "parentProjectId",
+          "branchName",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "MobileProjectListDto": {
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/MobileProjectDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "projects"
+        ],
+        "type": "object"
+      },
+      "MobileProjectSetupDto": {
+        "properties": {
+          "error": {
+            "description": "Why the setup failed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/MobileSetupStepDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "error",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "MobileSessionDto": {
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "deviceId": {
+            "description": "This device under /api/mobile/v1/devices. Keep it, also after signing out.",
+            "type": "string"
+          },
+          "expiresIn": {
+            "description": "Seconds the access token lives.",
+            "type": "integer"
+          },
+          "refreshToken": {
+            "description": "Keep it in the Keychain or behind the Keystore, and replace it with the one every refresh returns.",
+            "type": "string"
+          },
+          "tokenType": {
+            "example": "Bearer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "accessToken",
+          "refreshToken",
+          "expiresIn",
+          "tokenType"
+        ],
+        "type": "object"
+      },
+      "MobileSetupStepDto": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "description": "English name of the step.",
+            "type": "string"
+          },
+          "state": {
+            "example": "pending",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "state"
+        ],
+        "type": "object"
+      },
+      "MobileTeamDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "description": "OWNER, ADMIN or MEMBER. Treat an unknown value as MEMBER.",
+            "example": "OWNER",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "type": "object"
+      },
+      "MobileUnreadDto": {
+        "properties": {
+          "critical": {
+            "type": "integer"
+          },
+          "info": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "warning": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "critical",
+          "warning",
+          "info"
+        ],
+        "type": "object"
+      },
+      "MobileUsageItemDto": {
+        "properties": {
+          "limit": {
+            "description": "null: the plan has no limit.",
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "metric": {
+            "description": "projects, members, storage, database, api_requests, bandwidth or mau. Skip an unknown one.",
+            "example": "storage",
+            "type": "string"
+          },
+          "unit": {
+            "description": "count or bytes.",
+            "example": "bytes",
+            "type": "string"
+          },
+          "used": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "used",
+          "limit"
+        ],
+        "type": "object"
+      },
+      "MobileUserDto": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isRoot": {
+            "description": "Platform operator. Shows the operator section; the server checks the role again on every request.",
+            "type": "boolean"
+          },
+          "locale": {
+            "description": "Interface language the user chose, or null for the device language.",
+            "example": "tr",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name, or null when neither is set.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "locale",
+          "isRoot"
+        ],
+        "type": "object"
+      },
+      "RegisterPushTokenDto": {
+        "properties": {
+          "locale": {
+            "description": "Language tag of the device, when it may have changed.",
+            "example": "tr-TR",
+            "type": "string"
+          },
+          "pushEnvironment": {
+            "description": "APNs environment of the token. iOS only.",
+            "enum": [
+              "sandbox",
+              "production"
+            ],
+            "type": "string"
+          },
+          "pushToken": {
+            "description": "APNs token (hex) or FCM registration token. null removes it, for example when the user turned notifications off.",
+            "nullable": true,
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone of the device, when it may have changed.",
+            "example": "Europe/Istanbul",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pushToken"
+        ],
+        "type": "object"
+      },
+      "StartMobileLoginDto": {
+        "properties": {
+          "appVersion": {
+            "example": "1.0.0",
+            "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$",
+            "type": "string"
+          },
+          "deviceName": {
+            "description": "Shown on the page that asks the user. Cut to 64 characters.",
+            "example": "Pixel 10",
+            "type": "string"
+          },
+          "nonce": {
+            "description": "32 random bytes in lower-case hex. Kept on the device; the code is useless without it.",
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "nonce",
+          "platform",
+          "deviceName",
+          "appVersion"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "client": {
+        "description": "App platform, version and build.",
+        "in": "header",
+        "name": "X-Basefyio-Client",
+        "type": "apiKey"
+      },
+      "session": {
+        "bearerFormat": "JWT",
+        "description": "Access token of the signed-in session.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "contact": {},
+    "description": "The API of the basefyio mobile apps. Generated from apps/platform-api/src/modules/mobile; do not edit.\n\nEvery request under /api/mobile/v1 carries `X-Basefyio-Client: ios/1.0.0 (12)` or `android/1.0.0 (12)`.\nWithout it the answer is 400 `client_header_required`; an app that is too old gets 426 `upgrade_required`.\n\nOn 401, refresh once (POST /api/auth/refresh with `{ \"refreshToken\": \"…\" }`, store the refresh token that comes back) and repeat the request.\nOnly a refresh answered 400 or 401 ends the session. A 429, a 5xx or a network failure never signs anyone out.",
+    "title": "basefyio mobile API",
+    "version": "1"
+  },
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/auth/mobile/exchange": {
+      "post": {
+        "description": "A refused code is 404 `login_code_invalid`, and it is spent either way: start again. 429 `rate_limited` does not spend it: send it again after `Retry-After`.",
+        "operationId": "exchangeMobileCode",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExchangeMobileCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileSessionDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "summary": "Turn the one-time code into the session of this device",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
+    "/api/auth/mobile/start": {
+      "post": {
+        "operationId": "startMobileLogin",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartMobileLoginDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileLoginStartedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "summary": "Start a sign-in",
+        "tags": [
+          "Sign-in"
+        ]
+      }
+    },
+    "/api/mobile/v1/bootstrap": {
+      "get": {
+        "operationId": "getBootstrap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileBootstrapDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Supported versions, feature flags, the signed-in user and their teams",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/mobile/v1/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceListDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "The devices signed in to the app, most recently used first",
+        "tags": [
+          "Devices"
+        ]
+      }
+    },
+    "/api/mobile/v1/devices/{id}": {
+      "delete": {
+        "description": "Also how the app signs itself out. 503: it may still be signed in and stays listed, try again.",
+        "operationId": "revokeDevice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileDeviceRevokedDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Sign a device out",
+        "tags": [
+          "Devices"
+        ]
+      }
+    },
+    "/api/mobile/v1/devices/{id}/push-token": {
+      "put": {
+        "description": "Call it at every start of the app and whenever the system hands out a new token. 404 `device_not_found`: this device was signed out.",
+        "operationId": "registerPushToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushTokenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Set or remove the push token of this device",
+        "tags": [
+          "Devices"
+        ]
+      }
+    },
+    "/api/mobile/v1/home": {
+      "get": {
+        "description": "`usage` is left out when the role of the user may not see billing, `platform` when the status could not be read. `unreadNotifications` counts every team of the user.",
+        "operationId": "getHome",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "teamId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileHomeDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Project counts, unread notifications, plan usage and platform status",
+        "tags": [
+          "Home"
+        ]
+      }
+    },
+    "/api/mobile/v1/projects": {
+      "get": {
+        "description": "Without the deactivated ones and those in the trash.",
+        "operationId": "listProjects",
+        "parameters": [
+          {
+            "description": "Leave it out for the projects of every team of the user.",
+            "in": "query",
+            "name": "teamId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileProjectListDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Projects, newest first",
+        "tags": [
+          "Projects"
+        ]
+      }
+    },
+    "/api/mobile/v1/projects/{id}": {
+      "get": {
+        "description": "`setup` is there only while the project is being set up, or after that failed.",
+        "operationId": "getProject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileProjectDetailDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "One project",
+        "tags": [
+          "Projects"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.basefyio.com"
+    }
+  ],
+  "tags": []
+}

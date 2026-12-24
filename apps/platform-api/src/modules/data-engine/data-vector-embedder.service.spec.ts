@@ -5,6 +5,7 @@ import { ConcurrencyError, DocumentNotFoundError } from '@basefyio/data-engine';
 import {
   DataVectorEmbedderService,
   EMBED_RECORD_JOB,
+  EMBED_RETRY_DELAYS_MS,
   REEMBED_ENTITY_JOB,
   embedRecordJobId,
   safeError,
@@ -134,6 +135,7 @@ const flush = () => new Promise((r) => setImmediate(r));
 
 describe('DataVectorEmbedderService.afterWrite (enqueue)', () => {
   it('queues one delayed, deduplicated embed-record job for a platform-mode entity', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1_800_000_000_400);
     const { svc, queue } = build();
     svc.afterWrite('p1', 'docs', 'r1', CONFIG);
     await flush();
@@ -149,6 +151,11 @@ describe('DataVectorEmbedderService.afterWrite (enqueue)', () => {
     expect(embedRecordJobId('p1', 'docs', 'r1')).toBe(opts.jobId);
     expect(embedRecordJobId('p2', 'docs', 'r1')).not.toBe(opts.jobId);
     expect(embedRecordJobId('p1', 'notes', 'r1')).not.toBe(opts.jobId);
+    // The job of this second starts after the second is over, so a later write has its own job even while this one runs.
+    expect(embedRecordJobId('p1', 'docs', 'r1', 1_800_000_000_999)).toBe(opts.jobId);
+    expect(1_800_000_000_400 + opts.delay).toBeGreaterThanOrEqual(1_800_000_001_000);
+    expect(embedRecordJobId('p1', 'docs', 'r1', 1_800_000_001_000)).not.toBe(opts.jobId);
+    jest.restoreAllMocks();
   });
 
   it('queues nothing for a client-mode entity or one without vectors', async () => {
@@ -244,6 +251,27 @@ describe('DataVectorEmbedderService.embedRecord (worker)', () => {
     const { svc } = build({ records, embed });
     await expect(svc.embedRecord({ projectId: 'p1', entity: 'docs', id: 'r1' })).resolves.toBe('failed');
     expect(records.r1.marker).toMatchObject({ kind: 'failed', model: TAG, error: expect.stringContaining('Could not reach') });
+  });
+
+  it('tries a record again after a passing failure, twice at most, and not after a refused input', async () => {
+    const job = { projectId: 'p1', entity: 'docs', id: 'r1' };
+    const down = jest.fn().mockRejectedValue(new BadGatewayException('Could not reach the embedding provider (OpenAI).'));
+    const a = build({ records: { r1: rec({ title: 'a' }) }, embed: down });
+    await a.svc.embedRecord(job);
+    expect(a.queue.add).toHaveBeenLastCalledWith(EMBED_RECORD_JOB, { ...job, retry: 1 }, expect.objectContaining({ delay: EMBED_RETRY_DELAYS_MS[0] }));
+    await a.svc.embedRecord({ ...job, retry: 1 });
+    expect(a.queue.add).toHaveBeenLastCalledWith(EMBED_RECORD_JOB, { ...job, retry: 2 }, expect.objectContaining({ delay: EMBED_RETRY_DELAYS_MS[1] }));
+    await a.svc.embedRecord({ ...job, retry: 2 });
+    expect(a.queue.add).toHaveBeenCalledTimes(2);
+
+    const refused = jest.fn().mockRejectedValue(new BadRequestException('Embedding provider rejected the input: too long'));
+    const b = build({ records: { r1: rec({ title: 'a' }) }, embed: refused });
+    await expect(b.svc.embedRecord(job)).resolves.toBe('failed');
+    expect(b.queue.add).not.toHaveBeenCalled();
+
+    // The provider is back: the retry embeds the record.
+    const c = build({ records: { r1: rec({ title: 'a' }, { marker: { kind: 'failed', model: TAG, hash: 'h', updatedAt: 't' } }) } });
+    await expect(c.svc.embedRecord({ ...job, retry: 1 })).resolves.toBe('embedded');
   });
 
   it('AI switched off or no key: failed, not thrown', async () => {

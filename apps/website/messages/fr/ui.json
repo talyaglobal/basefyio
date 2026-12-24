@@ -1,0 +1,103 @@
+{
+  "skipLink": "Aller au contenu",
+  "breadcrumb": {
+    "label": "Fil d’Ariane"
+  },
+  "copy": {
+    "copy": "Copier<hidden> {subject}</hidden>",
+    "copied": "Copié<hidden> : {subject}</hidden>",
+    "failed": "Échec de la copie<hidden> : {subject}</hidden>",
+    "copiedStatus": "Copié dans le presse-papiers.",
+    "failedStatus": "Copie impossible : le presse-papiers n’est pas disponible ici. Sélectionnez le texte et copiez-le."
+  },
+  "commandPill": {
+    "copy": "Copier",
+    "copied": "Copié",
+    "failed": "Échec de la copie",
+    "copyCommand": "Copier la commande {command}",
+    "copiedCommand": "Commande {command} copiée",
+    "failedCommand": "Échec de la copie : commande {command}"
+  },
+  "code": {
+    "terminal": "Terminal",
+    "text": "Texte",
+    "files": "Fichiers",
+    "request": "Requête",
+    "response": "Réponse",
+    "responseStatus": "Réponse <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "callout": {
+    "note": "Remarque",
+    "warning": "Attention",
+    "danger": "Danger"
+  },
+  "statusLabel": {
+    "preview": "Aperçu",
+    "optIn": "Sur activation",
+    "planBound": "Selon l’offre",
+    "planBoundTo": "Selon l’offre<names> : {plans}</names>"
+  },
+  "sourceLine": {
+    "source": "Source : <link>{source}</link>",
+    "asOf": "À la date du <time>{date}</time>",
+    "read": "Consulté le <time>{date}</time>",
+    "recorded": "Relevé le <time>{date}</time>",
+    "written": "Rédigé le <time>{date}</time>",
+    "lastReviewed": "Dernière révision le <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "Version <link>{version}</link>",
+    "updated": "Mis à jour le <time>{date}</time>",
+    "released": "Publié le <time>{date}</time>",
+    "licence": "Licence <link>{licence}</link>",
+    "region": "Région {region}",
+    "appliesToBoth": "Valable en hébergé et en auto-hébergé",
+    "hostedOnly": "Hébergé uniquement",
+    "selfHostedOnly": "Auto-hébergé uniquement",
+    "since": "Depuis {version}",
+    "markdown": "Voir en Markdown",
+    "edit": "Modifier cette page sur GitHub"
+  },
+  "fact": {
+    "source": "(source)",
+    "sourceNamed": "Source : {source}"
+  },
+  "limitsTable": {
+    "capability": "Fonctionnalité",
+    "limit": "Limite",
+    "plan": "Offre",
+    "docs": "Docs",
+    "docsLink": "Docs",
+    "docsLinkFor": "{capability} : docs",
+    "notIncluded": "Non inclus"
+  },
+  "dataGrid": {
+    "row": "Ligne"
+  },
+  "proseTable": "Tableau",
+  "field": {
+    "required": "(obligatoire)"
+  },
+  "input": {
+    "prefix": "<hidden>Commence par </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>Caractères : </hidden>{count, number} sur {min, number} au minimum",
+    "count": "<hidden>Caractères : </hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, one {Corrigez # champ pour continuer} many {Corrigez # champs pour continuer} other {Corrigez # champs pour continuer}}"
+  },
+  "fileDrop": {
+    "prompt": "Déposez un fichier ici ou <choose>choisissez un fichier</choose>",
+    "release": "Déposez pour ajouter un fichier",
+    "replace": "Remplacer<hidden> {name}</hidden>",
+    "remove": "Retirer<hidden> {name}</hidden>",
+    "unknownType": "FICHIER",
+    "bytes": "{count, plural, one {{size} octet} many {{size} octets} other {{size} octets}}"
+  }
+}

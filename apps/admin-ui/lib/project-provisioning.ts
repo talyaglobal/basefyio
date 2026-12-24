@@ -17,42 +17,28 @@ export function showsSetupView(status: string | null | undefined): boolean {
   return isSettingUp(status) || setupFailed(status);
 }
 
-const DEFAULT_STEPS: ProjectProvisioning['steps'] = [
-  { key: 'database', label: 'Database', state: 'pending' },
-  { key: 'authentication', label: 'Authentication', state: 'pending' },
-  { key: 'api', label: 'API', state: 'pending' },
-];
+const DEFAULT_STEPS = [
+  { key: 'database', state: 'pending' },
+  { key: 'authentication', state: 'pending' },
+  { key: 'api', state: 'pending' },
+] as const satisfies ReadonlyArray<Pick<ProjectProvisioning['steps'][number], 'key' | 'state'>>;
 
-const DESCRIPTIONS: Record<string, string> = {
-  database: 'PostgreSQL database, roles and row-level security',
-  authentication: 'Sign-in realm and API keys',
-  api: 'REST API and connection pooler',
-};
-
-/** Steps to list, with a description each; an older API without steps gets the default three. */
-export function setupSteps(p: ProjectProvisioning | null | undefined) {
-  const steps = p?.steps?.length ? p.steps : DEFAULT_STEPS;
-  return steps.map((s) => ({ ...s, description: DESCRIPTIONS[s.key] ?? '' }));
+/**
+ * The steps to list; an older API without steps gets the default three. Their words are messages of
+ * `projectsSetup.steps`. `label` is the API's own English name, for a step the catalog does not know.
+ */
+export function setupSteps(p: ProjectProvisioning | null | undefined): Array<{
+  key: ProjectProvisioning['steps'][number]['key'];
+  label?: string;
+  state: ProvisioningStepState;
+}> {
+  return p?.steps?.length ? p.steps : [...DEFAULT_STEPS];
 }
 
-/** "2 of 3 steps done". */
-export function setupProgressLabel(p: ProjectProvisioning | null | undefined): string {
+/** How many of the steps are done. */
+export function setupProgress(p: ProjectProvisioning | null | undefined): { done: number; total: number } {
   const steps = setupSteps(p);
-  const done = steps.filter((s) => s.state === 'done').length;
-  return `${done} of ${steps.length} steps done`;
-}
-
-export function stepStateLabel(state: ProvisioningStepState): string {
-  switch (state) {
-    case 'running':
-      return 'In progress';
-    case 'done':
-      return 'Done';
-    case 'failed':
-      return 'Failed';
-    default:
-      return 'Waiting';
-  }
+  return { done: steps.filter((s) => s.state === 'done').length, total: steps.length };
 }
 
 /** Seconds since the setup started, never negative; null without a start time. */

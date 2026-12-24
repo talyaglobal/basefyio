@@ -1,0 +1,14 @@
+{
+  "exposure": "Warning above a database table. {anon} and {user} say what can be done: both, read, or change (write).",
+  "banner.title": "{table} is a database table name.",
+  "grant": "{role} is a Postgres role (anon, authenticated), {privileges} a list of SQL privileges such as SELECT, INSERT. Neither is translated.",
+  "uidToUuid.switch": "Button, verb.",
+  "force.confirm": "Button, verb.",
+  "drop.confirm": "Button, verb: delete the policy.",
+  "badge": "Small badge beside a table name. RLS is row-level security.",
+  "missingGrant": "Small badge beside a policy name.",
+  "columns.kind": "Permissive or restrictive (Postgres policy types).",
+  "dialog.withCheckUnused": "{command} is an SQL command such as SELECT or DELETE.",
+  "done": "Short messages after a change. {table} is a table, {policy} the name of a policy.",
+  "done.forced": "The owner of the table is a Postgres role; without this setting its policies do not apply to it."
+}

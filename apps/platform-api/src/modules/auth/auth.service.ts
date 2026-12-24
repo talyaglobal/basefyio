@@ -20,6 +20,7 @@ import * as Minio from 'minio';
 import { PassThrough } from 'stream';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { PRIVACY_VERSION, TERMS_VERSION } from './dto/signup.dto';
+import { PASSWORD_MIN_LENGTH, authError, rateLimited, windowLeft } from '../../common/errors/auth-errors';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toTourPreferences } from './tour-preferences.service';
 import { EmailService } from '../email/email.service';
@@ -54,6 +55,7 @@ import {
   recordEndedPlatformSessions,
 } from '../../common/auth/platform-session-revocation';
 import { sessionIdOf } from '../../common/auth/session-revocation';
+import { coded } from '../../common/errors/coded';
 
 /** Marks a stored password reset token that is a digest, not the token itself. */
 const RESET_DIGEST_PREFIX = 'sha256:';
@@ -66,7 +68,7 @@ export const PROFILE_IDENTITY_DEADLINE_MS = 4_000;
 
 /** `p`, or a rejection after `ms`; the slow call itself is left to finish in the background. */
 /** Equal strings, compared in constant time (hashes first, so lengths do not leak). */
-function sameSecret(a: string, b: string): boolean {
+export function sameSecret(a: string, b: string): boolean {
   const ha = createHash('sha256').update(a, 'utf8').digest();
   const hb = createHash('sha256').update(b, 'utf8').digest();
   return timingSafeEqual(ha, hb);
@@ -97,6 +99,16 @@ type RolePermissionKey =
 
 type RolePermissionMatrix = Record<RolePermissionKey, boolean>;
 
+/** The human check an account has to pass before its next password is looked at. */
+export type LoginChallenge = { provider: 'turnstile'; siteKey: string } | { provider: 'question'; question: string };
+export interface LoginChallengeAnswer {
+  captchaAnswer?: string;
+  turnstileToken?: string;
+  ip?: string;
+}
+
+type SignedInDevice = { id: string; keycloakUserId: string; sessionId: string };
+
 /** Shape of the CLI login nonce: 32 random bytes, hex. */
 export const CLI_NONCE_RE = /^[a-f0-9]{64}$/;
 
@@ -109,7 +121,7 @@ export class AuthService {
   private readonly minioPublicSsl: boolean;
   private static readonly AVATAR_BUCKET = 'bf-platform-avatars';
   private static readonly MAX_FAILED_ATTEMPTS = 10;
-  private static readonly CAPTCHA_AFTER_CONSECUTIVE_FAILED = 4;
+  static readonly CAPTCHA_AFTER_CONSECUTIVE_FAILED = 4;
   private static readonly CAPTCHA_TTL_MS = 5 * 60 * 1000;
   private static readonly ACCOUNT_LOCK_MS = 30 * 60 * 1000;
   private static readonly PASSWORD_PUNCTUATION_REGEX = /[!-/:-@[-`{-~]/;
@@ -181,8 +193,6 @@ export class AuthService {
 
   /** Password-reset magic link TTL (must match email copy). */
   private static readonly PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
-  private static readonly RESET_LINK_INVALID =
-    'Invalid or expired reset link. Please request a new one.';
 
   constructor(
     private readonly config: ConfigService,
@@ -284,20 +294,20 @@ export class AuthService {
   }
 
   private ensureStrongPassword(password: string): void {
-    if (password.length < 8) {
-      throw new BadRequestException('Password must be at least 8 characters long');
+    if (password.length < PASSWORD_MIN_LENGTH) {
+      throw new BadRequestException(authError.passwordTooWeak('min_length'));
     }
     if (!/[A-Z]/.test(password)) {
-      throw new BadRequestException('Password must include at least one uppercase letter');
+      throw new BadRequestException(authError.passwordTooWeak('uppercase'));
     }
     if (!/[a-z]/.test(password)) {
-      throw new BadRequestException('Password must include at least one lowercase letter');
+      throw new BadRequestException(authError.passwordTooWeak('lowercase'));
     }
     if (!/[0-9]/.test(password)) {
-      throw new BadRequestException('Password must include at least one number');
+      throw new BadRequestException(authError.passwordTooWeak('number'));
     }
     if (!AuthService.PASSWORD_PUNCTUATION_REGEX.test(password)) {
-      throw new BadRequestException('Password must include at least one punctuation character');
+      throw new BadRequestException(authError.passwordTooWeak('punctuation'));
     }
   }
 
@@ -313,7 +323,7 @@ export class AuthService {
       where: { email: { equals: email, mode: 'insensitive' } },
     });
     if (existingDbUser) {
-      throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
+      throw new ConflictException(authError.accountExists());
     }
     const orphan = await this.keycloak.findPlatformUserByEmail(email);
     if (orphan?.id) {
@@ -335,16 +345,18 @@ export class AuthService {
    * Counts one failed sign-in. The increment is done by the database in one
    * statement (#419): a read-then-write let parallel guesses overwrite each
    * other's count, so a burst of wrong passwords counted as one and never
-   * reached the challenge or the lock.
+   * reached the challenge or the lock. An account without a row (it never failed
+   * a sign-in, and `login()` never saw it) gets one with this failure counted.
    */
-  private async registerFailedLogin(email: string): Promise<{
+  async registerFailedLogin(email: string): Promise<{
     failedAttempts: number;
     consecutiveFailed: number;
     locked: boolean;
   }> {
-    const state = await this.prisma.loginSecurityState.update({
+    const state = await this.prisma.loginSecurityState.upsert({
       where: { email },
-      data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
+      create: { email, failedAttempts: 1, consecutiveFailed: 1 },
+      update: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
       select: { failedAttempts: true, consecutiveFailed: true },
     });
     const failedAttempts = state?.failedAttempts ?? 0;
@@ -431,7 +443,7 @@ export class AuthService {
       where: { email: normalizedEmail },
       data: { captchaQuestion: null, captchaAnswer: null, captchaExpiresAt: null },
     });
-    throw new UnauthorizedException('Invalid captcha answer');
+    throw new UnauthorizedException(authError.captchaInvalid());
   }
 
   /** How long one email's sign-in may hold the in-flight guard; it expires by itself after this. */
@@ -515,16 +527,64 @@ return 0
     }
   }
 
-  async getLoginCaptcha(email: string): Promise<{
+  /**
+   * Admits one password check outside `login()`, under the same rules: refused while the account is locked, a human
+   * check once `login()` would ask for one, and one check per email at a time. `open`: check the password, count the
+   * outcome, then call `release`. `challenge`: no answer was given (nothing is counted). A wrong or expired answer
+   * throws, as in `login()`.
+   */
+  async openPasswordCheck(
+    email: string,
+    answer: LoginChallengeAnswer,
+  ): Promise<{ state: 'open'; release: () => void } | { state: 'locked' } | { state: 'challenge' }> {
+    const read = async () => {
+      const s = await this.prisma.loginSecurityState.findUnique({ where: { email } });
+      return {
+        row: s,
+        locked: !!s?.lockedUntil && s.lockedUntil > new Date(),
+        due: (s?.consecutiveFailed ?? 0) >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED,
+      };
+    };
+    const before = await read();
+    if (before.locked) return { state: 'locked' };
+    if (before.due) {
+      try {
+        this.assertLoginChallengePresent(before.row ?? {}, answer.captchaAnswer, answer.turnstileToken);
+      } catch {
+        return { state: 'challenge' };
+      }
+      await this.verifyLoginChallenge(email, answer.captchaAnswer, answer.turnstileToken, answer.ip);
+    }
+    const release = (await this.acquireLoginGuard(email)) ?? (() => undefined);
+    try {
+      // Decided again on what the check before this one left behind.
+      const now = await read();
+      if (!now.locked && (!now.due || before.due)) return { state: 'open', release };
+      release();
+      return { state: now.locked ? 'locked' : 'challenge' };
+    } catch (err) {
+      release();
+      throw err;
+    }
+  }
+
+  /** The human check that is due for this email, or null. A question replaces the one before it. */
+  async loginChallenge(email: string): Promise<LoginChallenge | null> {
+    const c = await this.getLoginCaptcha(email);
+    if (!c.required) return null;
+    return c.provider === 'turnstile' ? { provider: 'turnstile', siteKey: c.siteKey! } : { provider: 'question', question: c.question! };
+  }
+
+  async getLoginCaptcha(email: string | undefined): Promise<{
     required: boolean;
     provider?: 'turnstile' | 'question';
     siteKey?: string;
     question?: string;
     expiresInSeconds?: number;
   }> {
-    const normalizedEmail = this.normalizeEmail(email);
+    const normalizedEmail = this.normalizeEmail(email ?? '');
     if (!normalizedEmail) {
-      throw new BadRequestException('Email is required');
+      throw new BadRequestException(coded('EMAIL_REQUIRED', 'Email is required'));
     }
 
     // A read: asking whether a challenge is due must not create rows for any address sent here.
@@ -569,6 +629,7 @@ return 0
     planName?: string;
     acceptedTerms?: boolean;
     marketingConsent?: boolean;
+    locale?: string | null;
   }) {
     this.ensureStrongPassword(data.password);
     // Reject a genuinely registered email BEFORE sending any OTP. Our DB is the
@@ -581,7 +642,7 @@ return 0
     const rateKey = `${this.SIGNUP_RATE_PREFIX}:${data.email}`;
     const rateLimited = await this.redis.get(rateKey);
     if (rateLimited) {
-      throw new BadRequestException('Please wait before requesting a new code');
+      throw new BadRequestException(authError.signupCodeTooSoon());
     }
 
     const otp = this.generateOtp();
@@ -610,7 +671,7 @@ return 0
     await this.redis.set(`${this.SIGNUP_OTP_PREFIX}:${data.email}`, otp, this.SIGNUP_OTP_TTL);
     await this.redis.set(rateKey, '1', this.SIGNUP_RATE_TTL);
 
-    this.email.sendSignupVerifyEmail(data.email, otp, data.firstName).catch(() => {});
+    this.email.sendSignupVerifyEmail(data.email, otp, data.firstName, { locale: data.locale }).catch(() => {});
 
     return { message: 'Verification code sent to your email' };
   }
@@ -622,13 +683,12 @@ return 0
     const attemptsKey = `${this.SIGNUP_OTP_ATTEMPTS_PREFIX}:${email}`;
     const storedOtp = await this.redis.get(otpKey);
     if (!storedOtp) {
-      throw new BadRequestException('Verification code expired or not found. Please sign up again.');
+      throw new BadRequestException(authError.signupCodeExpired());
     }
 
     // Every check counts, so parallel guesses cannot slip past the cap. Past it the pending
     // sign-up is gone and the address waits for the window to end.
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, this.SIGNUP_OTP_TTL);
+    const attempts = await this.redis.hit(attemptsKey, this.SIGNUP_OTP_TTL);
     const lockedOut = () =>
       new BadRequestException({
         code: 'SIGNUP_OTP_LOCKED',
@@ -650,7 +710,7 @@ return 0
 
     const signupDataStr = await this.redis.get(dataKey);
     if (!signupDataStr) {
-      throw new BadRequestException('Signup session expired. Please sign up again.');
+      throw new BadRequestException(authError.signupSessionExpired());
     }
     const data = JSON.parse(signupDataStr) as {
       email: string;
@@ -660,6 +720,7 @@ return 0
       planName?: string;
       acceptedTerms?: boolean;
       marketingConsent?: boolean;
+      locale?: string | null;
       contested?: boolean;
     };
 
@@ -670,16 +731,10 @@ return 0
       if (!sameSecret(data.password, String(password))) {
         await this.redis.del(otpKey);
         await this.redis.del(dataKey);
-        throw new BadRequestException({
-          code: 'SIGNUP_REQUEST_REPLACED',
-          message: 'This code belongs to a different sign-up request for this address. Please sign up again.',
-        });
+        throw new BadRequestException(authError.signupReplaced());
       }
     } else if (data.contested) {
-      throw new BadRequestException({
-        code: 'SIGNUP_REQUEST_REPLACED',
-        message: 'This sign-up request was replaced. Reload the page and sign up again.',
-      });
+      throw new BadRequestException(authError.signupReloadRequired());
     }
     const { contested: _contested, ...signup } = data;
     void _contested;
@@ -714,9 +769,9 @@ return 0
       // (e.g. an orphan from a prior failed signup) — surface it as a conflict.
       const status = err?.response?.status ?? err?.responseData?.status;
       if (status === 409) {
-        throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
+        throw new ConflictException(authError.accountExists());
       }
-      throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
+      throw new InternalServerErrorException(coded('ACCOUNT_CREATE_FAILED', `Failed to create account: ${err.message}`, { reason: err.message }));
     }
 
     let user: { id: string };
@@ -726,6 +781,7 @@ return 0
           id: keycloakId,
           email: data.email,
           role: 'USER',
+          ...(data.locale ? { locale: data.locale } : {}),
           // Marketing consent is recorded only when the separate, unticked box was ticked.
           ...(data.marketingConsent === true
             ? { marketingConsentAt: new Date(), marketingConsentSource: 'signup_form' }
@@ -737,9 +793,9 @@ return 0
       // leave the just-created Keycloak user orphaned — roll it back.
       await this.keycloak.deletePlatformUser(keycloakId).catch(() => {});
       if (err?.code === 'P2002') {
-        throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
+        throw new ConflictException(authError.accountExists());
       }
-      throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
+      throw new InternalServerErrorException(coded('ACCOUNT_CREATE_FAILED', `Failed to create account: ${err.message}`, { reason: err.message }));
     }
 
     const displayName = data.firstName || data.email.split('@')[0];
@@ -760,7 +816,7 @@ return 0
     await this.redis.del(`${this.SIGNUP_RATE_PREFIX}:${email}`);
     await this.redis.del(attemptsKey);
 
-    this.email.sendWelcome(data.email, displayName).catch(() => {});
+    this.email.sendWelcome(data.email, displayName, { userLocale: data.locale ?? null }).catch(() => {});
 
     const linkedCount = await this.linkEmailInvitesToUser(data.email, user.id);
 
@@ -773,16 +829,16 @@ return 0
   async resendSignupOtp(email: string) {
     const signupDataStr = await this.redis.get(`${this.SIGNUP_DATA_PREFIX}:${email}`);
     if (!signupDataStr) {
-      throw new BadRequestException('No pending signup found. Please sign up again.');
+      throw new BadRequestException(authError.signupNotFound());
     }
 
     const rateKey = `${this.SIGNUP_RATE_PREFIX}:${email}`;
     const rateLimited = await this.redis.get(rateKey);
     if (rateLimited) {
-      throw new BadRequestException('Please wait before requesting a new code');
+      throw new BadRequestException(authError.signupCodeTooSoon());
     }
 
-    const data = JSON.parse(signupDataStr) as { firstName?: string };
+    const data = JSON.parse(signupDataStr) as { firstName?: string; locale?: string | null };
     const otp = this.generateOtp();
 
     // Overwrite OTP and refresh data TTL
@@ -790,7 +846,7 @@ return 0
     await this.redis.set(`${this.SIGNUP_DATA_PREFIX}:${email}`, signupDataStr, this.SIGNUP_OTP_TTL);
     await this.redis.set(rateKey, '1', this.SIGNUP_RATE_TTL);
 
-    this.email.sendSignupVerifyEmail(email, otp, data.firstName).catch(() => {});
+    this.email.sendSignupVerifyEmail(email, otp, data.firstName, { locale: data.locale }).catch(() => {});
 
     return { message: 'New verification code sent' };
   }
@@ -919,14 +975,12 @@ return 0
         );
         if (enabledResult.status === 'rejected') throw enabledResult.reason;
         if (!enabledResult.value) {
-          throw new UnauthorizedException('ACCOUNT_INACTIVE');
+          throw new UnauthorizedException(authError.inactive());
         }
         if (methodsResult.status === 'rejected') throw methodsResult.reason;
         const methods = methodsResult.value;
         if (methods.signOnMethod !== 'local') {
-          throw new UnauthorizedException(
-            `SOCIAL_LOGIN_ONLY:${methods.signOnMethod.toUpperCase()}`,
-          );
+          throw new UnauthorizedException(authError.socialLoginOnly(methods.signOnMethod));
         }
       } catch (err) {
         if (err instanceof UnauthorizedException) {
@@ -943,7 +997,7 @@ return 0
     });
 
     if (security.lockedUntil && security.lockedUntil > new Date()) {
-      throw new UnauthorizedException('Account is locked after too many failed attempts');
+      throw new UnauthorizedException(authError.locked(AuthService.MAX_FAILED_ATTEMPTS));
     }
 
     const keycloakUrl = this.config.get<string>('keycloak.url');
@@ -1017,7 +1071,7 @@ return 0
         select: { consecutiveFailed: true, lockedUntil: true },
       });
       if (current?.lockedUntil && current.lockedUntil > new Date()) {
-        throw new UnauthorizedException('Account is locked after too many failed attempts');
+        throw new UnauthorizedException(authError.locked(AuthService.MAX_FAILED_ATTEMPTS));
       }
       if ((current?.consecutiveFailed ?? 0) >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED && !challengePassed) {
         throw this.captchaRequired(); // became due while this request waited: nothing counted
@@ -1037,12 +1091,12 @@ return 0
               })
             : null;
           if (outcome?.kind === 'enrollment_required') throw this.mfaEnrollmentRequired(outcome.enrollUrl, mfaState);
-          if (outcome?.kind !== 'retry') throw new UnauthorizedException('Invalid credentials');
+          if (outcome?.kind !== 'retry') throw new UnauthorizedException(authError.invalidCredentials());
           try {
             data = await requestToken(email);
           } catch (retryErr) {
             rethrowIfKeycloakDown(retryErr);
-            throw new UnauthorizedException('Invalid credentials');
+            throw new UnauthorizedException(authError.invalidCredentials());
           }
         }
 
@@ -1074,12 +1128,12 @@ return 0
         if (isMfaLoginSignal(e) || isKeycloakUnavailable(e)) throw e;
         const failure = await this.registerFailedLogin(normalizedEmail);
         if (failure.locked) {
-          throw new UnauthorizedException('Account is locked after 10 failed attempts');
+          throw new UnauthorizedException(authError.lockedNow(AuthService.MAX_FAILED_ATTEMPTS));
         }
         if (failure.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
           throw this.captchaRequired();
         }
-        throw new UnauthorizedException('Invalid credentials');
+        throw new UnauthorizedException(authError.invalidCredentials());
       }
     } finally {
       release?.();
@@ -1097,6 +1151,7 @@ return 0
           notifySignIn: true,
           notifySignInNewDevice: true,
           lastLoginFingerprint: true,
+          locale: true,
         },
       });
       const loginFingerprint = this.buildLoginFingerprint(meta);
@@ -1110,7 +1165,7 @@ return 0
           .sendSignInNotification(user.email, getDisplayName(user), {
             ...meta,
             isNewDevice,
-          } as { ipAddress?: string; userAgent?: string })
+          } as { ipAddress?: string; userAgent?: string }, { userLocale: user.locale })
           .catch(() => {});
       }
       if (user?.id) {
@@ -1159,7 +1214,7 @@ return 0
     return new ForbiddenException({
       code: 'MFA_ENROLLMENT_REQUIRED',
       message: `${teams} requires two-factor authentication. Set up an authenticator app to continue.`,
-      details: { enrollUrl, requiredBy: state.requiredBy },
+      details: { teams, enrollUrl, requiredBy: state.requiredBy },
     });
   }
 
@@ -1204,8 +1259,7 @@ return 0
     proof: { currentPassword?: string; totp?: string },
   ): Promise<void> {
     const attemptsKey = `${AuthService.PASSWORD_CHANGE_ATTEMPTS_PREFIX}:${userId}`;
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, AuthService.PASSWORD_CHANGE_WINDOW_S);
+    const attempts = await this.redis.hit(attemptsKey, AuthService.PASSWORD_CHANGE_WINDOW_S);
     if (attempts > AuthService.PASSWORD_CHANGE_MAX_ATTEMPTS) {
       throw new HttpException(
         {
@@ -1233,6 +1287,7 @@ return 0
         message: user?.mfaEnrolledAt
           ? 'Your current password or authenticator code is incorrect.'
           : 'Your current password is incorrect.',
+        details: { factor: user?.mfaEnrolledAt ? 'password_or_code' : 'password' },
       });
     }
   }
@@ -1268,9 +1323,7 @@ return 0
       };
     }
     if (methods.signOnMethod !== 'local') {
-      throw new BadRequestException(
-        `SOCIAL_PASSWORD_DISABLED:${methods.signOnMethod.toUpperCase()}`,
-      );
+      throw new BadRequestException(authError.socialPasswordDisabled(methods.signOnMethod));
     }
 
     // An account with a password proves it first. Without one (signed up with Google or GitHub) the
@@ -1287,7 +1340,7 @@ return 0
       await this.keycloak.resetPlatformUserPassword(userId, newPassword, email);
       await this.keycloak.clearPlatformUserForcePasswordChange(userId, email);
     } catch (err: any) {
-      throw new InternalServerErrorException(`Failed to change password: ${err.message}`);
+      throw new InternalServerErrorException(coded('PASSWORD_CHANGE_FAILED', `Failed to change password: ${err.message}`, { reason: err.message }));
     }
 
     // Every other session ends, the CLI's included; the one that asked stays when it can.
@@ -1306,7 +1359,7 @@ return 0
       user?.email,
     );
     if (!mustChangePassword) {
-      throw new BadRequestException('Forced password change is not required for this account');
+      throw new BadRequestException(authError.passwordChangeNotRequired());
     }
 
     try {
@@ -1314,7 +1367,7 @@ return 0
       await this.keycloak.clearPlatformUserForcePasswordChange(userId, user?.email);
     } catch (err: any) {
       throw new InternalServerErrorException(
-        `Failed to complete forced password change: ${err.message}`,
+        coded('FORCED_PASSWORD_CHANGE_FAILED', `Failed to complete forced password change: ${err.message}`, { reason: err.message }),
       );
     }
 
@@ -1327,8 +1380,8 @@ return 0
    * After a dashboard password change or reset, end the account's sessions: all of them, or all
    * but `keepSessionId`. Offline sessions (the CLI's own) always end. Never fails the password
    * change: one retry, then an error log without tokens or session ids, and
-   * `sessionsRevoked: false` so the page can point to "Sign out of all devices".
-   * `currentSessionEnded` tells the page to sign its tab out.
+   * `sessionsRevoked: false` so the page can point to "Sign out of all devices"; so does a phone
+   * that could not be signed out. `currentSessionEnded` tells the page to sign its tab out.
    */
   private async endSessionsAfterPasswordChange(
     userId: string,
@@ -1336,8 +1389,8 @@ return 0
     keepSessionId?: string,
   ): Promise<{ sessionsRevoked: boolean; currentSessionEnded: boolean }> {
     try {
-      const { keptCurrent } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
-      return { sessionsRevoked: true, currentSessionEnded: !keptCurrent };
+      const { keptCurrent, devicesEnded } = await this.endSessionsAndDevices(userId, email, keepSessionId);
+      return { sessionsRevoked: devicesEnded, currentSessionEnded: !keptCurrent };
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(
@@ -1347,11 +1400,25 @@ return 0
     }
   }
 
+  /**
+   * Throws when the sessions of the account could not be ended. They are over when only a phone could not be signed
+   * out: that is `devicesEnded: false`, logged for each phone.
+   */
+  private async endSessionsAndDevices(
+    userId: string,
+    email?: string,
+    keepSessionId?: string,
+  ): Promise<{ keptCurrent: boolean; devicesEnded: boolean }> {
+    const devices = await this.signedInDevices(userId);
+    const { keptCurrent, ended } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
+    return { keptCurrent, devicesEnded: await this.retireMobileDevices(userId, devices, ended) };
+  }
+
   private async endPlatformSessionsWithRetry(
     userId: string,
     email?: string,
     keepSessionId?: string,
-  ): Promise<{ keptCurrent: boolean }> {
+  ): Promise<{ keptCurrent: boolean; ended: string[] }> {
     try {
       return await this.keycloak.endPlatformUserSessions(userId, { email, keepSessionId });
     } catch {
@@ -1360,16 +1427,72 @@ return 0
   }
 
   /**
-   * "Sign out of all devices": ends every session of the account, browser and CLI, this one
-   * too. The caller then signs its own tab out.
+   * The phones of an account that are signed in, read before its sessions are ended: one that signs in meanwhile is not
+   * among them and stays. `userId` is the basefyio or the Keycloak id. Never throws.
    */
-  async signOutEverywhere(userId: string, email?: string) {
+  private async signedInDevices(userId: string): Promise<SignedInDevice[]> {
     try {
-      await this.endPlatformSessionsWithRetry(userId, email);
+      return await this.prisma.device.findMany({
+        where: { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null },
+        select: { id: true, keycloakUserId: true, sessionId: true },
+      });
+    } catch (err: any) {
+      this.logger.error(`Could not read the mobile devices of user ${userId}: ${err?.message ?? err}`);
+      return [];
+    }
+  }
+
+  /**
+   * After the sessions of an account ended: its phones leave the device list and get no more push notifications, each
+   * only when its own session is over. A phone whose session was not among `ended` (it belongs to another Keycloak
+   * account of the same user, or the ending failed half-way) is signed out on its own. False when that failed for one:
+   * it stays listed, so that it can be signed out there, without its push token. Never throws.
+   */
+  private async retireMobileDevices(userId: string, devices: SignedInDevice[], ended: string[]): Promise<boolean> {
+    const noPush = { pushToken: null, pushTokenHash: null, pushEnvironment: null };
+    const owner = { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null };
+    const update = async (where: Record<string, unknown>, data: Record<string, unknown>) => {
+      try {
+        await this.prisma.device.updateMany({ where: { ...owner, ...where }, data: { ...data, ...noPush } });
+      } catch (err: any) {
+        this.logger.error(`Could not retire the mobile devices of user ${userId}: ${err?.message ?? err}`);
+      }
+    };
+    if (ended.length) await update({ sessionId: { in: ended } }, { revokedAt: new Date() });
+    let all = true;
+    for (const { id, keycloakUserId, sessionId } of devices) {
+      if (ended.includes(sessionId)) continue;
+      try {
+        await this.keycloak.endPlatformOfflineSession(keycloakUserId, sessionId);
+        await update({ id, sessionId }, { revokedAt: new Date() });
+      } catch (err: any) {
+        all = false;
+        this.logger.error(`Could not end the session of mobile device ${id} of user ${userId}: ${err?.message ?? err}`);
+        await update({ id, sessionId }, {});
+      }
+    }
+    return all;
+  }
+
+  /**
+   * "Sign out of all devices": ends every session of the account, browser and CLI, this one
+   * too. The caller then signs its own tab out, also when a phone could not be signed out
+   * (`sessionsRevoked: false`): its session is over, and an error would leave the tab on it.
+   */
+  async signOutEverywhere(
+    userId: string,
+    email?: string,
+  ): Promise<{ message: string; sessionsRevoked?: false; currentSessionEnded?: true }> {
+    let devicesEnded: boolean;
+    try {
+      ({ devicesEnded } = await this.endSessionsAndDevices(userId, email));
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
-      throw new ServiceUnavailableException('We could not sign you out of all devices. Please try again.');
+      throw new ServiceUnavailableException(coded('SIGN_OUT_ALL_FAILED', 'We could not sign you out of all devices. Please try again.'));
+    }
+    if (!devicesEnded) {
+      return { message: 'Signed out, but not on every mobile device', sessionsRevoked: false, currentSessionEnded: true };
     }
     return { message: 'Signed out of all devices' };
   }
@@ -1402,7 +1525,7 @@ return 0
   /** Returns the loopback port stored in a CLI state entry (non-consuming). */
   async getCliStatePort(stateId: string): Promise<number> {
     const raw = await this.redis.get(`${this.CLI_LOGIN_STATE_PREFIX}:${stateId}`);
-    if (!raw) throw new NotFoundException('CLI session not found or expired');
+    if (!raw) throw new NotFoundException(authError.cliSessionExpired());
     const parsed = JSON.parse(raw) as { port: number };
     return parsed.port;
   }
@@ -1418,7 +1541,7 @@ return 0
     refreshToken: string,
   ): Promise<{ exchangeCode: string; port: number; offlineUrl?: string }> {
     const raw = await this.redis.getdel(`${this.CLI_LOGIN_STATE_PREFIX}:${stateId}`);
-    if (!raw) throw new NotFoundException('CLI session not found or expired');
+    if (!raw) throw new NotFoundException(authError.cliSessionExpired());
     const state = JSON.parse(raw) as { port: number; nonce: string };
 
     // The dashboard session's own tokens stay the fallback: the CLI gets them
@@ -1622,9 +1745,9 @@ return 0
   /** A pending password confirmation of this user, or 404 (no difference between missing and foreign). */
   private async readCliPasswordConfirm(confirmId: string, sub: string) {
     const raw = confirmId ? await this.redis.get(`${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`) : null;
-    if (!raw) throw new NotFoundException('CLI session not found or expired');
+    if (!raw) throw new NotFoundException(authError.cliSessionExpired());
     const rec = JSON.parse(raw) as { exchangeCode: string; port: number; sub: string; tries: number };
-    if (!sub || rec.sub !== sub) throw new NotFoundException('CLI session not found or expired');
+    if (!sub || rec.sub !== sub) throw new NotFoundException(authError.cliSessionExpired());
     return rec;
   }
 
@@ -1706,7 +1829,7 @@ return 0
         .eval(COUNT_HIT, 1, `rl:cli-password:${sub}`, String(AuthService.CLI_PASSWORD_USER_WINDOW_S)),
     );
     if (hits > AuthService.CLI_PASSWORD_USER_MAX) {
-      throw new HttpException('Too many attempts. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+      throw rateLimited('Too many attempts. Please try again later.', await windowLeft(this.redis.getClient(), `rl:cli-password:${sub}`));
     }
 
     const email = await this.cliPasswordEligibleEmail(sub);
@@ -1915,7 +2038,7 @@ return 0
     // browser session: it must never sign anyone in (the controller routes the
     // hop to continueAfterSsoReset before this point).
     if (isKeycloakSsoResetState(state)) {
-      throw new InternalServerErrorException('OAuth authentication failed');
+      throw new InternalServerErrorException(coded('OAUTH_FAILED', 'OAuth authentication failed'));
     }
 
     // The CLI's own offline session: the prompt=none round trip from /cli-authorize
@@ -2002,7 +2125,7 @@ return 0
       };
     } catch (err: any) {
       rethrowIfKeycloakDown(err);
-      throw new InternalServerErrorException('OAuth authentication failed');
+      throw new InternalServerErrorException(coded('OAUTH_FAILED', 'OAuth authentication failed'));
     }
   }
 
@@ -2076,7 +2199,7 @@ return 0
         };
       } catch (fallbackErr) {
         rethrowIfKeycloakDown(fallbackErr);
-        throw new UnauthorizedException('Invalid or expired refresh token');
+        throw new UnauthorizedException(coded('REFRESH_TOKEN_INVALID', 'Invalid or expired refresh token'));
       }
     }
   }
@@ -2180,7 +2303,7 @@ return 0
       }
     }
     if (keycloakUnavailable && !recorded.size) {
-      throw new ServiceUnavailableException('We could not sign you out right now. Please try again.');
+      throw new ServiceUnavailableException(coded('SIGN_OUT_FAILED', 'We could not sign you out right now. Please try again.'));
     }
 
     return { message: 'Logged out', logoutUrl: this.browserLogoutUrl(postLogoutRedirectUri, idToken) };
@@ -2275,11 +2398,11 @@ return 0
         // comes (#311).
         const dbUser = await this.prisma.user.findUnique({
           where: { email: emailNorm },
-          select: { firstName: true, lastName: true, email: true },
+          select: { firstName: true, lastName: true, email: true, locale: true },
         });
         const displayName = dbUser ? getDisplayName(dbUser) : emailNorm.split('@')[0];
         const sent = await this.email
-          .sendSocialAccountResetNotice(emailNorm, displayName, methods.signOnMethod)
+          .sendSocialAccountResetNotice(emailNorm, displayName, methods.signOnMethod, { userLocale: dbUser?.locale ?? null })
           .catch(() => null);
         if (sent) {
           this.logger.log(`[FORGOT_PASSWORD] ${emailNorm} signs in with ${methods.signOnMethod}: sign-in notice sent`);
@@ -2311,7 +2434,7 @@ return 0
     // Use the user's display name for the password reset email
     const dbUser = await this.prisma.user.findUnique({
       where: { email: emailNorm },
-      select: { firstName: true, lastName: true, email: true },
+      select: { firstName: true, lastName: true, email: true, locale: true },
     });
     const displayName = dbUser ? getDisplayName(dbUser) : emailNorm.split('@')[0];
 
@@ -2321,6 +2444,7 @@ return 0
         displayName,
         token,
         expiresInMinutes,
+        { userLocale: dbUser?.locale ?? null },
       );
       
       if (!emailResult) {
@@ -2376,7 +2500,7 @@ return 0
       resetToken.expiresAt.getTime() >= Date.now();
 
     if (!usable || !resetToken) {
-      throw new BadRequestException(AuthService.RESET_LINK_INVALID);
+      throw new BadRequestException(authError.resetLinkInvalid());
     }
 
     this.ensureStrongPassword(newPassword);
@@ -2388,7 +2512,7 @@ return 0
     if (resetToken.realm) {
       kcUser = await this.keycloak.findUserByEmailInRealm(resetToken.realm, resetToken.email);
       if (!kcUser || !kcUser.id) {
-        throw new BadRequestException('User account not found.');
+        throw new BadRequestException(authError.userAccountNotFound());
       }
       try {
         const methods = await this.keycloak.getPlatformUserSignInMethodsById(
@@ -2396,9 +2520,7 @@ return 0
           resetToken.email,
         );
         if (methods.signOnMethod !== 'local') {
-          throw new BadRequestException(
-            `SOCIAL_PASSWORD_DISABLED:${methods.signOnMethod.toUpperCase()}`,
-          );
+          throw new BadRequestException(authError.socialPasswordDisabled(methods.signOnMethod));
         }
       } catch (err) {
         if (err instanceof BadRequestException) {
@@ -2409,16 +2531,14 @@ return 0
     } else {
       kcUser = await this.keycloak.findPlatformUserByEmail(resetToken.email);
       if (!kcUser || !kcUser.id) {
-        throw new BadRequestException('User account not found.');
+        throw new BadRequestException(authError.userAccountNotFound());
       }
       const methods = await this.keycloak.getPlatformUserSignInMethodsById(
         kcUser.id,
         resetToken.email,
       );
       if (methods.signOnMethod !== 'local') {
-        throw new BadRequestException(
-          `SOCIAL_PASSWORD_DISABLED:${methods.signOnMethod.toUpperCase()}`,
-        );
+        throw new BadRequestException(authError.socialPasswordDisabled(methods.signOnMethod));
       }
       await this.keycloak.resetPlatformUserPassword(kcUser.id, newPassword);
       // Before the sign-in below, so the session it opens is not ended.
@@ -2471,7 +2591,7 @@ return 0
 
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new BadRequestException('User not found');
+    if (!user) throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     if (user.avatarUrl?.startsWith('data:')) user.avatarUrl = await this.moveInlineAvatar(userId, user.avatarUrl);
     let authProvider: 'local' | 'google' | 'github' = 'local';
     let signOnMethod: 'local' | 'google' | 'github' = 'local';
@@ -2510,6 +2630,7 @@ return 0
       notifySignInNewDevice: user.notifySignInNewDevice,
       notifyTeamInvite: user.notifyTeamInvite,
       notifyBrowserPush: user.notifyBrowserPush,
+      locale: user.locale,
       tours: toTourPreferences(user),
       role: user.role,
       createdAt: user.createdAt,
@@ -2537,6 +2658,7 @@ return 0
       notifyTeamInvite?: boolean;
       notifyBrowserPush?: boolean;
       allowIdentityEdit?: boolean;
+      locale?: string | null;
     },
   ) {
     const updateData: Record<string, any> = {};
@@ -2585,7 +2707,7 @@ return 0
         });
         if (existing) {
           throw new ConflictException(
-            `GitHub account "${data.githubUsername}" is already linked to another user`,
+            coded('GITHUB_ACCOUNT_LINKED_ELSEWHERE', `GitHub account "${data.githubUsername}" is already linked to another user`, { username: data.githubUsername }),
           );
         }
       }
@@ -2612,6 +2734,10 @@ return 0
       updateData.notifyBrowserPush = data.notifyBrowserPush;
     }
 
+    if (data.locale !== undefined) {
+      updateData.locale = data.locale;
+    }
+
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: updateData,
@@ -2628,6 +2754,7 @@ return 0
       notifySignInNewDevice: user.notifySignInNewDevice,
       notifyTeamInvite: user.notifyTeamInvite,
       notifyBrowserPush: user.notifyBrowserPush,
+      locale: user.locale,
       tours: toTourPreferences(user),
       role: user.role,
       createdAt: user.createdAt,
@@ -2645,12 +2772,12 @@ return 0
     if (!file?.buffer) throw new BadRequestException('Attach the image as the "file" field');
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.mimetype)) {
-      throw new BadRequestException('Only JPEG, PNG, WebP, or GIF images are allowed');
+      throw new BadRequestException(coded('AVATAR_TYPE_NOT_ALLOWED', 'Only JPEG, PNG, WebP, or GIF images are allowed'));
     }
 
     const maxSize = 5 * 1024 * 1024; // 5 MB
     if (file.size > maxSize) {
-      throw new BadRequestException('Image must be smaller than 5 MB');
+      throw new BadRequestException(coded('AVATAR_TOO_LARGE', 'Image must be smaller than 5 MB'));
     }
 
     const ext = file.originalname.split('.').pop()?.toLowerCase() || 'jpg';
@@ -2688,12 +2815,12 @@ return 0
     if (!v) return null;
     if (v.startsWith('data:')) {
       const img = parseInlineImage(v);
-      if (!img) throw new BadRequestException('Only JPEG, PNG, WebP, or GIF images are allowed');
-      if (img.buffer.length > 5 * 1024 * 1024) throw new BadRequestException('Image must be smaller than 5 MB');
+      if (!img) throw new BadRequestException(coded('AVATAR_TYPE_NOT_ALLOWED', 'Only JPEG, PNG, WebP, or GIF images are allowed'));
+      if (img.buffer.length > 5 * 1024 * 1024) throw new BadRequestException(coded('AVATAR_TOO_LARGE', 'Image must be smaller than 5 MB'));
       return this.storeAvatar(userId, img.buffer, img.mimetype, img.ext);
     }
     if (!/^https?:\/\//i.test(v) || v.length > 2048) {
-      throw new BadRequestException('avatarUrl must be an http(s) URL');
+      throw new BadRequestException(coded('AVATAR_URL_INVALID', 'avatarUrl must be an http(s) URL'));
     }
     return v;
   }
@@ -2803,7 +2930,7 @@ return 0
       where: { id: targetUserId },
       select: { email: true },
     });
-    if (!target) throw new NotFoundException('User not found');
+    if (!target) throw new NotFoundException(coded('USER_NOT_FOUND', 'User not found'));
 
     // updateMany is a no-op (not an error) when the user never had a security
     // row, so this is safe whether or not they were actually locked.
@@ -2837,7 +2964,7 @@ return 0
       this.prisma.user.findUnique({ where: { id: currentUserId }, select: { id: true, role: true } }),
       this.prisma.user.findUnique({ where: { id: targetUserId }, select: { id: true, role: true } }),
     ]);
-    if (!actor) throw new ForbiddenException('Not allowed');
+    if (!actor) throw new ForbiddenException(coded('ACTION_NOT_ALLOWED', 'Not allowed'));
     if (actor.role === 'ROOT') return;
     if (requestedRole === 'ROOT') {
       throw new ForbiddenException('Only a ROOT user can grant the ROOT role');
@@ -2884,7 +3011,7 @@ return 0
       select: { id: true, email: true },
     });
     if (!target) {
-      throw new BadRequestException('User not found');
+      throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     }
     await this.keycloak.setPlatformUserAuthProviderOverrideById(
       targetUserId,
@@ -2905,7 +3032,7 @@ return 0
     forceChangeOnFirstLogin: boolean,
   ) {
     if (!newPassword || newPassword.trim().length === 0) {
-      throw new BadRequestException('Password is required');
+      throw new BadRequestException(coded('PASSWORD_REQUIRED', 'Password is required'));
     }
     this.ensureStrongPassword(newPassword);
     await this.assertManagementRank(currentUserId, targetUserId);
@@ -2914,12 +3041,12 @@ return 0
       select: { id: true, email: true },
     });
     if (!target) {
-      throw new BadRequestException('User not found');
+      throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     }
     const methods = await this.keycloak.getPlatformUserSignInMethodsById(targetUserId);
     if (methods.signOnMethod !== 'local') {
       throw new BadRequestException(
-        `Password reset is disabled for ${methods.signOnMethod} sign-up users.`,
+        coded('PASSWORD_RESET_NOT_AVAILABLE', `Password reset is disabled for ${methods.signOnMethod} sign-up users.`, { provider: methods.signOnMethod }),
       );
     }
 
@@ -3032,16 +3159,19 @@ return 0
       },
     });
     if (!team) {
-      throw new BadRequestException('Team not found');
+      throw new BadRequestException(coded('TEAM_NOT_FOUND', 'Team not found'));
     }
     if (team.personalForUserId) {
-      throw new BadRequestException('Personal teams cannot be deleted');
+      throw new BadRequestException(coded('PERSONAL_TEAM_NOT_DELETABLE', 'Personal teams cannot be deleted'));
     }
     if (team._count.projects > 0) {
       throw new BadRequestException(
-        'Team cannot be deleted while it still has projects',
+        coded('TEAM_HAS_PROJECTS', 'Team cannot be deleted while it still has projects'),
       );
     }
+
+    // The payment processor before the rows: they hold the only record of what to cancel.
+    await this.billing.endProcessorSubscription(teamId);
 
     await this.prisma.$transaction([
       this.prisma.user.updateMany({
@@ -3066,7 +3196,7 @@ return 0
       select: { id: true, email: true },
     });
     if (!target) {
-      throw new BadRequestException('User not found');
+      throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     }
     // The platform row first when deactivating, so the user's API tokens stop at once even if
     // the Keycloak call fails; when activating, Keycloak first, so a failure leaves them refused.
@@ -3076,11 +3206,14 @@ return 0
     if (!isActive) {
       // Access tokens already issued stay valid until they expire unless their sessions are ended
       // and recorded (SEC-61). Best effort: the account is disabled either way.
+      const devices = await this.signedInDevices(targetUserId);
+      let ended: string[] = [];
       try {
-        await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email });
+        ({ ended } = await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email }));
       } catch (err: any) {
         this.logger.warn(`Could not end the sessions of deactivated user ${targetUserId}: ${err?.message ?? err}`);
       }
+      await this.retireMobileDevices(targetUserId, devices, ended);
     }
     return { id: target.id, email: target.email, isActive };
   }
@@ -3168,7 +3301,7 @@ return 0
       select: { role: true },
     });
     if (!user) {
-      throw new BadRequestException('User not found');
+      throw new BadRequestException(coded('USER_NOT_FOUND', 'User not found'));
     }
 
     if (user.role === 'ROOT') {

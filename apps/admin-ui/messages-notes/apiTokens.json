@@ -1,0 +1,20 @@
+{
+  "form.breadcrumb": "Name of the page with the list of tokens.",
+  "form.preset.clear": "Small button: turns all permissions off again.",
+  "form.enabled": "{count} of {total} permissions are on.",
+  "form.disableAll": "Small button beside the title of a group.",
+  "form.enableRest": "Small button: some of the group are on; turn on the others.",
+  "form.enableAll": "Small button beside the title of a group.",
+  "form.groupAll": "Short label before a switch: all permissions of this group.",
+  "form.groupAllLabel": "{group} is the title of a group of permissions, from permissions.group.",
+  "form.mcpOnly": "Badge.",
+  "form.selected": "A scope is one permission of the token.",
+  "created.done": "Button that closes the page.",
+  "list.roll": "Button: replace the secret of a token by a new one. Verb.",
+  "list.ago": "Very short age in a table column: minutes, hours, days, months, years.",
+  "list.filter": "Three filter chips; little room.",
+  "list.column": "Table headings; little room.",
+  "list.state": "Status badge of a token.",
+  "secret": "Dialog shown after a token's secret was replaced.",
+  "permissions": "What a token may do, in the form for a new token. The English is the text of the API (api-tokens.constants.ts) and must stay the same as there. label is the title of a group, description the small line under it; read, write and run are one permission each, beside a switch."
+}

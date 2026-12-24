@@ -18,7 +18,7 @@ export interface AdmissionRequestFacts {
 
 export interface AdmissionOutcome {
   /** What happened (or, in log mode, what would have happened). */
-  decision: 'admit' | 'queued' | 'overloaded' | 'rate_limited' | 'draining';
+  decision: 'admit' | 'queued' | 'overloaded' | 'rate_limited';
   lane: Lane;
   enforced: boolean;
   waitedMs: number;
@@ -84,11 +84,10 @@ export class AdmissionService {
     if (mode === 'off') return { decision: 'admit', lane, enforced: false, waitedMs: 0, bucket: null, release: () => {} };
     const enforced = mode === 'enforce';
 
-    // A draining process takes no new work; the load balancer is told so by /api/health/ready too.
-    if (drainState.isDraining()) {
-      this.count('draining', lane, enforced);
-      if (enforced) return { decision: 'draining', lane, enforced, waitedMs: 0, bucket: null, release: () => {} };
-    }
+    // A stopping process still serves what reaches it. /api/health/ready already keeps new callers away; what comes
+    // now is on a connection that was open before, and http-drain.ts waits for exactly these requests. Refusing them
+    // turned every release into a few 503s. Only counted.
+    if (drainState.isDraining()) this.count('served_draining', lane, true);
 
     // 1. the per-project (or per-user) token bucket
     const bucket = await this.takeToken(facts, lane);
@@ -179,7 +178,7 @@ export class AdmissionService {
     return 'overloaded';
   }
 
-  private count(decision: AdmissionOutcome['decision'] | 'draining', lane: Lane, enforced: boolean): void {
+  private count(decision: AdmissionOutcome['decision'] | 'served_draining', lane: Lane, enforced: boolean): void {
     // Counter names render as basefyio_events_total{event="<name>"}; one name per series.
     this.metrics.increment(`admission_${enforced ? '' : 'would_'}${decision}_${lane}`);
   }

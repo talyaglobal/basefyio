@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | basefyio 문서",
+    "documentation": "문서",
+    "description": "basefyio 문서: 프로젝트별 전용 SQL 데이터베이스, NoSQL Data Engine, 인증, 스토리지, REST API, SDK, CLI, 셀프 호스팅 가이드."
+  },
+  "bar": {
+    "sections": "문서 섹션"
+  },
+  "tree": {
+    "tabPages": "{tab} 페이지",
+    "allPages": "문서 페이지"
+  },
+  "drawer": {
+    "open": "페이지",
+    "label": "문서 메뉴",
+    "closeMenu": "문서 메뉴 닫기",
+    "title": "문서",
+    "close": "닫기"
+  },
+  "search": {
+    "open": "문서 검색",
+    "closeSearch": "검색 닫기",
+    "title": "문서 검색",
+    "placeholder": "모든 문서 페이지 검색",
+    "close": "닫기",
+    "failed": "검색 색인을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+    "loading": "색인을 불러오는 중…",
+    "hint": "메서드, 라우트, 오류 메시지 등 검색어를 입력하세요.",
+    "noMatch": "“{query}”에 대한 내용이 있는 페이지가 없습니다.",
+    "corrected": "“{query}”에 대한 결과가 없습니다. “{corrected}” 검색 결과를 표시합니다.",
+    "results": "결과",
+    "toMove": "{keys} 이동",
+    "toOpen": "{keys} 열기",
+    "toClose": "{keys} 닫기"
+  },
+  "copyMarkdown": {
+    "copy": "Markdown으로 복사",
+    "copied": "복사됨",
+    "failed": "복사 실패",
+    "copiedStatus": "페이지가 Markdown 형식으로 클립보드에 복사되었습니다.",
+    "failedStatus": "복사할 수 없습니다. Markdown 버전을 열어 거기에서 복사하세요."
+  },
+  "toc": {
+    "title": "이 페이지의 내용"
+  },
+  "page": {
+    "helpful": "이 페이지가 도움이 되었나요? 빠지거나 잘못된 내용을 알려 주세요: <feedback></feedback>.",
+    "pager": "이전 및 다음 페이지",
+    "previous": "이전 · {group}",
+    "next": "다음 · {group}"
+  },
+  "heading": {
+    "link": "이 섹션 링크: {title}"
+  },
+  "codeTabs": {
+    "label": "언어"
+  },
+  "template": {
+    "secret": "시크릿",
+    "required": "필수",
+    "purpose": "설명",
+    "yes": "예",
+    "no": "아니요",
+    "noSecrets": "이 템플릿에는 시크릿이 필요하지 않습니다.",
+    "authMode": "인증 모드: <code>{mode}</code>. 템플릿에서 생성하고 필수 시크릿을 설정한 다음 배포하세요:"
+  }
+}

@@ -61,7 +61,7 @@ function fakeDb(opts: { auditRows?: number } = {}) {
             createdAt: new Date(1), lastLoginAt: new Date(2), mfaEnrolledAt: null, lastLoginFingerprint: 'FP-SECRET',
             notifySignIn: true, notifySignInNewDevice: false, notifyTeamInvite: true, notifyBrowserPush: false,
             toursAutoEnabled: true, toursSeen: ['home'], marketingConsentAt: new Date(5), marketingConsentSource: 'signup_form',
-            marketingOptOutAt: null, disabledAt: null,
+            marketingOptOutAt: null, disabledAt: null, locale: 'pt-BR',
           },
           args.select,
         );
@@ -140,6 +140,8 @@ describe('collectAccountExport', () => {
     expect(c.termsOfService).toEqual({ acceptedAt: '2026-12-17T10:00:00Z', termsVersion: '2026-12-17', privacyNoticeVersion: '2026-12-17' });
     expect(c.marketing.consentSource).toBe('signup_form');
     expect((out.json['profile.json'] as any).notifications.productNews).toBe(true);
+    expect((out.json['profile.json'] as any).locale).toBe('pt-BR');
+    expect(out.readme).toContain('interface language');
     expect(out.readme).toContain('Not included');
   });
 

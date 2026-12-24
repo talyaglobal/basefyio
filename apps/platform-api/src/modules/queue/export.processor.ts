@@ -1,18 +1,19 @@
 import { DEDICATED_ADMIN_SELECT, DedicatedAdminRecord } from '../projects/admin-login';
 import { InjectQueue, OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
-import { Job, Queue } from 'bullmq';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Job, Queue, UnrecoverableError } from 'bullmq';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { ConfigService } from '@nestjs/config';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { createReadStream, createWriteStream } from 'fs';
 import { Client } from 'pg';
-import { join } from 'path';
+import { dirname, join, relative } from 'path';
 import { tmpdir } from 'os';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { pipeline } from 'stream/promises';
 import archiver = require('archiver');
+import { FILE_DETAILS, fileDetails, type StoredFileDetails } from '../projects/backups/archive-storage';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
@@ -69,7 +70,9 @@ export interface ExportJobResult {
   filename: string;
   size: number;
   /** What the Storage part of the archive actually holds (absent when Storage was not exported). */
-  storage?: { buckets: number; objects: number; bytes: number; skipped?: string };
+  storage?: { buckets: number; objects: number; bytes: number; skipped?: string; missing?: number };
+  /** Parts that were asked for and are not in the archive, in the reader's words. */
+  notIncluded?: string[];
 }
 
 /** An active job older than this with no progress is an orphan of a dead process. */
@@ -79,6 +82,9 @@ function isStale(job: { processedOn?: number; timestamp?: number }): boolean {
   const startedAt = job.processedOn ?? job.timestamp ?? 0;
   return Date.now() - startedAt >= STALE_AFTER_MS;
 }
+
+/** Files in a row that cannot be read before the store itself is taken to be down. */
+const MAX_UNREADABLE_IN_A_ROW = 20;
 
 @Injectable()
 @Processor(EXPORT_QUEUE, {
@@ -153,7 +159,8 @@ export class ExportProcessor extends WorkerHost {
       include: { infrastructure: DEDICATED_ADMIN_SELECT },
     });
     if (!project) {
-      throw new NotFoundException('Project not found');
+      // Deleted or paused since it was queued: trying again cannot help.
+      throw new UnrecoverableError('Project not found');
     }
 
     const tempRoot = await mkdtemp(join(tmpdir(), 'basefyio-export-'));
@@ -167,6 +174,9 @@ export class ExportProcessor extends WorkerHost {
     await mkdir(authDir, { recursive: true });
     await mkdir(storageDir, { recursive: true });
     await mkdir(metadataDir, { recursive: true });
+
+    // The archive is still worth keeping without one of these, but nobody should learn it from a restore.
+    const notIncluded: string[] = [];
 
     try {
       await this.activity.append(project.id, {
@@ -196,6 +206,7 @@ export class ExportProcessor extends WorkerHost {
         try {
           await this.exportAuth(project.id, project.keycloakRealm, authDir);
         } catch (err: any) {
+          notIncluded.push('users and sign-in settings');
           this.logger.warn(
             `Auth export skipped for "${project.slug}" (realm "${project.keycloakRealm}"): ${err?.message}`,
           );
@@ -216,7 +227,9 @@ export class ExportProcessor extends WorkerHost {
         } satisfies ExportJobProgress);
         try {
           storageSummary = await this.exportStorage(project.id, storageDir);
+          if (storageSummary.missing) notIncluded.push(`${storageSummary.missing} stored file(s)`);
         } catch (err: any) {
+          notIncluded.push('stored files');
           storageSummary = { buckets: 0, objects: 0, bytes: 0, skipped: err?.message ?? 'unknown' };
           this.logger.warn(
             `Storage export skipped for "${project.slug}": ${err?.message}`,
@@ -239,6 +252,7 @@ export class ExportProcessor extends WorkerHost {
         try {
           await this.exportMetadata(project.id, metadataDir);
         } catch (err: any) {
+          notIncluded.push('project settings');
           this.logger.warn(`Metadata export skipped for "${project.slug}": ${err?.message}`);
           await writeFile(
             join(metadataDir, 'metadata-export-skipped.txt'),
@@ -318,7 +332,7 @@ export class ExportProcessor extends WorkerHost {
         userId: job.data.userId,
         kind: ProjectActivityKind.PROJECT_UPDATED,
         title: isAuto ? 'Daily auto-backup completed' : 'Project export completed',
-        detail: storedName,
+        detail: notIncluded.length ? `${storedName} (not included: ${notIncluded.join(', ')})` : storedName,
       });
 
       return {
@@ -327,13 +341,20 @@ export class ExportProcessor extends WorkerHost {
         filename: storedName,
         size: uploaded.size,
         ...(storageSummary ? { storage: storageSummary } : {}),
+        ...(notIncluded.length ? { notIncluded } : {}),
       };
     } catch (err: any) {
+      const reason = err?.message ?? 'Unknown error';
+      if (job.attemptsMade + 1 < (job.opts?.attempts ?? 1)) {
+        // The morning health check counts the "failed" records as nights, so only the last try writes one.
+        this.logger.warn(`Backup of "${project.slug}" failed and will be tried again: ${reason}`);
+        throw err;
+      }
       await this.activity.append(project.id, {
         userId: job.data.userId,
         kind: ProjectActivityKind.PROJECT_UPDATED,
         title: job.data.autoBackup ? 'Daily auto-backup failed' : 'Project export failed',
-        detail: err?.message ?? 'Unknown error',
+        detail: reason,
       });
       throw err;
     } finally {
@@ -469,7 +490,7 @@ export class ExportProcessor extends WorkerHost {
     // client's opaque "Network response was not OK".
     const realmInfo = await this.keycloak.getRealmInfo(realmName);
     // Every user, not the first page: a realm with more than 100 users used to export 100.
-    const users = await this.keycloak.listAllUsers(realmName);
+    const users = await this.keycloak.listAllUsers(realmName, { withMetadata: true });
     const authConfig = await this.prisma.projectAuthConfig.findUnique({
       where: { projectId },
     });
@@ -499,6 +520,11 @@ export class ExportProcessor extends WorkerHost {
   ): Promise<NonNullable<ExportJobResult['storage']>> {
     let objectCount = 0;
     let byteCount = 0;
+    // A file that cannot be written into the archive is listed in it; it does not cost the project its other files.
+    const missing: Array<{ bucket: string; name: string; reason: string }> = [];
+    // What a file on disk cannot carry: its type, cache time and own metadata. A restore reads it back.
+    const details: StoredFileDetails[] = [];
+    let failedInARow = 0;
     const buckets = await this.storage.listBuckets(projectId, undefined);
     await writeFile(
       join(storageDir, 'buckets.json'),
@@ -521,19 +547,36 @@ export class ExportProcessor extends WorkerHost {
       for (const object of objects) {
         if (!object.name) continue;
         const outPath = join(bucketDir, object.name);
-        await mkdir(join(outPath, '..'), { recursive: true });
-        const { stream } = await this.storage.getObject(
-          projectId,
-          undefined,
-          bucket.name,
-          object.name,
-        );
-        await pipeline(stream, createWriteStream(outPath));
-        objectCount += 1;
-        byteCount += object.size || 0;
+        try {
+          if (relative(bucketDir, outPath).startsWith('..')) throw new Error('the name points outside its bucket');
+          await mkdir(dirname(outPath), { recursive: true });
+          const { stream, stat } = await this.storage.getObject(projectId, undefined, bucket.name, object.name);
+          // 'wx': two names that are one path on disk ("a//b" and "a/b") never overwrite each other.
+          const file = createWriteStream(outPath, { flags: 'wx' });
+          let opened = false;
+          file.once('open', () => (opened = true));
+          try {
+            await pipeline(stream, file);
+          } catch (err) {
+            if (opened) await rm(outPath, { force: true });
+            throw err;
+          }
+          details.push(fileDetails(bucket.name, object.name, stat?.metaData));
+          objectCount += 1;
+          byteCount += object.size || 0;
+          failedInARow = 0;
+        } catch (err: any) {
+          if (err?.code === 'ENOSPC' || ++failedInARow >= MAX_UNREADABLE_IN_A_ROW) throw err;
+          missing.push({ bucket: bucket.name, name: object.name, reason: String(err?.message ?? err).replaceAll(storageDir, '') });
+        }
       }
     }
-    return { buckets: buckets.length, objects: objectCount, bytes: byteCount };
+    await writeFile(join(storageDir, FILE_DETAILS), JSON.stringify(details), 'utf8');
+    if (missing.length) {
+      this.logger.warn(`Storage export of project ${projectId}: ${missing.length} file(s) not included`);
+      await writeFile(join(storageDir, 'not-exported.json'), JSON.stringify(missing, null, 2), 'utf8');
+    }
+    return { buckets: buckets.length, objects: objectCount, bytes: byteCount, ...(missing.length ? { missing: missing.length } : {}) };
   }
 
   private async exportMetadata(projectId: string, metadataDir: string) {

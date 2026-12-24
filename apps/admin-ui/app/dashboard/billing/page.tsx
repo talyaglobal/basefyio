@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 import { CreditCard, Check, AlertTriangle, Building2, Circle, Gauge, Gem, GraduationCap, Receipt, Rocket, XCircle } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
 import { PageHeader } from '@/components/ui/page-header';
@@ -10,12 +11,14 @@ import { PageHeader } from '@/components/ui/page-header';
 import { loadStripe } from '@stripe/stripe-js/pure';
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { toast } from 'sonner';
-import { api, type DowngradePreview, type SavedCards } from '@/lib/api';
+import { billingAccountForm, billingForbidden, billingIncomplete } from '@/lib/billing-page';
+import { latestRequest } from '@/lib/latest-request';
+import { api, type DowngradePreview, type PlanLimitFinding, type SavedCards } from '@/lib/api';
 import { FunctionsUsageCard } from '@/components/functions/functions-usage-card';
-import { useDashboard, orgPath } from '../layout';
+import { useDashboard, orgPath } from '@/lib/dashboard-context';
 import { CARDS_CHANGED_EVENT } from '@/lib/card-gate';
 import { OrganizationChooser } from '@/components/organization-chooser';
-import { billingEntry, formatMoney, invoiceStatusLabel, isBillingActionQuery, PLAN_CURRENCY } from '@/lib/billing-summary';
+import { billingEntry, formatMoney, invoiceStatusKey, isBillingActionQuery, PLAN_CURRENCY } from '@/lib/billing-summary';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import {
   Dialog,
@@ -28,9 +31,14 @@ import { Button } from '@/components/ui/button';
 import { ProjectCostsPanel } from '@/components/project-costs-panel';
 import { PlanChangeDialog } from '@/components/billing-plan-change-dialog';
 import type { TeamCostReport } from '@/lib/types';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime, uiLocale } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
+import { stripeElementLocale } from '@/lib/i18n/stripe-locale';
 import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '@/lib/payfyio-checkout';
-import { ENTERPRISE_CONTACT_HREF, blockedSentence, enforcementSentence } from '@/lib/plan-resources';
+import { downgradeStepText, lastCardText, overLimitValues, planLimitAmounts, planLimitText, planMoveText, studentResultText } from '@/lib/i18n/billing-text';
+import { PLAN_NAME } from '@/lib/plan-display';
+import { ENTERPRISE_CONTACT_HREF } from '@/lib/plan-resources';
+import { formatFixed, formatUsageSize } from '@/lib/billing-format';
 import { FormSelect } from '@/components/ui/form-select';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 
@@ -141,20 +149,6 @@ interface UpgradePreview {
   }>;
 }
 
-function formatBytes(bytesStr: string | number | null): string {
-  if (!bytesStr) return '0 B';
-  const bytes = typeof bytesStr === 'string' ? parseInt(bytesStr, 10) : bytesStr;
-  if (bytes === 0) return '0 B';
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${sizes[i]}`;
-}
-
-function formatNumber(n: number | null): string {
-  if (n === null) return 'Unlimited';
-  return n.toLocaleString('en-US');
-}
-
 function invoiceStatusBadge(status: string) {
   const normalized = (status || '').toLowerCase();
   if (normalized === 'paid') return 'bg-success-subtle text-success-text';
@@ -180,6 +174,8 @@ function CardForm({
   /** The team already has a card: let the customer choose whether this one becomes the default. */
   offerMakeDefault?: boolean;
 }) {
+  const t = useTranslations('billing.cardForm');
+  const tErrors = useTranslations('errors');
   const [makeDefault, setMakeDefault] = useState(true);
   const stripe = useStripe();
   const elements = useElements();
@@ -238,7 +234,7 @@ function CardForm({
       // Split fields (number, expiry, CVC): confirming with the number element
       // picks up the other two from the same Elements group.
       const cardElement = elements.getElement(CardNumberElement);
-      if (!cardElement) throw new Error('Card element not found');
+      if (!cardElement) throw new Error(t('fieldMissing'));
 
       // Confirm against a freshly created SetupIntent. If Stripe reports the
       // intent as missing or already spent — a stale, expired or one-off bad
@@ -268,8 +264,8 @@ function CardForm({
         // Never show Stripe's raw "No such setupintent: seti_…" to a customer.
         setError(
           isStaleIntent(stripeError)
-            ? 'We could not start the card setup. Please refresh the page and try again.'
-            : stripeError.message || 'Card verification failed',
+            ? t('startFailed')
+            : stripeError.message || t('verificationFailed'),
         );
         return;
       }
@@ -283,25 +279,25 @@ function CardForm({
         
         // If account is frozen, automatically retry payment with new card
         if (autoRetryOnSuccess) {
-          toast.info('Payment method updated. Retrying payment...');
+          toast.info(t('retrying'));
           try {
             const result = await api.billing.retryPayment(teamId, setupIntent.payment_method as string);
             if (result.success) {
-              toast.success('Payment successful! Your account is now active.');
+              toast.success(t('retrySucceeded'));
             } else {
-              toast.error('Payment retry failed. Please contact support.');
+              toast.error(t('retryDeclined'));
             }
           } catch (retryErr: any) {
-            toast.error(retryErr.message || 'Payment retry failed');
+            toast.error(errorText(retryErr, tErrors, { fallback: t('retryFailed') }));
           }
         } else {
-          toast.success('Payment method added');
+          toast.success(t('added'));
         }
         
         onSuccess();
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to save card');
+      setError(errorText(err, tErrors, { fallback: t('saveFailed') }));
     } finally {
       setSaving(false);
     }
@@ -311,22 +307,22 @@ function CardForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-3">
         <div className="space-y-1.5">
-          <label className="text-sm font-medium">Card number</label>
+          <label className="text-sm font-medium">{t('number')}</label>
           <div className="rounded-lg border bg-background px-3 py-3">
             <CardNumberElement options={{ style: cardStyle, showIcon: true, placeholder: '1234 1234 1234 1234' }} />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">Expiration date</label>
+            <label className="text-sm font-medium">{t('expiry')}</label>
             <div className="rounded-lg border bg-background px-3 py-3">
               <CardExpiryElement options={{ style: cardStyle }} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">Security code</label>
+            <label className="text-sm font-medium">{t('securityCode')}</label>
             <div className="rounded-lg border bg-background px-3 py-3">
-              <CardCvcElement options={{ style: cardStyle, placeholder: 'CVC' }} />
+              <CardCvcElement options={{ style: cardStyle, placeholder: t('securityCodePlaceholder') }} />
             </div>
           </div>
         </div>
@@ -334,7 +330,7 @@ function CardForm({
       {offerMakeDefault && !autoRetryOnSuccess && (
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} />
-          Make this my default card
+          {t('makeDefault')}
         </label>
       )}
       {error && (
@@ -345,10 +341,10 @@ function CardForm({
       )}
       <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-          Cancel
+          {t('cancel')}
         </Button>
         <Button type="submit" disabled={saving || !stripe}>
-          {saving ? 'Saving...' : 'Save Card'}
+          {saving ? t('saving') : t('save')}
         </Button>
       </div>
     </form>
@@ -361,16 +357,16 @@ function CardForm({
 // current country under the same name, so the list is fixed instead of probing Intl.
 const ISO_COUNTRY_CODES = 'AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW'.split(' ');
 
-// Names come from the browser's own data; each ISO code appears once.
+// Names come from the browser's own data, in the language of the interface; each ISO code appears once.
 function countryOptions(current: string): [string, string][] {
-  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const names = new Intl.DisplayNames([uiLocale()], { type: 'region' });
   const list: [string, string][] = [];
   for (const code of ISO_COUNTRY_CODES) {
     let name: string | undefined;
     try { name = names.of(code); } catch { /* unknown to this browser */ }
     if (name && name !== code) list.push([code, name]);
   }
-  list.sort((x, y) => x[1].localeCompare(y[1]));
+  list.sort((x, y) => x[1].localeCompare(y[1], uiLocale()));
   // An older free-text value stays visible until the owner picks a country.
   if (current && !list.some(([c]) => c === current)) list.unshift([current, current]);
   return list;
@@ -381,6 +377,7 @@ function countryOptions(current: string): [string, string][] {
  * organization address shows that organization (its layout asks the same question).
  */
 export default function BillingPage() {
+  const t = useTranslations('billing');
   const { activeTeamId, viewTeamId, setViewTeamId, teams, features, featuresLoaded, refreshTeams } = useDashboard();
   const searchParams = useSearchParams();
   const pathname = usePathname() ?? '';
@@ -389,7 +386,7 @@ export default function BillingPage() {
 
   // Without the organization pages the card and payment links stay on this address, and lose
   // their query once handled: move the top bar to the organization they belong to.
-  const activeTeam = teams.find((t) => t.id === activeTeamId);
+  const activeTeam = teams.find((team) => team.id === activeTeamId);
   const hasOwnPage = features.organizations_ui && !!activeTeam?.publicId;
   useEffect(() => {
     if (onOwnAddress && action && viewTeamId === 'all' && featuresLoaded && !hasOwnPage) setViewTeamId(activeTeamId);
@@ -410,7 +407,7 @@ export default function BillingPage() {
             size="sm"
             onClick={() => (viewTeamId === 'all' ? refreshTeams() : setViewTeamId(activeTeamId))}
           >
-            Reload billing
+            {t('reload')}
           </Button>
         </div>
       </div>
@@ -420,6 +417,16 @@ export default function BillingPage() {
 }
 
 function OrganizationBillingPage() {
+  const locale = useLocale();
+  const t = useTranslations('billing');
+  const tDowngrade = useTranslations('billing.downgrade');
+  const tChange = useTranslations('billing.change');
+  const tStudent = useTranslations('billing.student');
+  const tCards = useTranslations('billing.cards');
+  const tErrors = useTranslations('errors');
+  // For effects and for answers that come long after a click: `t` in their dependencies would run them again.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const { activeTeamId, refreshKey, teams, features, featuresLoaded } = useDashboard();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -430,7 +437,7 @@ function OrganizationBillingPage() {
   // forward there with the query string, so the success banner survives.
   useEffect(() => {
     if (!featuresLoaded || !features.organizations_ui || pathname !== '/dashboard/billing') return;
-    const team = teams.find((t) => t.id === activeTeamId);
+    const team = teams.find((item) => item.id === activeTeamId);
     if (!team?.publicId) return;
     router.replace(orgPath(team, '/billing') + window.location.search);
   }, [featuresLoaded, features.organizations_ui, pathname, teams, activeTeamId, router]);
@@ -491,20 +498,20 @@ function OrganizationBillingPage() {
   const [studentStep, setStudentStep] = useState<'email' | 'code'>('email');
   const [verifyingStudent, setVerifyingStudent] = useState(false);
   const [studentResult, setStudentResult] = useState<{ ok: boolean; message: string } | null>(null);
-  const [accountForm, setAccountForm] = useState({
-    companyName: '',
-    billingEmail: '',
-    taxId: '',
-    phone: '',
-    addressLine1: '',
-    city: '',
-    state: '',
-    postalCode: '',
-    country: '',
-  });
+  const [accountForm, setAccountForm] = useState(() => billingAccountForm(null));
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [noAccess, setNoAccess] = useState(false);
+
+  // An answer for the organization shown before must never appear under this one, and a slow
+  // price preview must never stand beside the button that buys another plan.
+  const shownTeam = useRef(activeTeamId);
+  shownTeam.current = activeTeamId;
+  const [loads] = useState(latestRequest);
+  const [previews] = useState(latestRequest);
 
   const loadData = useCallback(async () => {
-    if (!activeTeamId) return;
+    if (!activeTeamId || shownTeam.current !== activeTeamId) return;
+    const isNewest = loads.next();
     setLoading(true);
     try {
       const results = await Promise.allSettled([
@@ -518,6 +525,10 @@ function OrganizationBillingPage() {
         api.billing.paymentMethods(activeTeamId),
         api.billing.limits(activeTeamId),
       ]);
+
+      if (!isNewest()) return;
+      setNoAccess(billingForbidden(results[1]));
+      setLoadFailed(billingIncomplete(results, [0, 1, 5]));
 
       const val = <T,>(r: PromiseSettledResult<T>, fallback: T): T =>
         r.status === 'fulfilled' ? r.value : fallback;
@@ -536,9 +547,9 @@ function OrganizationBillingPage() {
     } catch (err) {
       console.error('Failed to load billing data:', err);
     } finally {
-      setLoading(false);
+      if (isNewest()) setLoading(false);
     }
-  }, [activeTeamId, refreshKey]);
+  }, [activeTeamId, refreshKey, loads]);
 
   useEffect(() => {
     loadData();
@@ -560,7 +571,12 @@ function OrganizationBillingPage() {
   // A failed renewal or upgrade has no invoice row; the server says whether Payfyio can pay it.
   useEffect(() => {
     if (!payfyioEnabled || !activeTeamId) return;
-    api.billing.payfyioDebt(activeTeamId).then(setPayfyioDebt).catch(() => setPayfyioDebt(null));
+    let cancelled = false;
+    api.billing
+      .payfyioDebt(activeTeamId)
+      .then((debt) => !cancelled && setPayfyioDebt(debt))
+      .catch(() => !cancelled && setPayfyioDebt(null));
+    return () => { cancelled = true; };
   }, [payfyioEnabled, activeTeamId, refreshKey]);
 
   // Poll until the webhook has settled the payment; the browser events never mark anything paid.
@@ -571,12 +587,13 @@ function OrganizationBillingPage() {
       setPayfyioVerifying(true);
       let tries = 0;
       const tick = async () => {
+        if (shownTeam.current !== activeTeamId) return;
         tries++;
         let done = false;
         try {
           if (target === 'debt') {
             const d = await api.billing.payfyioDebt(activeTeamId);
-            setPayfyioDebt(d);
+            if (shownTeam.current === activeTeamId) setPayfyioDebt(d);
             done = !d.payable;
           } else {
             const list = await api.billing.invoices(activeTeamId);
@@ -585,15 +602,16 @@ function OrganizationBillingPage() {
         } catch {
           // A transient error is simply the next try.
         }
+        if (shownTeam.current !== activeTeamId) return;
         if (done) {
           setPayfyioVerifying(false);
-          toast.success('Payment received');
+          toast.success(text.current.t('payfyio.received'));
           loadData();
           return;
         }
         if (tries >= 15) {
           setPayfyioVerifying(false);
-          toast.info('Your payment is still being verified. Refresh this page in a few minutes.');
+          toast.info(text.current.t('payfyio.stillVerifying'));
           loadData();
           return;
         }
@@ -617,7 +635,7 @@ function OrganizationBillingPage() {
       payfyioClose.current = openPayfyioCheckout(publicId, sessionToken, {
         onAttempt: (name, detail) => {
           if (name === 'payfyio:error') {
-            toast.error(payfyioStatusMessage(detail?.status || 'failed').text);
+            toast.error(text.current.t(`payfyio.${payfyioStatusMessage(detail?.status || 'failed').key}`));
             return;
           }
           if (payfyioStatusMessage(detail?.status).tone === 'error') return;
@@ -629,7 +647,7 @@ function OrganizationBillingPage() {
         onLoadError: () => {
           payfyioClose.current = null;
           setPayfyioBusy(false);
-          toast.error('The Payfyio checkout could not be loaded. Please try again.');
+          toast.error(text.current.t('payfyio.loadFailed'));
         },
         onClose: () => {
           payfyioClose.current = null;
@@ -638,7 +656,7 @@ function OrganizationBillingPage() {
         },
       });
     } catch (err: any) {
-      toast.error(err.message || 'Could not start the Payfyio payment');
+      toast.error(errorText(err, tErrors, { fallback: t('payfyio.startFailed') }));
       setPayfyioBusy(false);
     }
   }
@@ -648,13 +666,13 @@ function OrganizationBillingPage() {
     if (!activeTeamId || !featuresLoaded || payfyioHandled.current) return;
     const back = readPayfyioReturn(searchParams);
     if (!back) return;
-    const team = teams.find((t) => t.id === activeTeamId);
+    const team = teams.find((item) => item.id === activeTeamId);
     // As for PayPal: the old address forwards to the organization page with this query string.
     if (features.organizations_ui && team?.publicId && pathname === '/dashboard/billing') return;
     payfyioHandled.current = true;
     const msg = payfyioStatusMessage(back.status);
-    if (msg.tone === 'error') toast.error(msg.text);
-    else toast.info(msg.text);
+    if (msg.tone === 'error') toast.error(text.current.t(`payfyio.${msg.key}`));
+    else toast.info(text.current.t(`payfyio.${msg.key}`));
     loadData();
     router.replace(pathname);
   }, [searchParams, activeTeamId, featuresLoaded, features.organizations_ui, teams, pathname, router, loadData]);
@@ -663,42 +681,28 @@ function OrganizationBillingPage() {
   useEffect(() => {
     const flow = searchParams.get('paypal');
     if (!flow || !activeTeamId || !featuresLoaded || paypalHandled.current) return;
-    const team = teams.find((t) => t.id === activeTeamId);
+    const team = teams.find((item) => item.id === activeTeamId);
     // The old address forwards to the organization page with this query string; handle it there.
     if (features.organizations_ui && team?.publicId && pathname === '/dashboard/billing') return;
     paypalHandled.current = true;
     const orderId = searchParams.get('token');
     const clean = () => router.replace(pathname);
     if (flow !== 'return' || !orderId) {
-      toast.info('PayPal payment cancelled. You have not been charged.');
+      toast.info(text.current.t('pay.payPalCanceled'));
       clean();
       return;
     }
     api.billing
       .capturePayPal(activeTeamId, orderId)
-      .then((r) => (r.success ? toast.success('Payment successful') : toast.error(r.message || 'PayPal payment failed')))
-      .catch((err: any) => toast.error(err.message || 'PayPal payment failed'))
+      .then((r) => (r.success ? toast.success(text.current.t('pay.succeeded')) : toast.error(text.current.t('pay.payPalFailed'))))
+      .catch((err: any) => toast.error(errorText(err, text.current.tErrors, { fallback: text.current.t('pay.payPalFailed') })))
       .finally(() => {
         loadData();
         clean();
       });
   }, [searchParams, activeTeamId, featuresLoaded, features.organizations_ui, teams, pathname, router, loadData]);
 
-  useEffect(() => {
-    if (billingAccount) {
-      setAccountForm({
-        companyName: billingAccount.companyName || '',
-        billingEmail: billingAccount.billingEmail || '',
-        taxId: billingAccount.taxId || '',
-        phone: billingAccount.phone || '',
-        addressLine1: billingAccount.addressLine1 || '',
-        city: billingAccount.city || '',
-        state: billingAccount.state || '',
-        postalCode: billingAccount.postalCode || '',
-        country: billingAccount.country || '',
-      });
-    }
-  }, [billingAccount]);
+  useEffect(() => { setAccountForm(billingAccountForm(billingAccount)); }, [billingAccount]);
 
   const success = searchParams.get('success');
   const canceled = searchParams.get('canceled');
@@ -716,12 +720,23 @@ function OrganizationBillingPage() {
     setStudentStep('email');
     setStudentResult(null);
     setEditingAccount(false);
+    setBillingAccount(null);
+    setAccountForm(billingAccountForm(null));
+    setPendingUpgradePlan(null);
+    setShowUpgradeDialog(false);
+    setUpgradeTargetPlan(null);
+    setShowDowngradeDialog(false);
+    setPayfyioDebt(null);
+    setPayfyioVerifying(false);
   }, [activeTeamId]);
+
+  const studentText = (res: { message: string; messageCode?: string; discountPercent?: number }) =>
+    studentResultText(res, studentEmail.trim(), tStudent);
 
   const handleRequestStudentOtp = async () => {
     if (!activeTeamId || !studentEmail.trim()) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail.trim())) {
-      setStudentResult({ ok: false, message: 'Enter a valid email address.' });
+      setStudentResult({ ok: false, message: t('student.invalidEmail') });
       return;
     }
     setVerifyingStudent(true);
@@ -730,12 +745,12 @@ function OrganizationBillingPage() {
       const res = await api.billing.requestStudentOtp(activeTeamId, studentEmail.trim());
       if (res.otpSent) {
         setStudentStep('code');
-        setStudentResult({ ok: true, message: res.message });
+        setStudentResult({ ok: true, message: studentText(res) });
       } else {
-        setStudentResult({ ok: false, message: res.message });
+        setStudentResult({ ok: false, message: studentText(res) });
       }
     } catch (err: any) {
-      setStudentResult({ ok: false, message: err.message || 'Could not send code' });
+      setStudentResult({ ok: false, message: errorText(err, tErrors, { fallback: t('student.sendFailed') }) });
     } finally {
       setVerifyingStudent(false);
     }
@@ -747,15 +762,15 @@ function OrganizationBillingPage() {
     setStudentResult(null);
     try {
       const res = await api.billing.confirmStudentOtp(activeTeamId, studentEmail.trim(), studentCode.trim());
-      setStudentResult({ ok: res.verified, message: res.message });
+      setStudentResult({ ok: res.verified, message: studentText(res) });
       if (res.verified) {
-        toast.success(res.message);
+        toast.success(studentText(res));
         setStudentStep('email');
         setStudentCode('');
         loadData();
       }
     } catch (err: any) {
-      setStudentResult({ ok: false, message: err.message || 'Verification failed' });
+      setStudentResult({ ok: false, message: errorText(err, tErrors, { fallback: t('student.verifyFailed') }) });
     } finally {
       setVerifyingStudent(false);
     }
@@ -768,7 +783,7 @@ function OrganizationBillingPage() {
       const { approvalUrl } = await api.billing.createPayPalOrder(activeTeamId, invoiceId);
       window.location.href = approvalUrl;
     } catch (err: any) {
-      toast.error(err.message || 'Could not start the PayPal payment');
+      toast.error(errorText(err, tErrors, { fallback: t('pay.payPalStartFailed') }));
       setPayingInvoice(false);
     }
   }
@@ -785,11 +800,11 @@ function OrganizationBillingPage() {
     setPayingInvoice(true);
     try {
       const result = await api.billing.retryPayment(activeTeamId, undefined, invoiceId);
-      if (result.success) toast.success('Payment successful');
-      else toast.error(result.message || 'Payment failed. Please check your card.');
+      if (result.success) toast.success(t('pay.succeeded'));
+      else toast.error(t('pay.declined'));
       await loadData();
     } catch (err: any) {
-      toast.error(err.message || 'Payment failed');
+      toast.error(errorText(err, tErrors, { fallback: t('pay.failed') }));
     } finally {
       setPayingInvoice(false);
     }
@@ -808,7 +823,7 @@ function OrganizationBillingPage() {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      toast.error(err.message || `Failed to download ${kind}`);
+      toast.error(errorText(err, tErrors, { fallback: kind === 'receipt' ? t('invoices.receiptFailed') : t('invoices.invoiceFailed') }));
     }
   }
 
@@ -817,13 +832,13 @@ function OrganizationBillingPage() {
     setChangingPlan(planName);
     try {
       await api.billing.changePlan(activeTeamId, planName);
-      toast.success(`Plan changed to ${plans.find((pl) => pl.name === planName)?.displayName ?? planName}`);
+      toast.success(t('plans.changed', { plan: plans.find((pl) => pl.name === planName)?.displayName ?? planName }));
       setShowUpgradeDialog(false);
       setUpgradeTargetPlan(null);
       setUpgradePreview(null);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to change plan');
+      toast.error(errorText(err, tErrors, { fallback: t('plans.changeFailed'), values: overLimitValues(err, tDowngrade) }));
     } finally {
       setChangingPlan(null);
     }
@@ -835,28 +850,31 @@ function OrganizationBillingPage() {
     if (!paymentMethod && !cardJustAdded) {
       setPendingUpgradePlan(plan);
       setShowCardDialog(true);
-      toast.info('Add a payment method first. Your upgrade continues right after.');
+      toast.info(t('plans.cardFirst'));
       return;
     }
     setUpgradeTargetPlan(plan);
     setShowUpgradeDialog(true);
+    const isNewest = previews.next();
+    const stillShown = () => isNewest() && shownTeam.current === activeTeamId;
     setLoadingUpgradePreview(true);
     setUpgradePreview(null);
     try {
       const preview = await api.billing.previewPlanChange(activeTeamId, plan.name);
-      setUpgradePreview(preview);
+      if (stillShown()) setUpgradePreview(preview);
     } catch (err: any) {
+      if (!stillShown()) return;
       setShowUpgradeDialog(false);
       setUpgradeTargetPlan(null);
       if (err.code === 'card_required') {
         setPendingUpgradePlan(plan);
         setShowCardDialog(true);
-        toast.info(err.message);
+        toast.info(errorText(err, tErrors));
         return;
       }
-      toast.error(err.message || 'Failed to load upgrade preview');
+      toast.error(errorText(err, tErrors, { fallback: t('upgrade.previewFailed') }));
     } finally {
-      setLoadingUpgradePreview(false);
+      if (isNewest()) setLoadingUpgradePreview(false);
     }
   };
 
@@ -869,7 +887,7 @@ function OrganizationBillingPage() {
     try {
       setDowngradePreview(await api.billing.previewDowngrade(activeTeamId));
     } catch (err: any) {
-      toast.error(err.message || 'Could not check the move to Free');
+      toast.error(errorText(err, tErrors, { fallback: t('downgrade.checkFailed', { plan: PLAN_NAME.free }) }));
       setShowDowngradeDialog(false);
     } finally {
       setLoadingDowngrade(false);
@@ -882,12 +900,12 @@ function OrganizationBillingPage() {
     setCanceling(true);
     try {
       const res = await api.billing.downgrade(activeTeamId);
-      toast.success(res.message);
+      toast.success(planMoveText(res, PLAN_NAME.free, tChange));
       setShowDowngradeDialog(false);
       setDowngradePreview(null);
       loadData();
     } catch (err: any) {
-      toast.error(err.message || 'Could not move to Free');
+      toast.error(errorText(err, tErrors, { fallback: t('downgrade.failed', { plan: PLAN_NAME.free }), values: overLimitValues(err, tDowngrade) }));
       // Show what changed (an invoice paid, a limit reached) before the next try.
       api.billing.previewDowngrade(activeTeamId).then(setDowngradePreview).catch(() => {});
     } finally {
@@ -901,10 +919,10 @@ function OrganizationBillingPage() {
     setCardBusy(id);
     try {
       await api.billing.setDefaultPaymentMethod(activeTeamId, id);
-      toast.success('Default card updated');
+      toast.success(t('cards.defaultChanged'));
       loadData();
     } catch (err: any) {
-      toast.error(err.message || 'Could not change the default card');
+      toast.error(errorText(err, tErrors, { fallback: t('cards.defaultFailed') }));
     } finally {
       setCardBusy(null);
     }
@@ -912,14 +930,14 @@ function OrganizationBillingPage() {
 
   const handleRemoveCard = async (id: string) => {
     if (!activeTeamId) return;
-    if (!(await confirmDialog({ title: 'Remove card', description: 'Remove this card from your account?', confirmText: 'Remove', destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('cards.confirmRemove.title'), description: t('cards.confirmRemove.description'), confirmText: t('cards.confirmRemove.confirm'), destructive: true }))) return;
     setCardBusy(id);
     try {
       await api.billing.removePaymentMethod(activeTeamId, id);
-      toast.success('Card removed');
+      toast.success(t('cards.removed'));
       loadData();
     } catch (err: any) {
-      toast.error(err.message || 'Could not remove the card');
+      toast.error(errorText(err, tErrors, { fallback: t('cards.removeFailed') }));
     } finally {
       setCardBusy(null);
     }
@@ -930,10 +948,10 @@ function OrganizationBillingPage() {
     setResuming(true);
     try {
       await api.billing.resumeSubscription(activeTeamId);
-      toast.success('Subscription resumed');
+      toast.success(t('currentPlan.resumed'));
       loadData();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to resume subscription');
+      toast.error(errorText(err, tErrors, { fallback: t('currentPlan.resumeFailed') }));
     } finally {
       setResuming(false);
     }
@@ -945,11 +963,13 @@ function OrganizationBillingPage() {
     setSavingAccount(true);
     try {
       const result = await api.billing.updateAccount(activeTeamId, accountForm);
-      setBillingAccount(result);
-      setEditingAccount(false);
-      toast.success('Billing details saved');
+      if (shownTeam.current === activeTeamId) {
+        setBillingAccount(result);
+        setEditingAccount(false);
+      }
+      toast.success(t('details.saved'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to save billing details');
+      toast.error(errorText(err, tErrors, { fallback: t('details.saveFailed') }));
     } finally {
       setSavingAccount(false);
     }
@@ -966,6 +986,17 @@ function OrganizationBillingPage() {
     );
   }
 
+  if (noAccess) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('title')} description={t('description')} />
+        <div role="status" className="rounded-lg border border-warning-border bg-warning-subtle p-4 text-sm text-warning-text">
+          {t('noAccess')}
+        </div>
+      </div>
+    );
+  }
+
   const currentPlan = subscription?.plan;
   const isLegacy = currentPlan?.name === 'legacy';
   // On Enterprise the plan cards give way to the way to higher limits; cancelling stays in the header.
@@ -977,38 +1008,59 @@ function OrganizationBillingPage() {
     ? plans.find((p) => p.name === subscription.scheduledPlanChange!.planName) ?? null
     : null;
   const canManage = subscription?.canManage !== false;
+  const lastCardReason = lastCardText(!!cards?.cardRequired, currentPlan?.displayName, tCards);
+
+  /** A status the page does not know is shown as the server sent it. */
+  const statusLabel = (status: string) => {
+    const key = invoiceStatusKey(status);
+    return key ? t(`invoiceStatus.${key}`) : status;
+  };
+  const overLimit = (finding: PlanLimitFinding) => {
+    const { label, hint } = planLimitText(finding, tDowngrade);
+    return t('downgrade.overLimit', { resource: label, ...planLimitAmounts(finding), hint });
+  };
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <PageHeader title="Billing" description="Manage your subscription, usage, and invoices" />
+        <PageHeader title={t('title')} description={t('description')} />
         {!canManage && (
           <p className="mt-2 text-sm text-warning-text">
-            You can view billing for this team. Only the team owner can change payment or billing settings.
+            {t('viewOnly')}
           </p>
         )}
         {availability && availability.monthAvailabilityPct !== null && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Platform availability this month:{' '}
-            <span className="font-medium text-foreground">{availability.monthAvailabilityPct.toFixed(2)} %</span>
-            {' · '}
-            <a href={availability.statusUrl} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">
-              status page
-            </a>
+            {t.rich('availability', {
+              percent: formatFixed(availability.monthAvailabilityPct, 2),
+              value: (words) => <span className="font-medium text-foreground">{words}</span>,
+              link: (words) => (
+                <a href={availability.statusUrl} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2">
+                  {words}
+                </a>
+              ),
+            })}
           </p>
         )}
       </div>
 
+      {loadFailed && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-subtle p-4 text-sm text-warning-text">
+          <span>{t('loadFailed.message')}</span>
+          <Button variant="outline" size="sm" onClick={() => loadData()}>{t('loadFailed.retry')}</Button>
+        </div>
+      )}
+
       {/* Alerts */}
       {success && (
         <div className="p-4 bg-success-subtle border border-success-border rounded-lg text-success-text">
-          Subscription upgraded successfully! Your new plan is now active.
+          {t('checkout.success')}
         </div>
       )}
       {canceled && (
         <div className="p-4 bg-warning-subtle border border-warning-border rounded-lg text-warning-text">
-          Checkout was canceled. No changes were made.
+          {t('checkout.canceled')}
         </div>
       )}
 
@@ -1018,13 +1070,13 @@ function OrganizationBillingPage() {
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-danger-text shrink-0 mt-0.5" />
             <div className="flex-1">
-              <h3 className="font-semibold text-danger-text">Account Suspended</h3>
+              <h3 className="font-semibold text-danger-text">{t('suspended.title')}</h3>
               <p className="text-sm text-danger-text mt-1">
-                Your account has been suspended due to failed payment attempts. Update your payment method and retry to restore access.
+                {t('suspended.description')}
               </p>
               {subscription.retryCount && subscription.retryCount > 0 && (
                 <p className="text-xs text-danger-text mt-2">
-                  Failed payment attempts: {subscription.retryCount}/3
+                  {t('suspended.attempts', { count: subscription.retryCount })}
                 </p>
               )}
             </div>
@@ -1036,7 +1088,7 @@ function OrganizationBillingPage() {
                 disabled={payingInvoice || !canManage}
                 className="bg-danger text-white hover:bg-danger/90"
               >
-                {payingInvoice ? 'Retrying…' : 'Retry with saved card'}
+                {payingInvoice ? t('suspended.retrying') : t('suspended.retry')}
               </Button>
             )}
             <Button
@@ -1044,7 +1096,7 @@ function OrganizationBillingPage() {
               onClick={() => setShowCardDialog(true)}
               className={paymentMethod ? undefined : 'bg-danger hover:bg-danger/90'}
             >
-              Update Payment Method & Retry
+              {t('suspended.updateCard')}
             </Button>
           </div>
         </div>
@@ -1052,18 +1104,20 @@ function OrganizationBillingPage() {
 
       {payfyioVerifying && (
         <div className="p-4 bg-info-subtle border border-info-border rounded-lg text-info-text">
-          Verifying your Payfyio payment. This page updates once the payment is confirmed.
+          {t('payfyio.verifyingBanner')}
         </div>
       )}
 
       {payfyioEnabled && payfyioDebt?.payable && payfyioDebt.amountCents ? (
         <div className="p-4 border rounded-md flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            {payfyioDebt.kind === 'upgrade' ? 'Your plan upgrade payment' : 'Your renewal payment'} of{' '}
-            {formatMoney(payfyioDebt.amountCents, payfyioDebt.currency || 'usd')} is due. You can also pay it with Payfyio.
+            {t('payfyio.due', {
+              kind: payfyioDebt.kind ?? 'renewal',
+              amount: formatMoney(payfyioDebt.amountCents, payfyioDebt.currency || 'usd'),
+            })}
           </p>
           <Button variant="outline" onClick={() => payWithPayfyio('debt')} disabled={payfyioBusy || payfyioVerifying || !canManage}>
-            Pay with Payfyio
+            {t('payfyio.pay')}
           </Button>
         </div>
       ) : null}
@@ -1073,27 +1127,27 @@ function OrganizationBillingPage() {
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-warning-text shrink-0 mt-0.5" />
             <div className="flex-1">
-              <h3 className="font-semibold text-warning-text">Payment Failed</h3>
+              <h3 className="font-semibold text-warning-text">{t('pastDue.title')}</h3>
               <p className="text-sm text-warning-text mt-1">
-                Your last payment attempt failed. Please update your payment method to avoid service interruption.
+                {t('pastDue.description')}
               </p>
               {subscription.retryCount && subscription.retryCount > 0 && (
                 <p className="text-xs text-warning-text mt-2">
-                  Retry attempt {subscription.retryCount}/3. Account will be suspended after 3 failed attempts.
+                  {t('pastDue.attempt', { count: subscription.retryCount })}
                 </p>
               )}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => payInvoiceNow(oldestUnpaidInvoiceId)} disabled={payingInvoice || !canManage}>
-              {payingInvoice ? 'Paying…' : 'Pay now'}
+              {payingInvoice ? t('pay.paying') : t('pay.now')}
             </Button>
             <Button
               variant="outline"
               onClick={() => setShowCardDialog(true)}
               className="border-warning text-warning-text hover:bg-warning-subtle"
             >
-              Update Payment Method
+              {t('pastDue.updateCard')}
             </Button>
           </div>
         </div>
@@ -1101,44 +1155,47 @@ function OrganizationBillingPage() {
 
       {/* Current Plan */}
       <div data-tour="billing-plan" className="rounded-md border border-brand-border bg-brand-subtle p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Gem} tone="gold" size="sm" />Current Plan</h2>
-            <div className="flex items-center gap-3 mt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Gem} tone="gold" size="sm" />{t('currentPlan.title')}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-3xl font-semibold text-brand-text">
-                {isLegacy ? 'Grandfathered' : currentPlan?.displayName || 'No Plan'}
+                {isLegacy ? t('currentPlan.grandfathered') : currentPlan?.displayName || t('currentPlan.none')}
               </span>
               {isLegacy && (
                 <span className="px-2 py-0.5 text-xs bg-info-subtle text-info-text rounded-xs border border-info-border">
-                  Your original terms
+                  {t('currentPlan.originalTerms')}
                 </span>
               )}
               {isPaid && (
                 <span className="px-2 py-0.5 text-xs bg-selected text-primary rounded-xs border border-primary/20">
-                  {formatMoney(currentPlan?.priceMonthly || 0, PLAN_CURRENCY)}/mo
+                  {t('currentPlan.price', { price: formatMoney(currentPlan?.priceMonthly || 0, PLAN_CURRENCY) })}
                 </span>
               )}
             </div>
             {subscription?.cancelAtPeriodEnd && (subscription.nextBillingDate || subscription.currentPeriodEnd) && (
               <p className="text-sm text-warning-text mt-2">
-                Moves to Free on {formatDate((subscription.nextBillingDate || subscription.currentPeriodEnd) as string)}
+                {t('currentPlan.movesTo', {
+                  plan: PLAN_NAME.free,
+                  date: formatDate((subscription.nextBillingDate || subscription.currentPeriodEnd) as string),
+                })}
               </p>
             )}
             {scheduledPlan && (
               <p className="text-sm text-warning-text mt-2">
-                Moves to {scheduledPlan.displayName} on {formatDate(subscription!.scheduledPlanChange!.at)}
+                {t('currentPlan.movesTo', { plan: scheduledPlan.displayName, date: formatDate(subscription!.scheduledPlanChange!.at) })}
               </p>
             )}
           </div>
           <div className="flex gap-2">
             {isPaid && !subscription?.cancelAtPeriodEnd && !scheduledPlan && (
               <Button variant="outline" size="sm" onClick={() => setShowPlanChange(true)} disabled={canceling || !canManage}>
-                {canceling ? 'Canceling...' : 'Cancel Subscription'}
+                {canceling ? t('currentPlan.canceling') : t('currentPlan.cancel')}
               </Button>
             )}
             {(subscription?.cancelAtPeriodEnd || scheduledPlan) && (
               <Button size="sm" onClick={handleResume} disabled={resuming || !canManage}>
-                {resuming ? 'Resuming...' : 'Resume Subscription'}
+                {resuming ? t('currentPlan.resuming') : t('currentPlan.resume')}
               </Button>
             )}
           </div>
@@ -1150,12 +1207,12 @@ function OrganizationBillingPage() {
               <>
                 {(currentPlan.features as Record<string, boolean>).dailyBackups && (
                   <span className="px-3 py-1 text-xs bg-info-subtle text-info-text rounded-xs border border-border">
-                    Daily Backups
+                    {t('currentPlan.dailyBackups')}
                   </span>
                 )}
                 {(currentPlan.features as Record<string, boolean>).prioritySupport && (
                   <span className="px-3 py-1 text-xs bg-info-subtle text-info-text rounded-xs border border-border">
-                    Priority Support
+                    {t('currentPlan.prioritySupport')}
                   </span>
                 )}
               </>
@@ -1166,23 +1223,22 @@ function OrganizationBillingPage() {
 
       {/* Payment Method */}
       <div className="rounded-md border bg-card p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={CreditCard} tone="brand" size="sm" />Payment Methods</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={CreditCard} tone="brand" size="sm" />{t('cards.title')}</h2>
           <Button data-tour="billing-add-card" size="sm" disabled={!canManage} onClick={() => setShowCardDialog(true)}>
             <CreditCard className="w-4 h-4 mr-2" />
-            Add card
+            {t('cards.add')}
           </Button>
         </div>
         {cards?.unavailable ? (
           <p className="text-sm text-muted-foreground">
             {canManage
-              ? 'Your saved cards could not be loaded right now. Refresh the page to try again.'
-              : 'Saved cards are visible to the team owner only.'}
+              ? t('cards.unavailable')
+              : t('cards.ownerOnly')}
           </p>
         ) : !cards || cards.methods.length === 0 ? (
           <p className="text-muted-foreground">
-            No card on file.
-            {isPaid ? ' Your plan needs a card; add one to keep it active.' : ' Add a card before choosing a paid plan.'}
+            {isPaid ? t('cards.noneOnPaidPlan') : t('cards.none')}
           </p>
         ) : (
           <ul className="divide-y">
@@ -1198,25 +1254,25 @@ function OrganizationBillingPage() {
                     <p className="text-foreground font-medium">
                       {m.brand?.toUpperCase()} •••• {m.last4}
                       {m.isDefault && (
-                        <span className="ml-2 px-2 py-0.5 text-xs bg-selected text-primary rounded-xs border border-primary/20">Default</span>
+                        <span className="ml-2 px-2 py-0.5 text-xs bg-selected text-primary rounded-xs border border-primary/20">{t('cards.default')}</span>
                       )}
                     </p>
-                    <p className="text-sm text-muted-foreground">Expires {m.expMonth}/{m.expYear}</p>
+                    <p className="text-sm text-muted-foreground">{t('cards.expires', { date: [m.expMonth, m.expYear].join('/') })}</p>
                   </div>
                   <div className="ml-auto flex gap-2">
                     {!m.isDefault && (
                       <Button variant="outline" size="sm" disabled={!canManage || cardBusy !== null} onClick={() => handleSetDefaultCard(m.id)}>
-                        Make default
+                        {t('cards.makeDefault')}
                       </Button>
                     )}
                     <Button
                       variant="outline"
                       size="sm"
                       disabled={!canManage || cardBusy !== null || removeBlocked}
-                      title={removeBlocked ? cards.lastCardReason ?? undefined : undefined}
+                      title={removeBlocked ? lastCardReason : undefined}
                       onClick={() => handleRemoveCard(m.id)}
                     >
-                      {cardBusy === m.id ? 'Working…' : 'Remove'}
+                      {cardBusy === m.id ? t('cards.working') : t('cards.remove')}
                     </Button>
                   </div>
                 </li>
@@ -1224,8 +1280,8 @@ function OrganizationBillingPage() {
             })}
           </ul>
         )}
-        {cards && cards.methods.length === 1 && !cards.lastCardRemovable && cards.lastCardReason && (
-          <p className="mt-3 text-xs text-muted-foreground">{cards.lastCardReason}</p>
+        {cards && cards.methods.length === 1 && !cards.lastCardRemovable && (
+          <p className="mt-3 text-xs text-muted-foreground">{lastCardReason}</p>
         )}
       </div>
 
@@ -1239,13 +1295,15 @@ function OrganizationBillingPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{paymentMethod ? 'Add a card' : 'Add Payment Method'}</DialogTitle>
+            <DialogTitle>{paymentMethod ? t('cardForm.titleAnother') : t('cardForm.titleFirst')}</DialogTitle>
             <DialogDescription>
-              Enter your card details. Your card will be securely saved for future billing.
+              {t('cardForm.description')}
             </DialogDescription>
           </DialogHeader>
           {getStripePromise() ? (
-            <Elements stripe={getStripePromise()} options={{ locale: 'en' }}>
+            // No key on the language: <Elements> passes a new locale to elements.update(), while a
+            // remount would drop the typed card or cut off a confirmation in progress.
+            <Elements stripe={getStripePromise()} options={{ locale: stripeElementLocale(locale) }}>
               <CardForm
                 teamId={activeTeamId}
                 onSuccess={() => {
@@ -1265,7 +1323,7 @@ function OrganizationBillingPage() {
             </Elements>
           ) : (
             <p className="text-muted-foreground text-sm py-4">
-              Stripe is not configured. Please set NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.
+              {t('cardForm.notConfigured', { variable: 'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY' })}
             </p>
           )}
         </DialogContent>
@@ -1274,10 +1332,10 @@ function OrganizationBillingPage() {
       {/* Billing Details */}
       <div data-tour="billing-details" className="rounded-md border bg-card p-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Building2} tone="info" size="sm" />Billing Details</h2>
+          <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Building2} tone="info" size="sm" />{t('details.title')}</h2>
           {canManage && !editingAccount && billingAccount && (
             <Button variant="outline" size="sm" onClick={() => setEditingAccount(true)}>
-              Edit
+              {t('details.edit')}
             </Button>
           )}
         </div>
@@ -1286,17 +1344,17 @@ function OrganizationBillingPage() {
           <form onSubmit={handleSaveBillingAccount} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">Company Name</label>
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.company')}</label>
                 <input
                   type="text"
                   value={accountForm.companyName}
                   onChange={(e) => setAccountForm({ ...accountForm, companyName: e.target.value })}
                   className="w-full px-3 py-2 bg-background border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
-                  placeholder="Acme Inc."
+                  placeholder={t('details.companyPlaceholder')}
                 />
               </div>
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">Billing Email</label>
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.email')}</label>
                 <input
                   type="email"
                   value={accountForm.billingEmail}
@@ -1306,7 +1364,7 @@ function OrganizationBillingPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">Tax ID / VAT Number</label>
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.taxId')}</label>
                 <input
                   type="text"
                   value={accountForm.taxId}
@@ -1316,7 +1374,7 @@ function OrganizationBillingPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">Phone</label>
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.phone')}</label>
                 <input
                   type="tel"
                   value={accountForm.phone}
@@ -1326,31 +1384,31 @@ function OrganizationBillingPage() {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm text-muted-foreground mb-1">Address</label>
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.address')}</label>
                 <input
                   type="text"
                   value={accountForm.addressLine1}
                   onChange={(e) => setAccountForm({ ...accountForm, addressLine1: e.target.value })}
                   className="w-full px-3 py-2 bg-background border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
-                  placeholder="123 Main St"
+                  placeholder={t('details.addressPlaceholder')}
                 />
               </div>
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">City</label>
-                <input type="text" aria-label="City" value={accountForm.city} onChange={(e) => setAccountForm({ ...accountForm, city: e.target.value })} className="w-full px-3 py-2 bg-background border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.city')}</label>
+                <input type="text" aria-label={t('details.field.city')} value={accountForm.city} onChange={(e) => setAccountForm({ ...accountForm, city: e.target.value })} className="w-full px-3 py-2 bg-background border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
               </div>
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">State / Region</label>
-                <input type="text" aria-label="State / Region" value={accountForm.state} onChange={(e) => setAccountForm({ ...accountForm, state: e.target.value })} className="w-full px-3 py-2 bg-background border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.state')}</label>
+                <input type="text" aria-label={t('details.field.state')} value={accountForm.state} onChange={(e) => setAccountForm({ ...accountForm, state: e.target.value })} className="w-full px-3 py-2 bg-background border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
               </div>
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">Postal Code</label>
-                <input type="text" aria-label="Postal Code" value={accountForm.postalCode} onChange={(e) => setAccountForm({ ...accountForm, postalCode: e.target.value })} className="w-full px-3 py-2 bg-background border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.postalCode')}</label>
+                <input type="text" aria-label={t('details.field.postalCode')} value={accountForm.postalCode} onChange={(e) => setAccountForm({ ...accountForm, postalCode: e.target.value })} className="w-full px-3 py-2 bg-background border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary" />
               </div>
               <div>
-                <label className="block text-sm text-muted-foreground mb-1">Country</label>
-                <FormSelect aria-label="Country" value={accountForm.country} onChange={(e) => setAccountForm({ ...accountForm, country: e.target.value })} className="w-full">
-                  <option value="">Select a country</option>
+                <label className="block text-sm text-muted-foreground mb-1">{t('details.field.country')}</label>
+                <FormSelect aria-label={t('details.field.country')} value={accountForm.country} onChange={(e) => setAccountForm({ ...accountForm, country: e.target.value })} className="w-full">
+                  <option value="">{t('details.selectCountry')}</option>
                   {countryOptions(accountForm.country).map(([code, name]) => (
                     <option key={code} value={code}>{name}</option>
                   ))}
@@ -1359,33 +1417,33 @@ function OrganizationBillingPage() {
             </div>
             <div className="flex gap-3">
               <Button type="submit" disabled={savingAccount}>
-                {savingAccount ? 'Saving...' : 'Save Billing Details'}
+                {savingAccount ? t('details.saving') : t('details.save')}
               </Button>
               {billingAccount && (
-                <Button type="button" variant="outline" onClick={() => setEditingAccount(false)}>
-                  Cancel
+                <Button type="button" variant="outline" onClick={() => { setAccountForm(billingAccountForm(billingAccount)); setEditingAccount(false); }}>
+                  {t('details.cancel')}
                 </Button>
               )}
             </div>
           </form>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            {!billingAccount && <p className="text-muted-foreground">No billing details on file.</p>}
+            {!billingAccount && <p className="text-muted-foreground">{t('details.none')}</p>}
             {billingAccount?.companyName && (
-              <div><span className="text-muted-foreground">Company:</span> <span className="ml-1 text-foreground">{billingAccount.companyName}</span></div>
+              <div><span className="text-muted-foreground">{t('details.summary.company')}</span> <span className="ml-1 text-foreground">{billingAccount.companyName}</span></div>
             )}
             {billingAccount?.billingEmail && (
-              <div><span className="text-muted-foreground">Email:</span> <span className="ml-1 text-foreground">{billingAccount.billingEmail}</span></div>
+              <div><span className="text-muted-foreground">{t('details.summary.email')}</span> <span className="ml-1 text-foreground">{billingAccount.billingEmail}</span></div>
             )}
             {billingAccount?.taxId && (
-              <div><span className="text-muted-foreground">Tax ID:</span> <span className="ml-1 text-foreground">{billingAccount.taxId}</span></div>
+              <div><span className="text-muted-foreground">{t('details.summary.taxId')}</span> <span className="ml-1 text-foreground">{billingAccount.taxId}</span></div>
             )}
             {billingAccount?.phone && (
-              <div><span className="text-muted-foreground">Phone:</span> <span className="ml-1 text-foreground">{billingAccount.phone}</span></div>
+              <div><span className="text-muted-foreground">{t('details.summary.phone')}</span> <span className="ml-1 text-foreground">{billingAccount.phone}</span></div>
             )}
             {(billingAccount?.addressLine1 || billingAccount?.city) && (
               <div className="md:col-span-2">
-                <span className="text-muted-foreground">Address:</span>
+                <span className="text-muted-foreground">{t('details.summary.address')}</span>
                 <span className="ml-1 text-foreground">
                   {[billingAccount.addressLine1, billingAccount.city, billingAccount.state, billingAccount.postalCode, billingAccount.country].filter(Boolean).join(', ')}
                 </span>
@@ -1410,26 +1468,25 @@ function OrganizationBillingPage() {
               .filter((m) => m.mode === 'enforce' && m.level !== 'ok')
               .map((m) => (
                 <li key={m.metric}>
-                  <strong>{m.label}:</strong> {m.percent ?? 0}% of the plan limit.{' '}
-                  {m.blocking
-                    ? blockedSentence(m.metric)
-                    : m.level === 'warning'
-                      ? 'Nothing is refused yet.'
-                      : 'You are inside the 10% grace; past it, this limit is enforced.'}
+                  {t.rich(m.blocking ? `limits.refused.${m.metric}` : m.level === 'warning' ? 'limits.warning' : 'limits.grace', {
+                    metric: (words) => <strong>{words}</strong>,
+                    name: m.label,
+                    percent: m.percent ?? 0,
+                  })}
                 </li>
               ))}
           </ul>
-          <p className="mt-2">Upgrade below to raise the limits; the change applies at once.</p>
+          <p className="mt-2">{t('limits.upgradeHint')}</p>
         </div>
       )}
 
       {/* Usage has its own page in the sidebar */}
       <div data-tour="billing-usage" className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card p-4">
         <div>
-          <h2 className="text-title-sm text-foreground">Usage</h2>
-          <p className="text-caption font-normal text-muted-foreground">Limits and current use of your plan have their own page.</p>
+          <h2 className="text-title-sm text-foreground">{t('usage.title')}</h2>
+          <p className="text-caption font-normal text-muted-foreground">{t('usage.description')}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => router.push('/dashboard/usage')}>View usage</Button>
+        <Button variant="outline" size="sm" onClick={() => router.push('/dashboard/usage')}>{t('usage.view')}</Button>
       </div>
 
       {/* Functions: calls per project against the plan limit; hidden while Functions is closed. Not billed (hard stop). */}
@@ -1446,7 +1503,7 @@ function OrganizationBillingPage() {
         <div id="plans" data-tour="billing-plans" className="scroll-mt-20">
           <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground">
             <IconTile icon={Rocket} tone="gold" size="sm" />
-            {isFree ? 'Upgrade Your Plan' : 'Available Plans'}
+            {isFree ? t('plans.titleUpgrade') : t('plans.title')}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {plans.map((plan) => {
@@ -1464,22 +1521,25 @@ function OrganizationBillingPage() {
                   <div className="flex justify-between items-start">
                     <h3 className="text-lg font-semibold text-foreground">{plan.displayName}</h3>
                     {isCurrent && (
-                      <span className="px-2 py-0.5 text-xs bg-selected text-primary rounded-xs">Current</span>
+                      <span className="px-2 py-0.5 text-xs bg-selected text-primary rounded-xs">{t('plans.current')}</span>
                     )}
                   </div>
                   <div className="mt-2">
-                    <span className="text-3xl font-semibold text-foreground">{formatMoney(plan.priceMonthly, PLAN_CURRENCY)}</span>
-                    <span className="text-muted-foreground">/mo</span>
+                    {t.rich('plans.price', {
+                      price: formatMoney(plan.priceMonthly, PLAN_CURRENCY),
+                      amount: (words) => <span className="text-3xl font-semibold text-foreground">{words}</span>,
+                      period: (words) => <span className="text-muted-foreground">{words}</span>,
+                    })}
                   </div>
                   <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxProjects === null ? 'Unlimited' : plan.maxProjects} projects</li>
-                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxStorageBytes === null ? 'Unlimited' : formatBytes(plan.maxStorageBytes)} storage</li>
-                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxTeamMembers === null ? 'Unlimited' : plan.maxTeamMembers} team members</li>
-                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxDbSizeBytes === null ? 'Unlimited' : formatBytes(plan.maxDbSizeBytes)} database</li>
-                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxApiRequests === null ? 'Unlimited' : formatNumber(plan.maxApiRequests)} API req/mo</li>
-                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxBandwidthBytes === null ? 'Unlimited' : formatBytes(plan.maxBandwidthBytes)} bandwidth/mo</li>
-                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxMau === null ? 'Unlimited' : formatNumber(plan.maxMau)} monthly active users</li>
-                    {(plan.dedicatedDb || plan.dedicatedStorage) && <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />Shared infrastructure (dedicated compute coming soon)</li>}
+                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxProjects === null ? t('plans.projectsUnlimited') : t('plans.projects', { count: plan.maxProjects })}</li>
+                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxStorageBytes === null ? t('plans.storageUnlimited') : t('plans.storage', { size: formatUsageSize(plan.maxStorageBytes) })}</li>
+                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxTeamMembers === null ? t('plans.membersUnlimited') : t('plans.members', { count: plan.maxTeamMembers })}</li>
+                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxDbSizeBytes === null ? t('plans.databaseUnlimited') : t('plans.database', { size: formatUsageSize(plan.maxDbSizeBytes) })}</li>
+                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxApiRequests === null ? t('plans.apiRequestsUnlimited') : t('plans.apiRequests', { count: plan.maxApiRequests })}</li>
+                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxBandwidthBytes === null ? t('plans.bandwidthUnlimited') : t('plans.bandwidth', { size: formatUsageSize(plan.maxBandwidthBytes) })}</li>
+                    <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{plan.maxMau === null ? t('plans.activeUsersUnlimited') : t('plans.activeUsers', { count: plan.maxMau })}</li>
+                    {(plan.dedicatedDb || plan.dedicatedStorage) && <li className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-primary" />{t('plans.sharedInfrastructure')}</li>}
                   </ul>
                   {canUpgrade && (
                     <Button
@@ -1488,11 +1548,11 @@ function OrganizationBillingPage() {
                       onClick={() => handleOpenUpgradeDialog(plan)}
                       disabled={changingPlan === plan.name}
                     >
-                      {changingPlan === plan.name ? 'Changing...' : 'Upgrade'}
+                      {changingPlan === plan.name ? t('plans.changing') : t('plans.upgrade')}
                     </Button>
                   )}
                   {isCurrent && (
-                    <div className="mt-6 w-full py-2 text-center text-sm text-muted-foreground">Your current plan</div>
+                    <div className="mt-6 w-full py-2 text-center text-sm text-muted-foreground">{t('plans.yours')}</div>
                   )}
                   {isCurrent && isPaid && !subscription?.cancelAtPeriodEnd && !scheduledPlan && (
                     <Button
@@ -1501,12 +1561,12 @@ function OrganizationBillingPage() {
                       onClick={() => setShowPlanChange(true)}
                       disabled={!canManage}
                     >
-                      Cancel
+                      {t('plans.cancel')}
                     </Button>
                   )}
                   {!isCurrent && plan.name === 'free' && isPaid && !subscription?.cancelAtPeriodEnd && (
                     <Button className="mt-6 w-full" variant="outline" onClick={handleOpenDowngrade} disabled={!canManage}>
-                      Downgrade to Free
+                      {t('plans.downgrade', { plan: PLAN_NAME.free })}
                     </Button>
                   )}
                 </div>
@@ -1514,37 +1574,45 @@ function OrganizationBillingPage() {
             })}
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
-            Need limits beyond {plans.length ? plans[plans.length - 1].displayName : 'these plans'}?{' '}
-            <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">
-              Request an Enterprise assessment
-            </a>
-            : tell us what you run and we quote the difference.
+            {t.rich(plans.length ? 'plans.moreLimits' : 'plans.moreLimitsAnyPlan', {
+              plan: plans[plans.length - 1]?.displayName ?? '',
+              enterprise: PLAN_NAME.enterprise,
+              link: (words) => (
+                <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">
+                  {words}
+                </a>
+              ),
+            })}
           </p>
         </div>
       )}
       {isEnterprise && (
         <div className="rounded-md border bg-card p-6 text-sm text-muted-foreground">
-          Your organization is on the Enterprise plan. If you need more than its limits,{' '}
-          <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">request an assessment</a>{' '}
-          and we quote the difference.
+          {t.rich('plans.onEnterprise', {
+            plan: PLAN_NAME.enterprise,
+            link: (words) => (
+              <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">{words}</a>
+            ),
+          })}
         </div>
       )}
 
       {/* Student / education discount */}
       <div className="rounded-md border bg-card p-6">
-        <h2 className="mb-1 flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={GraduationCap} tone="success" size="sm" />Student &amp; education discount</h2>
+        <h2 className="mb-1 flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={GraduationCap} tone="success" size="sm" />{t('student.title')}</h2>
         <p className="text-sm text-muted-foreground mb-4">
-          90% off for students, teachers and research assistants. Verify with your academic email
-          (e.g. <code className="text-xs">name@university.edu</code>).
+          {t.rich('student.description', {
+            example: 'name@university.edu',
+            code: (words) => <code className="text-xs">{words}</code>,
+          })}
         </p>
         {((subscription as any)?.studentDiscountPercent ?? 0) > 0 ? (
           <div className="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-success-text">
             <Check className="h-4 w-4 shrink-0" />
             <span>
-              {(subscription as any).studentDiscountPercent}% education discount is active
               {(subscription as any).studentVerifiedEmail
-                ? ` (verified: ${(subscription as any).studentVerifiedEmail})`
-                : ''}.
+                ? t('student.activeFor', { percent: (subscription as any).studentDiscountPercent, email: (subscription as any).studentVerifiedEmail })
+                : t('student.active', { percent: (subscription as any).studentDiscountPercent })}
             </span>
           </div>
         ) : (
@@ -1561,13 +1629,16 @@ function OrganizationBillingPage() {
                   className="h-9 flex-1 rounded-md border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
                 />
                 <Button onClick={handleRequestStudentOtp} disabled={!canManage || verifyingStudent || !studentEmail.trim()}>
-                  {verifyingStudent ? 'Sending…' : 'Send code'}
+                  {verifyingStudent ? t('student.sending') : t('student.send')}
                 </Button>
               </div>
             ) : (
               <div className="space-y-2">
                 <p className="text-xs text-muted-foreground">
-                  Enter the 6-digit code sent to <span className="font-medium text-foreground">{studentEmail}</span>.
+                  {t.rich('student.enterCode', {
+                    email: studentEmail,
+                    address: (words) => <span className="font-medium text-foreground">{words}</span>,
+                  })}
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <input
@@ -1580,7 +1651,7 @@ function OrganizationBillingPage() {
                     className="h-9 flex-1 rounded-md border bg-background px-3 text-sm tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                   <Button onClick={handleConfirmStudentOtp} disabled={verifyingStudent || studentCode.length < 6}>
-                    {verifyingStudent ? 'Verifying…' : 'Verify'}
+                    {verifyingStudent ? t('student.verifying') : t('student.verify')}
                   </Button>
                 </div>
                 <button
@@ -1588,7 +1659,7 @@ function OrganizationBillingPage() {
                   className="text-xs text-muted-foreground underline"
                   onClick={() => { setStudentStep('email'); setStudentCode(''); setStudentResult(null); }}
                 >
-                  Use a different email
+                  {t('student.otherEmail')}
                 </button>
               </div>
             )}
@@ -1604,23 +1675,23 @@ function OrganizationBillingPage() {
 
       {/* Invoices */}
       <div data-tour="billing-invoices" className="rounded-md border bg-card p-6">
-        <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Receipt} tone="brand" size="sm" />Invoices</h2>
+        <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground"><IconTile icon={Receipt} tone="brand" size="sm" />{t('invoices.title')}</h2>
         {invoices.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No invoices yet. An invoice appears here each time your plan is charged, marked Paid or Unpaid, with a Pay now button on anything unpaid. The Project costs table above is a running estimate, not an invoice.
+            {t('invoices.none')}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-muted-foreground border-b">
-                  <th className="pb-3 pr-4 font-medium">Date</th>
-                  <th className="pb-3 pr-4 font-medium">Invoice</th>
-                  <th className="pb-3 pr-4 font-medium">Period</th>
-                  <th className="pb-3 pr-4 font-medium">Amount</th>
-                  <th className="pb-3 pr-4 font-medium">Outstanding</th>
-                  <th className="pb-3 pr-4 font-medium">Status</th>
-                  <th className="pb-3 font-medium">Actions</th>
+                  <th className="pb-3 pr-4 font-medium">{t('invoices.column.date')}</th>
+                  <th className="pb-3 pr-4 font-medium">{t('invoices.column.invoice')}</th>
+                  <th className="pb-3 pr-4 font-medium">{t('invoices.column.period')}</th>
+                  <th className="pb-3 pr-4 font-medium">{t('invoices.column.amount')}</th>
+                  <th className="pb-3 pr-4 font-medium">{t('invoices.column.outstanding')}</th>
+                  <th className="pb-3 pr-4 font-medium">{t('invoices.column.status')}</th>
+                  <th className="pb-3 font-medium">{t('invoices.column.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1640,13 +1711,13 @@ function OrganizationBillingPage() {
                       </td>
                       <td className="py-3 pr-4 text-muted-foreground">
                         {inv.periodStart && inv.periodEnd
-                          ? `${formatDate(inv.periodStart)} - ${formatDate(inv.periodEnd)}`
-                          : 'N/A'}
+                          ? t('invoices.period', { start: formatDate(inv.periodStart), end: formatDate(inv.periodEnd) })
+                          : t('invoices.noPeriod')}
                       </td>
                       <td className="py-3 pr-4 text-foreground">
                         <div className="font-medium">{formatMoney(inv.amountDue, inv.currency)}</div>
                         <div className="text-xs text-muted-foreground">
-                          Paid: {formatMoney(inv.amountPaid, inv.currency)}
+                          {t('invoices.paid', { amount: formatMoney(inv.amountPaid, inv.currency) })}
                         </div>
                       </td>
                       <td className="py-3 pr-4">
@@ -1656,24 +1727,24 @@ function OrganizationBillingPage() {
                       </td>
                       <td className="py-3 pr-4">
                         <span className={`px-2 py-0.5 text-xs rounded-xs ${invoiceStatusBadge(inv.status)}`}>
-                          {invoiceStatusLabel(inv.status)}
+                          {statusLabel(inv.status)}
                         </span>
                       </td>
                       <td className="py-3">
                         <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                           {outstanding > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()) && (
                             <Button size="sm" disabled={payingInvoice} onClick={() => payInvoiceNow(inv.id)}>
-                              {payingInvoice ? 'Paying…' : 'Pay now'}
+                              {payingInvoice ? t('pay.paying') : t('pay.now')}
                             </Button>
                           )}
                           {paypalEnabled && outstanding > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()) && (
                             <Button size="sm" variant="outline" disabled={payingInvoice} onClick={() => payInvoiceWithPayPal(inv.id)}>
-                              Pay with PayPal
+                              {t('pay.payPal')}
                             </Button>
                           )}
                           {payfyioEnabled && outstanding > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()) && (
                             <Button size="sm" variant="outline" disabled={payingInvoice || payfyioBusy || payfyioVerifying} onClick={() => payWithPayfyio({ invoiceId: inv.id })}>
-                              Pay with Payfyio
+                              {t('payfyio.pay')}
                             </Button>
                           )}
                           <button
@@ -1681,7 +1752,7 @@ function OrganizationBillingPage() {
                             className="text-link hover:underline"
                             onClick={(e) => { e.stopPropagation(); downloadInvoicePdf(inv, 'invoice'); }}
                           >
-                            Invoice
+                            {t('invoices.invoice')}
                           </button>
                           {inv.amountPaid > 0 && (
                             <button
@@ -1689,7 +1760,7 @@ function OrganizationBillingPage() {
                               className="text-link hover:underline"
                               onClick={(e) => { e.stopPropagation(); downloadInvoicePdf(inv, 'receipt'); }}
                             >
-                              Receipt
+                              {t('invoices.receipt')}
                             </button>
                           )}
                           <button
@@ -1697,7 +1768,7 @@ function OrganizationBillingPage() {
                             className="text-link hover:underline"
                             onClick={(e) => { e.stopPropagation(); setSelectedInvoice(inv); }}
                           >
-                            Details
+                            {t('invoices.details')}
                           </button>
                         </div>
                       </td>
@@ -1725,7 +1796,7 @@ function OrganizationBillingPage() {
       <Dialog open={!!selectedInvoice} onOpenChange={(open) => { if (!open) setSelectedInvoice(null); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Invoice Details</DialogTitle>
+            <DialogTitle>{t('invoice.title')}</DialogTitle>
             <DialogDescription>
               {selectedInvoice?.stripeInvoiceId || selectedInvoice?.id.slice(0, 8)}
             </DialogDescription>
@@ -1736,41 +1807,41 @@ function OrganizationBillingPage() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <p className="text-muted-foreground">Status</p>
+                    <p className="text-muted-foreground">{t('invoice.status')}</p>
                     <span className={`inline-block mt-1 px-2 py-0.5 text-xs rounded-xs ${invoiceStatusBadge(selectedInvoice.status)}`}>
-                      {invoiceStatusLabel(selectedInvoice.status)}
+                      {statusLabel(selectedInvoice.status)}
                     </span>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Date</p>
+                    <p className="text-muted-foreground">{t('invoice.date')}</p>
                     <p className="font-medium text-foreground">{formatDateTime(selectedInvoice.createdAt)}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Invoice ID</p>
+                    <p className="text-muted-foreground">{t('invoice.id')}</p>
                     <p className="font-mono text-xs text-foreground break-all">{selectedInvoice.stripeInvoiceId || selectedInvoice.id}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Billing Period</p>
+                    <p className="text-muted-foreground">{t('invoice.period')}</p>
                     <p className="text-foreground">
                       {selectedInvoice.periodStart && selectedInvoice.periodEnd
-                        ? `${formatDate(selectedInvoice.periodStart)} - ${formatDate(selectedInvoice.periodEnd)}`
-                        : 'N/A'}
+                        ? t('invoices.period', { start: formatDate(selectedInvoice.periodStart), end: formatDate(selectedInvoice.periodEnd) })
+                        : t('invoices.noPeriod')}
                     </p>
                   </div>
                 </div>
 
                 <div className="rounded-lg border p-4 space-y-3">
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Amount Due</span>
+                    <span className="text-muted-foreground">{t('invoice.due')}</span>
                     <span className="font-medium text-foreground">{formatMoney(selectedInvoice.amountDue, selectedInvoice.currency)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Amount Paid</span>
+                    <span className="text-muted-foreground">{t('invoice.paid')}</span>
                     <span className="font-medium text-success-text">{formatMoney(selectedInvoice.amountPaid, selectedInvoice.currency)}</span>
                   </div>
                   <div className="border-t pt-2">
                     <div className="flex justify-between text-sm">
-                      <span className="font-medium text-foreground">Outstanding Balance</span>
+                      <span className="font-medium text-foreground">{t('invoice.outstanding')}</span>
                       <span className={`font-semibold ${outstanding > 0 ? 'text-warning-text' : 'text-success-text'}`}>
                         {formatMoney(outstanding, selectedInvoice.currency)}
                       </span>
@@ -1780,24 +1851,21 @@ function OrganizationBillingPage() {
 
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button variant="outline" size="sm" onClick={() => downloadInvoicePdf(selectedInvoice, 'invoice')}>
-                    Download invoice
+                    {t('invoice.downloadInvoice')}
                   </Button>
                   {selectedInvoice.amountPaid > 0 && (
                     <Button size="sm" onClick={() => downloadInvoicePdf(selectedInvoice, 'receipt')}>
-                      Download receipt
+                      {t('invoice.downloadReceipt')}
                     </Button>
                   )}
                   {selectedInvoice.invoiceUrl && (
                     <a href={selectedInvoice.invoiceUrl} target="_blank" rel="noopener noreferrer">
-                      <Button variant="ghost" size="sm">View on Stripe</Button>
+                      <Button variant="ghost" size="sm">{t('invoice.viewOnStripe')}</Button>
                     </a>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  <strong>Invoice</strong> is the bill for your records (accounting); the
-                  <strong> Receipt</strong> is proof of the payment (shows the card used). On each
-                  renewal the invoice is created when charged, and the receipt becomes available the
-                  moment the payment succeeds.
+                  {t.rich('invoice.explanation', { strong: (words) => <strong>{words}</strong> })}
                 </p>
               </div>
             );
@@ -1811,6 +1879,7 @@ function OrganizationBillingPage() {
         onOpenChange={(open) => {
           setShowUpgradeDialog(open);
           if (!open) {
+            previews.next();
             setUpgradeTargetPlan(null);
             setUpgradePreview(null);
             setLoadingUpgradePreview(false);
@@ -1819,9 +1888,9 @@ function OrganizationBillingPage() {
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Confirm Upgrade</DialogTitle>
+            <DialogTitle>{t('upgrade.title')}</DialogTitle>
             <DialogDescription>
-              Review prorated billing details before moving to a higher plan.
+              {t('upgrade.description')}
             </DialogDescription>
           </DialogHeader>
 
@@ -1837,22 +1906,22 @@ function OrganizationBillingPage() {
             <div className="space-y-4">
               <div className="rounded-lg border bg-muted/30 p-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Current plan</span>
+                  <span className="text-muted-foreground">{t('upgrade.currentPlan')}</span>
                   <span className="font-medium text-foreground">
-                    {upgradePreview.currentPlan.displayName} ({formatMoney(upgradePreview.currentPlan.priceMonthly, upgradePreview.currency)}/mo)
+                    {t('upgrade.planPrice', { plan: upgradePreview.currentPlan.displayName, price: formatMoney(upgradePreview.currentPlan.priceMonthly, upgradePreview.currency) })}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between">
-                  <span className="text-muted-foreground">New plan</span>
+                  <span className="text-muted-foreground">{t('upgrade.newPlan')}</span>
                   <span className="font-medium text-foreground">
-                    {upgradePreview.targetPlan.displayName} ({formatMoney(upgradePreview.targetPlan.priceMonthly, upgradePreview.currency)}/mo)
+                    {t('upgrade.planPrice', { plan: upgradePreview.targetPlan.displayName, price: formatMoney(upgradePreview.targetPlan.priceMonthly, upgradePreview.currency) })}
                   </span>
                 </div>
               </div>
 
               {/* Billing Breakdown */}
               <div className="rounded-lg border bg-card p-4 space-y-2 text-sm">
-                <h4 className="font-medium text-foreground">Billing Breakdown</h4>
+                <h4 className="font-medium text-foreground">{t('upgrade.breakdown')}</h4>
                 {upgradePreview.lines.filter((line) => !(line.proration && line.amount === 0)).map((line, idx) => (
                   <div key={idx} className="flex items-center justify-between py-1">
                     <span className={line.proration ? 'text-muted-foreground' : 'text-foreground'}>
@@ -1866,18 +1935,18 @@ function OrganizationBillingPage() {
               </div>
 
               <div className="rounded-lg border bg-success-subtle p-4 text-sm">
-                <p className="text-muted-foreground">Amount Due Today</p>
+                <p className="text-muted-foreground">{t('upgrade.dueToday')}</p>
                 <p className="mt-1 text-3xl font-semibold text-foreground">
                   {formatMoney(upgradePreview.dueNow, upgradePreview.currency)}
                 </p>
                 {!isFree && (upgradePreview.prorationCredit ?? 0) > 0 && (
                   <p className="mt-2 text-xs text-success-text">
-                    {formatMoney(upgradePreview.prorationCredit ?? 0, upgradePreview.currency)} credit applied from your current plan.
+                    {t('upgrade.credit', { amount: formatMoney(upgradePreview.prorationCredit ?? 0, upgradePreview.currency) })}
                   </p>
                 )}
                 {upgradePreview.nextPaymentAt && (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Next billing date: {formatDate(upgradePreview.nextPaymentAt)}
+                    {t('upgrade.nextDate', { date: formatDate(upgradePreview.nextPaymentAt) })}
                   </p>
                 )}
               </div>
@@ -1885,7 +1954,7 @@ function OrganizationBillingPage() {
               <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
                 <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 <p>
-                  Your plan will be upgraded immediately and {formatMoney(upgradePreview.dueNow, upgradePreview.currency)} will be charged to your payment method now.
+                  {t('upgrade.warning', { amount: formatMoney(upgradePreview.dueNow, upgradePreview.currency) })}
                 </p>
               </div>
 
@@ -1898,13 +1967,13 @@ function OrganizationBillingPage() {
                     setUpgradePreview(null);
                   }}
                 >
-                  Cancel
+                  {t('upgrade.cancel')}
                 </Button>
                 <Button
                   onClick={() => upgradeTargetPlan && handleChangePlan(upgradeTargetPlan.name)}
                   disabled={!upgradeTargetPlan || changingPlan === upgradeTargetPlan.name}
                 >
-                  {changingPlan === upgradeTargetPlan?.name ? 'Upgrading...' : 'Confirm Upgrade'}
+                  {changingPlan === upgradeTargetPlan?.name ? t('upgrade.upgrading') : t('upgrade.confirm')}
                 </Button>
               </div>
             </div>
@@ -1922,14 +1991,14 @@ function OrganizationBillingPage() {
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Move to the Free plan</DialogTitle>
-            <DialogDescription>Three steps, in this order. Nothing is deleted for you.</DialogDescription>
+            <DialogTitle>{t('downgrade.title', { plan: PLAN_NAME.free })}</DialogTitle>
+            <DialogDescription>{t('downgrade.description')}</DialogDescription>
           </DialogHeader>
           {loadingDowngrade && <div className="h-32 w-full rounded bg-muted" />}
           {!loadingDowngrade && downgradePreview && (
             <div className="space-y-4 text-sm">
               <ol className="space-y-3">
-                {downgradePreview.steps.map((step, i) => (
+                {downgradePreview.steps.map((step) => ({ step, text: downgradeStepText(step, downgradePreview, tDowngrade) })).map(({ step, text }, i) => (
                   <li key={step.key} className="flex gap-3">
                     {step.status === 'done' ? (
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
@@ -1939,14 +2008,13 @@ function OrganizationBillingPage() {
                       <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
                     <div>
-                      <p className="font-medium text-foreground">{i + 1}. {step.title}</p>
-                      <p className="text-muted-foreground">{step.detail}</p>
+                      <p className="font-medium text-foreground">{i + 1}. {text.title}</p>
+                      <p className="text-muted-foreground">{text.detail}</p>
                       {step.key === 'limits' && downgradePreview.limits.blockers.length > 0 && (
                         <ul className="mt-1 list-disc pl-5 text-destructive">
                           {downgradePreview.limits.blockers.map((b) => (
                             <li key={b.resource}>
-                              {b.label}: {b.unit === 'bytes' ? formatBytes(b.current) : Number(b.current).toLocaleString('en-US')} of{' '}
-                              {b.unit === 'bytes' ? formatBytes(b.limit) : Number(b.limit).toLocaleString('en-US')}. {b.hint}
+                              {overLimit(b)}
                             </li>
                           ))}
                         </ul>
@@ -1957,12 +2025,11 @@ function OrganizationBillingPage() {
               </ol>
               {downgradePreview.limits.warnings.length > 0 && (
                 <div className="rounded-lg border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text">
-                  <p className="font-medium">This month is already above the Free limits (this does not block the move):</p>
+                  <p className="font-medium">{t('downgrade.aboveLimits', { plan: PLAN_NAME.free })}</p>
                   <ul className="mt-1 list-disc pl-5">
                     {downgradePreview.limits.warnings.map((w) => (
                       <li key={w.resource}>
-                        {w.label}: {w.unit === 'bytes' ? formatBytes(w.current) : Number(w.current).toLocaleString('en-US')} of{' '}
-                        {w.unit === 'bytes' ? formatBytes(w.limit) : Number(w.limit).toLocaleString('en-US')}. {w.hint}
+                        {overLimit(w)}
                       </li>
                     ))}
                   </ul>
@@ -1970,25 +2037,28 @@ function OrganizationBillingPage() {
               )}
               {downgradePreview.outstanding.droppedUpgrade > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  The upgrade whose payment failed is cancelled and not charged.
+                  {t('downgrade.droppedUpgrade')}
                 </p>
               )}
               {downgradePreview.alreadyScheduled && (
-                <p className="text-xs text-muted-foreground">Your move to Free is already scheduled.</p>
+                <p className="text-xs text-muted-foreground">{t('downgrade.scheduled', { plan: PLAN_NAME.free })}</p>
               )}
               <div className="flex justify-end gap-2">
                 {downgradePreview.steps[0]?.status === 'blocked' && (
                   <Button variant="outline" onClick={() => { setShowDowngradeDialog(false); setShowCardDialog(true); }}>
-                    Add a card
+                    {t('downgrade.addCard')}
                   </Button>
                 )}
-                <Button variant="outline" onClick={() => setShowDowngradeDialog(false)}>Keep my plan</Button>
+                <Button variant="outline" onClick={() => setShowDowngradeDialog(false)}>{t('downgrade.keep')}</Button>
                 <Button onClick={handleConfirmDowngrade} disabled={!downgradePreview.canProceed || downgrading || !canManage}>
                   {downgrading
-                    ? 'Working…'
+                    ? t('downgrade.working')
                     : downgradePreview.outstanding.total > 0
-                      ? `Pay ${formatMoney(downgradePreview.outstanding.total, downgradePreview.currency)} and move to Free`
-                      : 'Move to Free'}
+                      ? t('downgrade.payAndConfirm', {
+                          amount: formatMoney(downgradePreview.outstanding.total, downgradePreview.currency),
+                          plan: PLAN_NAME.free,
+                        })
+                      : t('downgrade.confirm', { plan: PLAN_NAME.free })}
                 </Button>
               </div>
             </div>

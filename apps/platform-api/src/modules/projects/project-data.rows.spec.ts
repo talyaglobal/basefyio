@@ -1,4 +1,5 @@
 import { ProjectDataService, buildStableOrderClause } from './project-data.service';
+import { exactValueTypes } from '../../common/pg/exact-values';
 
 /**
  * The Table Editor row listing (feedback: "Filter rows" always 500, and pages
@@ -53,6 +54,12 @@ describe('ProjectDataService.getRows search', () => {
     expect(sql).toContain('t."title" ILIKE $1');
     expect(sql).not.toMatch(/t\."id" ILIKE/);
   });
+
+  it('searches for _ and % as typed, not as wildcards', async () => {
+    const { svc, dataQuery } = service({ columns: [{ column_name: 'title', data_type: 'text' }], pk: ['id'] });
+    await svc.getRows('p1', 'u1', 'posts', 1, 50, undefined, 'order_1 50%');
+    expect(dataQuery().params?.[0]).toBe('%order\\_1 50\\%%');
+  });
 });
 
 describe('ProjectDataService.getRows ordering', () => {
@@ -65,7 +72,7 @@ describe('ProjectDataService.getRows ordering', () => {
   it('falls back to the physical row id when the table has no primary key', async () => {
     const { svc, dataQuery } = service({ pk: [] });
     await svc.getRows('p1', 'u1', 'legacy');
-    expect(dataQuery().sql).toContain('ORDER BY t.ctid ASC LIMIT');
+    expect(dataQuery().sql).toContain('ORDER BY t.tableoid ASC, t.ctid ASC LIMIT');
   });
 
   it('keeps a requested sort and appends the primary key as the tie-breaker', async () => {
@@ -126,10 +133,10 @@ describe('the internal _bf_ctid row address (#36)', () => {
 
   it('is never written by an update, but still addresses the row', async () => {
     const { svc, sent } = service({});
-    await svc.updateRow('p1', 'u1', 'legacy', { _bf_ctid: '(0,1)' }, { name: 'x', _bf_ctid: '(9,9)' });
+    await svc.updateRow('p1', 'u1', 'legacy', { _bf_ctid: '77/901/(0,1)' }, { name: 'x', _bf_ctid: '(9,9)' });
     const update = sent.find((s) => s.sql.startsWith('UPDATE'))!;
-    expect(update.sql).toBe('UPDATE "public"."legacy" SET "name" = $1 WHERE ctid = $2::tid RETURNING *');
-    expect(update.params).toEqual(['x', '(0,1)']);
+    expect(update.sql).toBe('UPDATE "public"."legacy" SET "name" = $1 WHERE tableoid = $2::oid AND xmin::text = $3 AND ctid = $4::tid RETURNING *');
+    expect(update.params).toEqual(['x', '77', '901', '(0,1)']);
   });
 
   it('refuses an update that only tries to set it', async () => {
@@ -153,5 +160,26 @@ describe('ProjectDataService Table editor writes and realtime (#429)', () => {
     s.resolveSchema = async () => 'private';
     await svc.insertRow('p1', 'u1', 'items', { title: 'b' }, 'private');
     expect(publishChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ProjectDataService.getRows exact values', () => {
+  it('uses the exact parsers only when the caller asked for them', async () => {
+    const { svc, sent } = service({ pk: ['id'] });
+    const calls: unknown[] = [];
+    const pool = await (svc as any).getProjectPool();
+    const client = await pool.pool.connect();
+    const plain = client.query;
+    client.query = async (q: any, params?: unknown[]) => {
+      if (typeof q === 'string') return plain(q, params);
+      calls.push(q);
+      return plain(q.text, q.values);
+    };
+    await svc.getRows('p1', 'u1', 'posts');
+    expect(calls).toEqual([]);
+    await svc.getRows('p1', 'u1', 'posts', 2, 10, undefined, undefined, undefined, undefined, true);
+    expect(calls).toEqual([expect.objectContaining({ types: exactValueTypes, values: [10, 10] })]);
+    const [first, second] = sent.filter((s) => s.sql.startsWith('SELECT t.*'));
+    expect(second.sql).toBe(first.sql);
   });
 });

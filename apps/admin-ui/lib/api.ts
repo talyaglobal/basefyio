@@ -1,9 +1,13 @@
+import { UPLOAD_CHUNK_BYTES } from './upload-limits';
 import { providerTokenHeader } from './provider-token';
 import type { TestLabOverview, TestRunDetail } from './test-lab';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { toast } from 'sonner';
 import { isNetworkError, NETWORK_ERROR_MESSAGE, nonJsonErrorMessage } from './network-error';
+import { refusalTextsReady } from './refusal-texts';
+import { retryTransientRead } from './transient-read';
 import { createSseParser } from './sse-parser';
+import { aiChatBody } from './ai-chat-request';
 import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
@@ -35,6 +39,7 @@ import type {
   SetEmbeddingProviderResult,
 } from './embeddings';
 import type {
+  TextCode,
   AuthTokens,
   MfaStatus,
   TeamSecurity,
@@ -195,6 +200,7 @@ import type {
   InfraCostConfig,
   QuickbooksSuspectSyncs,
   QuickbooksRetryResult,
+  LoginChallenge,
 } from './types';
 import type {
   DeployResult,
@@ -223,6 +229,7 @@ import type {
   ScheduleInput,
 } from './functions';
 import { logsQuery } from './functions';
+import type { LocaleCode } from '@basefyio/i18n';
 import { announceSessionEnded, sessionEndedError } from './session-ended';
 
 /** Parse JSON body regardless of Content-Type casing (some proxies send Application/JSON). */
@@ -261,7 +268,7 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const key = `${getAccessToken() ?? ''}|${JSON.stringify(options.headers ?? {})}|${path}`;
   let pending = inflightGets.get(key) as Promise<T> | undefined;
   if (!pending) {
-    pending = requestOnce<T>(path, options).finally(() => inflightGets.delete(key));
+    pending = retryTransientRead(() => requestOnce<T>(path, options)).finally(() => inflightGets.delete(key));
     inflightGets.set(key, pending);
   }
   // Each caller gets its own copy, so one caller mutating the result cannot affect another.
@@ -307,13 +314,15 @@ async function requestOnce<T>(
     const authBody = await res
       .clone()
       .json()
-      .catch(() => ({} as { message?: string; code?: string }));
+      .catch(() => ({} as { message?: string; code?: string; details?: unknown }));
 
     if (path === '/auth/login') {
       const err = new Error(authBody.message || authBody.code || 'Unauthorized') as Error & {
         code?: string;
         status?: number;
+        details?: unknown;
       };
+      err.details = authBody.details;
       err.code = authBody.code || authBody.message || 'Unauthorized';
       err.status = 401;
       throw err;
@@ -325,7 +334,9 @@ async function requestOnce<T>(
       const err = new Error(authBody.message || 'Unauthorized') as Error & {
         code?: string;
         status?: number;
+        details?: unknown;
       };
+      err.details = authBody.details;
       err.code = authBody.code || authBody.message || 'Unauthorized';
       err.status = 401;
       throw err;
@@ -365,16 +376,7 @@ async function requestOnce<T>(
           clearTimeout(retryTimeout);
         }
         if (retry.ok) return parseOkJsonBody<T>(retry);
-        if (retry.status !== 401) {
-          const body = (await retry.json().catch(() => ({}))) as { message?: string; code?: string };
-          const err = new Error(body.message || `Request failed: ${retry.status}`) as Error & {
-            code?: string;
-            status?: number;
-          };
-          err.code = body.code || body.message;
-          err.status = retry.status;
-          throw err;
-        }
+        if (retry.status !== 401) throw await refusedError(path, retry);
         // A fresh token still answered 401: not a session problem we can fix
         // here, and no reason to log anyone out.
         throw new Error('Unauthorized');
@@ -401,40 +403,50 @@ async function requestOnce<T>(
     throw sessionEndedError();
   }
 
-  if (!res.ok) {
-    const errText = await res.text();
-    let body: { message?: string; code?: string; details?: unknown } = {};
-    if (errText.trim()) {
-      try {
-        body = JSON.parse(errText) as { message?: string; code?: string; details?: unknown };
-      } catch {
-        body = { message: nonJsonErrorMessage(res.status, errText, res.headers.get('content-type')) };
-      }
-    }
-    const err = new Error(body.message || `Request failed: ${res.status}`) as Error & {
-      code?: string;
-      status?: number;
-      details?: unknown;
-    };
-    err.details = body.details;
-    err.code = body.code || body.message;
-    err.status = res.status;
-    if (res.status === 402) notifyPlanLimit(path, err.message);
-    throw err;
-  }
+  if (!res.ok) throw await refusedError(path, res);
 
   return parseOkJsonBody<T>(res);
 }
 
+/** The error of a refused request, the same for the first try and the one after a silent refresh. */
+async function refusedError(path: string, res: Response): Promise<Error & { code?: string; status?: number; details?: unknown }> {
+  const errText = await res.text();
+  let body: { message?: string; code?: string; details?: unknown } = {};
+  if (errText.trim()) {
+    try {
+      body = JSON.parse(errText) as { message?: string; code?: string; details?: unknown };
+    } catch {
+      body = { message: nonJsonErrorMessage(res.status, errText, res.headers.get('content-type')) };
+    }
+  }
+  const err = new Error(body.message || `Request failed: ${res.status}`) as Error & {
+    code?: string;
+    status?: number;
+    details?: unknown;
+  };
+  err.details = body.details;
+  err.code = body.code || body.message;
+  err.status = res.status;
+  await refusalTextsReady();
+  if (res.status === 402) notifyPlanLimit(path, err);
+  return err;
+}
+
+// This module has no translator: components/server-error-texts.tsx hands the texts over.
+let planLimitText = { upgrade: 'Upgrade', say: (err: Error) => err.message || 'Your plan limit is reached.' };
+export function setPlanLimitText(text: typeof planLimitText): void {
+  planLimitText = text;
+}
+
 /** Plan limit reached (HTTP 402): one toast with a way to the plans, whichever screen made the call. */
-function notifyPlanLimit(path: string, message: string): void {
+function notifyPlanLimit(path: string, err: Error): void {
   if (typeof window === 'undefined') return;
   // Billing calls answer 402 for a payment problem on a page that already shows it.
   if (path.startsWith('/billing')) return;
-  toast.error(message || 'Your plan limit is reached.', {
+  toast.error(planLimitText.say(err), {
     // The same message shows once, however many requests are refused at the same time.
-    id: `plan-limit:${message}`,
-    action: { label: 'Upgrade', onClick: () => window.location.assign('/dashboard/billing#plans') },
+    id: `plan-limit:${err.message}`,
+    action: { label: planLimitText.upgrade, onClick: () => window.location.assign('/dashboard/billing#plans') },
   });
 }
 
@@ -525,7 +537,7 @@ export interface DowngradePreview {
   limits: { blockers: PlanLimitFinding[]; warnings: PlanLimitFinding[] };
   effectiveAt: string | null;
   canProceed: boolean;
-  steps: Array<{ key: 'pay' | 'limits' | 'switch'; title: string; status: 'done' | 'pending' | 'blocked'; detail: string }>;
+  steps: Array<{ key: 'pay' | 'limits' | 'switch'; title: string; status: 'done' | 'pending' | 'blocked'; detail: string; detailCode?: string; params?: Record<string, string | number> }>;
 }
 
 /**
@@ -546,6 +558,9 @@ async function refreshAccessToken(): Promise<string | null> {
   }
   return null;
 }
+
+/** Waits of 0.5, 1, 2, 4 and 8 s: long enough to change networks in the middle of an upload. */
+const MAX_CHUNK_RETRIES = 5;
 
 /**
  * fetch() with the access token in the Authorization header, refreshing once
@@ -590,6 +605,8 @@ export function openEventStream(
     onEvent: (type: string, data: string) => void;
     onError?: (error: Error & { status?: number }) => void;
     reconnect?: boolean;
+    /** For a stream with server pings: silence longer than this counts as a lost connection. */
+    silenceMs?: number;
   },
 ): EventStreamHandle {
   let closed = false;
@@ -645,17 +662,31 @@ export function openEventStream(
     const parser = createSseParser((type, data) => {
       if (!closed) handlers.onEvent(type, data);
     });
+    let silent = false;
+    let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+    const heard = () => {
+      if (!handlers.silenceMs) return;
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(() => {
+        silent = true;
+        void reader.cancel().catch(() => undefined);
+      }, handlers.silenceMs);
+    };
     try {
+      heard();
       while (!closed) {
         const { value, done } = await reader.read();
         if (done) break;
+        heard();
         parser.push(decoder.decode(value, { stream: true }));
       }
     } catch (err: any) {
       if (closed || err?.name === 'AbortError') return;
+    } finally {
+      clearTimeout(silenceTimer);
     }
     if (closed) return;
-    fail('Event stream ended');
+    fail(silent ? 'Event stream went silent' : 'Event stream ended');
     scheduleRetry();
   }
 
@@ -681,7 +712,7 @@ function openJobEventStream(
   opts: {
     onProgress: (data: any) => void;
     onCompleted: (data: any) => void;
-    onFailed: (error: string) => void;
+    onFailed: (error: string, code?: TextCode) => void;
     onError?: (error: Error) => void;
     onState?: (state: string) => void;
     failedFallback: string;
@@ -708,7 +739,7 @@ function openJobEventStream(
         else if (opts.completedParseError) opts.onFailed(opts.completedParseError);
       } else if (type === 'failed') {
         handle.close();
-        opts.onFailed(data?.error || opts.failedFallback);
+        void jobFailed(opts, data);
       } else if (type === 'error' && data?.message) {
         handle.close();
         opts.onFailed(data.message);
@@ -718,14 +749,32 @@ function openJobEventStream(
   return handle;
 }
 
+/** Reports a failed job once the texts of the API's error codes are here: a reason can be one of them. */
+async function jobFailed(
+  to: { onFailed: (error: string, code?: TextCode) => void; failedFallback: string },
+  event: { error?: string; errorCode?: TextCode } | undefined,
+): Promise<void> {
+  if (event?.errorCode) await refusalTextsReady();
+  to.onFailed(event?.error || to.failedFallback, event?.errorCode);
+}
+
+type RefusedBody = { message?: string | string[]; code?: unknown; details?: unknown };
+type RefusedError = Error & { status?: number; code?: string; details?: unknown };
+
 /** Error from a failed proxy response, using the server's message when there is one. */
-export async function responseError(res: Response, fallback: string): Promise<Error & { status?: number; code?: string }> {
-  const body = (await res.json().catch(() => ({}))) as { message?: string | string[]; code?: unknown };
+export async function responseError(res: Response, fallback: string): Promise<RefusedError> {
+  return bodyError((await res.json().catch(() => ({}))) as RefusedBody, res.status, fallback);
+}
+
+/** The same for a body that was read already. */
+async function bodyError(body: RefusedBody, status: number, fallback: string): Promise<RefusedError> {
   const message = Array.isArray(body.message) ? body.message.join(' ') : body.message;
-  const err = new Error(message || `${fallback}: ${res.status}`) as Error & { status?: number; code?: string };
-  err.status = res.status;
-  // The machine-readable code a handler attached (e.g. AI_PLAN_REQUIRED), as request() keeps it.
+  const err = new Error(message || `${fallback}: ${status}`) as RefusedError;
+  err.status = status;
+  // The machine-readable code a handler attached (e.g. AI_PLAN_REQUIRED) and its values, as request() keeps them.
   if (typeof body.code === 'string') err.code = body.code;
+  if (body.details) err.details = body.details;
+  await refusalTextsReady();
   return err;
 }
 
@@ -760,6 +809,9 @@ export type ApiNotification = {
   type: string;
   title: string;
   message: string;
+  /** What it says as data, for lib/i18n/notification-text.ts; null on older rows, missing from an older API. */
+  kind?: string | null;
+  params?: Record<string, unknown> | null;
   href: string | null;
   readAt: string | null;
   createdAt: string;
@@ -845,12 +897,19 @@ export type FeedbackListItem = {
   createdAt: string;
 };
 
+/**
+ * Asks for table values without rounding (microseconds, NaN, large numbers in json), so an edit never
+ * writes back something other than what was stored. An older server ignores the header.
+ */
+const EXACT_VALUES = { 'x-basefyio-values': 'exact' };
+
 export const api = {
   auth: {
     publicConfig() {
       return request<{ turnstileSiteKey: string | null }>('/auth/config');
     },
-    signup(data: { email: string; password: string; firstName?: string; lastName?: string; planName?: string; acceptedTerms: true; marketingConsent?: boolean; turnstileToken?: string }) {
+    /** `locale`: the page's language, only when the page has more than one; an API from before the field refuses it. */
+    signup(data: { email: string; password: string; firstName?: string; lastName?: string; planName?: string; acceptedTerms: true; marketingConsent?: boolean; turnstileToken?: string; locale?: LocaleCode }) {
       return request<{ message: string }>('/auth/signup', {
         method: 'POST',
         body: JSON.stringify(data),
@@ -956,6 +1015,8 @@ export const api = {
       notifyTeamInvite?: boolean;
       notifyBrowserPush?: boolean;
       allowIdentityEdit?: boolean;
+      /** A language code of @basefyio/i18n; null clears the choice. */
+      locale?: string | null;
     }) {
       return request<UserProfile>('/auth/profile', {
         method: 'PUT',
@@ -1020,7 +1081,7 @@ export const api = {
     },
     /** End every session of the account: other browsers, the CLI, and this one. */
     logoutAll() {
-      return request<{ message: string }>('/auth/logout-all', { method: 'POST' });
+      return request<{ message: string } & PasswordChangeSessions>('/auth/logout-all', { method: 'POST' });
     },
     /** "Download my data": how to confirm, when the next export is allowed, the latest export. */
     accountExportOverview() {
@@ -1039,23 +1100,19 @@ export const api = {
     async downloadAccountExport(id: string): Promise<{ blob: Blob; filename: string }> {
       const res = await authorizedFetch(`/api/proxy/auth/me/export/${encodeURIComponent(id)}/download`);
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(body.message || `Download failed: ${res.status}`);
+        throw await responseError(res, 'Download failed');
       }
       return { blob: await res.blob(), filename: dispositionFilename(res, 'basefyio-account-data.zip') };
     },
     async uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
-      const token = getAccessToken();
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch('/api/proxy/auth/avatar', {
+      const res = await authorizedFetch('/api/proxy/auth/avatar', {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
       });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as any).message || `Upload failed: ${res.status}`);
+        throw await responseError(res, 'Upload failed');
       }
       return res.json();
     },
@@ -1117,6 +1174,28 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ id }),
       });
+    },
+    /** The device behind a mobile sign-in request (/mobile-authorize). */
+    getMobileLoginRequest(state: string) {
+      return request<{ platform: 'ios' | 'android'; deviceName: string; appVersion: string; startedAt: string }>(
+        `/auth/mobile/request?state=${encodeURIComponent(state)}`,
+      );
+    },
+    authorizeMobileLogin(state: string) {
+      return request<
+        | { next: 'password'; confirmId: string; totp: boolean; challenge: LoginChallenge | null }
+        | { next: 'redirect'; url: string }
+      >('/auth/mobile/authorize', { method: 'POST', body: JSON.stringify({ state }) });
+    },
+    /** A refusal (400) carries the human check that is due for the next try in `details.challenge`. */
+    confirmMobileLogin(id: string, password: string, proof: { totp?: string; turnstileToken?: string; captchaAnswer?: string }) {
+      return request<{ redirectUrl: string }>('/auth/mobile/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ id, password, ...proof }),
+      });
+    },
+    denyMobileLogin(state: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/deny', { method: 'POST', body: JSON.stringify({ state }) });
     },
     managementUsers(params?: { page?: number; pageSize?: number; q?: string }) {
       const sp = new URLSearchParams();
@@ -1600,7 +1679,7 @@ export const api = {
       });
     },
     reactivate(id: string) {
-      return request<{ message: string }>(`/projects/${id}/reactivate`, {
+      return request<{ message: string; authRecreated?: boolean }>(`/projects/${id}/reactivate`, {
         method: 'POST',
       });
     },
@@ -1818,7 +1897,6 @@ export const api = {
       existingProjectId?: string;
       confirmProjectName?: string;
     }) {
-      const token = getAccessToken();
       const form = new FormData();
       form.append('file', data.file);
       form.append('teamId', data.teamId);
@@ -1831,16 +1909,12 @@ export const api = {
         form.append('confirmProjectName', data.confirmProjectName ?? '');
       }
 
-      const res = await fetch('/api/proxy/projects/import-export-zip', {
+      const res = await authorizedFetch('/api/proxy/projects/import-export-zip', {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: form,
       });
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `ZIP import failed: ${res.status}`);
-      }
+      if (!res.ok) throw await refusedError('/projects/import-export-zip', res);
       return (await res.json()) as ProjectArchiveImportResponse;
     },
     /** The database password is optional: with it the source catalogue is read once (rows, indexes, keys). */
@@ -1978,6 +2052,7 @@ export const api = {
         progress: any;
         result?: any;
         failedReason?: string;
+        failedCode?: TextCode;
       }>(`/projects/import-supabase/jobs/${jobId}/status`);
     },
     cancelImport(jobId: string) {
@@ -2006,6 +2081,7 @@ export const api = {
         result?: ExportJobResult;
         fileAvailable?: boolean;
         failedReason?: string;
+        failedCode?: TextCode;
       }>(`/projects/${projectId}/export/jobs/${jobId}/status`);
     },
     streamExportProgress(
@@ -2014,7 +2090,7 @@ export const api = {
       callbacks: {
         onProgress: (data: ExportJobProgressEvent) => void;
         onCompleted: (data: ExportJobResult) => void;
-        onFailed: (error: string) => void;
+        onFailed: (error: string, code?: TextCode) => void;
         onError?: (error: Error) => void;
         onState?: (state: string) => void;
       },
@@ -2029,18 +2105,10 @@ export const api = {
       blob: Blob;
       filename: string;
     }> {
-      const token = getAccessToken();
-      const res = await fetch(
-        `/api/proxy/projects/${projectId}/export/jobs/${jobId}/download`,
-        {
-          method: 'GET',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        },
-      );
+      const res = await authorizedFetch(`/api/proxy/projects/${projectId}/export/jobs/${jobId}/download`);
 
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
+        throw await responseError(res, 'Download failed');
       }
 
       const contentDisposition = res.headers.get('content-disposition') || '';
@@ -2054,14 +2122,10 @@ export const api = {
     },
     /** One cloud backup as a file, decrypted when stored encrypted (#34). */
     async downloadCloudBackup(projectId: string, objectKey: string, kind: 'manual' | 'auto'): Promise<{ blob: Blob; filename: string }> {
-      const token = getAccessToken();
       const qs = new URLSearchParams({ objectKey, kind });
-      const res = await fetch(`/api/proxy/projects/${projectId}/backups/download?${qs.toString()}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const res = await authorizedFetch(`/api/proxy/projects/${projectId}/backups/download?${qs.toString()}`);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
+        throw await responseError(res, 'Download failed');
       }
       const cd = res.headers.get('content-disposition') || '';
       const filename = cd.match(/filename="?([^";]+)"?/i)?.[1] || objectKey.split('/').pop() || 'backup.zip';
@@ -2172,7 +2236,7 @@ export const api = {
       callbacks: {
         onProgress: (data: ImportJobProgressEvent) => void;
         onCompleted: (data: any) => void;
-        onFailed: (error: string) => void;
+        onFailed: (error: string, code?: TextCode) => void;
         onError?: (error: Error) => void;
         onState?: (state: string) => void;
       },
@@ -2207,6 +2271,7 @@ export const api = {
         : '';
       return request<TableRows>(
         `/projects/${projectId}/tables/${tableName}/rows?page=${page}&limit=${limit}${schemaQs}${searchQs}${sortQs}`,
+        { headers: EXACT_VALUES },
       ).then((res) => ({
         ...res,
         // `_bf_ctid` is the internal row address: each row carries it so edit and delete can find
@@ -2606,10 +2671,11 @@ export const api = {
     realmInfo(projectId: string) {
       return request<RealmInfo>(`/projects/${projectId}/auth`);
     },
-    repairRealm(projectId: string) {
-      return request<{ message: string; realm: string; previousRealm?: string }>(
+    /** `resetUsers` replaces a realm that exists but does not work; without it the answer is 409 `realm_reset_required`. */
+    repairRealm(projectId: string, opts: { resetUsers?: boolean } = {}) {
+      return request<{ message: string; realm: string; previousRealm?: string; problems?: string[] }>(
         `/projects/${projectId}/auth/repair`,
-        { method: 'POST' },
+        { method: 'POST', body: JSON.stringify(opts) },
       );
     },
     /** API keys: the anon key, the service key masked (revealable until first used), secret keys. */
@@ -2848,7 +2914,7 @@ export const api = {
       callbacks: {
         onProgress: (data: DataImportProgress) => void;
         onCompleted: (data: DataImportResult) => void;
-        onFailed: (error: string) => void;
+        onFailed: (error: string, code?: TextCode) => void;
         onState?: (state: string) => void;
         onError?: (error: unknown) => void;
       },
@@ -2872,7 +2938,7 @@ export const api = {
         } else if (event === 'failed') {
           finished = true;
           controller.abort();
-          callbacks.onFailed(data?.error || 'Import failed');
+          void jobFailed({ ...callbacks, failedFallback: 'Import failed' }, data);
         }
       };
 
@@ -2892,7 +2958,7 @@ export const api = {
             }
             if (status.state === 'failed') {
               finished = true;
-              callbacks.onFailed(status.failedReason || 'Import failed');
+              void jobFailed({ ...callbacks, failedFallback: 'Import failed' }, { error: status.failedReason, errorCode: status.failedCode });
               return;
             }
           } catch (err) {
@@ -3485,6 +3551,7 @@ export const api = {
       const send = (withRunId: boolean) =>
         request<SqlResult>('/sql/execute', {
           method: 'POST',
+          headers: EXACT_VALUES,
           body: JSON.stringify({
             projectId,
             query,
@@ -3602,17 +3669,15 @@ export const api = {
       mimeType: string;
       kind: 'image' | 'video';
     }> {
-      const token = getAccessToken();
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch('/api/proxy/feedback/attachments', {
+      const res = await authorizedFetch('/api/proxy/feedback/attachments', {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: fd,
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error((body as { message?: string }).message || `Upload failed (${res.status})`);
+        throw await bodyError(body as RefusedBody, res.status, 'Upload failed');
       }
       return body as { url: string; mimeType: string; kind: 'image' | 'video' };
     },
@@ -3742,12 +3807,12 @@ export const api = {
       });
     },
     deleteBucket(projectId: string, bucketName: string) {
-      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${bucketName}?force=true`, {
+      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}?force=true`, {
         method: 'DELETE',
       });
     },
     updateBucket(projectId: string, bucketName: string, isPublic: boolean) {
-      return request<{ public: boolean }>(`/projects/${projectId}/storage/buckets/${bucketName}`, {
+      return request<{ public: boolean }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}`, {
         method: 'PATCH',
         body: JSON.stringify({ public: isPublic }),
       });
@@ -3761,7 +3826,7 @@ export const api = {
     },
     listObjects(projectId: string, bucketName: string, prefix = '') {
       const p = prefix ? `?prefix=${encodeURIComponent(prefix)}` : '';
-      return request<StorageObject[]>(`/projects/${projectId}/storage/buckets/${bucketName}/objects${p}`);
+      return request<StorageObject[]>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects${p}`);
     },
     /**
      * One-request upload. With `onProgress` / `signal` it goes over XHR, which
@@ -3774,13 +3839,12 @@ export const api = {
       file: File,
       opts?: { onProgress?: (p: import('./types').UploadProgress) => void; signal?: AbortSignal },
     ) {
-      const token = getAccessToken();
       const form = new FormData();
       form.append('file', file);
-      const url = `/api/proxy/projects/${projectId}/storage/buckets/${bucketName}/objects?path=${encodeURIComponent(path)}`;
+      const url = `/api/proxy/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects?path=${encodeURIComponent(path)}`;
 
       if (opts?.onProgress || opts?.signal) {
-        return new Promise<any>((resolve, reject) => {
+        const send = (token: string | null | undefined) => new Promise<{ status: number; body: any }>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open('POST', url);
           if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
@@ -3791,8 +3855,7 @@ export const api = {
           xhr.onload = () => {
             let body: any = {};
             try { body = JSON.parse(xhr.responseText || '{}'); } catch { /* not JSON */ }
-            if (xhr.status >= 200 && xhr.status < 300) resolve(body);
-            else reject(new Error(body.message || `Upload failed: ${xhr.status}`));
+            resolve({ status: xhr.status, body });
           };
           xhr.onerror = () => reject(new Error("Can't reach the server. Check your connection and try again."));
           xhr.onabort = () => reject(Object.assign(new Error('Upload cancelled'), { name: 'AbortError' }));
@@ -3802,34 +3865,40 @@ export const api = {
           }
           xhr.send(form);
         });
+        let answer = await send(getAccessToken());
+        if (answer.status === 401) {
+          // Same rule as authorizedFetch: refresh once, then send the file again.
+          const fresh = await refreshAccessToken();
+          if (fresh) answer = await send(fresh);
+        }
+        if (answer.status >= 200 && answer.status < 300) return answer.body;
+        throw await bodyError(answer.body, answer.status, 'Upload failed');
       }
 
-      const res = await fetch(url, {
+      const res = await authorizedFetch(url, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: form,
       });
 
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || `Upload failed: ${res.status}`);
+        throw await responseError(res, 'Upload failed');
       }
 
       return res.json();
     },
     downloadUrl(projectId: string, bucketName: string, path: string) {
       return request<{ url: string; expiresIn: number }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/url?path=${encodeURIComponent(path)}`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/url?path=${encodeURIComponent(path)}`,
       );
     },
     deleteObjects(projectId: string, bucketName: string, paths: string[]) {
-      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${bucketName}/objects`, {
+      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects`, {
         method: 'DELETE',
         body: JSON.stringify({ paths }),
       });
     },
     createFolder(projectId: string, bucketName: string, path: string) {
-      return request<{ name: string }>(`/projects/${projectId}/storage/buckets/${bucketName}/folders`, {
+      return request<{ name: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/folders`, {
         method: 'POST',
         body: JSON.stringify({ path }),
       });
@@ -3837,12 +3906,12 @@ export const api = {
     publicUrl(projectId: string, bucketName: string, path = '') {
       const p = path ? `?path=${encodeURIComponent(path)}` : '';
       return request<{ public: boolean; url: string | null }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/public-url${p}`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/public-url${p}`,
       );
     },
     findExisting(projectId: string, bucketName: string, paths: string[]) {
       return request<{ existing: string[] }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/exists`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/exists`,
         { method: 'POST', body: JSON.stringify({ paths }) },
       );
     },
@@ -3855,7 +3924,7 @@ export const api = {
     },
     moveObjects(projectId: string, bucketName: string, sources: string[], destFolder: string) {
       return request<{ moved: number }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/move`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/move`,
         { method: 'POST', body: JSON.stringify({ sources, destFolder }) },
       );
     },
@@ -3891,7 +3960,7 @@ export const api = {
       const sessions = `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/upload-sessions`;
       const session = await request<Session>(sessions, {
         method: 'POST',
-        body: JSON.stringify({ path, size: file.size, contentType: file.type || undefined }),
+        body: JSON.stringify({ path, size: file.size, contentType: file.type || undefined, chunkSize: UPLOAD_CHUNK_BYTES }),
       });
       const report = (uploaded: number) =>
         onProgress?.({ uploaded, total: file.size, percent: file.size === 0 ? 100 : Math.floor((uploaded / file.size) * 100) });
@@ -3907,14 +3976,12 @@ export const api = {
       while (offset < file.size) {
         if (signal?.aborted) await abortSession();
         const slice = file.slice(offset, Math.min(offset + session.chunkSize, file.size));
-        const token = getAccessToken();
-        let res: Response;
+        let res: Response | null = null;
         try {
-          res = await fetch(`/api/proxy${sessions}/${session.id}`, {
+          res = await authorizedFetch(`/api/proxy${sessions}/${session.id}`, {
             signal,
             method: 'PATCH',
             headers: {
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
               'Upload-Offset': String(offset),
               'Content-Type': 'application/offset+octet-stream',
             },
@@ -3922,20 +3989,25 @@ export const api = {
           });
         } catch (err: any) {
           if (err?.name === 'AbortError') await abortSession();
-          throw err;
+          if (!isNetworkError(err)) throw err;
+          // A dropped connection costs one chunk, not the file.
+          if (failures >= MAX_CHUNK_RETRIES) throw new Error(NETWORK_ERROR_MESSAGE);
         }
-        if (res.ok) {
+        if (res?.ok) {
           const body = await parseOkJsonBody<{ offset?: number }>(res);
           offset = typeof body?.offset === 'number' && body.offset > offset ? body.offset : offset + slice.size;
           failures = 0;
-        } else if ((res.status === 409 || res.status >= 500) && failures < 3) {
+        } else if (!res || ((res.status === 409 || res.status >= 500) && failures < MAX_CHUNK_RETRIES)) {
           failures++;
           await new Promise((r) => setTimeout(r, 500 * 2 ** (failures - 1)));
-          const fresh = await request<Session>(`${sessions}/${session.id}`);
-          offset = fresh.offset;
+          try {
+            offset = (await request<Session>(`${sessions}/${session.id}`)).offset;
+          } catch (err: any) {
+            // Still no answer: the next round sends the same chunk again. A refusal (4xx) is final.
+            if (typeof err?.status === 'number' && err.status < 500) throw err;
+          }
         } else {
-          const body = await res.json().catch(() => ({} as { message?: string }));
-          throw new Error(body.message || `Upload failed: ${res.status}`);
+          throw await responseError(res, 'Upload failed');
         }
         report(offset);
       }
@@ -4045,7 +4117,7 @@ export const api = {
     ) {
       return request<{ reply: string }>('/ai/chat', {
         method: 'POST',
-        body: JSON.stringify({ message, history, context }),
+        body: aiChatBody(message, history, context),
       });
     },
     /**
@@ -4077,7 +4149,7 @@ export const api = {
         res = await authorizedFetch('/api/proxy/ai/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-          body: JSON.stringify({ message, history, context }),
+          body: aiChatBody(message, history, context),
           signal: opts.signal,
         });
       } catch (err) {
@@ -4085,7 +4157,7 @@ export const api = {
         if (isNetworkError(err)) return fallback();
         throw err;
       }
-      if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) {
+      if ([404, 502, 503, 504, 520, 521, 522, 523, 524].includes(res.status)) {
         return fallback();
       }
       if (!res.ok) throw await responseError(res, 'AI request failed');
@@ -4187,10 +4259,8 @@ export const api = {
       return request<any>(`/billing/limits?teamId=${teamId}`);
     },
     async downloadInvoicePdf(teamId: string, invoiceId: string, type: 'invoice' | 'receipt' = 'invoice'): Promise<Blob> {
-      const token = getAccessToken();
-      const res = await fetch(
+      const res = await authorizedFetch(
         `/api/proxy/billing/invoices/${invoiceId}/pdf?teamId=${encodeURIComponent(teamId)}&type=${type}`,
-        { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } },
       );
       if (!res.ok) throw new Error(`Failed to download ${type}`);
       return res.blob();
@@ -4292,7 +4362,7 @@ export const api = {
       });
     },
     changePlan(teamId: string, planName: string) {
-      return request<{ message: string }>('/billing/change-plan', {
+      return request<{ message: string; scheduled?: boolean; effectiveAt?: string }>('/billing/change-plan', {
         method: 'POST',
         body: JSON.stringify({ teamId, planName }),
       });
@@ -4420,13 +4490,13 @@ export const api = {
       return request<{ connected: boolean }>('/admin/quickbooks/disconnect', { method: 'POST' });
     },
     requestStudentOtp(teamId: string, email: string) {
-      return request<{ otpSent: boolean; message: string }>(
+      return request<{ otpSent: boolean; message: string; messageCode?: string }>(
         '/billing/student-verification/request',
         { method: 'POST', body: JSON.stringify({ teamId, email }) },
       );
     },
     confirmStudentOtp(teamId: string, email: string, code: string) {
-      return request<{ verified: boolean; discountPercent: number; message: string }>(
+      return request<{ verified: boolean; discountPercent: number; message: string; messageCode?: string }>(
         '/billing/student-verification/confirm',
         { method: 'POST', body: JSON.stringify({ teamId, email, code }) },
       );
@@ -4698,13 +4768,9 @@ export const api = {
   console: {
     /** Every project's end users as a CSV; `errors` counts the projects that could not be read. */
     async authUsersCsv(): Promise<{ blob: Blob; filename: string; errors: number }> {
-      const token = getAccessToken();
-      const res = await fetch('/api/proxy/admin/console/auth-users?format=csv', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const res = await authorizedFetch('/api/proxy/admin/console/auth-users?format=csv');
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `Export failed: ${res.status}`);
+        throw await responseError(res, 'Export failed');
       }
       return {
         blob: await res.blob(),
@@ -4868,15 +4934,9 @@ export const api = {
     /** The CV as a blob with its original file name (the response is an attachment stream). */
     async cv(id: string): Promise<{ blob: Blob; filename: string }> {
       const url = `/api/proxy/admin/careers/applications/${encodeURIComponent(id)}/cv`;
-      const get = (token: string | null | undefined) => fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      let res = await get(getAccessToken());
-      if (res.status === 401 && hasSession()) {
-        const refreshed = await refreshSession();
-        if (refreshed.ok) res = await get(refreshed.tokens.accessToken);
-      }
+      const res = await authorizedFetch(url);
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
+        throw await responseError(res, 'Download failed');
       }
       const header = res.headers.get('content-disposition') ?? '';
       const star = header.match(/filename\*=UTF-8''([^;]+)/i)?.[1];

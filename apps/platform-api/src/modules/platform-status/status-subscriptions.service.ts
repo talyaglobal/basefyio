@@ -3,7 +3,8 @@ import { randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
-import { baseLayout } from '../email/templates/base.template';
+import { statusConfirmMail, statusIncidentMail } from '../email/templates/status.template';
+import { optionalLocale } from '../../common/utils/optional-locale';
 import type { IncidentView } from './platform-status.types';
 
 /**
@@ -15,19 +16,10 @@ import type { IncidentView } from './platform-status.types';
 export type IncidentMailEvent = 'opened' | 'updated' | 'resolved';
 
 const PER_ADDRESS_PER_HOUR = 3;
+/** Above one person's few addresses, below what makes the form useful for mailing strangers. */
+const PER_CLIENT_PER_HOUR = 10;
 const GLOBAL_PER_HOUR = 200;
 const SEND_CONCURRENCY = 20;
-
-const STATUS_WORD: Record<IncidentView['status'], string> = {
-  INVESTIGATING: 'Investigating',
-  IDENTIFIED: 'Identified',
-  MONITORING: 'Monitoring',
-  RESOLVED: 'Resolved',
-};
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
 
 export function normalizeEmail(raw: unknown): string | null {
   const email = String(raw ?? '')
@@ -67,29 +59,26 @@ export class StatusSubscriptionsService {
   }
 
   /** Ask for mail. Sends (or re-sends) the confirmation; a confirmed address just hears that it already is. */
-  async subscribe(rawEmail: unknown): Promise<{ state: 'pending' | 'already' }> {
+  async subscribe(rawEmail: unknown, from: { ip?: string; locale?: unknown } = {}): Promise<{ state: 'pending' | 'already' }> {
     const email = normalizeEmail(rawEmail);
     if (!email) throw new BadRequestException('Enter a valid e-mail address');
-    await this.throttle(email);
+    const locale = optionalLocale(from.locale);
+    await this.throttle(email, from.ip);
 
     const existing = await this.prisma.platformStatusSubscriber.findUnique({ where: { email } });
     if (existing?.confirmedAt && !existing.unsubscribedAt) return { state: 'already' };
 
-    const token = randomBytes(24).toString('hex');
+    // Asked twice before confirming: both mails carry the same link, so the older one still works.
+    const pending = existing && !existing.confirmedAt && !existing.unsubscribedAt;
+    const token = pending ? existing.token : randomBytes(24).toString('hex');
     await this.prisma.platformStatusSubscriber.upsert({
       where: { email },
-      create: { email, token },
+      create: { email, token, locale },
       // Confirmed again from scratch: an address that unsubscribed must not come back because somebody typed it in.
-      update: { token, confirmedAt: null, unsubscribedAt: null },
+      update: { token, confirmedAt: null, unsubscribedAt: null, ...(locale ? { locale } : {}) },
     });
     const confirmUrl = this.apiUrl(`confirm?token=${token}`);
-    const html = baseLayout(
-      `<div class="body"><h1 class="greeting">Confirm your status updates</h1>` +
-        `<p class="text">You asked to hear about incidents on the basefyio status page. Confirm this address to start receiving them.</p>` +
-        `<p class="text"><a href="${confirmUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Confirm subscription</a></p>` +
-        `<p class="text" style="color:#64748b;font-size:13px">If you did not ask for this, ignore this mail: nothing is sent without the confirmation.</p></div>`,
-    );
-    await this.email.sendRawHtml(email, 'Confirm your basefyio status updates', html);
+    await this.email.sendRendered(email, { locale, storedLocale: existing?.locale }, (l) => statusConfirmMail(confirmUrl, l));
     this.logger.log(`Status subscription requested: ${email}`);
     return { state: 'pending' };
   }
@@ -134,35 +123,21 @@ export class StatusSubscriptionsService {
     try {
       const subscribers = await this.prisma.platformStatusSubscriber.findMany({
         where: { confirmedAt: { not: null }, unsubscribedAt: null },
-        select: { id: true, email: true, token: true },
+        select: { id: true, email: true, token: true, locale: true },
       });
       if (subscribers.length === 0) return 0;
 
-      const latest = incident.updates[incident.updates.length - 1];
-      const word = incident.excludedFromSlo ? 'Maintenance' : STATUS_WORD[incident.status];
-      const headline = event === 'opened' ? 'New incident' : event === 'resolved' ? 'Resolved' : 'Update';
-      const components = incident.components.map((c) => componentLabels[c] ?? c).join(', ');
-      const subject = `[basefyio status] ${headline}: ${incident.title}`;
-      const started = new Date(incident.startedAt).toUTCString();
-      const resolved = incident.resolvedAt ? new Date(incident.resolvedAt).toUTCString() : null;
-      const impact = incident.impact !== 'NONE' && !incident.excludedFromSlo ? ` · impact ${incident.impact.toLowerCase()}` : '';
-      const bodyFor = (token: string) => {
-        const unsubscribe = this.apiUrl(`unsubscribe?token=${token}`);
-        return baseLayout(
-          `<div class="body"><h1 class="greeting">${escapeHtml(headline)}: ${escapeHtml(incident.title)}</h1>` +
-            `<p class="text"><strong>${escapeHtml(word)}</strong>${escapeHtml(impact)}${components ? ` · ${escapeHtml(components)}` : ''}</p>` +
-            (latest?.text ? `<p class="text">${escapeHtml(latest.text)}</p>` : '') +
-            `<p class="text" style="color:#64748b;font-size:13px">Started ${escapeHtml(started)}${resolved ? ` · resolved ${escapeHtml(resolved)}` : ''}</p>` +
-            `<p class="text"><a href="${this.statusPageUrl()}">Open the status page</a></p>` +
-            `<p class="text" style="color:#94a3b8;font-size:12px">You receive this because you subscribed on the status page. ` +
-            `<a href="${unsubscribe}">Unsubscribe</a></p></div>`,
-        );
-      };
-
+      const urls = (token: string) => ({ statusPage: this.statusPageUrl(), unsubscribe: this.apiUrl(`unsubscribe?token=${token}`) });
       let sent = 0;
       for (let i = 0; i < subscribers.length; i += SEND_CONCURRENCY) {
         const batch = subscribers.slice(i, i + SEND_CONCURRENCY);
-        const results = await Promise.allSettled(batch.map((s) => this.email.sendRawHtml(s.email, subject, bodyFor(s.token))));
+        const results = await Promise.allSettled(
+          batch.map((s) =>
+            this.email.sendRendered(s.email, { storedLocale: s.locale }, (locale) =>
+              statusIncidentMail(incident, event, componentLabels, urls(s.token), locale),
+            ),
+          ),
+        );
         sent += results.filter((r) => r.status === 'fulfilled').length;
       }
       await this.prisma.platformStatusSubscriber
@@ -176,22 +151,26 @@ export class StatusSubscriptionsService {
     }
   }
 
-  /** A few requests per address and a global ceiling per hour: the form is public. */
-  private async throttle(email: string): Promise<void> {
-    const client = this.redis.getClient();
-    try {
-      const [own, all] = await Promise.all([client.incr(`pstatus:sub:${email}`), client.incr('pstatus:sub:all')]);
-      if (own === 1) await client.expire(`pstatus:sub:${email}`, 3600);
-      if (all === 1) await client.expire('pstatus:sub:all', 3600);
-      if (own > PER_ADDRESS_PER_HOUR || all > GLOBAL_PER_HOUR) {
+  /**
+   * A few requests per address and a global ceiling per hour: the form is public.
+   * Checked from the narrowest limit to the shared one, and a refused request never reaches the shared
+   * count: one client could otherwise use it up and close the form to everybody.
+   */
+  private async throttle(email: string, ip?: string): Promise<void> {
+    const limits: [key: string, max: number][] = [
+      ...(ip ? [[`pstatus:sub:ip:${ip}`, PER_CLIENT_PER_HOUR] as [string, number]] : []),
+      [`pstatus:sub:${email}`, PER_ADDRESS_PER_HOUR],
+      ['pstatus:sub:all', GLOBAL_PER_HOUR],
+    ];
+    for (const [key, max] of limits) {
+      // Redis unavailable: let the request through rather than refuse everyone.
+      const count = await this.redis.hit(key, 3600).catch(() => 0);
+      if (count > max) {
         throw new HttpException(
           { statusCode: 429, code: 'rate_limited', message: 'Too many requests; try again later' },
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
-    } catch (err) {
-      if (err instanceof HttpException) throw err;
-      /* Redis unavailable: let the request through rather than refuse everyone */
     }
   }
 }

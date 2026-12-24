@@ -131,16 +131,35 @@ export interface RealtimeStreamParams {
   presenceMeta?: Record<string, unknown>;
   /** Server-side row filters, each `<column>=eq.<value>`, `neq.<value>` or `in.(a,b)`. */
   filters?: string[];
+  /** Start after this event: what came since is sent first, as far as the server still has it. */
+  lastEventId?: string;
 }
 
 export interface RealtimeStreamHandle {
   close(): void;
+  /** The id of the last event received, which a later stream can resume after. */
+  lastEventId?(): string | undefined;
 }
 
 type FrameHandler = (event: string, data: string) => void;
 
+/**
+ * Where a stream stands, so that a reconnect gets what was sent while it was away. After the server said that it no
+ * longer has everything (`replay_gap`), that id is of no more use and would only repeat the warning.
+ */
+class ResumePoint {
+  constructor(private id: string | undefined) {}
+  seen(event: string, data: string, id: string | undefined): void {
+    if (id && (event === 'data_change' || event === 'broadcast')) this.id = id;
+    else if (event === 'warning' && parseFrame(data)?.code === 'replay_gap') this.id = undefined;
+  }
+  get current(): string | undefined {
+    return this.id;
+  }
+}
+
 type EventSourceLike = {
-  addEventListener(type: string, cb: (e: { data: string }) => void): void;
+  addEventListener(type: string, cb: (e: { data: string; lastEventId?: string }) => void): void;
   close(): void;
   onerror: ((e: unknown) => void) | null;
 };
@@ -150,6 +169,40 @@ const FRAME_EVENTS = ['ready', 'data_change', 'broadcast', 'presence', 'warning'
 
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 15_000;
+/** The server sends a ping every 25 s; a stream silent for three of them is dead, even if no error arrived. */
+const SILENCE_LIMIT_MS = 75_000;
+
+/**
+ * Runs an app's handler. An error in it belongs to the app: it is reported on the console and
+ * neither hides behind a "malformed frame" nor takes the connection down.
+ */
+function deliver<T>(cb: (value: T) => void, value: T): void {
+  try {
+    cb(value);
+  } catch (err) {
+    console.error('basefyio: a realtime handler threw an error', err);
+  }
+}
+
+function parseFrame(data: string): any {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Calls `onSilence` once when `heard` has not been called for {@link SILENCE_LIMIT_MS}. */
+function silenceWatch(onSilence: () => void): { heard: () => void; stop: () => void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => clearTimeout(timer);
+  const heard = () => {
+    stop();
+    timer = setTimeout(onSilence, SILENCE_LIMIT_MS);
+  };
+  heard();
+  return { heard, stop };
+}
 
 /**
  * Incremental parser for a `text/event-stream` body: feed it text as it
@@ -159,19 +212,23 @@ export class SseParser {
   private buffer = '';
   private event = 'message';
   private data: string[] = [];
+  private id: string | undefined;
 
-  feed(chunk: string): Array<{ event: string; data: string }> {
+  feed(chunk: string): Array<{ event: string; data: string; id?: string }> {
     this.buffer += chunk;
-    const out: Array<{ event: string; data: string }> = [];
+    const out: Array<{ event: string; data: string; id?: string }> = [];
     let idx: number;
     while ((idx = this.buffer.indexOf('\n')) >= 0) {
       let line = this.buffer.slice(0, idx);
       this.buffer = this.buffer.slice(idx + 1);
       if (line.endsWith('\r')) line = line.slice(0, -1);
       if (line === '') {
-        if (this.data.length) out.push({ event: this.event, data: this.data.join('\n') });
+        if (this.data.length) {
+          out.push({ event: this.event, data: this.data.join('\n'), ...(this.id !== undefined ? { id: this.id } : {}) });
+        }
         this.event = 'message';
         this.data = [];
+        this.id = undefined;
         continue;
       }
       if (line.startsWith(':')) continue;
@@ -181,7 +238,8 @@ export class SseParser {
       if (value.startsWith(' ')) value = value.slice(1);
       if (field === 'event') this.event = value;
       else if (field === 'data') this.data.push(value);
-      // `id` and `retry` carry nothing this client needs.
+      else if (field === 'id') this.id = value;
+      // `retry` carries nothing this client needs.
     }
     return out;
   }
@@ -203,7 +261,8 @@ export class RealtimeClient {
   }
 
   /**
-   * Subscribe to data changes. Reconnects automatically with backoff.
+   * Subscribe to data changes. Reconnects automatically with backoff and then receives what it missed in between;
+   * when that is no longer available, `onWarning` is called with the code `replay_gap`: reload what you show.
    *
    * @example
    * const sub = bf.realtime.subscribe(
@@ -224,22 +283,14 @@ export class RealtimeClient {
 
     const handle = this.openStream({ channels, ...(filters?.length ? { filters } : {}) }, (event, data) => {
       if (event === 'warning') {
-        if (!options.onWarning) return;
-        try {
-          options.onWarning(JSON.parse(data) as RealtimeWarning);
-        } catch {
-          // Malformed frame — skip.
-        }
+        const warning = parseFrame(data) as RealtimeWarning | undefined;
+        if (options.onWarning && warning) deliver(options.onWarning, warning);
         return;
       }
       if (event !== 'data_change') return;
-      try {
-        const change = JSON.parse(data) as RealtimeChangePayload<T>;
-        if (wantedEvent !== '*' && change.type !== wantedEvent) return;
-        callback(change);
-      } catch {
-        // Malformed frame — skip.
-      }
+      const change = parseFrame(data) as RealtimeChangePayload<T> | undefined;
+      if (!change || (wantedEvent !== '*' && change.type !== wantedEvent)) return;
+      deliver(callback, change);
     });
 
     return { unsubscribe: () => handle.close() };
@@ -303,6 +354,7 @@ export class RealtimeClient {
     if (params.presence) q.set('presence', params.presence);
     if (params.presenceMeta) q.set('presence_meta', JSON.stringify(params.presenceMeta));
     for (const f of params.filters ?? []) q.append('filter', f);
+    if (params.lastEventId) q.set('last_event_id', params.lastEventId);
     if (opts.ticket) q.set('ticket', opts.ticket);
     else if (opts.token) q.set('access_token', opts.token);
     return `${this.apiUrl}/api/realtime/v1/stream?${q.toString()}`;
@@ -362,6 +414,7 @@ export class RealtimeClient {
 
     let disposed = false;
     let source: EventSourceLike | null = null;
+    const resume = new ResumePoint(params.lastEventId);
     let retryMs = RETRY_MIN_MS;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -373,11 +426,12 @@ export class RealtimeClient {
       // the token as before.
       const ticket = token ? await this.fetchTicket(token) : null;
       if (disposed) return;
-      const url = this.buildStreamUrl(params, { keyInUrl: true, token: ticket ? null : token, ticket });
+      const url = this.buildStreamUrl({ ...params, lastEventId: resume.current }, { keyInUrl: true, token: ticket ? null : token, ticket });
       source = new EventSourceCtor(url);
       for (const name of FRAME_EVENTS) {
         source.addEventListener(name, (raw) => {
           retryMs = RETRY_MIN_MS;
+          resume.seen(name, raw.data, raw.lastEventId);
           onFrame(name, raw.data);
         });
       }
@@ -399,12 +453,13 @@ export class RealtimeClient {
         if (retryTimer) clearTimeout(retryTimer);
         source?.close();
       },
+      lastEventId: () => resume.current,
     };
   }
 
   private openFetchStream(params: RealtimeStreamParams, onFrame: FrameHandler): RealtimeStreamHandle {
     const fetchImpl = (this.fetchImpl ?? globalThis.fetch) as typeof globalThis.fetch;
-    const url = this.buildStreamUrl(params, { keyInUrl: false, token: null });
+    const resume = new ResumePoint(params.lastEventId);
     let disposed = false;
     let controller: AbortController | null = null;
     let retryMs = RETRY_MIN_MS;
@@ -413,17 +468,30 @@ export class RealtimeClient {
 
     const run = async () => {
       while (!disposed) {
-        controller = new AbortController();
+        const attempt = new AbortController();
+        controller = attempt;
+        const watch = silenceWatch(() => attempt.abort());
         try {
           const headers: Record<string, string> = { apikey: this.apiKey, Accept: 'text/event-stream' };
           const token = this.tokenAccessor();
           if (token) headers['Authorization'] = `Bearer ${token}`;
-          const res = await fetchImpl(url, { headers, signal: controller.signal });
+          // In the query, not as a header: a header would add a CORS preflight that older servers do not allow.
+          const url = this.buildStreamUrl({ ...params, lastEventId: resume.current }, { keyInUrl: false, token: null });
+          const res = await fetchImpl(url, { headers, signal: attempt.signal });
           if (!res.ok || !res.body) throw new Error(`stream failed with status ${res.status}`);
           retryMs = RETRY_MIN_MS;
-          await this.readSse(res.body, onFrame);
+          await this.readSse(
+            res.body,
+            (frame) => {
+              resume.seen(frame.event, frame.data, frame.id);
+              onFrame(frame.event, frame.data);
+            },
+            watch.heard,
+          );
         } catch {
-          // Connection lost or refused — fall through to the retry wait.
+          // Connection lost, silent or refused — fall through to the retry wait.
+        } finally {
+          watch.stop();
         }
         if (disposed) return;
         await new Promise<void>((resolve) => {
@@ -442,10 +510,15 @@ export class RealtimeClient {
         controller?.abort();
         wake?.();
       },
+      lastEventId: () => resume.current,
     };
   }
 
-  private async readSse(body: ReadableStream<Uint8Array>, onFrame: FrameHandler): Promise<void> {
+  private async readSse(
+    body: ReadableStream<Uint8Array>,
+    onFrame: (frame: { event: string; data: string; id?: string }) => void,
+    heard: () => void,
+  ): Promise<void> {
     const reader = body.getReader();
     const decoder = new TextDecoder();
     const parser = new SseParser();
@@ -453,8 +526,9 @@ export class RealtimeClient {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
+        heard();
         for (const frame of parser.feed(decoder.decode(value, { stream: true }))) {
-          onFrame(frame.event, frame.data);
+          onFrame(frame);
         }
       }
     } finally {
@@ -496,6 +570,8 @@ export class RealtimeChannel {
   private readonly changeListeners: ChangeListener[] = [];
   private readonly warningListeners: Array<(w: RealtimeWarning) => void> = [];
   private streamSource: RealtimeSource | undefined;
+  /** Ids of messages this object sent without `echo`: a reconnect replays them, and they are not for the sender. */
+  private readonly ownMessages = new Set<string>();
 
   constructor(
     private readonly client: RealtimeClient,
@@ -573,7 +649,7 @@ export class RealtimeChannel {
     this.presenceKey = this.presenceKey ?? 'auto';
     if (meta !== undefined) this.presenceMeta = meta;
     if (this.subscribed) {
-      this.reopen();
+      this.reopen(true);
       await this.subscribe();
     }
   }
@@ -584,7 +660,7 @@ export class RealtimeChannel {
     this.presenceMeta = undefined;
     this.members.clear();
     if (this.subscribed) {
-      this.reopen();
+      this.reopen(true);
       await this.subscribe();
     }
   }
@@ -598,9 +674,15 @@ export class RealtimeChannel {
    * Send a message to the other subscribers of this channel. The sender's own
    * connection does not receive it unless `echo` is set.
    */
-  send(message: { event: string; payload?: unknown }, opts: { echo?: boolean } = {}): Promise<{ eventId: string }> {
+  async send(message: { event: string; payload?: unknown }, opts: { echo?: boolean } = {}): Promise<{ eventId: string }> {
     const from = opts.echo ? undefined : this.subscriptionId ?? undefined;
-    return this.client.broadcast(this.name, message.event, message.payload ?? null, from);
+    const sent = await this.client.broadcast(this.name, message.event, message.payload ?? null, from);
+    if (from && sent.eventId) {
+      this.ownMessages.add(sent.eventId);
+      // As many as the server keeps for a replay.
+      if (this.ownMessages.size > 500) this.ownMessages.delete(this.ownMessages.values().next().value as string);
+    }
+    return sent;
   }
 
   /** Channels this object listens to on the wire. */
@@ -610,28 +692,31 @@ export class RealtimeChannel {
     return [...set];
   }
 
-  private open(): void {
+  private open(lastEventId?: string): void {
     if (this.handle) return;
     this.handle = this.client.openStream(
-      { channels: this.channels(), presence: this.presenceKey, presenceMeta: this.presenceMeta },
+      {
+        channels: this.channels(),
+        presence: this.presenceKey,
+        presenceMeta: this.presenceMeta,
+        ...(lastEventId ? { lastEventId } : {}),
+      },
       (event, data) => this.onFrame(event, data),
     );
   }
 
-  private reopen(): void {
+  /** `resume`: the same channels again, so go on where the old stream stood; a new table starts from now. */
+  private reopen(resume = false): void {
+    const lastEventId = resume ? this.handle?.lastEventId?.() : undefined;
     this.handle?.close();
     this.handle = null;
     this.subscriptionId = null;
-    this.open();
+    this.open(lastEventId);
   }
 
   private onFrame(event: string, data: string): void {
-    let parsed: any;
-    try {
-      parsed = JSON.parse(data);
-    } catch {
-      return;
-    }
+    const parsed = parseFrame(data);
+    if (parsed === undefined) return;
     switch (event) {
       case 'ready': {
         this.subscriptionId = typeof parsed?.subscriptionId === 'string' ? parsed.subscriptionId : null;
@@ -645,13 +730,13 @@ export class RealtimeChannel {
         return;
       }
       case 'warning': {
-        for (const cb of this.warningListeners) cb(parsed as RealtimeWarning);
+        for (const cb of this.warningListeners) deliver(cb, parsed as RealtimeWarning);
         return;
       }
       case 'broadcast': {
         const msg = parsed as RealtimeBroadcastMessage;
-        if (msg.channel !== this.name) return;
-        for (const l of this.broadcastListeners) if (!l.event || l.event === msg.event) l.cb(msg);
+        if (msg.channel !== this.name || this.ownMessages.has(msg.eventId)) return;
+        for (const l of this.broadcastListeners) if (!l.event || l.event === msg.event) deliver(l.cb, msg);
         return;
       }
       case 'presence': {
@@ -659,14 +744,14 @@ export class RealtimeChannel {
         // Presence is kept per wire channel; this object's room is its broadcast channel.
         if (ev.channel !== `broadcast:${this.name}`) return;
         this.reducePresence(ev);
-        for (const l of this.presenceListeners) if (l.event === ev.type) l.cb(ev);
+        for (const l of this.presenceListeners) if (l.event === ev.type) deliver(l.cb, ev);
         return;
       }
       case 'data_change': {
         const change = parsed as RealtimeChangePayload;
         const channel = `${change.kind}:${change.entity}`;
         for (const l of this.changeListeners) {
-          if (l.channel === channel && (l.event === '*' || l.event === change.type)) l.cb(change);
+          if (l.channel === channel && (l.event === '*' || l.event === change.type)) deliver(l.cb, change);
         }
         return;
       }

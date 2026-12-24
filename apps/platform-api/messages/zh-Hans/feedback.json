@@ -1,0 +1,13 @@
+{
+  "update": {
+    "subject": "你的反馈有新进展：{title}",
+    "title": "你的反馈有新进展",
+    "comment": "评论",
+    "open": "打开你的反馈",
+    "commented": "{name} 发表了评论。",
+    "statusChanged": "状态已从“{from, select, OPEN {待处理} IN_PROGRESS {处理中} AWAITING_REPLY {等待回复} DONE {已完成} CLOSED {已关闭} other {其他状态}}”变更为“{to, select, OPEN {待处理} IN_PROGRESS {处理中} AWAITING_REPLY {等待回复} DONE {已完成} CLOSED {已关闭} other {其他状态}}”。",
+    "replyNeeded": "需要你回复后我们才能继续。",
+    "edited": "{name} 编辑了标题或描述。",
+    "autoClosed": "此条反馈在标记为已完成 3 天后已自动关闭。回复即可重新打开。"
+  }
+}

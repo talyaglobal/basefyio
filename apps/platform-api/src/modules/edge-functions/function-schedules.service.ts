@@ -10,6 +10,7 @@ import { FunctionLimitsService } from './function-limits';
 import { FunctionsGatewayService } from './functions-gateway.service';
 import { FunctionAlertsService } from './function-alerts.service';
 import { auditFunctions } from './functions-audit';
+import { coded } from '../../common/errors/coded';
 
 // cron-parser is a CommonJS module; require() avoids esModuleInterop issues (as in flows.service.ts).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -213,13 +214,13 @@ export class FunctionSchedulesService {
   private async fn(projectId: string, rawSlug: string): Promise<{ id: string }> {
     const slug = validateSlug(rawSlug);
     const fn = await this.prisma.edgeFunction.findFirst({ where: { projectId, slug, deletedAt: null }, select: { id: true } });
-    if (!fn) throw new NotFoundException('Function not found');
+    if (!fn) throw new NotFoundException(coded('FUNCTION_NOT_FOUND', 'Function not found'));
     return fn;
   }
 
   private async row(projectId: string, functionId: string, id: string) {
     const r = typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? await this.prisma.edgeFunctionSchedule.findFirst({ where: { id, projectId, functionId } }) : null;
-    if (!r) throw new NotFoundException('Schedule not found');
+    if (!r) throw new NotFoundException(coded('FUNCTION_SCHEDULE_NOT_FOUND', 'Schedule not found'));
     return r;
   }
 
@@ -325,7 +326,21 @@ export class FunctionSchedulesService {
         }
         // The next slot after now, at least the plan's minimum away.
         const floor = new Date(now.getTime() + (minMinutes.get(s.projectId)! - 1) * 60_000);
-        const next = nextRun(s.cron, floor, s.timezone);
+        let next: Date;
+        try {
+          next = nextRun(s.cron, floor, s.timezone);
+        } catch (err) {
+          // Its timetable cannot be read any more: this one schedule stops with a reason. Thrown on, it would end the
+          // tick for every project after it, again every minute.
+          this.logger.warn(`Schedule ${s.id} has no next run ("${s.cron}", ${s.timezone}): ${(err as Error)?.message ?? err}`);
+          await this.prisma.edgeFunctionSchedule
+            .updateMany({
+              where: { id: s.id, nextRunAt: s.nextRunAt },
+              data: { nextRunAt: null, retryAt: null, attempt: 0, lastStatus: 'error', lastError: 'The next run could not be worked out from this timetable. Save the schedule again to restart it.' },
+            })
+            .catch(() => undefined);
+          continue;
+        }
         if (used >= SCHEDULES_PER_PROJECT_PER_TICK) {
           await this.prisma.edgeFunctionSchedule
             .updateMany({ where: { id: s.id, nextRunAt: s.nextRunAt }, data: { nextRunAt: next, lastStatus: 'deferred' } })

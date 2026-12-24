@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { roleAllows } from '../teams/role-permissions';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
 import { ipInAny, MAX_ALLOWED_CIDRS, parseCidrList } from './cidr';
+import { coded, codedBody } from '../../common/errors/coded';
 
 /** Private, loopback, link-local and shared-address ranges: never a customer's public address. */
 const PRIVATE_RANGES = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10'];
@@ -64,7 +65,7 @@ export class NetworkRestrictionsService {
       throw new BadRequestException('tlsRequired must be true or false');
     }
     const parsed = parseCidrList(body.allowedCidrs ?? []);
-    if (parsed.error) throw new BadRequestException(`allowedCidrs: ${parsed.error}`);
+    if (parsed.error) throw new BadRequestException(coded('NETWORK_CIDR_INVALID', `allowedCidrs: ${parsed.error}`, { reason: parsed.error, ...parsed.problem }));
 
     // An omitted tlsRequired keeps the stored value (the dashboard omits it while the platform enforces TLS).
     const tlsRequired =
@@ -74,13 +75,12 @@ export class NetworkRestrictionsService {
 
     // A list that would shut the person out of their own database is refused unless they say they mean it.
     if (body.enabled && parsed.cidrs.length > 0 && callerIp && !ipInAny(callerIp, parsed.cidrs) && body.confirmLockout !== true) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'would_lock_out',
-        message: ipInAny(callerIp, PRIVATE_RANGES)
-          ? 'We could not read your public address: the request reached the platform through an internal proxy. Make sure your own public address (for example the one shown by "what is my IP") is in this list, or confirm that you want to lock yourself out.'
-          : `Your current address (${callerIp}) is not in this list. Add it, or confirm that you want to lock yourself out.`,
-      });
+      throw new BadRequestException(codedBody(
+        ipInAny(callerIp, PRIVATE_RANGES)
+          ? coded('NETWORK_ADDRESS_UNKNOWN', 'We could not read your public address: the request reached the platform through an internal proxy. Make sure your own public address (for example the one shown by "what is my IP") is in this list, or confirm that you want to lock yourself out.')
+          : coded('NETWORK_WOULD_LOCK_OUT', `Your current address (${callerIp}) is not in this list. Add it, or confirm that you want to lock yourself out.`, { address: callerIp }),
+        { statusCode: 400, error: 'would_lock_out' },
+      ));
     }
 
     const row = await this.prisma.projectNetworkRestriction.upsert({
@@ -149,13 +149,13 @@ export class NetworkRestrictionsService {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = project.teamId
       ? await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } } })
       : null;
-    if (!member) throw new ForbiddenException("Not a member of this project's team");
+    if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
     if (manage && !(await roleAllows(this.prisma, project.teamId, member.role, 'canResetDbPassword'))) {
-      throw new ForbiddenException("Your role cannot change this project's network access (it needs the credentials permission)");
+      throw new ForbiddenException(coded('NETWORK_ROLE', 'Your role cannot change this project\'s network access (it needs the "Reset database password" permission)'));
     }
   }
 }

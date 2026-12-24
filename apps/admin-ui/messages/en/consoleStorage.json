@@ -1,0 +1,50 @@
+{
+  "title": "Storage",
+  "loadFailed": "Could not load storage",
+  "measureStarted": "Measuring every bucket — this can take a few minutes",
+  "measureRunning": "A measurement is already running",
+  "measureFailed": "Could not start the measurement",
+  "summary": "{size} in {buckets, plural, one {{bucketsText} bucket} other {{bucketsText} buckets}} · {objects, plural, one {{objectsText} object} other {{objectsText} objects}} · measured {ago} (every 6 hours)",
+  "notMeasured": "No full measurement yet",
+  "measuring": "Measuring…",
+  "measureNow": "Measure now",
+  "category": {
+    "project": {
+      "label": "Live projects",
+      "hint": "Active and deactivated projects"
+    },
+    "deleted_project": {
+      "label": "Deleted projects",
+      "hint": "Left behind by deleted projects (reclaimable)"
+    },
+    "backups": {
+      "label": "Backups",
+      "hint": "Point-in-time recovery archive, auto-backups"
+    },
+    "platform": {
+      "label": "Platform",
+      "hint": "Exports, imports, feedback attachments"
+    },
+    "orphan": {
+      "label": "No owner",
+      "hint": "Matches no project and is not a platform bucket"
+    }
+  },
+  "allBuckets": "All buckets",
+  "listSummary": "{count, plural, one {# bucket} other {# buckets}} · {size}",
+  "searchPlaceholder": "Search bucket, project or organization…",
+  "searchLabel": "Search buckets",
+  "showAll": "Show all",
+  "empty": "The inventory is empty until a full storage pass has run. Use “Measure now”.",
+  "columns": {
+    "bucket": "Bucket",
+    "owner": "Owner",
+    "objects": "Objects",
+    "size": "Size",
+    "created": "Created"
+  },
+  "noMatchQuery": "No buckets match “{query}”.",
+  "noMatchFilter": "No buckets match this filter.",
+  "noOwningProject": "No owning project",
+  "showMore": "Show {count} more ({left} left)"
+}

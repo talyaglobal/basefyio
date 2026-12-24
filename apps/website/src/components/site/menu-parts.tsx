@@ -1,13 +1,14 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/ui/badge";
 import { cx } from "@/ui/cx";
 import type { ServiceState } from "@/ui/status-pill";
 import type { ShellStatus } from "./shell-data";
 
-/** The gold "Hiring" label beside Careers, shown only when at least one posting is published. */
-export function HiringBadge() {
+/** The gold label beside Careers (shell.hiring), shown only when at least one posting is published. */
+export function HiringBadge({ children }: { children: ReactNode }) {
   return (
     <Badge tone="gold" shape="pill">
-      Hiring
+      {children}
     </Badge>
   );
 }

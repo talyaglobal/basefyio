@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "Data API 사용",
+    "help": "프로젝트 API 키로 public 스키마의 테이블을 REST로 제공합니다. 끄면 REST 엔드포인트가 403을 반환하며 대시보드, SQL 편집기, 인증, 스토리지는 계속 작동합니다."
+  },
+  "autoGrantNewTables": {
+    "label": "새 테이블에 API 접근 자동 허용",
+    "help": "public 스키마의 새 테이블은 anon 역할(읽기 전용)과 authenticated 역할(읽기/쓰기)에 권한이 부여되어 API 키로 접근할 수 있습니다(행 수준 보안은 계속 적용). 기존 테이블의 권한은 그대로입니다.",
+    "recommendation": "끄고 접근을 직접 관리하는 것을 권장합니다."
+  },
+  "rlsOnNewTables": {
+    "label": "새 테이블에 행 수준 보안 켜기",
+    "help": "public 스키마의 모든 새 테이블은 행 수준 보안이 켜진 상태로 생성되어, 정책을 추가하기 전에는 API 키로 어떤 행도 읽을 수 없습니다."
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | basefyio-Doku",
+    "documentation": "Dokumentation",
+    "description": "basefyio-Dokumentation: eigene SQL-Datenbank je Projekt, NoSQL Data Engine, Authentifizierung, Speicher, REST-API, SDK, CLI und Self-Hosting-Anleitungen."
+  },
+  "bar": {
+    "sections": "Bereiche der Dokumentation"
+  },
+  "tree": {
+    "tabPages": "Seiten: {tab}",
+    "allPages": "Seiten der Dokumentation"
+  },
+  "drawer": {
+    "open": "Seiten",
+    "label": "Menü der Dokumentation",
+    "closeMenu": "Menü der Dokumentation schließen",
+    "title": "Dokumentation",
+    "close": "Schließen"
+  },
+  "search": {
+    "open": "Doku-Suche",
+    "closeSearch": "Suche schließen",
+    "title": "Dokumentation durchsuchen",
+    "placeholder": "Alle Doku-Seiten durchsuchen",
+    "close": "Schließen",
+    "failed": "Der Suchindex wurde nicht geladen. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "loading": "Index wird geladen…",
+    "hint": "Geben Sie ein Wort ein: eine Methode, eine Route, eine Fehlermeldung.",
+    "noMatch": "Keine Seite erwähnt „{query}“.",
+    "corrected": "Nichts zu „{query}“. Ergebnisse für „{corrected}“ werden angezeigt.",
+    "results": "Ergebnisse",
+    "toMove": "{keys} zum Navigieren",
+    "toOpen": "{keys} zum Öffnen",
+    "toClose": "{keys} zum Schließen"
+  },
+  "copyMarkdown": {
+    "copy": "Als Markdown kopieren",
+    "copied": "Kopiert",
+    "failed": "Kopierfehler",
+    "copiedStatus": "Die Seite liegt als Markdown in der Zwischenablage.",
+    "failedStatus": "Kopieren nicht möglich: Öffnen Sie die Markdown-Version und kopieren Sie sie von dort."
+  },
+  "toc": {
+    "title": "Auf dieser Seite"
+  },
+  "page": {
+    "helpful": "War diese Seite hilfreich? Sagen Sie uns, was fehlte oder falsch war: <feedback></feedback>.",
+    "pager": "Vorherige und nächste Seite",
+    "previous": "Zurück · {group}",
+    "next": "Weiter · {group}"
+  },
+  "heading": {
+    "link": "Link zu diesem Abschnitt: {title}"
+  },
+  "codeTabs": {
+    "label": "Sprache"
+  },
+  "template": {
+    "secret": "Secret",
+    "required": "Pflicht",
+    "purpose": "Zweck",
+    "yes": "Ja",
+    "no": "Nein",
+    "noSecrets": "Diese Vorlage benötigt keine Secrets.",
+    "authMode": "Anmeldemodus: <code>{mode}</code>. Aus der Vorlage erstellen, erforderliche Secrets setzen und deployen:"
+  }
+}

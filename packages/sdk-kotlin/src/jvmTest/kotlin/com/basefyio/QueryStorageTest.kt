@@ -66,6 +66,27 @@ class QueryTest {
         assertNull(fake.requests[2].header("Prefer"))
     }
 
+    @Test fun selectAfterAWriteNamesTheColumnsItReturns() = test {
+        fake.json("[]")
+        val c = fake.client()
+        c.from("t").insert(mapOf("a" to 1), returning = false).select("id").execute()
+        c.from("t").update(mapOf("a" to 1)).eq("id", 7).select("id").execute()
+        c.from("t").delete().eq("id", 7).select().execute()
+        assertEquals(listOf("POST select=id", "PATCH select=id&id=eq.7", "DELETE id=eq.7"), fake.requests.map { "${it.method} ${it.url.encodedQuery}" })
+        assertEquals(setOf<String?>("return=representation"), fake.requests.map { it.header("Prefer") }.toSet())
+    }
+
+    @Test fun aLimitOnAnUpdateOrDeleteIsRefused() = test {
+        fake.json("[]")
+        val c = fake.client()
+        for (q in listOf(c.from("t").delete().eq("a", 1).limit(1), c.from("t").update(mapOf("a" to 1)).eq("a", 1).range(0, 1))) {
+            assertFailsWith<BasefyioException> { q.execute() }
+        }
+        assertTrue(fake.requests.isEmpty())
+        c.from("t").update(mapOf("a" to 1)).eq("id", 1).single().execute()
+        assertEquals(1, fake.requests.size)
+    }
+
     @Test fun rangeAndSingle() {
         val c = fake.client()
         assertEquals("10", c.from("t").range(10, 19).params.toMap()["limit"])
@@ -90,6 +111,14 @@ class StorageTest {
         assertTrue(text.contains("filename=\"photo.png\""))
         assertTrue(text.contains("PNGDATA"))
         assertEquals("me/photo.png", res["path"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun everyUploadHasItsOwnBoundaryAndACleanFileName() = test {
+        fake.json("""{"path":"x"}""")
+        val b = fake.client().storage().from("b")
+        repeat(2) { b.upload("a\r\nX: \"1\".txt", byteArrayOf(1)) }
+        assertTrue(fake.requests[0].contentType != fake.requests[1].contentType)
+        assertTrue(fake.last.body.decodeToString().contains("filename=\"aX: 1.txt\"\r\n"))
     }
 
     @Test fun listDownloadRemoveAndSignedUrlCallTheDocumentedRoutes() = test {

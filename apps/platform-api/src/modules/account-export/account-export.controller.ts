@@ -6,6 +6,7 @@ import { RateLimit, RateLimitGuard } from '../../common/guards/rate-limit.guard'
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { RequestWithTraceId } from '../../common/middleware/trace-id.middleware';
 import { AccountExportService } from './account-export.service';
+import { sendStream } from '../../common/utils/send-stream';
 
 export class RequestAccountExportDto {
   @IsOptional()
@@ -15,12 +16,12 @@ export class RequestAccountExportDto {
 
   @IsOptional()
   @IsString()
-  @Matches(/^\d{6,8}$/, { message: 'code must be the 6 to 8 digit code from your authenticator' })
+  @Matches(/^\d{6,8}$/, { message: 'code must be the 6 to 8 digit code from your authenticator', context: { code: 'AUTHENTICATOR_CODE_FORMAT' } })
   code?: string;
 
   @IsOptional()
   @IsString()
-  @Matches(/^\d{6}$/, { message: 'emailCode must be the 6 digit code from the e-mail' })
+  @Matches(/^\d{6}$/, { message: 'emailCode must be the 6 digit code from the e-mail', context: { code: 'EMAIL_CODE_FORMAT' } })
   emailCode?: string;
 }
 
@@ -75,7 +76,6 @@ export class AccountExportController {
     res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
     res.setHeader('Cache-Control', 'no-store');
     if (file.stat?.size != null) res.setHeader('Content-Length', String(file.stat.size));
-    file.stream.on('error', () => res.destroy());
-    file.stream.pipe(res);
+    sendStream(res, file.stream);
   }
 }

@@ -1,0 +1,32 @@
+{
+  "dialog": {
+    "title": "Mover {name} a la papelera",
+    "description": "{hours, plural, one {El proyecto deja de funcionar al instante y permanece en la papelera # hora. Hasta entonces, el propietario del equipo puede restaurarlo desde Proyectos → Papelera; después se elimina de forma permanente con todos sus datos.} many {El proyecto deja de funcionar al instante y permanece en la papelera # de horas. Hasta entonces, el propietario del equipo puede restaurarlo desde Proyectos → Papelera; después se elimina de forma permanente con todos sus datos.} other {El proyecto deja de funcionar al instante y permanece en la papelera # horas. Hasta entonces, el propietario del equipo puede restaurarlo desde Proyectos → Papelera; después se elimina de forma permanente con todos sus datos.}}",
+    "warning": "{hours, plural, one {Después de # hora en la papelera, la base de datos, los archivos, los usuarios y los ajustes de {name} no se pueden recuperar.} many {Después de # de horas en la papelera, la base de datos, los archivos, los usuarios y los ajustes de {name} no se pueden recuperar.} other {Después de # horas en la papelera, la base de datos, los archivos, los usuarios y los ajustes de {name} no se pueden recuperar.}}",
+    "branches": "{count, plural, one {# rama preview se mueve a la papelera con él:} many {# de ramas preview se mueven a la papelera con él:} other {# ramas preview se mueven a la papelera con él:}}",
+    "branchesNote": "Restaurar el proyecto más adelante no las recupera; cada rama se restaura por separado.",
+    "why": "¿Por qué lo eliminas? (opcional)",
+    "details": "Cualquier otra cosa que quieras contarnos",
+    "detailsPlaceholder": "Cualquier otra cosa que quieras contarnos (opcional)",
+    "typeName": "Escribe <strong>{name}</strong> para confirmar.",
+    "namePlaceholder": "Nombre del proyecto",
+    "cancel": "Cancelar",
+    "confirm": "Mover a la papelera",
+    "moving": "Moviendo…",
+    "moved": "«{name}» se movió a la papelera",
+    "failed": "No se pudo mover el proyecto a la papelera"
+  },
+  "reasons": {
+    "performance": "El rendimiento o la fiabilidad no son suficientes.",
+    "trust": "Perdí la confianza en la empresa o en su rumbo.",
+    "exploring": "Solo estaba explorando, o era un proyecto personal o de estudiante.",
+    "cancelled": "Mi proyecto se canceló o quedó en pausa.",
+    "support": "La atención al cliente que recibí no me convenció.",
+    "pricing_unpredictable": "Los precios son impredecibles y difíciles de presupuestar.",
+    "too_expensive": "Demasiado caro",
+    "missing_feature": "A basefyio le falta una función concreta que necesito.",
+    "company_closed": "Mi empresa cerró o fue adquirida.",
+    "difficult": "Me resultó difícil de usar o para desarrollar con él.",
+    "none": "Ninguna de las anteriores"
+  }
+}

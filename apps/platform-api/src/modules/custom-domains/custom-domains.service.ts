@@ -20,6 +20,8 @@ import { DomainKind, validateHostname, verificationRecordName, verificationRecor
 import { ManifestOptions, objectName, renderManifestText } from './manifests';
 import { CUSTOM_DOMAIN_PLAN_MESSAGE, customDomainEntitlement } from './plan-gate';
 import { DomainProvisioner, KubernetesProvisioner, ManualProvisioner } from './provisioner';
+import { coded } from '../../common/errors/coded';
+import { textCode, type TextCode } from '../../common/text-codes/text-codes';
 
 export interface CustomDomainConfig {
   enabled: boolean;
@@ -60,6 +62,8 @@ export interface CustomDomainView {
   lastCheck: { txt: boolean; route: boolean; detail?: string } | null;
   lastCheckedAt: string | null;
   lastError: string | null;
+  /** What `lastError` says, for the dashboard's own text; null for the message of another program. */
+  lastErrorCode: TextCode | null;
   verifiedAt: string | null;
   activatedAt: string | null;
   createdAt: string;
@@ -108,6 +112,9 @@ export const STALE_CLAIM_HOURS = 24;
 export const VERIFY_COOLDOWN_MS = 10_000;
 /** A cluster object younger than this is never swept: its row may be committing right now. */
 export const ORPHAN_MIN_AGE_MS = 10 * 60_000;
+
+/** Domains read at once by the background pass. */
+const RECONCILE_PAGE = 200;
 
 @Injectable()
 export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
@@ -164,7 +171,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private assertEnabled(): void {
-    if (!this.cfg.enabled) throw new NotFoundException('Custom domains are not available on this deployment');
+    if (!this.cfg.enabled) throw new NotFoundException(coded('CUSTOM_DOMAIN_NOT_AVAILABLE', 'Custom domains are not available on this deployment'));
   }
 
   // ---------------------------------------------------------------- reads
@@ -213,11 +220,11 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       reservedZones: this.reservedZones(),
       platformSuffix: this.cfg.platformSuffix || undefined,
     });
-    if (!parsed.ok) throw new BadRequestException(parsed.error);
+    if (!parsed.ok) throw new BadRequestException(parsed.refusal);
 
     const count = await this.prisma.projectCustomDomain.count({ where: { projectId } });
     if (count >= this.cfg.maxPerProject) {
-      throw new BadRequestException(`A project can have at most ${this.cfg.maxPerProject} custom domains.`);
+      throw new BadRequestException(coded('CUSTOM_DOMAIN_LIMIT', `A project can have at most ${this.cfg.maxPerProject} custom domains.`, { max: this.cfg.maxPerProject }));
     }
     if (parsed.kind === 'platform') {
       // A platform name needs no proof of ownership, so a project holds only a few of them.
@@ -226,8 +233,8 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       if (held >= cap) {
         throw new BadRequestException(
           cap === 1
-            ? `A project can have one name under ${this.cfg.platformSuffix}. Remove the current one to choose another.`
-            : `A project can have at most ${cap} names under ${this.cfg.platformSuffix}.`,
+            ? coded('CUSTOM_DOMAIN_SUBDOMAIN_ONE', `A project can have one name under ${this.cfg.platformSuffix}. Remove the current one to choose another.`, { suffix: this.cfg.platformSuffix })
+            : coded('CUSTOM_DOMAIN_SUBDOMAIN_LIMIT', `A project can have at most ${cap} names under ${this.cfg.platformSuffix}.`, { max: cap, suffix: this.cfg.platformSuffix }),
         );
       }
     }
@@ -235,7 +242,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
     const taken = (await this.prisma.projectCustomDomain.findUnique({ where: { hostname: parsed.hostname } })) as Row | null;
     if (taken && !(await this.releaseStaleClaim(taken, projectId))) {
       // Same answer whether the other owner is this project or another one's, so names cannot be probed.
-      throw new ConflictException(`${parsed.hostname} is already in use.`);
+      throw new ConflictException(coded('CUSTOM_DOMAIN_IN_USE', `${parsed.hostname} is already in use.`, { hostname: parsed.hostname }));
     }
 
     let row: Row;
@@ -252,7 +259,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
         },
       })) as Row;
     } catch (err: any) {
-      if (err?.code === 'P2002') throw new ConflictException(`${parsed.hostname} is already in use.`);
+      if (err?.code === 'P2002') throw new ConflictException(coded('CUSTOM_DOMAIN_IN_USE', `${parsed.hostname} is already in use.`, { hostname: parsed.hostname }));
       throw err;
     }
     await this.audit(projectId, userId, 'custom_domain.add', row, `Custom domain ${row.hostname} added`);
@@ -305,7 +312,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
     await this.access(projectId, userId, true);
     const row = await this.find(projectId, domainId);
     if (row.status === 'pending_dns' || row.status === 'failed') {
-      throw new BadRequestException('The domain is not verified yet.');
+      throw new BadRequestException(coded('CUSTOM_DOMAIN_NOT_VERIFIED', 'The domain is not verified yet.'));
     }
     return { yaml: renderManifestText(this.manifestInput(row), this.manifestOptions()) };
   }
@@ -383,12 +390,28 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
 
   /** Background pass over every domain that is still moving (CUSTOM_DOMAINS_RECONCILE_SECONDS). */
   async reconcileAll(): Promise<void> {
-    const rows = (await this.prisma.projectCustomDomain.findMany({
-      where: { status: { in: ['pending_dns', 'verified', 'issuing'] } },
-      take: 200,
-      orderBy: { updatedAt: 'asc' },
-      include: { project: { select: { teamId: true } } },
-    })) as Array<Row & { project: { teamId: string | null } }>;
+    // Page by page over all of them: a domain that waits for an operator never changes, so a fixed number of
+    // the least recently changed ones would be the same rows on every pass and newer domains would never be checked.
+    let after = '';
+    for (;;) {
+      const rows = (await this.prisma.projectCustomDomain.findMany({
+        where: { status: { in: ['pending_dns', 'verified', 'issuing'] }, id: { gt: after } },
+        take: RECONCILE_PAGE,
+        orderBy: { id: 'asc' },
+        include: { project: { select: { teamId: true } } },
+      })) as Array<Row & { project: { teamId: string | null } }>;
+      await this.advanceAll(rows);
+      if (rows.length < RECONCILE_PAGE) break;
+      after = rows[rows.length - 1].id;
+    }
+    try {
+      await this.sweepOrphans();
+    } catch (err: any) {
+      this.logger.warn(`custom domain orphan sweep skipped: ${err?.message ?? err}`);
+    }
+  }
+
+  private async advanceAll(rows: Array<Row & { project: { teamId: string | null } }>): Promise<void> {
     for (const r of rows) {
       try {
         const before = r.status;
@@ -399,11 +422,6 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       } catch (err: any) {
         this.logger.warn(`custom domain ${r.hostname} not advanced: ${err?.message ?? err}`);
       }
-    }
-    try {
-      await this.sweepOrphans();
-    } catch (err: any) {
-      this.logger.warn(`custom domain orphan sweep skipped: ${err?.message ?? err}`);
     }
   }
 
@@ -512,7 +530,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
 
   private async find(projectId: string, domainId: string): Promise<Row> {
     const row = await this.prisma.projectCustomDomain.findFirst({ where: { id: domainId, projectId } });
-    if (!row) throw new NotFoundException('Domain not found');
+    if (!row) throw new NotFoundException(coded('CUSTOM_DOMAIN_NOT_FOUND', 'Domain not found'));
     return row as Row;
   }
 
@@ -548,6 +566,7 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       lastCheck: (r.lastCheck as any) ?? null,
       lastCheckedAt: r.lastCheckedAt?.toISOString() ?? null,
       lastError: r.lastError,
+      lastErrorCode: textCode(r.lastError),
       verifiedAt: r.verifiedAt?.toISOString() ?? null,
       activatedAt: r.activatedAt?.toISOString() ?? null,
       createdAt: r.createdAt.toISOString(),
@@ -568,14 +587,14 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       where: { id: projectId, status: { not: 'DELETED' } },
       select: { teamId: true },
     });
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
     const member = project.teamId
       ? await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: project.teamId, userId } } })
       : null;
-    if (!member) throw new ForbiddenException("Not a member of this project's team");
+    if (!member) throw new ForbiddenException(coded('NOT_PROJECT_TEAM_MEMBER', "Not a member of this project's team"));
     const canManage = await roleAllows(this.prisma, project.teamId, member.role, MANAGE_PERMISSION as any);
     if (manage && !canManage) {
-      throw new ForbiddenException("Your role cannot change this project's domains (it needs the credentials permission)");
+      throw new ForbiddenException(coded('CUSTOM_DOMAIN_ROLE', 'Your role cannot change this project\'s domains (it needs the "Reset database password" permission)'));
     }
     return { teamId: project.teamId, canManage };
   }

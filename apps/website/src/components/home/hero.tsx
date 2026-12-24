@@ -1,8 +1,11 @@
 import { ChevronRight } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Translator } from "@/i18n/translator";
 import { externalLinkProps } from "@/lib/external-link";
 import { Partners } from "./partners";
 import { padVersion } from "@/lib/version-format";
-import NextLink from "next/link";
+import { cappedCount } from "@/lib/plan-count";
+import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { GITHUB_URL } from "@/components/site/nav";
 import { statusUrl } from "@/lib/public-hosts";
 import { formatPlanBytes, formatPlanCount, formatPlanPrice, type ChangelogEntry, type PublicPlan } from "@/lib/platform-data";
@@ -32,28 +35,24 @@ export interface HeroProps {
 }
 
 /** The words of the status pill, from the summary's overall state; neutral when there is no summary. */
-export function serviceState(status: PublicStatus | null): { state: ServiceState; label: string } {
+export function serviceState(status: PublicStatus | null, t: Translator<"home.status">): { state: ServiceState; label: string } {
   switch (status?.overall) {
     case "operational":
-      return { state: "operational", label: "All systems operational" };
+      return { state: "operational", label: t("operational") };
     case "degraded":
-      return { state: "degraded", label: "Some systems degraded" };
+      return { state: "degraded", label: t("degraded") };
     case "down":
-      return { state: "outage", label: "Some systems down" };
+      return { state: "outage", label: t("down") };
     default:
-      return { state: "unknown", label: "Status unavailable" };
+      return { state: "unknown", label: t("unknown") };
   }
 }
 
-/** One slide of the hero slider: a real capture of the live dashboard in its own window, and what it means for a customer. */
-interface Slide {
-  id: string;
-  label: string;
-  shot: ShotName;
-  alt: string;
-  title: string;
-  text: string;
-}
+/**
+ * One slide of the hero slider: a real capture of the live dashboard in its own window, and what it
+ * means for a customer. Its words are home.hero.slides.<id>; `name` is a tab label that no language translates.
+ */
+type Slide = { shot: ShotName } & ({ id: "table" | "auth" | "storage" | "realtime" | "backup" | "advisors"; name?: never } | { id: "sql" | "rest"; name: string });
 
 /*
  * The slides, in the order a customer meets the product: the data first, then who may reach it,
@@ -61,86 +60,41 @@ interface Slide {
  * (scripts/evidence/shots.mjs); the words say only what the page in the picture does.
  */
 const SLIDES: Slide[] = [
-  {
-    id: "table",
-    label: "Tables",
-    shot: "tables",
-    alt: "The table editor of the sample project todo-app, with the rows of its todos table.",
-    title: "Your data as a table",
-    text: "Browse, edit and add rows like a spreadsheet. Underneath it is a real SQL database.",
-  },
-  {
-    id: "sql",
-    label: "SQL",
-    shot: "sql",
-    alt: "The SQL editor of the sample project todo-app with a query and its result.",
-    title: "Full SQL, right in the browser",
-    text: "Write a query, run it and read the result. No client to install, no connection to set up.",
-  },
-  {
-    id: "rest",
-    label: "REST API",
-    shot: "rest",
-    alt: "The REST API page of the sample project todo-app with a request and its response.",
-    title: "An API for every table",
-    text: "Each table is readable and writable over REST the moment you create it. Nothing to build or deploy.",
-  },
-  {
-    id: "auth",
-    label: "Auth",
-    shot: "auth",
-    alt: "The sign-in providers page of the sample project todo-app, with Google, Microsoft, Apple, GitHub and GitLab.",
-    title: "Sign-in built in",
-    text: "Users, sessions and social providers come with every project. Switch a provider on and your app can use it.",
-  },
-  {
-    id: "storage",
-    label: "Storage",
-    shot: "storage",
-    alt: "A storage bucket of the sample project todo-app with three uploaded files.",
-    title: "Files next to your data",
-    text: "Keep uploads in buckets, private or public, and share a file with a link when you need to.",
-  },
-  {
-    id: "realtime",
-    label: "Realtime",
-    shot: "realtime",
-    alt: "The realtime page of the sample project todo-app, with the todos table switched on and the live events view.",
-    title: "Changes as they happen",
-    text: "Switch a table on and your app hears every insert, update and delete, with row-level security applied.",
-  },
-  {
-    id: "backup",
-    label: "Backups",
-    shot: "backup",
-    alt: "The backup and export page of the sample project todo-app, with backup health and the export options.",
-    title: "Backups you can restore",
-    text: "Nightly backups are copied off the server, and you can export your database, users and files whenever you like.",
-  },
-  {
-    id: "advisors",
-    label: "Advisors",
-    shot: "advisors",
-    alt: "The advisors page of the sample project todo-app, with a security finding and its suggested fix.",
-    title: "Checks before problems start",
-    text: "Advisors read your schema for security and speed issues and hand you the SQL to fix each one.",
-  },
+  { id: "table", shot: "tables" },
+  { id: "sql", shot: "sql", name: "SQL" },
+  { id: "rest", shot: "rest", name: "REST API" },
+  { id: "auth", shot: "auth" },
+  { id: "storage", shot: "storage" },
+  { id: "realtime", shot: "realtime" },
+  { id: "backup", shot: "backup" },
+  { id: "advisors", shot: "advisors" },
 ];
 
 /** A real capture of the live dashboard (scripts/evidence/shots.mjs), in its own window, with its caption. */
-function SlideView({ slide }: { slide: Slide }) {
+function SlideView({ slide, t }: { slide: Slide; t: Translator<"home.hero"> }) {
   return (
     <figure className="m-0">
       <Window bare>
         {/* A fixed frame, so the stage keeps its height from slide to slide; a taller capture is cropped at the foot. */}
-        <ProductShot name={slide.shot} alt={slide.alt} className="aspect-[2208/1012]" />
+        <ProductShot name={slide.shot} alt={t(`slides.${slide.id}.alt`)} className="aspect-[2208/1012]" />
       </Window>
       <figcaption className="mx-auto mt-4 min-h-[9rem] max-w-[64ch] text-center sm:min-h-[6.5rem] md:mt-5 md:min-h-[5.5rem]">
-        <p className="text-lead font-semibold text-stage-foreground">{slide.title}</p>
-        <p className="mt-1 text-pretty text-body text-stage-muted">{slide.text}</p>
+        <p className="text-lead font-semibold text-stage-foreground">{t(`slides.${slide.id}.title`)}</p>
+        <p className="mt-1 text-pretty text-body text-stage-muted">{t(`slides.${slide.id}.text`)}</p>
       </figcaption>
     </figure>
   );
+}
+
+/** The Free plan in a sentence. A plan without a project limit cannot be counted, so it has its own message. */
+function freePlanLine(plan: PublicPlan, t: Translator<"home.hero">, pricing: Translator<"pricing">, locale: string): string {
+  const price = formatPlanPrice(plan.priceMonthly, locale);
+  const database = formatPlanBytes(plan.maxDbSizeBytes, pricing, locale);
+  const projects = formatPlanCount(plan.maxProjects, pricing, locale);
+  const count = cappedCount(projects, plan.maxProjects);
+  return count === null
+    ? t("freePlanUncapped", { price, projects, database })
+    : t("freePlan", { price, projects: count, database });
 }
 
 const stageLink =
@@ -157,13 +111,16 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
   const buildVersion = process.env.NEXT_PUBLIC_RELEASE_VERSION;
   const versionValue = padVersion(release?.version ?? buildVersion ?? "");
   const versionHref = release ? `${changelogUrl}/${release.slug}` : changelogUrl;
-  const live = serviceState(status);
+  const t = await getTranslations("home.hero");
+  const common = await getTranslations("home.common");
+  const pricing = await getTranslations("pricing");
+  const live = serviceState(status, await getTranslations("home.status"));
 
   const views = heroShotsReady()
-    ? SLIDES.filter((s) => hasShot(s.shot)).map((s) => ({ id: s.id, label: s.label, content: <SlideView slide={s} /> }))
+    ? SLIDES.filter((s) => hasShot(s.shot)).map((s) => ({ id: s.id, label: s.name === undefined ? t(`slides.${s.id}.label`) : s.name, content: <SlideView slide={s} t={t} /> }))
     : [
-        { id: "table", label: "Table editor", content: <TableEditorView /> },
-        { id: "sql", label: "SQL editor", content: await SqlEditorView() },
+        { id: "table", label: t("views.table"), content: <TableEditorView /> },
+        { id: "sql", label: t("views.sql"), content: await SqlEditorView() },
         { id: "rest", label: "REST API", content: await RestView({ apiUrl: getPublicApiUrl() }) },
       ];
 
@@ -171,7 +128,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
     <Section rule={false} className="pb-16 pt-10 md:pb-24 md:pt-16" data-home-section="hero" aria-labelledby="home-title">
       <Container className="flex flex-col">
         {release?.version ? (
-          <NextLink
+          <LocaleLink
             href={`${changelogUrl}/${release.slug}`}
             className="mb-6 inline-flex h-8 max-w-full items-center gap-2 self-start rounded-[10px] border border-border bg-background pl-1.5 pr-2.5 text-body-sm text-muted-foreground shadow-soft-sm transition-colors duration-fast ease-site hover:border-border-strong hover:text-foreground md:mb-8"
           >
@@ -180,34 +137,32 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             </span>
             <span className="min-w-0 truncate">{release.title}</span>
             <ChevronRight aria-hidden="true" size={14} strokeWidth={1.75} className="shrink-0" />
-          </NextLink>
+          </LocaleLink>
         ) : null}
 
-        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:gap-10">
-          <div className="flex flex-col gap-6 md:gap-8 lg:col-span-7">
+        {/* From lg on two rows: the action beside the title's first line, the Free plan on the first line of the lead. */}
+        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:gap-x-10 lg:gap-y-8">
+          <div className="flex flex-col gap-6 md:gap-8 lg:contents">
             <h1
               id="home-title"
-              className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none"
+              className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none lg:col-span-7 lg:row-start-1"
             >
-              Every project gets <span className="text-brand-text md:block">its own SQL database</span>
+              {/* In Chinese the accent is a line of its own on a phone too: run on, it breaks inside a word. */}
+              {t.rich("title", { accent: (words) => <span className="text-brand-text md:block [&:lang(zh)]:block">{words}</span> })}
             </h1>
-            <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead">
-              With a REST API, sign-in, file storage, realtime, document stores and vector search on top. Use the hosted
-              service, or run the same code on your own servers.
+            <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead lg:col-span-7 lg:row-start-2 lg:self-baseline">
+              {t("lead")}
             </p>
           </div>
-          {/* Right column: the install command with the one action beside it, then the Free plan in a sentence. */}
-          <div className="flex flex-col gap-4 lg:col-span-5 lg:justify-end lg:pb-1">
-            <div className="flex flex-col gap-3 sm:flex-row lg:max-xl:flex-col">
-              <CommandPill command="npm install basefyio-js" shape="control" className="min-w-0 sm:flex-1 lg:max-xl:flex-none" />
+          <div className="flex flex-col gap-4 lg:contents">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:col-span-5 lg:row-start-1 lg:self-start lg:pt-2 lg:max-xl:flex-col lg:max-xl:flex-nowrap">
+              <CommandPill command="npm install basefyio-js" shape="control" className="min-w-0 sm:flex-auto lg:max-xl:flex-none" />
               <Button href={signupUrl} variant="primary" size="lg">
-                Start a project
+                {common("start")}
               </Button>
             </div>
-            <p className="text-body text-muted-foreground">
-              {freePlan
-                ? `Free plan: ${formatPlanPrice(freePlan.priceMonthly)}, ${formatPlanCount(freePlan.maxProjects)} projects, ${formatPlanBytes(freePlan.maxDbSizeBytes)} database. No card needed.`
-                : "The Free plan needs no card."}
+            <p className="text-body text-muted-foreground lg:col-span-5 lg:row-start-2 lg:self-baseline">
+              {freePlan ? freePlanLine(freePlan, t, pricing, await getLocale()) : t("freePlanNoCard")}
             </p>
           </div>
         </div>
@@ -217,7 +172,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
         <Stage className="flex flex-col">
           <div className={heroShotsReady() ? "px-3 py-4 sm:px-6 md:px-10 md:pb-8 md:pt-8" : "h-[21rem] overflow-hidden px-3 pt-4 sm:px-6 md:h-[31rem] md:px-10 md:pt-8 lg:h-[33rem]"}>
             <Tabs
-              label="Features of a sample project"
+              label={t("tabsLabel")}
               items={views}
               variant="pill"
               tone="stage"
@@ -231,17 +186,25 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             <StatusPill tone="stage" state={live.state} label={live.label} href={statusUrl()} />
             {versionValue ? (
               <span className="whitespace-nowrap">
-                Version{" "}
-                <a href={versionHref} className={stageLink}>
-                  {versionValue}
-                </a>
+                {t.rich("version", {
+                  version: versionValue,
+                  link: (words) => (
+                    <LocaleAnchor href={versionHref} className={stageLink}>
+                      {words}
+                    </LocaleAnchor>
+                  ),
+                })}
               </span>
             ) : null}
-            <span className="whitespace-nowrap">
-              Licence{" "}
-              <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} {...externalLinkProps(GITHUB_URL)} className={stageLink}>
-                AGPL-3.0 server, MIT clients
-              </a>
+            {/* May wrap on a phone: a longer language does not fit on one line there. */}
+            <span className="whitespace-nowrap max-sm:whitespace-normal">
+              {t.rich("licence", {
+                link: (words) => (
+                  <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} {...externalLinkProps(GITHUB_URL)} className={stageLink}>
+                    {words}
+                  </a>
+                ),
+              })}
             </span>
           </div>
         </Stage>

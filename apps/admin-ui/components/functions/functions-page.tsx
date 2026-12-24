@@ -4,6 +4,7 @@ import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Loader2, Plus, Zap } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -26,9 +27,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { formatDateTime } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 import { packTarGz, textToBytes } from '@/lib/functions-archive';
 import {
-  AUTH_MODE_LABEL,
   cliNewSnippet,
   slugProblem,
   type EdgeFunction,
@@ -49,16 +50,18 @@ export function FunctionsPage({ projectId }: { projectId: string }) {
 }
 
 function FunctionsList({ projectId }: { projectId: string }) {
+  const t = useTranslations('functions');
+  const tErrors = useTranslations('errors');
   const [items, setItems] = useState<EdgeFunction[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ cause: unknown } | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
     try {
       setItems(await api.functions.list(projectId));
-    } catch (e: any) {
-      setError(e?.message || 'Could not load functions.');
+    } catch (e) {
+      setError({ cause: e });
       setItems((prev) => prev ?? []);
     }
   }, [projectId]);
@@ -71,17 +74,17 @@ function FunctionsList({ projectId }: { projectId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Functions"
-        description="Server-side TypeScript that runs on demand at your project's own address."
+        title={t('list.title')}
+        description={t('list.description')}
         actions={
           <Button onClick={() => setCreateOpen(true)}>
-            <Plus aria-hidden /> New function
+            <Plus aria-hidden /> {t('list.new')}
           </Button>
         }
       />
       {error && (
-        <Alert variant="danger" title="Could not load functions." action={<Button size="sm" variant="outline" onClick={() => void load()}>Retry</Button>}>
-          {error}
+        <Alert variant="danger" title={t('list.loadFailed')} action={<Button size="sm" variant="outline" onClick={() => void load()}>{t('list.retry')}</Button>}>
+          {errorText(error.cause, tErrors, { fallback: t('list.loadFailed') })}
         </Alert>
       )}
       {items === null ? (
@@ -89,23 +92,23 @@ function FunctionsList({ projectId }: { projectId: string }) {
       ) : items.length === 0 ? (
         <EmptyState
           icon={Zap}
-          title="No functions yet"
-          description="Write one in your editor and deploy it from the command line, or create one here."
+          title={t('list.emptyTitle')}
+          description={t('list.emptyDescription')}
         >
           <div className="w-full max-w-md text-left">
             <CodeBlock code={cliNewSnippet('hello')} lang="shell" />
           </div>
-          <Button onClick={() => setCreateOpen(true)}>Create in the editor</Button>
+          <Button onClick={() => setCreateOpen(true)}>{t('list.createInEditor')}</Button>
         </EmptyState>
       ) : (
-        <DataTable caption="Functions of this project">
+        <DataTable caption={t('list.caption')}>
             <thead className="border-b bg-muted/50 text-caption text-muted-foreground">
               <tr>
-                <th scope="col" className="px-3 py-2 font-medium">Name</th>
-                <th scope="col" className="px-3 py-2 font-medium">Status</th>
-                <th scope="col" className="px-3 py-2 font-medium">Access</th>
-                <th scope="col" className="px-3 py-2 font-medium">Version</th>
-                <th scope="col" className="px-3 py-2 font-medium">Updated</th>
+                <th scope="col" className="px-3 py-2 font-medium">{t('list.name')}</th>
+                <th scope="col" className="px-3 py-2 font-medium">{t('list.status')}</th>
+                <th scope="col" className="px-3 py-2 font-medium">{t('list.access')}</th>
+                <th scope="col" className="px-3 py-2 font-medium">{t('list.version')}</th>
+                <th scope="col" className="px-3 py-2 font-medium">{t('list.updated')}</th>
               </tr>
             </thead>
             <tbody>
@@ -121,11 +124,11 @@ function FunctionsList({ projectId }: { projectId: string }) {
                     {fn.name && fn.name !== fn.slug && <span className="ml-2 text-muted-foreground">{fn.name}</span>}
                   </td>
                   <td className="px-3 py-2">
-                    <Badge variant={fn.enabled ? 'success' : 'neutral'}>{fn.enabled ? 'Enabled' : 'Disabled'}</Badge>
+                    <Badge variant={fn.enabled ? 'success' : 'neutral'}>{fn.enabled ? t('list.enabled') : t('list.disabled')}</Badge>
                   </td>
-                  <td className="px-3 py-2">{AUTH_MODE_LABEL[fn.authMode] ?? fn.authMode}</td>
-                  <td className="px-3 py-2">{fn.activeVersion != null ? `v${fn.activeVersion}` : 'Not deployed'}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{formatDateTime(fn.updatedAt)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{t.has(`authMode.${fn.authMode}.label`) ? t(`authMode.${fn.authMode}.label`) : fn.authMode}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{fn.activeVersion != null ? `v${fn.activeVersion}` : t('list.notDeployed')}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{formatDateTime(fn.updatedAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -155,13 +158,16 @@ function CreateFunctionDialog({
   onOpenChange: (open: boolean) => void;
   existing: string[];
 }) {
+  const t = useTranslations('functions');
+  const tErrors = useTranslations('errors');
+  const tProblems = useTranslations('functions.problems');
   const router = useRouter();
   const [slug, setSlug] = useState('');
   const [busy, setBusy] = useState(false);
   const [templateId, setTemplateId] = useState('hello');
   const [touched, setTouched] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const problem = slugProblem(slug) ?? (existing.includes(slug) ? `A function named "${slug}" already exists.` : null);
+  const [createError, setCreateError] = useState<{ cause: unknown } | null>(null);
+  const problem = slugProblem(slug, tProblems) ?? (existing.includes(slug) ? t('create.exists', { slug }) : null);
 
   useEffect(() => {
     if (open) {
@@ -185,13 +191,12 @@ function CreateFunctionDialog({
       // The function exists once created; the first version is the chosen template, built like any deploy.
       const archive = await packTarGz(template.files.map((f) => ({ path: f.path, data: textToBytes(f.content) })));
       await api.functions.deploy(projectId, slug, archive);
-      toast.success(`Function ${slug} created`);
+      toast.success(t('create.created', { slug }));
       router.push(`/dashboard/projects/${projectId}/functions/${encodeURIComponent(slug)}`);
-    } catch (err: any) {
+    } catch (err) {
       // Shown inside the dialog: a toast alone can sit behind the overlay or other popups and go unseen.
-      const message = err?.message || 'Could not create the function.';
-      setCreateError(message);
-      toast.error(message);
+      setCreateError({ cause: err });
+      toast.error(errorText(err, tErrors, { fallback: t('create.failed') }));
       setBusy(false);
     }
   }
@@ -201,18 +206,18 @@ function CreateFunctionDialog({
       <DialogContent>
         <form onSubmit={create} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>New function</DialogTitle>
+            <DialogTitle>{t('create.title')}</DialogTitle>
             <DialogDescription>
-              It starts from a template you can change in the Code tab. The name is part of its address and cannot be changed later.
+              {t('create.description')}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="fn-slug">Name</Label>
+            <Label htmlFor="fn-slug">{t('create.name')}</Label>
             <Input
               id="fn-slug"
               value={slug}
               onChange={(e) => setSlug(e.target.value.trim().toLowerCase())}
-              placeholder="e.g. hello"
+              placeholder={t('create.namePlaceholder')}
               autoComplete="off"
               spellCheck={false}
               aria-invalid={touched && !!problem}
@@ -220,21 +225,21 @@ function CreateFunctionDialog({
               autoFocus
             />
             <p id="fn-slug-help" className={touched && problem ? 'text-sm text-danger-text' : 'text-sm text-muted-foreground'}>
-              {touched && problem ? problem : 'Lower-case letters, digits, "-" and "_".'}
+              {touched && problem ? problem : t('create.nameHelp')}
             </p>
           </div>
           <TemplatePicker id="fn-template" value={templateId} onChange={setTemplateId} />
           {createError && (
-            <Alert variant="danger" title="Could not create the function.">
-              {createError}
+            <Alert variant="danger" title={t('create.failed')}>
+              {errorText(createError.cause, tErrors, { fallback: t('create.failed') })}
             </Alert>
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-              Cancel
+              {t('create.cancel')}
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy && <Loader2 className="animate-spin" aria-hidden />} Create
+              {busy && <Loader2 className="animate-spin" aria-hidden />} {t('create.submit')}
             </Button>
           </DialogFooter>
         </form>

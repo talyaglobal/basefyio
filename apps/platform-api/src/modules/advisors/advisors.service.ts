@@ -24,7 +24,14 @@ export interface AdvisorReport {
   counts: AdvisorCounts;
   findings: AdvisorFinding[];
   /** Rules that could not run (timeout, missing privilege); the rest of the report still holds. */
-  skippedRules: { ruleId: string; reason: string }[];
+  skippedRules: SkippedRule[];
+}
+
+/** `code` says why in a word: `TIMED_OUT`, or `FAILED` with the database's own message in `reason`. */
+export interface SkippedRule {
+  ruleId: string;
+  reason: string;
+  code: 'TIMED_OUT' | 'FAILED';
 }
 
 /** Per rule; a catalog query that needs longer is skipped rather than load the shared server. */
@@ -68,7 +75,7 @@ export class AdvisorsService {
         ...report,
         skippedRules: [
           ...report.skippedRules,
-          { ruleId: AUTH_BRUTE_FORCE_DISABLED, reason: String(e?.message ?? 'failed').slice(0, 200) },
+          { ruleId: AUTH_BRUTE_FORCE_DISABLED, reason: String(e?.message ?? 'failed').slice(0, 200), code: 'FAILED' as const },
         ],
       };
     }
@@ -91,7 +98,7 @@ export class AdvisorsService {
         ...report,
         skippedRules: [
           ...report.skippedRules,
-          { ruleId: PRIVATE_BUCKET_NO_RULE, reason: String(e?.message ?? 'failed').slice(0, 200) },
+          { ruleId: PRIVATE_BUCKET_NO_RULE, reason: String(e?.message ?? 'failed').slice(0, 200), code: 'FAILED' as const },
         ],
       };
     }
@@ -149,9 +156,11 @@ export async function runRules(client: PoolClient, rules: readonly AdvisorRule[]
         await client.query('RELEASE SAVEPOINT advisor_rule');
       } catch (e: any) {
         await client.query('ROLLBACK TO SAVEPOINT advisor_rule');
+        const timedOut = e?.code === '57014';
         skippedRules.push({
           ruleId: rule.id,
-          reason: e?.code === '57014' ? 'timed out' : String(e?.message ?? 'failed').slice(0, 200),
+          reason: timedOut ? 'timed out' : String(e?.message ?? 'failed').slice(0, 200),
+          code: timedOut ? 'TIMED_OUT' : 'FAILED',
         });
       }
     }

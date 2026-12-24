@@ -99,6 +99,26 @@ def test_unknown_operator_is_rejected(client):
         client.from_("t").select().filter("a", "bogus", 1)
 
 
+def test_select_after_a_write_names_the_columns_it_returns(client, recorder):
+    client.from_("t").insert({"a": 1}, returning="minimal").select("id").execute()
+    client.from_("t").update({"a": 1}).eq("id", 7).select("id").execute()
+    client.from_("t").delete().eq("id", 7).select().execute()
+    assert [(r.method, r.url.query.decode()) for r in recorder.requests] == [
+        ("POST", "select=id"),
+        ("PATCH", "select=id&id=eq.7"),
+        ("DELETE", "id=eq.7"),
+    ]
+    assert {r.headers["prefer"] for r in recorder.requests} == {"return=representation"}
+
+
+def test_a_limit_on_an_update_or_delete_is_refused(client, recorder):
+    assert client.from_("t").delete().eq("a", 1).limit(1).execute().error is not None
+    assert client.from_("t").update({"a": 1}).eq("a", 1).range(0, 1).execute().error is not None
+    assert recorder.requests == []
+    assert client.from_("t").update({"a": 1}).eq("id", 1).single().execute().error is None
+    assert len(recorder.requests) == 1
+
+
 def test_text_search(client):
     params = client.from_("t").select().text_search("body", "cat & dog", type="wfts", config="english").to_params()
     assert params[1] == ("body", "wfts(english).cat & dog")
