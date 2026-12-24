@@ -54,6 +54,7 @@ export const TRANSLATED: Record<string, Record<string, string[]>> = {
     "release-5-25-0": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
     "release-5-25-1": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
     "release-5-26-0": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
+    "release-5-27-0": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
   },
   "compare": {
     "basefyio-vs-appwrite": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],

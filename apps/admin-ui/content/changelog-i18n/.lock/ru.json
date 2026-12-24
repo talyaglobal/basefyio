@@ -485,5 +485,15 @@
    "improved": "764f99d86d10",
    "fixed": "e32faa9e7589"
   }
+ },
+ "release-5-27-0": {
+  "source": "cb007176ed6e",
+  "translation": "9cc577342659",
+  "parts": {
+   "front matter: title": "0bd184a4981e",
+   "front matter: summary": "aa714a231dfc",
+   "new": "edd4579f2bb2",
+   "fixed": "34c27e052375"
+  }
  }
 }

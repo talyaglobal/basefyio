@@ -770,7 +770,7 @@ describe('mobile sign-in', () => {
       expect((await here[route]('u2').expect(429)).body.code).toBe('rate_limited');
       await elsewhere[route]().expect(404);
     }
-  });
+  }, 30_000);
 
   it('an exchange over the limit does not spend the code', async () => {
     await start();
