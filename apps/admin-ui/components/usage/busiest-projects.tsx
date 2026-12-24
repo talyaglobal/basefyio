@@ -29,7 +29,7 @@ export function BusiestProjects({ section, metric }: { section: Section<UsageHis
         description={data ? `${tUsage(`metric.${metric}`)} · ${tUsage(`range.${data.range}`)}` : '\u00a0'}
       />
       {!data ? (
-        <div role="status" aria-busy="true" className="space-y-1">
+        <div role="status" aria-busy="true">
           <span className="sr-only">{tUsage('loading')}</span>
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="flex h-10 items-center gap-4"><Skeleton className="h-3 w-40" /><Skeleton className="ml-auto h-3 w-16" /></div>

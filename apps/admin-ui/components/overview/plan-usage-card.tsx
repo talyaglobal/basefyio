@@ -54,6 +54,7 @@ export function PlanUsageCard({ section, onRetry }: { section: Section<PlanUsage
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="space-y-2"><div className="flex h-5 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-20" /></div><Skeleton className="h-2" /></div>
           ))}
+          <div className="h-9"><Skeleton className="h-3 w-52" /></div>
         </div>
       ) : (
         <>
