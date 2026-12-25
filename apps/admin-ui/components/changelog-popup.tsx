@@ -58,7 +58,8 @@ export function ChangelogPopup() {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // Asked again when the language changes: the entry's words come from the server in one language.
+  }, [locale]);
 
   function handleDismiss(e: React.MouseEvent) {
     e.preventDefault();
