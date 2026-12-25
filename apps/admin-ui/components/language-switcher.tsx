@@ -3,7 +3,7 @@
 // The language menu in its shapes. All of them render nothing while the surface has one
 // language, and list the native names only while open: a name on screen downloads the font subset of
 // its script (one visible Cyrillic or Devanagari label would do that on every page).
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Check, ChevronDown, Languages } from 'lucide-react';
@@ -19,21 +19,6 @@ const LanguageDropdown = dynamic(() => import('@/components/language-dropdown').
 /** A button that opens the list: the sign-in pages, the console and the account page. */
 export function LanguageSwitcher(props: LanguageDropdownProps) {
   return useLanguage().enabled.length < 2 ? null : <LanguageDropdown {...props} />;
-}
-
-/**
- * The compact button of the dashboard's top bar, before the element it is given (the divider beside the
- * account). It shares that element's place, so a bar with one language is exactly the bar without it.
- * Below md the bar has no room to spare and the account menu carries the choice.
- */
-export function HeaderLanguageSwitcher({ children }: { children: ReactNode }) {
-  if (useLanguage().enabled.length < 2) return children;
-  return (
-    <>
-      <LanguageSwitcher compact className="hidden md:inline-flex" />
-      {children}
-    </>
-  );
 }
 
 // The other rows of the account menu: full width, regular weight, small icons.

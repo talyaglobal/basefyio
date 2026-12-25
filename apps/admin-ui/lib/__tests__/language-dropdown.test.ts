@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EnabledLocalesContext } from '../../components/i18n-provider';
 import { LanguageDropdown, type LanguageDropdownProps } from '../../components/language-dropdown';
-import { HeaderLanguageSwitcher } from '../../components/language-switcher';
 
 const calls = vi.hoisted(() => ({ updateProfile: vi.fn(async () => ({})), refresh: vi.fn(), session: true }));
 
@@ -18,23 +17,12 @@ vi.mock('next-intl', () => ({
   NextIntlClientProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: calls.refresh }) }));
-// The menu is loaded on demand; here its place only has to show what it was given.
-vi.mock('next/dynamic', () => ({
-  default: () => (props: LanguageDropdownProps) =>
-    React.createElement('i', { 'data-menu': props.compact ? 'compact' : 'full', className: props.className }),
-}));
 vi.mock('@/lib/api', () => ({ api: { auth: { updateProfile: calls.updateProfile } } }));
 vi.mock('@/lib/auth', () => ({ hasSession: () => calls.session }));
 
 const withLocales = (enabled: string[], node: React.ReactNode) =>
   renderToStaticMarkup(
     React.createElement(EnabledLocalesContext.Provider, { value: enabled as never }, node),
-  );
-
-const bar = (enabled: string[]) =>
-  withLocales(
-    enabled,
-    React.createElement(HeaderLanguageSwitcher, null, React.createElement('span', { className: 'divider' })),
   );
 
 type Node = React.ReactElement<Record<string, unknown>>;
@@ -45,11 +33,11 @@ function find(node: unknown, prop: string): Node | undefined {
   return prop in element.props ? element : find(element.props.children, prop);
 }
 
-/** The compact menu as built for these languages: its markup and the element tree behind it. */
+/** The menu as built for these languages: its markup and the element tree behind it. */
 function dropdown(enabled: string[]) {
   let tree: unknown;
   function Probe() {
-    tree = LanguageDropdown({ compact: true });
+    tree = LanguageDropdown({});
     return tree as React.ReactElement;
   }
   const html = withLocales(enabled, React.createElement(Probe));
@@ -73,21 +61,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('the language control of the dashboard top bar', () => {
-  it('adds nothing while one language is switched on', () => {
-    expect(bar(['en'])).toBe('<span class="divider"></span>');
-  });
-
-  it('stands before the divider with several, from md up', () => {
-    expect(bar(['en', 'de'])).toBe('<i data-menu="compact" class="hidden md:inline-flex"></i><span class="divider"></span>');
-  });
-
-  it('shows the short code and is named after the current language, with the list closed', () => {
+describe('the language menu', () => {
+  it('is named after the current language, with the list closed', () => {
     const { html } = dropdown(['en', 'de']);
     expect(html).toContain('aria-label="current: English"');
     expect(html).toContain('aria-haspopup="menu"');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('<span>EN</span>');
     expect(html).not.toContain('Deutsch');
   });
 
