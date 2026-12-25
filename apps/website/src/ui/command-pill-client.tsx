@@ -51,11 +51,16 @@ export function CommandPillClient({ command, tone = "page", shape = "pill", clas
         <span
           aria-hidden="true"
           className={cx(
-            "inline-flex shrink-0 items-center gap-1.5 text-body-sm",
+            "inline-flex shrink-0 items-center text-body-sm",
             state === "copied" ? "text-brand-text" : stage ? "text-stage-muted group-hover:text-stage-foreground" : "text-muted-foreground group-hover:text-foreground",
           )}
         >
-          {state === "idle" ? null : <span>{words[state]}</span>}
+          {/* A label above the pill, out of the flow: a click changes no size, so nothing beside the pill moves. */}
+          {state === "idle" ? null : (
+            <span className={cx("absolute bottom-full right-0 z-10 mb-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 shadow-raised", stage ? "border-stage-muted/30 bg-stage-chip text-stage-foreground" : "border-border-strong bg-background")}>
+              {words[state]}
+            </span>
+          )}
           <Icon size={16} strokeWidth={1.5} />
         </span>
         <span className="sr-only">
