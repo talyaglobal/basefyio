@@ -189,11 +189,11 @@ test('from missing to locked to stale and back', (t) => {
   const FILE = 'apps/website/content/i18n/tr/docs/keys.mdx';
   const only = ['--only', 'content', '--locales', 'tr'];
 
-  assert.deepEqual(sourcePages(root).map((p) => `${p.kind}/${p.slug}`), ['docs/keys', 'changelog/new', 'learn/crud'], 'an entry from before 2026-12-23 is not translated');
+  assert.deepEqual(sourcePages(root).map((p) => `${p.kind}/${p.slug}`), ['docs/keys', 'changelog/old', 'changelog/new', 'learn/crud'], 'every changelog entry is translated, the old ones too');
   assert.equal(check(...only), 1);
   assert.equal(check(...only, '--structure-only'), 0, 'a missing translation is no error of structure');
   check(...only, '--missing', '--json');
-  assert.deepEqual(JSON.parse(out()).content.map((e) => [e.kind, e.slug, e.reason]).sort(), [['changelog', 'new', 'missing'], ['docs', 'keys', 'missing'], ['learn', 'crud', 'missing']]);
+  assert.deepEqual(JSON.parse(out()).content.map((e) => [e.kind, e.slug, e.reason]).sort(), [['changelog', 'new', 'missing'], ['changelog', 'old', 'missing'], ['docs', 'keys', 'missing'], ['learn', 'crud', 'missing']]);
 
   write(FILE, TR);
   assert.equal(check(...only, '--structure-only'), 1);
