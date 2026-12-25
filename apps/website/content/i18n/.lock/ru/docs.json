@@ -809,8 +809,8 @@
   }
  },
  "quickstart": {
-  "source": "bbd541b69611",
-  "translation": "25c1f5f44651",
+  "source": "aa6b5e3cdb77",
+  "translation": "fe5c42d82fe8",
   "parts": {
    "front matter: title": "43dcb95e1ac7",
    "front matter: heading": "43dcb95e1ac7",
@@ -823,7 +823,7 @@
    "#3-get-your-keys": "5429fc22fd36",
    "#4-read-it": "37e281a8a1c3",
    "#5-write-to-it": "4ce5df05559d",
-   "#dashboard-language": "431b471995ed",
+   "#dashboard-language": "c032ebb4abf9",
    "#next-steps": "a11ef9c898e3"
   }
  },

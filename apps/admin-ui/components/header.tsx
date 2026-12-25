@@ -44,7 +44,7 @@ import {
 import { onDemand } from '@/components/on-demand';
 import { BranchCrumb, ConnectButton } from '@/components/project-crumbs';
 import { errorText } from '@/lib/i18n/error-text';
-import { HeaderLanguageSwitcher, LanguageMenuItem } from '@/components/language-switcher';
+import { LanguageMenuItem } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { RootAlertsIndicator } from '@/components/root-alerts-on-demand';
@@ -689,9 +689,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         {profile?.role === 'ROOT' && <RootAlertsIndicator />}
         <NotificationsBell />
 
-        <HeaderLanguageSwitcher>
-          <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
-        </HeaderLanguageSwitcher>
+        <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
 
         <UserMenu
           user={user}
