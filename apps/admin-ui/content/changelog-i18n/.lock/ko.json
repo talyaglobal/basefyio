@@ -1,4 +1,4135 @@
 {
+ "import-data-wizard": {
+  "source": "267b4b756e37",
+  "translation": "a8655f897bb1",
+  "parts": {
+   "front matter: title": "dfaf975f438f",
+   "front matter: summary": "534f63f0f635",
+   "#start": "8f325a97a6ad",
+   "how-does-it-work": "32f5ed2395be",
+   "what-happens-if-a-record-already-exists": "b7183dcb65cb",
+   "dont-worry-about-large-files": "84d25931fc19"
+  }
+ },
+ "clean-duplicates": {
+  "source": "1f7cb5d359a8",
+  "translation": "cd81d5e9732b",
+  "parts": {
+   "front matter: title": "e0b4704f8cdb",
+   "front matter: summary": "c42ad4bc49a3",
+   "#start": "bcde4375e61d",
+   "how-to-use-it": "0aa8c3056917",
+   "things-to-know": "c3cfa3e0def5"
+  }
+ },
+ "realtime-notifications": {
+  "source": "aa6c3adfe786",
+  "translation": "a065b588ba9e",
+  "parts": {
+   "front matter: title": "693794f7f187",
+   "front matter: summary": "5fc789c1d70c",
+   "#start": "7819d7535fbf",
+   "which-events-trigger-real-time-notifications": "d06a935ab758",
+   "how-fast-is-it": "856d1130c187",
+   "what-if-something-goes-wrong": "c1087bfba232"
+  }
+ },
+ "team-wide-project-notifications": {
+  "source": "e610a562ff30",
+  "translation": "cfe88c90b811",
+  "parts": {
+   "front matter: title": "b2a3c607963d",
+   "front matter: summary": "5fe6c8befa65",
+   "#start": "ae2ceb866f62",
+   "details": "e089a2bd4518"
+  }
+ },
+ "ai-semantic-search": {
+  "source": "5c748f53c992",
+  "translation": "4b4b2f446754",
+  "parts": {
+   "front matter: title": "0006662ab0c7",
+   "front matter: summary": "6463c688570a",
+   "#start": "a6b378c88122",
+   "what-changed": "d560c5afe56c",
+   "1-semantic-search": "33ad4712d295",
+   "2-rag-the-ai-assistant-now-truly-knows-your-project": "662c60d27cee",
+   "3-smart-query-suggestions": "e7e99dc9cbcb",
+   "for-the-technically-curious": "8fda2e3a5f94",
+   "for-now": "cfe9be4ca92b"
+  }
+ },
+ "tenant-embeddings-api": {
+  "source": "811076724a45",
+  "translation": "9aaa106ef0de",
+  "parts": {
+   "front matter: title": "85948958afc9",
+   "front matter: summary": "ad1acc61f733",
+   "#start": "c8a157392086",
+   "whats-new": "8a8aee30d713",
+   "how-to-enable-it": "299df0e6604f",
+   "storing-embeddings": "62ad6b3e83ab",
+   "batch-storage": "c595e9cb961c",
+   "searching-embeddings": "91470bddbb5e",
+   "searching-from-the-browser": "7e4587d0c884",
+   "building-rag-with-this-api": "8f66a000497d",
+   "deleting-embeddings": "8c44418982c2",
+   "authentication-access-control": "b9bbd40f0fcd",
+   "technical-details": "a04da7581913",
+   "per-project-api-key": "adc5ae042317",
+   "disabling": "12ce18677c84"
+  }
+ },
+ "team-roles-permissions": {
+  "source": "6012f4a66c97",
+  "translation": "069beaef2932",
+  "parts": {
+   "front matter: title": "59bb2f20947e",
+   "front matter: summary": "a9feec2c4c22",
+   "#start": "e1e609cabafc",
+   "whats-new": "ada2656a23e8",
+   "three-roles-instead-of-two": "6a34c770976c",
+   "per-team-permission-matrix": "f29bb67a354f",
+   "sensible-defaults": "72ebf4b879b8",
+   "what-this-enables": "f693076daa4a",
+   "integration-access-control": "b8b5fb2a7149",
+   "technical-notes": "e7173760d954"
+  }
+ },
+ "performance-and-observability": {
+  "source": "9a7b4d8c3d99",
+  "translation": "1c93cc18da8f",
+  "parts": {
+   "front matter: title": "d3c8bcb33f97",
+   "front matter: summary": "c3ecc1ce5021",
+   "cli-performance": "1b69199a761e",
+   "keycloak-resilience": "4fc931ff93a8",
+   "management-observability": "4411aea66605",
+   "dashboard": "24389f2ba0db"
+  }
+ },
+ "basefyio-rebrand": {
+  "source": "5112d581fa6d",
+  "translation": "ec20ae2da31e",
+  "parts": {
+   "front matter: title": "f80090115f57",
+   "front matter: summary": "656f93d858c1",
+   "#start": "b214ef018dd8",
+   "what-changed": "00afaed120cf",
+   "new-domain": "08be3438205c",
+   "new-cli-command": "d6c50151a2e9",
+   "new-sdk-package": "3730b1c7d99c",
+   "updated-environment-variables": "e58ccb90ab16",
+   "what-didnt-change": "fad7a91a5fa7",
+   "migration-guide": "59754dfb2266"
+  }
+ },
+ "dashboard-realtime-and-ux": {
+  "source": "991fda7e6f1e",
+  "translation": "4ebe470f4f9a",
+  "parts": {
+   "front matter: title": "e103bcf40fa7",
+   "front matter: summary": "84beca7f79c3",
+   "real-time-everywhere": "b30fec7ebff4",
+   "table-editor-redesign": "ede4a9c61642",
+   "changelog-notification-popup": "027cb1233e50",
+   "import-modal-stability": "95a694106044",
+   "nosql-collections": "0af6cfe65dd3",
+   "other-improvements": "85bb1731b116"
+  }
+ },
+ "external-database-access": {
+  "source": "b52d31de5653",
+  "translation": "4943fd884253",
+  "parts": {
+   "front matter: title": "62603a8bf3ea",
+   "front matter: summary": "6f61293cea46",
+   "connect-from-anywhere": "bb7be7dc4510",
+   "how-to-connect": "6ea329c0600d",
+   "connection-page-improvements": "9e4e0afba025",
+   "new-documentation": "c762c0bcefef"
+  }
+ },
+ "in-app-confirm-dialogs": {
+  "source": "ffb8146b5ceb",
+  "translation": "084f7fff8e99",
+  "parts": {
+   "front matter: title": "16bf92ae3d99",
+   "front matter: summary": "02ad1c13bb38",
+   "in-app-confirmations-everywhere": "42f5be5c9e04"
+  }
+ },
+ "daily-auto-backups": {
+  "source": "f4827cbb1f91",
+  "translation": "c70fc0fc3a76",
+  "parts": {
+   "front matter: title": "e5691b536f91",
+   "front matter: summary": "2f223caa01a7",
+   "automatic-daily-backups": "add0f992863a",
+   "7-day-retention": "dc2ca510594d",
+   "restore-from-the-dashboard": "206c9ebdd92f"
+  }
+ },
+ "database-management": {
+  "source": "a85ae03f423c",
+  "translation": "b1411fb5639d",
+  "parts": {
+   "front matter: title": "22b00d0cbb5b",
+   "front matter: summary": "379bb0dd4bf4",
+   "new-database-tab": "89b2ce429f37",
+   "indexes": "b5cba940dc55",
+   "triggers": "daa3c0cba5ed",
+   "functions-instant-apis-rpc": "ef2212477cca",
+   "extensions": "d48fe209f132"
+  }
+ },
+ "nosql-query-editor": {
+  "source": "204aa8e62169",
+  "translation": "7839608ff248",
+  "parts": {
+   "front matter: title": "971c542611b6",
+   "front matter: summary": "99f4e7086e6b",
+   "js-query-mode": "c1c6622959db",
+   "aggregation-mode": "1f37c9832826",
+   "mongodb-engine-support": "12b15899eff3",
+   "saved-queries": "86b3bc57762a"
+  }
+ },
+ "realtime-data-changes": {
+  "source": "71aa07a7442a",
+  "translation": "c13b639fa575",
+  "parts": {
+   "front matter: title": "363afb09b09a",
+   "front matter: summary": "b55546d61035",
+   "subscribe-to-data-changes": "14170360188d",
+   "per-entity-opt-in": "438b0f8c5c4e",
+   "what-triggers-events": "7c513aac87be",
+   "docs": "fb5869e1b626"
+  }
+ },
+ "live-everywhere-and-feedback": {
+  "source": "cc438efc2cef",
+  "translation": "6bb4aa5f1933",
+  "parts": {
+   "front matter: title": "110fb31122c7",
+   "front matter: summary": "ff33e4f888ff",
+   "live-updates-across-the-whole-dashboard": "3a77b8941a64",
+   "edit-and-delete-feedback-comments": "58da2f755266",
+   "a-cleaner-cli-login": "21796708dfc0",
+   "reliability-fixes": "4991f97edf2e"
+  }
+ },
+ "auth-session-management": {
+  "source": "b6b7c0a1b473",
+  "translation": "b94dfb7a70cf",
+  "parts": {
+   "front matter: title": "2a111f65b2a2",
+   "front matter: summary": "da67505b843d",
+   "a-real-identity-console-for-every-project": "cfeaf42d0212",
+   "users-richer-list-per-user-detail-drawer": "76434c15ee1a",
+   "sessions-see-and-control-who-is-signed-in": "facb37d8aa3f",
+   "mfa-multi-factor-authentication-management": "e4f417849d25",
+   "policies-brute-force-protection-password-rules": "780edbb74242",
+   "quality-of-life": "4940887c1f19"
+  }
+ },
+ "app-builder-flows-migrations": {
+  "source": "f2b56999034b",
+  "translation": "c4dedad60f88",
+  "parts": {
+   "front matter: title": "679d3856ae5a",
+   "front matter: summary": "c953206c6ac6",
+   "app-builder-from-spreadsheet-to-a-real-backend": "f79cb438c5ca",
+   "flows-automation-on-a-queue": "9a58c9c8dae9",
+   "schema-migrations": "bb88db167d5a",
+   "security": "6640efdd966e",
+   "plan-entitlements": "88c2ba9c815c"
+  }
+ },
+ "api-tokens-and-deactivate": {
+  "source": "f03bada3471e",
+  "translation": "e54b153c4496",
+  "parts": {
+   "front matter: title": "51c429e683a0",
+   "front matter: summary": "6c96fe8b535d",
+   "api-tokens-let-your-agents-drive-your-account": "0a8ce6077127",
+   "deactivate-a-project-free-a-slot-without-deleting-data": "f3cbeb0989dc",
+   "a-dedicated-realtime-page": "69d5f111ef5b",
+   "tougher-authentication": "435227521d87"
+  }
+ },
+ "project-costs": {
+  "source": "267eac2fbbee",
+  "translation": "40a8ad03f846",
+  "parts": {
+   "front matter: title": "48b9a97bcf04",
+   "front matter: summary": "d728d6bd2fee",
+   "see-what-each-project-costs": "1205b215d3f0",
+   "behind-the-scenes": "8ace241333f6"
+  }
+ },
+ "organizations-docs-status": {
+  "source": "050b8e7ab1e1",
+  "translation": "9b77b5f27355",
+  "parts": {
+   "front matter: title": "068a7cb663ac",
+   "front matter: summary": "1959bc204931",
+   "organizations": "66b23fdb70ed",
+   "documentation": "5f89539d826e",
+   "status-page": "a34204226af4",
+   "also": "a94ef2d5fd06"
+  }
+ },
+ "release-2-9-2": {
+  "source": "bef6b976d646",
+  "translation": "b288b76adde1",
+  "parts": {
+   "front matter: title": "30652ba7e2a9",
+   "front matter: summary": "cdf448f14036",
+   "what-changed": "d6f2e6f1ae54"
+  }
+ },
+ "release-2-9-3": {
+  "source": "5473286f07d0",
+  "translation": "d4151b45a0cc",
+  "parts": {
+   "front matter: title": "c3ac94931f4f",
+   "front matter: summary": "4b09fe932d70",
+   "what-changed": "0a3cb4565c43"
+  }
+ },
+ "release-2-9-4": {
+  "source": "7cc7e633eda4",
+  "translation": "b6fc7dccc550",
+  "parts": {
+   "front matter: title": "cca35cdc3dc6",
+   "front matter: summary": "62c52ca46306",
+   "what-changed": "448908ad68fa"
+  }
+ },
+ "release-2-9-5": {
+  "source": "fd5ad291d894",
+  "translation": "7d1685c7cccd",
+  "parts": {
+   "front matter: title": "f3f973dad947",
+   "front matter: summary": "53c25b20bc8b",
+   "what-changed": "71aba1aaea6f"
+  }
+ },
+ "release-2-9-6": {
+  "source": "c20ee424bd63",
+  "translation": "88b696bd3050",
+  "parts": {
+   "front matter: title": "81524d08e28d",
+   "front matter: summary": "40267d132709",
+   "whats-new": "8ef6da836ff8"
+  }
+ },
+ "release-2-9-7": {
+  "source": "0b1f6c027484",
+  "translation": "37d0e0ecd4c8",
+  "parts": {
+   "front matter: title": "fbffd99157ad",
+   "front matter: summary": "770c30558a7d",
+   "what-changed": "6d39147f4f63"
+  }
+ },
+ "release-2-9-8": {
+  "source": "f63f5969c189",
+  "translation": "e10956f056d4",
+  "parts": {
+   "front matter: title": "042273ed56ca",
+   "front matter: summary": "2627514157fa",
+   "whats-new": "e084acdfefe5",
+   "fixes": "ee31f2904ad2"
+  }
+ },
+ "release-2-9-9": {
+  "source": "c221b02f837b",
+  "translation": "4f3f453764d9",
+  "parts": {
+   "front matter: title": "5ed3e70c85e0",
+   "front matter: summary": "fb6fbae1c9f4",
+   "fixes": "8a2998b44f68",
+   "whats-new": "301378a7de70"
+  }
+ },
+ "release-3-0-0": {
+  "source": "a0dc0aa3ab8e",
+  "translation": "05867c9ed50e",
+  "parts": {
+   "front matter: title": "29361d756904",
+   "front matter: summary": "aad4e9951b43",
+   "whats-new": "43eb03579cd3",
+   "fixes": "c1a18ea91b4b"
+  }
+ },
+ "release-3-0-1": {
+  "source": "e35e60f21b1f",
+  "translation": "f19064e143d9",
+  "parts": {
+   "front matter: title": "2d9e485f04de",
+   "front matter: summary": "1904ad337756",
+   "whats-new": "ee0b49dde676"
+  }
+ },
+ "release-3-0-2": {
+  "source": "0774e32b618b",
+  "translation": "bd0127a1c491",
+  "parts": {
+   "front matter: title": "8403251e1382",
+   "front matter: summary": "0607b9bbf55b",
+   "fixes": "d00993545056"
+  }
+ },
+ "release-3-0-3": {
+  "source": "dc0be1ceef7f",
+  "translation": "a6c4dda84929",
+  "parts": {
+   "front matter: title": "fc3aa87b4aac",
+   "front matter: summary": "35d11c5c3c59",
+   "whats-new": "2d8c273f598a"
+  }
+ },
+ "release-3-0-4": {
+  "source": "f8c3525000eb",
+  "translation": "d03fef8b587a",
+  "parts": {
+   "front matter: title": "ad857986da3f",
+   "front matter: summary": "fd046c5144a9",
+   "security": "f5149d51c251"
+  }
+ },
+ "release-3-0-5": {
+  "source": "9dcad15ef29d",
+  "translation": "ce8df0fd7548",
+  "parts": {
+   "front matter: title": "2990fa975ba1",
+   "front matter: summary": "fa452fff9b76",
+   "whats-fixed": "5e5575a366f8"
+  }
+ },
+ "release-3-0-6": {
+  "source": "4dcaecfeb287",
+  "translation": "e7586f72d9eb",
+  "parts": {
+   "front matter: title": "cb34630aae6a",
+   "front matter: summary": "5c437a02e8a4",
+   "whats-new": "3c6bd5b67f2a"
+  }
+ },
+ "release-3-0-7": {
+  "source": "d400cc9c9046",
+  "translation": "88ccab733589",
+  "parts": {
+   "front matter: title": "4274968904e8",
+   "front matter: summary": "91588316fa72",
+   "whats-new": "8328dfc7e2f7"
+  }
+ },
+ "release-3-0-8": {
+  "source": "b4acfe2bcc52",
+  "translation": "8bde4b33d49f",
+  "parts": {
+   "front matter: title": "b7c285d3d61c",
+   "front matter: summary": "18a3e8f2df2e",
+   "whats-new": "781f21c82ff0"
+  }
+ },
+ "release-3-0-9": {
+  "source": "cbc3432ef427",
+  "translation": "979ccd6a9c76",
+  "parts": {
+   "front matter: title": "c2f40d538dc4",
+   "front matter: summary": "0f5e753026c2",
+   "whats-new": "4ab91f291f24"
+  }
+ },
+ "release-3-1-0": {
+  "source": "68efd7979b34",
+  "translation": "174746f28c9d",
+  "parts": {
+   "front matter: title": "d4e61dcd84d5",
+   "front matter: summary": "88b6fa997a85",
+   "whats-new": "d9b99496bc33"
+  }
+ },
+ "release-3-1-1": {
+  "source": "fd0d55265849",
+  "translation": "56c469fc1aec",
+  "parts": {
+   "front matter: title": "b20575222e25",
+   "front matter: summary": "2ba016cdc2f6",
+   "whats-new": "06e38bf78b31"
+  }
+ },
+ "release-3-1-2": {
+  "source": "3c63b2378f8a",
+  "translation": "88d990245663",
+  "parts": {
+   "front matter: title": "c4eb639c02ef",
+   "front matter: summary": "5bffaf52a3b3",
+   "whats-new": "124e3ebcae83"
+  }
+ },
+ "release-3-1-3": {
+  "source": "5a63264b7422",
+  "translation": "d2a8bb41cdfe",
+  "parts": {
+   "front matter: title": "89c334a33b57",
+   "front matter: summary": "5e6661e0412e",
+   "whats-new": "a921ccc7c4c3"
+  }
+ },
+ "release-3-1-4": {
+  "source": "a368b3b7779a",
+  "translation": "d2d9b626b9b6",
+  "parts": {
+   "front matter: title": "51992cbfa79b",
+   "front matter: summary": "0d12dd1c6c25",
+   "whats-new": "fb39992d3a4a"
+  }
+ },
+ "release-3-1-5": {
+  "source": "b989948f1ecd",
+  "translation": "ccfc695b0ee9",
+  "parts": {
+   "front matter: title": "eee863416486",
+   "front matter: summary": "bfd2d6b71ba7",
+   "whats-fixed": "42fab7ca51d4"
+  }
+ },
+ "release-3-1-6": {
+  "source": "97bf5a1da3cd",
+  "translation": "0b5b2d957200",
+  "parts": {
+   "front matter: title": "8908bbbe19b4",
+   "front matter: summary": "555782cbb227",
+   "whats-new": "f5bfd255a5e7"
+  }
+ },
+ "release-3-1-7": {
+  "source": "90a16f946571",
+  "translation": "53f917782678",
+  "parts": {
+   "front matter: title": "e8ca9349c087",
+   "front matter: summary": "3f54c251b371",
+   "whats-new": "7a0d9de95194"
+  }
+ },
+ "release-3-1-8": {
+  "source": "7dafcaa8be59",
+  "translation": "4859b8f2bb4a",
+  "parts": {
+   "front matter: title": "bcc61b67caae",
+   "front matter: summary": "f16832241483",
+   "whats-new": "131dd1841161"
+  }
+ },
+ "release-3-1-9": {
+  "source": "c0a67fec6bc0",
+  "translation": "9e615c2fb13a",
+  "parts": {
+   "front matter: title": "a2b6de25b87b",
+   "front matter: summary": "2bf2d248eba8",
+   "whats-new": "c13bb0a78e0d"
+  }
+ },
+ "release-3-2-0": {
+  "source": "aec6630e63df",
+  "translation": "7d7faf92f849",
+  "parts": {
+   "front matter: title": "72ab3d93e07e",
+   "front matter: summary": "c1707314e20f",
+   "whats-new": "f980edd64169"
+  }
+ },
+ "release-3-2-1": {
+  "source": "5eb510755324",
+  "translation": "12bb32b95210",
+  "parts": {
+   "front matter: title": "60e415c9f133",
+   "front matter: summary": "d34c497f4229",
+   "whats-fixed": "127b945f11a8"
+  }
+ },
+ "release-3-2-2": {
+  "source": "51e34a85391c",
+  "translation": "15172bcc2e55",
+  "parts": {
+   "front matter: title": "a964417f1611",
+   "front matter: summary": "2c0f8d3d878a",
+   "whats-new": "3afb3bdd0421",
+   "whats-fixed": "b03b23dc6517"
+  }
+ },
+ "release-3-2-3": {
+  "source": "ad64c1ab3ac6",
+  "translation": "699d4bb7ea20",
+  "parts": {
+   "front matter: title": "b336adad36d1",
+   "front matter: summary": "86e6d63d16cf",
+   "whats-new": "26bb649876f3",
+   "whats-fixed": "3351f6cf45b2"
+  }
+ },
+ "release-3-2-4": {
+  "source": "7a0bc3bb4f43",
+  "translation": "487a6f481b7d",
+  "parts": {
+   "front matter: title": "76f2899a1f8e",
+   "front matter: summary": "b034f2113a04",
+   "whats-new": "2eba745d7c3d",
+   "whats-fixed": "be207d9b98d9"
+  }
+ },
+ "release-3-2-5": {
+  "source": "9074930c1aa7",
+  "translation": "9e5e30b249d7",
+  "parts": {
+   "front matter: title": "0155968bc0a8",
+   "front matter: summary": "2922a093afe2",
+   "whats-new": "afe797c4a99a",
+   "whats-fixed": "06b49dd401a9"
+  }
+ },
+ "release-3-2-6": {
+  "source": "40452c99c78d",
+  "translation": "01a17b6dafe2",
+  "parts": {
+   "front matter: title": "b1f9f107cec6",
+   "front matter: summary": "07f65d34153f",
+   "whats-fixed": "a6da33af00aa",
+   "behind-the-scenes": "7540d7b026f3"
+  }
+ },
+ "release-3-2-7": {
+  "source": "2b8ef312589e",
+  "translation": "71e54c021e8b",
+  "parts": {
+   "front matter: title": "779ed52e62e7",
+   "front matter: summary": "08bcf04e0e5d",
+   "whats-new": "84ff19bac4fd"
+  }
+ },
+ "release-3-2-8": {
+  "source": "8eecafab253f",
+  "translation": "6f0feef13957",
+  "parts": {
+   "front matter: title": "73c378676d89",
+   "front matter: summary": "23fdf97bc4ed",
+   "whats-new": "bcc045a41025"
+  }
+ },
+ "release-3-2-9": {
+  "source": "98d4333efc10",
+  "translation": "9c55b5bbc677",
+  "parts": {
+   "front matter: title": "3686a81a8ccf",
+   "front matter: summary": "fbc8c56ea00d",
+   "whats-new": "eb5d86a96fa6"
+  }
+ },
+ "release-3-3-0": {
+  "source": "0c559a49b0ad",
+  "translation": "16b91d1a22ff",
+  "parts": {
+   "front matter: title": "db997c851d08",
+   "front matter: summary": "8d5c15feeef5",
+   "whats-new": "7398eb0ee6b4"
+  }
+ },
+ "release-3-3-1": {
+  "source": "5cc92546d69c",
+  "translation": "b0462c7bd561",
+  "parts": {
+   "front matter: title": "2886674270dd",
+   "front matter: summary": "7b1ea4e9a9ee",
+   "whats-new": "7f74cffa2724"
+  }
+ },
+ "release-3-3-2": {
+  "source": "9b76e30c6814",
+  "translation": "d6adb31ab3d5",
+  "parts": {
+   "front matter: title": "ec09e7ae5092",
+   "front matter: summary": "cce7da910f08",
+   "whats-new": "62cafa35bd0c"
+  }
+ },
+ "release-3-3-3": {
+  "source": "8d883f4dfc47",
+  "translation": "c825dfbf91e4",
+  "parts": {
+   "front matter: title": "0ef36f4b964e",
+   "front matter: summary": "220c2f25ebb0",
+   "whats-new": "788849eb0bda"
+  }
+ },
+ "release-3-3-4": {
+  "source": "531981511801",
+  "translation": "44be73f9a360",
+  "parts": {
+   "front matter: title": "bf36455612d9",
+   "front matter: summary": "27f2d5130b14",
+   "whats-new": "a4146a4b1810"
+  }
+ },
+ "release-3-3-5": {
+  "source": "d728a7be07c9",
+  "translation": "64eff60485c1",
+  "parts": {
+   "front matter: title": "dcd7c2aafbc6",
+   "front matter: summary": "c95a1ed20206",
+   "whats-new": "7b84beb60c77"
+  }
+ },
+ "release-3-3-7": {
+  "source": "b211efa7cb71",
+  "translation": "6d11542836f1",
+  "parts": {
+   "front matter: title": "0c19e3b8f3c1",
+   "front matter: summary": "819c5b59b058",
+   "whats-new": "6ddf500444bf"
+  }
+ },
+ "release-3-3-8": {
+  "source": "5a62c2b3d944",
+  "translation": "363cc79ff5e7",
+  "parts": {
+   "front matter: title": "a7ee4d2f360a",
+   "front matter: summary": "c7f4408c4870",
+   "whats-new": "47d58144472a"
+  }
+ },
+ "release-3-3-9": {
+  "source": "2d7730b43e7d",
+  "translation": "081f0b94409e",
+  "parts": {
+   "front matter: title": "90648edb21a8",
+   "front matter: summary": "22616e31a5e6",
+   "whats-new": "be3e6b04767c"
+  }
+ },
+ "release-3-4-0": {
+  "source": "0b2b67005ec8",
+  "translation": "6b6036fc2dc5",
+  "parts": {
+   "front matter: title": "ea9fc25232db",
+   "front matter: summary": "3b1222db50ce",
+   "whats-new": "19bd23bec488"
+  }
+ },
+ "release-3-4-1": {
+  "source": "836ada85e0bd",
+  "translation": "77de6d6f03ef",
+  "parts": {
+   "front matter: title": "f0684771adaf",
+   "front matter: summary": "2ffb8921ee66",
+   "whats-new": "69d051989811"
+  }
+ },
+ "release-3-4-2": {
+  "source": "fc3edd999927",
+  "translation": "a06266d73180",
+  "parts": {
+   "front matter: title": "be31175bedad",
+   "front matter: summary": "5f77dd079a6b",
+   "whats-new": "61ccda91e468"
+  }
+ },
+ "release-3-4-3": {
+  "source": "f097f30acbd6",
+  "translation": "c8305d82576f",
+  "parts": {
+   "front matter: title": "dfe96aa03940",
+   "front matter: summary": "915b2c581f43",
+   "whats-new": "02a195fb0b44"
+  }
+ },
+ "release-3-4-4": {
+  "source": "06eb15493a43",
+  "translation": "cae231fa4c8a",
+  "parts": {
+   "front matter: title": "bab066969452",
+   "front matter: summary": "3d598a4f83af",
+   "whats-new": "fb65b4c95f24"
+  }
+ },
+ "release-3-4-5": {
+  "source": "34a8b62ad21e",
+  "translation": "73c9aaa4c333",
+  "parts": {
+   "front matter: title": "2ebed065f8e4",
+   "front matter: summary": "7e2ccd766368",
+   "whats-new": "4e19919b9a2b"
+  }
+ },
+ "release-3-4-6": {
+  "source": "0adc6120cdef",
+  "translation": "84cb737d17d5",
+  "parts": {
+   "front matter: title": "2de6e7dc75c4",
+   "front matter: summary": "d2ff774062d0",
+   "whats-new": "09188ce4fd24"
+  }
+ },
+ "release-3-4-7": {
+  "source": "46f28108316f",
+  "translation": "a6b3dfbd3b55",
+  "parts": {
+   "front matter: title": "292c759e59d9",
+   "front matter: summary": "dd6f5569fa9e",
+   "whats-new": "d5da419c62c0"
+  }
+ },
+ "release-3-4-8": {
+  "source": "f5eacfdaa62d",
+  "translation": "6b937f5589c2",
+  "parts": {
+   "front matter: title": "f6bcedff2754",
+   "front matter: summary": "a5606ab0e2c3",
+   "whats-new": "29d9c2af6704"
+  }
+ },
+ "release-3-4-9": {
+  "source": "1c3f65c4823a",
+  "translation": "118c074bc069",
+  "parts": {
+   "front matter: title": "70671acae76b",
+   "front matter: summary": "60859bb95f79",
+   "whats-new": "11cb89fad1d7"
+  }
+ },
+ "release-3-5-0": {
+  "source": "2625676b8567",
+  "translation": "74325c8c6b08",
+  "parts": {
+   "front matter: title": "18631584541d",
+   "front matter: summary": "88218adc3a76",
+   "whats-new": "b814a4f05b18"
+  }
+ },
+ "release-3-5-1": {
+  "source": "eaea783d6863",
+  "translation": "111af38f4e9f",
+  "parts": {
+   "front matter: title": "817115a592cc",
+   "front matter: summary": "456e4f997e2f",
+   "whats-new": "d0ad64b014ff"
+  }
+ },
+ "release-3-5-2": {
+  "source": "1d62b0f30df7",
+  "translation": "9e2445a8842c",
+  "parts": {
+   "front matter: title": "b723896b7a3b",
+   "front matter: summary": "891f508294c3",
+   "whats-new": "fed660abb7ef"
+  }
+ },
+ "release-3-5-3": {
+  "source": "3c252d91dddc",
+  "translation": "8d43b08f6511",
+  "parts": {
+   "front matter: title": "c048899ea007",
+   "front matter: summary": "5eee8e304322",
+   "whats-new": "b62ea06ab712"
+  }
+ },
+ "release-3-5-4": {
+  "source": "a57d24f8cc08",
+  "translation": "2165e92ac8b2",
+  "parts": {
+   "front matter: title": "e8502d37536c",
+   "front matter: summary": "b33b3d850995",
+   "whats-new": "62216e343f36"
+  }
+ },
+ "release-3-5-5": {
+  "source": "535f0cb46846",
+  "translation": "2d72127b0aef",
+  "parts": {
+   "front matter: title": "6fdedf5cf8e2",
+   "front matter: summary": "9de81d198a55",
+   "whats-new": "517458dd13b6"
+  }
+ },
+ "release-3-5-6": {
+  "source": "554c3cdeaab7",
+  "translation": "d90adfdf05a7",
+  "parts": {
+   "front matter: title": "766b9a7e2c4d",
+   "front matter: summary": "4fda982e63f8",
+   "whats-new": "a40d81e8f587"
+  }
+ },
+ "release-3-5-7": {
+  "source": "5577b5199f71",
+  "translation": "264a68e0e141",
+  "parts": {
+   "front matter: title": "de1ace88a384",
+   "front matter: summary": "f0106cd981d2",
+   "whats-new": "2ed68e388b67"
+  }
+ },
+ "release-3-5-8": {
+  "source": "6938b0eb1e59",
+  "translation": "51f697a7d520",
+  "parts": {
+   "front matter: title": "699c691645c5",
+   "front matter: summary": "de46510230c1",
+   "whats-new": "348fd5f383a4"
+  }
+ },
+ "release-3-6-1": {
+  "source": "93fedd02f932",
+  "translation": "1a8f99e3537f",
+  "parts": {
+   "front matter: title": "8d9633615a53",
+   "front matter: summary": "019141741192",
+   "whats-new": "1e375e04a115"
+  }
+ },
+ "release-3-6-2": {
+  "source": "c0e4222ebbff",
+  "translation": "a35da89db260",
+  "parts": {
+   "front matter: title": "0daeb030f86a",
+   "front matter: summary": "35e18faf5392",
+   "whats-new": "a0eadbbcea08"
+  }
+ },
+ "release-3-6-3": {
+  "source": "9606a8bba8f9",
+  "translation": "1b62f9757b91",
+  "parts": {
+   "front matter: title": "dd35d5ca47cf",
+   "front matter: summary": "c2abf85d3cde",
+   "whats-new": "a79fe20f8f8c"
+  }
+ },
+ "release-3-6-4": {
+  "source": "1a5868995a7b",
+  "translation": "0c84fee77d58",
+  "parts": {
+   "front matter: title": "7b86b26d0568",
+   "front matter: summary": "a43d2f3faff7",
+   "whats-new": "88e0355e0854"
+  }
+ },
+ "release-3-6-5": {
+  "source": "75e434b9ace0",
+  "translation": "1920be535bb6",
+  "parts": {
+   "front matter: title": "3c8041c057f0",
+   "front matter: summary": "1b98c47465b8",
+   "whats-new": "fc20f8654a92"
+  }
+ },
+ "release-3-6-6": {
+  "source": "04bcfcef6002",
+  "translation": "65752297c9c6",
+  "parts": {
+   "front matter: title": "29de983e48af",
+   "front matter: summary": "4601fcc4b66f",
+   "whats-new": "dbab69443e68"
+  }
+ },
+ "release-3-6-7": {
+  "source": "57c7e38840f5",
+  "translation": "f7b26050c459",
+  "parts": {
+   "front matter: title": "6e57527ee0d6",
+   "front matter: summary": "ae86e2a87a95",
+   "whats-new": "2e2c8bf60054"
+  }
+ },
+ "release-3-6-8": {
+  "source": "8e21039e805d",
+  "translation": "3023a8fb6287",
+  "parts": {
+   "front matter: title": "7bb80cacd085",
+   "front matter: summary": "d3b95a060fff",
+   "whats-new": "7d116dc0aa92"
+  }
+ },
+ "release-3-6-9": {
+  "source": "b5db93ef0f4c",
+  "translation": "f02215ec4fdd",
+  "parts": {
+   "front matter: title": "02db99f593e9",
+   "front matter: summary": "fd656cb467ac",
+   "whats-new": "05fb87d010cf"
+  }
+ },
+ "release-3-7-0": {
+  "source": "b165122bec1c",
+  "translation": "f8e2744e494a",
+  "parts": {
+   "front matter: title": "2a62ede67e1a",
+   "front matter: summary": "ae9b2c9c5d09",
+   "whats-new": "9e46f4008fd9"
+  }
+ },
+ "release-3-7-1": {
+  "source": "a31d0493ae2f",
+  "translation": "f58c03a07410",
+  "parts": {
+   "front matter: title": "a8fda1fddada",
+   "front matter: summary": "af8a44911704",
+   "whats-new": "d475834d0b98"
+  }
+ },
+ "release-3-7-2": {
+  "source": "676c1fad047f",
+  "translation": "96c80bafcf39",
+  "parts": {
+   "front matter: title": "d18ebbb64aa2",
+   "front matter: summary": "2975da8aa9aa",
+   "whats-new": "84b6fd9d651b"
+  }
+ },
+ "release-3-7-3": {
+  "source": "318ce3e740ce",
+  "translation": "4c8c7015137d",
+  "parts": {
+   "front matter: title": "ed2e5506f025",
+   "front matter: summary": "6fb9501aca58",
+   "whats-new": "532b21c58d20"
+  }
+ },
+ "release-3-7-4": {
+  "source": "6fb163a32b2a",
+  "translation": "86ca21c616a2",
+  "parts": {
+   "front matter: title": "8b025a9254f3",
+   "front matter: summary": "43aeec2b484f",
+   "whats-new": "81eb8ab534d8"
+  }
+ },
+ "release-3-7-5": {
+  "source": "54d99c4dde78",
+  "translation": "c83ea249b55a",
+  "parts": {
+   "front matter: title": "b97fb9b53f24",
+   "front matter: summary": "be1618850eb3",
+   "whats-new": "202ae0dc172e"
+  }
+ },
+ "release-3-7-6": {
+  "source": "4bc3ee69ce07",
+  "translation": "125d285d019b",
+  "parts": {
+   "front matter: title": "1e47d03eeaf2",
+   "front matter: summary": "7552aa4e3312",
+   "whats-new": "c0c7d673eb6f"
+  }
+ },
+ "release-3-7-7": {
+  "source": "3070f4500d8f",
+  "translation": "0d0d22cebc25",
+  "parts": {
+   "front matter: title": "4a8936b56116",
+   "front matter: summary": "a7e1146521f3",
+   "whats-new": "0b793b242d27"
+  }
+ },
+ "release-3-7-8": {
+  "source": "ebe6632bb8df",
+  "translation": "2dfeb7a11813",
+  "parts": {
+   "front matter: title": "93424d2ceb7a",
+   "front matter: summary": "3dbd22ed6826",
+   "whats-new": "971dab344132"
+  }
+ },
+ "release-3-7-9": {
+  "source": "f9259e8009a4",
+  "translation": "fb81749cce7c",
+  "parts": {
+   "front matter: title": "554a894f08f0",
+   "front matter: summary": "f27dfa463169",
+   "whats-new": "69f3b331eb00"
+  }
+ },
+ "release-3-8-0": {
+  "source": "86cd8e4fce5d",
+  "translation": "0f3552a6d283",
+  "parts": {
+   "front matter: title": "72c39c8b026f",
+   "front matter: summary": "3a6980514d35",
+   "whats-new": "2b7406caeee7"
+  }
+ },
+ "release-3-8-1": {
+  "source": "aa7a2071bb8f",
+  "translation": "3dd86dfbfef9",
+  "parts": {
+   "front matter: title": "5222e2ac2ec3",
+   "front matter: summary": "80916f433012",
+   "whats-new": "ddf1d3182fc7"
+  }
+ },
+ "release-3-8-2": {
+  "source": "df81c43b69ff",
+  "translation": "005d0e14d1ab",
+  "parts": {
+   "front matter: title": "02638b457b52",
+   "front matter: summary": "7e8db5443444",
+   "whats-new": "0369bc2ff882"
+  }
+ },
+ "release-3-8-3": {
+  "source": "2d647ef96fdb",
+  "translation": "904d68beabe6",
+  "parts": {
+   "front matter: title": "f1193f49e66f",
+   "front matter: summary": "51e8c9d622ea",
+   "whats-new": "1b3c6ddaedac"
+  }
+ },
+ "release-3-8-4": {
+  "source": "9401a9de21f5",
+  "translation": "05ca376d27ae",
+  "parts": {
+   "front matter: title": "f110cb7adad0",
+   "front matter: summary": "de4548eda9e7",
+   "whats-new": "89e416441dc7"
+  }
+ },
+ "release-3-8-5": {
+  "source": "e2c7e2d62dc0",
+  "translation": "959e0b43dc3e",
+  "parts": {
+   "front matter: title": "e3dda1fcd015",
+   "front matter: summary": "543e8daf8a88",
+   "whats-new": "f994f2f2d540"
+  }
+ },
+ "release-3-8-6": {
+  "source": "f56c2966089c",
+  "translation": "df732be59be4",
+  "parts": {
+   "front matter: title": "9190625c418f",
+   "front matter: summary": "b0f7746257b3",
+   "whats-new": "aef4e5926ed1"
+  }
+ },
+ "release-3-8-7": {
+  "source": "a26ca63e70fb",
+  "translation": "679227fa8e2d",
+  "parts": {
+   "front matter: title": "6e19385a3796",
+   "front matter: summary": "14b4caa22794",
+   "whats-new": "b8b379413f14"
+  }
+ },
+ "release-3-8-8": {
+  "source": "5a8821710f89",
+  "translation": "00d791ab2b3b",
+  "parts": {
+   "front matter: title": "aec6e8b535d4",
+   "front matter: summary": "668a479ce8ba",
+   "whats-new": "53663d11500d"
+  }
+ },
+ "release-3-8-9": {
+  "source": "79507e17626d",
+  "translation": "585ea5f14ee7",
+  "parts": {
+   "front matter: title": "4838ad518da8",
+   "front matter: summary": "4ba33c626892",
+   "whats-new": "4fa3d900e0b8"
+  }
+ },
+ "release-3-9-0": {
+  "source": "d1c99a05cde6",
+  "translation": "eb8fac5588ba",
+  "parts": {
+   "front matter: title": "13e013cc71b5",
+   "front matter: summary": "924808ec5366",
+   "whats-new": "0a020d768feb"
+  }
+ },
+ "release-3-9-1": {
+  "source": "6826473ebf30",
+  "translation": "bdc9bccc3b4e",
+  "parts": {
+   "front matter: title": "30e26947ee6b",
+   "front matter: summary": "5606e0ebac77",
+   "whats-new": "932909fc2d06"
+  }
+ },
+ "release-3-9-2": {
+  "source": "1b1c546905e8",
+  "translation": "a8ef3e4a55d7",
+  "parts": {
+   "front matter: title": "5ea5d2262943",
+   "front matter: summary": "62a55b1618c1",
+   "whats-new": "f138f38d239f"
+  }
+ },
+ "release-3-9-3": {
+  "source": "d16edc378cdf",
+  "translation": "9a8aabe14129",
+  "parts": {
+   "front matter: title": "269e91fd6d4c",
+   "front matter: summary": "66ae10a3feee",
+   "whats-fixed": "4fc724f836fa"
+  }
+ },
+ "release-3-9-4": {
+  "source": "a4a15c4670e0",
+  "translation": "cf9ca7bf9a3d",
+  "parts": {
+   "front matter: title": "8aba4eb8263f",
+   "front matter: summary": "10d7ad3bfcfd",
+   "whats-new": "1de17cdee0f8"
+  }
+ },
+ "release-3-9-5": {
+  "source": "d32bc534ac8e",
+  "translation": "bfd0b368441c",
+  "parts": {
+   "front matter: title": "be48e4858895",
+   "front matter: summary": "7c1eccac9ea3",
+   "whats-new": "a7838790b4bd"
+  }
+ },
+ "release-3-9-6": {
+  "source": "7e5d17ecd3d2",
+  "translation": "3283a6475532",
+  "parts": {
+   "front matter: title": "feafe8850261",
+   "front matter: summary": "7def2431af05",
+   "whats-new": "7e72f8846304"
+  }
+ },
+ "release-3-9-7": {
+  "source": "ad8394682303",
+  "translation": "b167a754a80f",
+  "parts": {
+   "front matter: title": "f04b05fcd390",
+   "front matter: summary": "f9a62b7831c8",
+   "whats-new": "febbb2cf6a88"
+  }
+ },
+ "release-3-9-8": {
+  "source": "092c2d4f060e",
+  "translation": "2cbe8907363a",
+  "parts": {
+   "front matter: title": "ea0655b6a7ec",
+   "front matter: summary": "c85ec5b25221",
+   "whats-new": "a7c523bf838f"
+  }
+ },
+ "release-3-9-9": {
+  "source": "199007e3180c",
+  "translation": "1b16c3503f47",
+  "parts": {
+   "front matter: title": "eddbd387a683",
+   "front matter: summary": "a164adc4d481",
+   "whats-new": "44fd2f838f78"
+  }
+ },
+ "release-4-0-0": {
+  "source": "88e4fce69fce",
+  "translation": "adb25df4b45b",
+  "parts": {
+   "front matter: title": "5374056797d4",
+   "front matter: summary": "ead38e776a0a",
+   "whats-new": "7e2fe3f77da4"
+  }
+ },
+ "release-4-0-1": {
+  "source": "fa460c33eb6e",
+  "translation": "650c6bd12903",
+  "parts": {
+   "front matter: title": "7fedc2160efa",
+   "front matter: summary": "52b69b02f032",
+   "whats-new": "2e4875790f5b"
+  }
+ },
+ "release-4-0-2": {
+  "source": "ea53987f9bf9",
+  "translation": "8b3fe2deb331",
+  "parts": {
+   "front matter: title": "990662bd2371",
+   "front matter: summary": "8f1ef8610655",
+   "whats-new": "03077d75204a"
+  }
+ },
+ "release-4-0-3": {
+  "source": "99365c2dc70a",
+  "translation": "2f7ccd0a5b2c",
+  "parts": {
+   "front matter: title": "898c09ab09d1",
+   "front matter: summary": "3784f6d5ef23",
+   "whats-new": "e9bb63cca90f"
+  }
+ },
+ "release-4-0-4": {
+  "source": "844d61d73436",
+  "translation": "de86e81755df",
+  "parts": {
+   "front matter: title": "9157a3a15176",
+   "front matter: summary": "c4bdcdf2c1a0",
+   "whats-new": "177e408c39f4"
+  }
+ },
+ "release-4-0-5": {
+  "source": "e36a5cf739a5",
+  "translation": "fbfae723c2db",
+  "parts": {
+   "front matter: title": "ec0faf617ba7",
+   "front matter: summary": "8b32e4b5ccc9",
+   "whats-new": "84a417af24e9"
+  }
+ },
+ "release-4-0-6": {
+  "source": "3745f17b1e93",
+  "translation": "a2c6bfae4aee",
+  "parts": {
+   "front matter: title": "22db5cfc12c4",
+   "front matter: summary": "a39bacebe9c6",
+   "whats-new": "72702f6ce4b2"
+  }
+ },
+ "release-4-0-7": {
+  "source": "fc19e598d53c",
+  "translation": "d0c5b86a4370",
+  "parts": {
+   "front matter: title": "3ea875d6302d",
+   "front matter: summary": "332f118964c7",
+   "whats-new": "34231ac5db51"
+  }
+ },
+ "release-4-0-8": {
+  "source": "58a4e7cd1954",
+  "translation": "c077aa57795a",
+  "parts": {
+   "front matter: title": "63235ad7323c",
+   "front matter: summary": "1625495ccf34",
+   "whats-fixed": "10c4f31539f5"
+  }
+ },
+ "release-4-0-9": {
+  "source": "cd3bccd46148",
+  "translation": "6cfc674d03ba",
+  "parts": {
+   "front matter: title": "e0123bc29ea7",
+   "front matter: summary": "830f556c2759",
+   "whats-new": "c727bea1eba6"
+  }
+ },
+ "release-4-1-0": {
+  "source": "b33e405614aa",
+  "translation": "c0bc4b06ce1a",
+  "parts": {
+   "front matter: title": "97aac438b2ff",
+   "front matter: summary": "ed0e2e94020b",
+   "whats-new": "ea4851797291",
+   "document-collections": "510289176e39",
+   "data-engine": "080264ee4c77"
+  }
+ },
+ "release-4-1-1": {
+  "source": "9cc396cfc2cd",
+  "translation": "b66d985893ef",
+  "parts": {
+   "front matter: title": "b31f22ab4dc6",
+   "front matter: summary": "6122bd16764d",
+   "whats-new": "b6855ded8f86"
+  }
+ },
+ "release-4-1-2": {
+  "source": "d55b99ec92b6",
+  "translation": "0e969a8b1247",
+  "parts": {
+   "front matter: title": "26859c753a9c",
+   "front matter: summary": "803e0c665ca0",
+   "whats-new": "ea4851797291",
+   "project-logs": "afa843e61dc5",
+   "backups": "c4b4b4bbe6fc",
+   "auth": "6fb7a987c25a"
+  }
+ },
+ "release-4-1-3": {
+  "source": "6ae266185a95",
+  "translation": "592b04953600",
+  "parts": {
+   "front matter: title": "d74d47eb105c",
+   "front matter: summary": "bb0ec41d8aab",
+   "whats-new": "089c9d7431f5"
+  }
+ },
+ "release-4-1-4": {
+  "source": "5f60946fb72c",
+  "translation": "7d456f82517b",
+  "parts": {
+   "front matter: title": "1f2472831193",
+   "front matter: summary": "6e604f5dd81b",
+   "whats-new": "0b07cd870720"
+  }
+ },
+ "release-4-1-5": {
+  "source": "f512cb7ffabe",
+  "translation": "279051292ecb",
+  "parts": {
+   "front matter: title": "7091fd1b084c",
+   "front matter: summary": "afa03ad29e94",
+   "whats-new": "aab5c23efc02"
+  }
+ },
+ "release-4-1-6": {
+  "source": "51479f52d312",
+  "translation": "3da4136a63be",
+  "parts": {
+   "front matter: title": "38ba21037df0",
+   "front matter: summary": "9b747207f4d2",
+   "whats-new": "ea2ed07b603b"
+  }
+ },
+ "release-4-1-7": {
+  "source": "b1f0ba29ee2a",
+  "translation": "f16a537dddb4",
+  "parts": {
+   "front matter: title": "814ed4d9aaf0",
+   "front matter: summary": "570e5dcc0c4a",
+   "whats-new": "6819814fb8c2"
+  }
+ },
+ "release-4-1-8": {
+  "source": "5e78d07020de",
+  "translation": "af2986b8dbd5",
+  "parts": {
+   "front matter: title": "c52cf2c03861",
+   "front matter: summary": "c6a3e9bc77a4",
+   "whats-new": "1032dea49779"
+  }
+ },
+ "release-4-1-9": {
+  "source": "650da7c2f482",
+  "translation": "8f81286a7553",
+  "parts": {
+   "front matter: title": "5bdca34fb0d8",
+   "front matter: summary": "a20cd1f85b8e",
+   "fixed": "ead3c5e7b1a3"
+  }
+ },
+ "release-4-2-0": {
+  "source": "4a20bd841b89",
+  "translation": "820543fff054",
+  "parts": {
+   "front matter: title": "8d073f4efae1",
+   "front matter: summary": "7d579b136af7",
+   "whats-new": "fd601c62ae48"
+  }
+ },
+ "release-4-2-1": {
+  "source": "be4741bbeac0",
+  "translation": "f0f7b38ff7f4",
+  "parts": {
+   "front matter: title": "423c439df054",
+   "front matter: summary": "34419e5ee81d",
+   "whats-new": "1474dec3b5b5"
+  }
+ },
+ "release-4-2-2": {
+  "source": "2b49b7f3febb",
+  "translation": "a2e7ada04748",
+  "parts": {
+   "front matter: title": "0f693a9b24b8",
+   "front matter: summary": "3a1dfcccd0d9",
+   "whats-new": "089374723054"
+  }
+ },
+ "release-4-2-3": {
+  "source": "074a9762277f",
+  "translation": "de8c24dcf04c",
+  "parts": {
+   "front matter: title": "85d484617676",
+   "front matter: summary": "dfa6f4aee707",
+   "fixed": "234e2716db37"
+  }
+ },
+ "release-4-2-4": {
+  "source": "e4fa4f95da98",
+  "translation": "9797f7b95cb5",
+  "parts": {
+   "front matter: title": "509e541df258",
+   "front matter: summary": "82718c917d71",
+   "whats-new": "527112a7bb44"
+  }
+ },
+ "release-4-2-5": {
+  "source": "0b7fa1205b99",
+  "translation": "cf9a976ff61a",
+  "parts": {
+   "front matter: title": "2e23f87a8826",
+   "front matter: summary": "47cc4a097a1d",
+   "fixed": "6df13d97cd32"
+  }
+ },
+ "release-4-2-6": {
+  "source": "d96aac545566",
+  "translation": "085b87fcb5d7",
+  "parts": {
+   "front matter: title": "4cc5f0a0e34c",
+   "front matter: summary": "b7dc290be681",
+   "whats-new": "a0bdfc61756e",
+   "fixed": "e451bef47114"
+  }
+ },
+ "release-4-2-7": {
+  "source": "544840ac4704",
+  "translation": "6867b868f177",
+  "parts": {
+   "front matter: title": "44092154de1b",
+   "front matter: summary": "039f1dc980fb",
+   "whats-new": "e9d0f6164c26"
+  }
+ },
+ "release-4-2-8": {
+  "source": "1ffd78a876ed",
+  "translation": "12b2755e02d7",
+  "parts": {
+   "front matter: title": "18d2470d99f7",
+   "front matter: summary": "8c2532ff0d96",
+   "whats-new": "37605735cb62"
+  }
+ },
+ "release-4-2-9": {
+  "source": "1a186f996dda",
+  "translation": "d341f716f60f",
+  "parts": {
+   "front matter: title": "b9e24991453a",
+   "front matter: summary": "80a7ffc8899a",
+   "whats-new": "fbad0c6ed5c0"
+  }
+ },
+ "release-4-3-0": {
+  "source": "7a208d4afe90",
+  "translation": "ebf2ade7096e",
+  "parts": {
+   "front matter: title": "fc4d7fcaa33d",
+   "front matter: summary": "725d6e01c068",
+   "fixed": "8971366bd6f4"
+  }
+ },
+ "release-4-3-1": {
+  "source": "b4823aa1f399",
+  "translation": "0b3a7e2ff51e",
+  "parts": {
+   "front matter: title": "d59c0c7e19c4",
+   "front matter: summary": "a3013f75f828",
+   "fixed": "ed0061a05cd0"
+  }
+ },
+ "release-4-3-2": {
+  "source": "b399fe4bf625",
+  "translation": "863fd9b005e0",
+  "parts": {
+   "front matter: title": "7aabb769ec77",
+   "front matter: summary": "4b33d24a9f94",
+   "whats-new": "118eea0d7149"
+  }
+ },
+ "release-4-3-3": {
+  "source": "7aa72b132f32",
+  "translation": "d8d109168220",
+  "parts": {
+   "front matter: title": "1bc3804971ce",
+   "front matter: summary": "655898103b4a",
+   "whats-new": "b2c4c1973136"
+  }
+ },
+ "release-4-3-4": {
+  "source": "effc7105ff56",
+  "translation": "bf06b5e98e68",
+  "parts": {
+   "front matter: title": "b86c56acff38",
+   "front matter: summary": "e940f3b18e4b",
+   "fixed": "9c06975d5a73"
+  }
+ },
+ "release-4-3-5": {
+  "source": "281aa553df9b",
+  "translation": "c74f8c94583a",
+  "parts": {
+   "front matter: title": "ef6869f11bfd",
+   "front matter: summary": "232164c6d5be",
+   "whats-new": "354868f40926"
+  }
+ },
+ "release-4-3-6": {
+  "source": "aac12278769b",
+  "translation": "1695cb76019f",
+  "parts": {
+   "front matter: title": "221912616ecd",
+   "front matter: summary": "a6579ae1a4d8",
+   "whats-new": "6087ebbe9674"
+  }
+ },
+ "release-4-3-7": {
+  "source": "f129eb2f35fd",
+  "translation": "8c30365508d0",
+  "parts": {
+   "front matter: title": "b74fe4b14c13",
+   "front matter: summary": "bc73b2184013",
+   "whats-new": "ebaa1fe1d6b2"
+  }
+ },
+ "release-4-3-8": {
+  "source": "903470fa0e30",
+  "translation": "07be33842d41",
+  "parts": {
+   "front matter: title": "ec43dbb38a41",
+   "front matter: summary": "594500067d7d",
+   "whats-new": "e49b983afa71"
+  }
+ },
+ "release-4-3-9": {
+  "source": "dbee49ea08f5",
+  "translation": "77e3addbacb4",
+  "parts": {
+   "front matter: title": "7ddf0fb62a30",
+   "front matter: summary": "879c56efb79e",
+   "whats-fixed": "242513c6f1d5"
+  }
+ },
+ "release-4-4-0": {
+  "source": "fc42bc77b20f",
+  "translation": "14459449e9d1",
+  "parts": {
+   "front matter: title": "99cfa9813182",
+   "front matter: summary": "03405e9e5cd5",
+   "whats-new": "ca28d56a0afc"
+  }
+ },
+ "release-4-4-1": {
+  "source": "61ecd0d97a67",
+  "translation": "10ed6af93a01",
+  "parts": {
+   "front matter: title": "19a9e2975e39",
+   "front matter: summary": "70ab01eed072",
+   "whats-new": "47caff20c4e0",
+   "what-changed": "ab304b483bf1"
+  }
+ },
+ "release-4-4-2": {
+  "source": "6e1840061df3",
+  "translation": "c1c5914437d4",
+  "parts": {
+   "front matter: title": "cbbe29be8bb7",
+   "front matter: summary": "13fbb1e99324",
+   "whats-new": "b959f24a4f17"
+  }
+ },
+ "release-4-4-3": {
+  "source": "209cfbca01ca",
+  "translation": "014e0849ec0b",
+  "parts": {
+   "front matter: title": "1480d49fb098",
+   "front matter: summary": "96747d1a6d48",
+   "whats-new": "507274d9a376"
+  }
+ },
+ "release-4-4-4": {
+  "source": "f1b46af451f4",
+  "translation": "33c7c38fac8a",
+  "parts": {
+   "front matter: title": "b39633ba5597",
+   "front matter: summary": "dba8107ce230",
+   "whats-new": "9515fdee003c"
+  }
+ },
+ "release-4-4-5": {
+  "source": "e47a56bf49d4",
+  "translation": "7e9dc834e507",
+  "parts": {
+   "front matter: title": "79bfbb272418",
+   "front matter: summary": "d37fe1a90993",
+   "whats-new": "74413af813aa",
+   "fixes": "7cf9e2ff26b4"
+  }
+ },
+ "release-4-4-6": {
+  "source": "b60374133730",
+  "translation": "7bf329f0367a",
+  "parts": {
+   "front matter: title": "ab55b55f296f",
+   "front matter: summary": "0dca8f56979f",
+   "whats-new": "366478d0f029"
+  }
+ },
+ "release-4-4-7": {
+  "source": "f21429b4e538",
+  "translation": "94b3343a12b6",
+  "parts": {
+   "front matter: title": "d830434bdd60",
+   "front matter: summary": "83e6d1c174db",
+   "whats-new": "d6aa2bf79193"
+  }
+ },
+ "release-4-4-8": {
+  "source": "c7e9fe7be251",
+  "translation": "8ac72a56e681",
+  "parts": {
+   "front matter: title": "3904b191dea5",
+   "front matter: summary": "b182a16c99a4",
+   "whats-new": "e0e03b58bd36"
+  }
+ },
+ "release-4-4-9": {
+  "source": "3ba0a57b5254",
+  "translation": "05491e2bad33",
+  "parts": {
+   "front matter: title": "54f752a1099c",
+   "front matter: summary": "c6517120cff4",
+   "whats-new": "c0839a78f5bd"
+  }
+ },
+ "release-4-5-0": {
+  "source": "4ae9e098bf33",
+  "translation": "24cbfff6d24b",
+  "parts": {
+   "front matter: title": "aaffc6520aff",
+   "front matter: summary": "797b63b4df1f",
+   "whats-new": "f58af10854b4"
+  }
+ },
+ "release-4-5-1": {
+  "source": "899b7a1f8dfc",
+  "translation": "09595b9ae4cf",
+  "parts": {
+   "front matter: title": "ea1c80a97bb7",
+   "front matter: summary": "3a64cec3df10",
+   "whats-new": "1efee524ebe7"
+  }
+ },
+ "release-4-5-2": {
+  "source": "3b323f58feb3",
+  "translation": "6124777b4b10",
+  "parts": {
+   "front matter: title": "7403bec60b58",
+   "front matter: summary": "8c3aa9f1bb87",
+   "whats-new": "6eb64b5bdae7"
+  }
+ },
+ "release-4-5-3": {
+  "source": "8067c8208428",
+  "translation": "3aa9d7f332cc",
+  "parts": {
+   "front matter: title": "539784bd7e6b",
+   "front matter: summary": "f28ae2607bfa",
+   "whats-new": "8c7b4df3a87d"
+  }
+ },
+ "release-4-5-4": {
+  "source": "be486ef01558",
+  "translation": "de4831a79b57",
+  "parts": {
+   "front matter: title": "f306bedb6bf7",
+   "front matter: summary": "db0233a29675",
+   "whats-new": "06e35aa7bda2"
+  }
+ },
+ "release-4-5-5": {
+  "source": "f185f3e0aad0",
+  "translation": "7a7b889da624",
+  "parts": {
+   "front matter: title": "0dd335a37ad0",
+   "front matter: summary": "2340a2818a9c",
+   "whats-new": "103fb8ca76af"
+  }
+ },
+ "release-4-5-6": {
+  "source": "9833f2f11164",
+  "translation": "8bb8c547b831",
+  "parts": {
+   "front matter: title": "e5ada832fe1f",
+   "front matter: summary": "210d072fbfbb",
+   "whats-new": "a0f10b724f84"
+  }
+ },
+ "release-4-5-7": {
+  "source": "99db73336eb7",
+  "translation": "3963897073cb",
+  "parts": {
+   "front matter: title": "952a6d3ae4d2",
+   "front matter: summary": "ba03c0f345b0",
+   "whats-new": "e251402a5020"
+  }
+ },
+ "release-4-5-8": {
+  "source": "008ead9c80cf",
+  "translation": "7dac29f6b665",
+  "parts": {
+   "front matter: title": "5bc49863e334",
+   "front matter: summary": "513ae7cb287b",
+   "whats-new": "5e9d6a3ada19"
+  }
+ },
+ "release-4-5-9": {
+  "source": "7688f181c646",
+  "translation": "b930292b24fb",
+  "parts": {
+   "front matter: title": "342dba81940f",
+   "front matter: summary": "39fd5c1e44b3",
+   "whats-new": "b1564fc959eb"
+  }
+ },
+ "release-4-6-0": {
+  "source": "860f8edddab6",
+  "translation": "bf9407318bb1",
+  "parts": {
+   "front matter: title": "72e0adeff433",
+   "front matter: summary": "9a2095f121e3",
+   "whats-new": "89094d604a2e"
+  }
+ },
+ "release-4-6-1": {
+  "source": "018c32776c06",
+  "translation": "7679792a6620",
+  "parts": {
+   "front matter: title": "7a3f5f2778f6",
+   "front matter: summary": "d6bb3e9dfab6",
+   "whats-new": "81983884b334"
+  }
+ },
+ "release-4-6-2": {
+  "source": "60dad6d2f939",
+  "translation": "933e3fc29a91",
+  "parts": {
+   "front matter: title": "6e8f5dc56322",
+   "front matter: summary": "511e0776ed96",
+   "whats-new": "620b2e113fee"
+  }
+ },
+ "release-4-6-3": {
+  "source": "17ac91fa845d",
+  "translation": "4d9d12b03e00",
+  "parts": {
+   "front matter: title": "74edaa712270",
+   "front matter: summary": "e2d9dec57213",
+   "whats-new": "d7307b2e2d61"
+  }
+ },
+ "release-4-6-4": {
+  "source": "69f98e6890d7",
+  "translation": "c81dc0a01e1a",
+  "parts": {
+   "front matter: title": "d7dbdd245811",
+   "front matter: summary": "8076a49bb83f",
+   "whats-new": "c95b55b9e519"
+  }
+ },
+ "release-4-6-5": {
+  "source": "3fe59daf0a76",
+  "translation": "2ab7e2724964",
+  "parts": {
+   "front matter: title": "9f6411e34e2c",
+   "front matter: summary": "bdaf29ae39e9",
+   "whats-new": "0aed2b2c67d0"
+  }
+ },
+ "release-4-6-6": {
+  "source": "f3fb6ccbf6ed",
+  "translation": "162bb5d488bc",
+  "parts": {
+   "front matter: title": "5fb4bb25d4a4",
+   "front matter: summary": "9499b565f02b",
+   "whats-new": "316fad75ab08"
+  }
+ },
+ "release-4-6-7": {
+  "source": "6e5fdfcc4f08",
+  "translation": "b097524739c8",
+  "parts": {
+   "front matter: title": "c9b81f43047d",
+   "front matter: summary": "9e5d2b3fd11a",
+   "whats-new": "f9c127894f4b"
+  }
+ },
+ "release-4-6-8": {
+  "source": "527f7583e3eb",
+  "translation": "8eb5096d06e4",
+  "parts": {
+   "front matter: title": "1b933bedf8e8",
+   "front matter: summary": "6e8c9f969f71",
+   "whats-new": "e34777fa72c2"
+  }
+ },
+ "release-4-6-9": {
+  "source": "13fc041bc6f3",
+  "translation": "aa52395623fa",
+  "parts": {
+   "front matter: title": "cf923b11c911",
+   "front matter: summary": "696ec5ef015a",
+   "whats-new": "93a7188cdb6a"
+  }
+ },
+ "release-4-7-0": {
+  "source": "6df3cd410f10",
+  "translation": "87ed5a164483",
+  "parts": {
+   "front matter: title": "60ced7e4e8f2",
+   "front matter: summary": "8e33ed20fa0e",
+   "whats-new": "f97a24b0507b"
+  }
+ },
+ "release-4-7-1": {
+  "source": "8932a5a5be34",
+  "translation": "051914cc5f44",
+  "parts": {
+   "front matter: title": "b800b130fa72",
+   "front matter: summary": "7eb0791ceeb8",
+   "whats-new": "1b9baddf57cd"
+  }
+ },
+ "release-4-7-2": {
+  "source": "14dbcc3ae307",
+  "translation": "e7327b194a4a",
+  "parts": {
+   "front matter: title": "05f937eb0504",
+   "front matter: summary": "2297fb022f5e",
+   "whats-new": "7facc89a500a"
+  }
+ },
+ "release-4-7-3": {
+  "source": "4a5fc1459029",
+  "translation": "70188f0de7af",
+  "parts": {
+   "front matter: title": "69b92cb2b5f8",
+   "front matter: summary": "89237577d8fb",
+   "whats-new": "49824f937c4e"
+  }
+ },
+ "release-4-7-4": {
+  "source": "11e8d13e2e4b",
+  "translation": "b986a1d4b66e",
+  "parts": {
+   "front matter: title": "d990c3b98cf3",
+   "front matter: summary": "4c934513307b",
+   "whats-new": "2cae27114340"
+  }
+ },
+ "release-4-7-5": {
+  "source": "00dd1ba38f05",
+  "translation": "b894fb6b7985",
+  "parts": {
+   "front matter: title": "8ae12435b2f7",
+   "front matter: summary": "1af16a2c75fd",
+   "whats-new": "53b31aa56445"
+  }
+ },
+ "release-4-7-6": {
+  "source": "95c6b10bd00e",
+  "translation": "8eb0dbcc86f6",
+  "parts": {
+   "front matter: title": "20d31e2591e8",
+   "front matter: summary": "67e4b5e0f779",
+   "whats-new": "d35a3cd7a9c7"
+  }
+ },
+ "release-4-7-7": {
+  "source": "70b41517ef56",
+  "translation": "2eb0ae146722",
+  "parts": {
+   "front matter: title": "34bbb4e91c1d",
+   "front matter: summary": "14dd8c9ca99b",
+   "whats-new": "174c747cdf03"
+  }
+ },
+ "release-4-7-8": {
+  "source": "744db6488342",
+  "translation": "ef5d594d24d1",
+  "parts": {
+   "front matter: title": "7a71319d3c51",
+   "front matter: summary": "2839195be7fa",
+   "whats-new": "b73d21a9ee25"
+  }
+ },
+ "release-4-7-9": {
+  "source": "65fe6c80ad66",
+  "translation": "3e784607c1fb",
+  "parts": {
+   "front matter: title": "475e3e288ca2",
+   "front matter: summary": "e259bcb26a86",
+   "whats-new": "8da40bd2c95e"
+  }
+ },
+ "release-4-8-0": {
+  "source": "a71d4f60452d",
+  "translation": "aed969677d1b",
+  "parts": {
+   "front matter: title": "457bc2dec88c",
+   "front matter: summary": "4bc40319159c",
+   "whats-new": "49b81321fa40"
+  }
+ },
+ "release-4-8-1": {
+  "source": "5ba1f69dc497",
+  "translation": "012947efee16",
+  "parts": {
+   "front matter: title": "b3755a7d9645",
+   "front matter: summary": "f27886ceda56",
+   "whats-new": "0f94dd33389d"
+  }
+ },
+ "release-4-8-2": {
+  "source": "09a6d3511fa8",
+  "translation": "068076fca6db",
+  "parts": {
+   "front matter: title": "42a1866102ba",
+   "front matter: summary": "df2bd1614a36",
+   "whats-new": "811a00e6b22b"
+  }
+ },
+ "release-4-8-3": {
+  "source": "cedda0e90997",
+  "translation": "c68d6577fb9a",
+  "parts": {
+   "front matter: title": "443cbb61d208",
+   "front matter: summary": "077e4eb4d773",
+   "whats-new": "6a92df411e84"
+  }
+ },
+ "release-4-8-4": {
+  "source": "3458bb45f022",
+  "translation": "f6a1bfffb363",
+  "parts": {
+   "front matter: title": "efb766960086",
+   "front matter: summary": "18f0c0adfe01",
+   "whats-new": "b8cf047a4f63",
+   "good-to-know": "4d2a79c856e1"
+  }
+ },
+ "release-4-8-5": {
+  "source": "e9b15866b4ab",
+  "translation": "e819271f6f8d",
+  "parts": {
+   "front matter: title": "c79dd0fe587d",
+   "front matter: summary": "95f150657205",
+   "whats-new": "7219c02e43ec",
+   "good-to-know": "8cfae63bb0ea"
+  }
+ },
+ "release-4-8-6": {
+  "source": "cc506de19e4a",
+  "translation": "5a318b67a519",
+  "parts": {
+   "front matter: title": "469d11165691",
+   "front matter: summary": "0d66900001ad",
+   "whats-new": "5b2aa579639e"
+  }
+ },
+ "release-4-8-7": {
+  "source": "04186d7d15d8",
+  "translation": "609baaf945f3",
+  "parts": {
+   "front matter: title": "aa068453e10b",
+   "front matter: summary": "a16bb3aeaee2",
+   "whats-new": "afc5f2f0e635",
+   "good-to-know": "cddb5f81a021"
+  }
+ },
+ "release-4-8-8": {
+  "source": "d3ae6e6e6287",
+  "translation": "0ba5cf364239",
+  "parts": {
+   "front matter: title": "d57bf5c8a8dc",
+   "front matter: summary": "6ada7569dda5",
+   "whats-new": "98de9a75714c"
+  }
+ },
+ "release-4-8-9": {
+  "source": "2c2b889684c2",
+  "translation": "d13d5e8b2fed",
+  "parts": {
+   "front matter: title": "710f6f2a18c2",
+   "front matter: summary": "f845a1d8837e",
+   "whats-new": "e343c091ec7f"
+  }
+ },
+ "release-4-9-0": {
+  "source": "e6ea8f2e2816",
+  "translation": "2ab103f42155",
+  "parts": {
+   "front matter: title": "9a31a71af66e",
+   "front matter: summary": "e969da1a4ecb",
+   "whats-new": "02a2615301f0",
+   "good-to-know": "cdd59de74fd6"
+  }
+ },
+ "release-4-9-1": {
+  "source": "863ef9ad7579",
+  "translation": "5af81bff4cf0",
+  "parts": {
+   "front matter: title": "d95eeef9fa96",
+   "front matter: summary": "e247a9b46d40",
+   "whats-new": "4e64e550db53"
+  }
+ },
+ "release-4-9-2": {
+  "source": "475129f0ed92",
+  "translation": "485aba5d1a27",
+  "parts": {
+   "front matter: title": "d670b08dad35",
+   "front matter: summary": "5f84ade16342",
+   "whats-new": "8c2ca94ac550",
+   "good-to-know": "a4e68854fb75"
+  }
+ },
+ "release-4-9-3": {
+  "source": "35d1d9a15802",
+  "translation": "f8d3931e522c",
+  "parts": {
+   "front matter: title": "e5767661e95e",
+   "front matter: summary": "1aacc72dd53d",
+   "whats-new": "ece4908383d9"
+  }
+ },
+ "release-4-9-4": {
+  "source": "5f6bfd19f6fe",
+  "translation": "a10cf8c04760",
+  "parts": {
+   "front matter: title": "2514d9dfb266",
+   "front matter: summary": "d1aede15e402",
+   "whats-new": "736bed37f586"
+  }
+ },
+ "release-4-9-5": {
+  "source": "27eb09c6eef2",
+  "translation": "df9d7a937d06",
+  "parts": {
+   "front matter: title": "1ac46097319e",
+   "front matter: summary": "8e1c2aa54cac",
+   "whats-new": "ddcaae88e832"
+  }
+ },
+ "release-4-9-6": {
+  "source": "410b9016e6bb",
+  "translation": "e734966e5f3c",
+  "parts": {
+   "front matter: title": "6510d21df4c8",
+   "front matter: summary": "03c3569e83e9",
+   "whats-new": "23bdb0c367e6"
+  }
+ },
+ "release-4-9-7": {
+  "source": "6c001d6ec78e",
+  "translation": "e3533f8b8c33",
+  "parts": {
+   "front matter: title": "e4fbe57dd0bf",
+   "front matter: summary": "76f9a61c1636",
+   "whats-new": "a63f7900865e"
+  }
+ },
+ "release-4-9-8": {
+  "source": "0d05166600b4",
+  "translation": "d226410dab27",
+  "parts": {
+   "front matter: title": "6a326dd000c8",
+   "front matter: summary": "38b0b82677ec",
+   "whats-new": "0a3d71e0accf",
+   "good-to-know": "e8647030784f"
+  }
+ },
+ "release-4-9-9": {
+  "source": "967be5d14efb",
+  "translation": "c2d6db8c9329",
+  "parts": {
+   "front matter: title": "ddb4dd66d7dd",
+   "front matter: summary": "742741eafa0c",
+   "whats-new": "a123e003ac1b",
+   "good-to-know": "7b1b0e74581b"
+  }
+ },
+ "release-5-0-0": {
+  "source": "1553eacedafa",
+  "translation": "309372ac2bab",
+  "parts": {
+   "front matter: title": "6f09da863c7b",
+   "front matter: summary": "88df78ff5d37",
+   "whats-new": "5823892fdcc5"
+  }
+ },
+ "release-5-0-1": {
+  "source": "d32596b2346b",
+  "translation": "7c36e632386a",
+  "parts": {
+   "front matter: title": "4ccdba023d70",
+   "front matter: summary": "b3b22fdafd05",
+   "whats-new": "9b646f1c56ab"
+  }
+ },
+ "release-5-0-2": {
+  "source": "29879a192190",
+  "translation": "97b76dce097f",
+  "parts": {
+   "front matter: title": "092fdf30a64e",
+   "front matter: summary": "41a64a27a074",
+   "whats-new": "4ec0411dabec"
+  }
+ },
+ "release-5-0-3": {
+  "source": "f5baa5b04cee",
+  "translation": "b670ea080ddd",
+  "parts": {
+   "front matter: title": "278080c6915d",
+   "front matter: summary": "93108dcb69a7",
+   "whats-new": "12c4014b3bc5"
+  }
+ },
+ "release-5-0-4": {
+  "source": "6824be3fd8bc",
+  "translation": "739791f58e51",
+  "parts": {
+   "front matter: title": "97968336daa8",
+   "front matter: summary": "f19f239576b0",
+   "whats-new": "aeb0949f1005"
+  }
+ },
+ "release-5-0-5": {
+  "source": "94c78d000463",
+  "translation": "3f47dd5dc542",
+  "parts": {
+   "front matter: title": "4312a08cf8a0",
+   "front matter: summary": "5bef18df7da6",
+   "whats-new": "65c41b99dc80"
+  }
+ },
+ "release-5-0-6": {
+  "source": "1a2200325fff",
+  "translation": "3b6ec44207ed",
+  "parts": {
+   "front matter: title": "a622140b3fe1",
+   "front matter: summary": "f0f41b663883",
+   "whats-new": "6b52099d5165"
+  }
+ },
+ "release-5-0-7": {
+  "source": "7654f44f5d68",
+  "translation": "35e499c716a9",
+  "parts": {
+   "front matter: title": "d438a7837bda",
+   "front matter: summary": "a6c36bc1793e",
+   "whats-new": "133b173a16d2"
+  }
+ },
+ "release-5-0-8": {
+  "source": "49dc80950881",
+  "translation": "b1f8ae71c625",
+  "parts": {
+   "front matter: title": "af5a43759722",
+   "front matter: summary": "897978e664e4",
+   "whats-new": "a6113aafe258"
+  }
+ },
+ "release-5-0-9": {
+  "source": "c27364c8ead6",
+  "translation": "b14b5f79cd8f",
+  "parts": {
+   "front matter: title": "871dd91a754b",
+   "front matter: summary": "d701ff9db33c",
+   "whats-new": "fc2f14477a0f"
+  }
+ },
+ "release-5-1-0": {
+  "source": "46328552531a",
+  "translation": "9cfe12ca02e2",
+  "parts": {
+   "front matter: title": "00307bae6f56",
+   "front matter: summary": "583d506c7162",
+   "whats-new": "6ce2f195f335"
+  }
+ },
+ "release-5-1-1": {
+  "source": "ba7585b2da6e",
+  "translation": "d03a071de622",
+  "parts": {
+   "front matter: title": "f36a63398122",
+   "front matter: summary": "06b9f48bd104",
+   "whats-new": "89169921b578"
+  }
+ },
+ "release-5-1-2": {
+  "source": "19a43c9d02d1",
+  "translation": "96308b0a0969",
+  "parts": {
+   "front matter: title": "57d37aad3506",
+   "front matter: summary": "b6a0cbfc6202",
+   "whats-new": "80e64d17c0a1"
+  }
+ },
+ "release-5-1-3": {
+  "source": "ac9b8368ae98",
+  "translation": "8a37a82e2593",
+  "parts": {
+   "front matter: title": "6aca67a34123",
+   "front matter: summary": "f97342c41bd4",
+   "whats-new": "b05e287736a4"
+  }
+ },
+ "release-5-1-4": {
+  "source": "fc1bd94d7a9d",
+  "translation": "6c98db6d27d0",
+  "parts": {
+   "front matter: title": "d17e6ab1cf43",
+   "front matter: summary": "a43984191239",
+   "whats-new": "d3f8d9428a9d"
+  }
+ },
+ "release-5-1-5": {
+  "source": "f02c41a35463",
+  "translation": "3c3693cf8224",
+  "parts": {
+   "front matter: title": "d5b9509964bc",
+   "front matter: summary": "4014cd3f2675",
+   "whats-new": "cd78b4ef9310"
+  }
+ },
+ "release-5-1-6": {
+  "source": "4b77a377b2df",
+  "translation": "b7d9ef8b35c9",
+  "parts": {
+   "front matter: title": "476d95c92c30",
+   "front matter: summary": "dec641505b1c",
+   "whats-new": "d164b29c005f"
+  }
+ },
+ "release-5-1-7": {
+  "source": "fe25b43ccea6",
+  "translation": "bf1660a4ba1b",
+  "parts": {
+   "front matter: title": "3d456e57ceeb",
+   "front matter: summary": "3bad5e68d137",
+   "whats-new": "e5236857d090"
+  }
+ },
+ "release-5-1-8": {
+  "source": "0e9c7ca2dd2e",
+  "translation": "7625d9d6118c",
+  "parts": {
+   "front matter: title": "576bbdd5f6d9",
+   "front matter: summary": "b6a25ce6e927",
+   "whats-new": "9d02d23d2df3"
+  }
+ },
+ "release-5-1-9": {
+  "source": "1259c53f07b6",
+  "translation": "bfb5a495228a",
+  "parts": {
+   "front matter: title": "f6559cbd719b",
+   "front matter: summary": "ab590d8b4ffe",
+   "whats-new": "4ac544ece53b"
+  }
+ },
+ "release-5-2-0": {
+  "source": "f278410a63b3",
+  "translation": "79c6eb8e9775",
+  "parts": {
+   "front matter: title": "973044f059c6",
+   "front matter: summary": "e28a007cc40e",
+   "whats-new": "c67b7a82e070"
+  }
+ },
+ "release-5-2-1": {
+  "source": "7f322fca23b1",
+  "translation": "fd8538cde052",
+  "parts": {
+   "front matter: title": "7ea6beea5a2c",
+   "front matter: summary": "9be7234549ef",
+   "whats-new": "2adc1ad5210e"
+  }
+ },
+ "release-5-2-2": {
+  "source": "90d71345bba2",
+  "translation": "3e5ffb05e906",
+  "parts": {
+   "front matter: title": "9a17ee7ce2ce",
+   "front matter: summary": "04df708b2a84",
+   "whats-new": "ede224c34453"
+  }
+ },
+ "release-5-2-3": {
+  "source": "7ad80c0e9957",
+  "translation": "1654e9ffc5f3",
+  "parts": {
+   "front matter: title": "02e97cec941a",
+   "front matter: summary": "55677bd90b74",
+   "whats-new": "e13bd0eca0d2"
+  }
+ },
+ "release-5-2-4": {
+  "source": "fd4ba0ca0fbb",
+  "translation": "497665266d48",
+  "parts": {
+   "front matter: title": "c3a46483fd98",
+   "front matter: summary": "a210f893da15",
+   "whats-new": "b949514b651b"
+  }
+ },
+ "release-5-2-5": {
+  "source": "6be3a8ed29f3",
+  "translation": "b726849aee5c",
+  "parts": {
+   "front matter: title": "3f842f18f0d3",
+   "front matter: summary": "d7b1942c427b",
+   "whats-new": "a801ddb69e23",
+   "fixes": "6ab0e0b28ce6"
+  }
+ },
+ "release-5-2-6": {
+  "source": "24f6104f7094",
+  "translation": "c78002abfe87",
+  "parts": {
+   "front matter: title": "6c860546746b",
+   "front matter: summary": "1589e4c457f9",
+   "whats-new": "284b9f572a2f"
+  }
+ },
+ "release-5-2-10": {
+  "source": "4e1d38537419",
+  "translation": "8608d8457a6b",
+  "parts": {
+   "front matter: title": "478a17a9d773",
+   "front matter: summary": "013f47e80ed6",
+   "whats-new": "c3ef91f3d421"
+  }
+ },
+ "release-5-2-7": {
+  "source": "f06a5b4d1436",
+  "translation": "53343e6d9c2a",
+  "parts": {
+   "front matter: title": "82d17d474f5a",
+   "front matter: summary": "468fca82ab1f",
+   "whats-new": "c87cdba2fc80"
+  }
+ },
+ "release-5-2-8": {
+  "source": "d44789a06d5a",
+  "translation": "d044c67b05e6",
+  "parts": {
+   "front matter: title": "bf3f9445431e",
+   "front matter: summary": "b71d14fcd1c6",
+   "whats-new": "26345cd49705"
+  }
+ },
+ "release-5-2-9": {
+  "source": "69667df54447",
+  "translation": "ff5170696a77",
+  "parts": {
+   "front matter: title": "1cd99bcc4004",
+   "front matter: summary": "ed6994ce3f83",
+   "whats-new": "641eda4e90a5"
+  }
+ },
+ "release-5-3-0": {
+  "source": "d1f2a6df312f",
+  "translation": "a6be316dfee6",
+  "parts": {
+   "front matter: title": "8e0487d298ce",
+   "front matter: summary": "30ce66bceaa1",
+   "whats-new": "013286729507"
+  }
+ },
+ "release-5-3-1": {
+  "source": "fb71ffe73952",
+  "translation": "779302ae79de",
+  "parts": {
+   "front matter: title": "6bdd74562b72",
+   "front matter: summary": "a7d0d903c447",
+   "whats-new": "6cede87483d0"
+  }
+ },
+ "release-5-3-2": {
+  "source": "2d92cb39b90d",
+  "translation": "95332c2ffa6d",
+  "parts": {
+   "front matter: title": "8427b1ab80d0",
+   "front matter: summary": "d6012ead27dd",
+   "whats-new": "b8205a925b94"
+  }
+ },
+ "release-5-3-3": {
+  "source": "156530516f5b",
+  "translation": "2eeb11bd8156",
+  "parts": {
+   "front matter: title": "4088806061cf",
+   "front matter: summary": "4910982b7f3f",
+   "whats-new": "71ff574207be"
+  }
+ },
+ "release-5-3-4": {
+  "source": "672fb3c7680a",
+  "translation": "6f6a5c939193",
+  "parts": {
+   "front matter: title": "e3492d74d373",
+   "front matter: summary": "19ea3294da27",
+   "whats-new": "6bb3c93c9b0c"
+  }
+ },
+ "release-5-3-5": {
+  "source": "3581180aac97",
+  "translation": "4edf3eb333b0",
+  "parts": {
+   "front matter: title": "e0d7eab04fd4",
+   "front matter: summary": "a7b8e483d1b5",
+   "whats-new": "54e45161c8ec"
+  }
+ },
+ "release-5-3-6": {
+  "source": "546aab055f7d",
+  "translation": "25b95e313298",
+  "parts": {
+   "front matter: title": "71c11d090370",
+   "front matter: summary": "94df05c1722e",
+   "whats-new": "c082fe4df271"
+  }
+ },
+ "release-5-3-7": {
+  "source": "6b8ee54a3456",
+  "translation": "d1f8ffa488eb",
+  "parts": {
+   "front matter: title": "de69e032da9d",
+   "front matter: summary": "5be679c801a1",
+   "whats-new": "7e462a058b7e"
+  }
+ },
+ "release-5-3-8": {
+  "source": "3dc8ef4b745d",
+  "translation": "31491520c57d",
+  "parts": {
+   "front matter: title": "2b13e9e3c345",
+   "front matter: summary": "0a1ef4c718a5",
+   "whats-new": "e9dd27171a3c"
+  }
+ },
+ "release-5-3-9": {
+  "source": "9c05e8ddaf51",
+  "translation": "ed91a8fc5f15",
+  "parts": {
+   "front matter: title": "b42fcce07680",
+   "front matter: summary": "3e0c5bb551bb",
+   "whats-new": "ca2b3cc60cec"
+  }
+ },
+ "release-5-4-0": {
+  "source": "f52c53041fce",
+  "translation": "302107fed672",
+  "parts": {
+   "front matter: title": "5369be1f7654",
+   "front matter: summary": "2a310b6f0481",
+   "whats-new": "499de530992b"
+  }
+ },
+ "release-5-4-1": {
+  "source": "e63d8f7e9a0a",
+  "translation": "1ed75602877f",
+  "parts": {
+   "front matter: title": "c658b20eadf1",
+   "front matter: summary": "2b50f9278d62",
+   "whats-new": "a6be3645f1a4"
+  }
+ },
+ "release-5-4-2": {
+  "source": "f691625b0137",
+  "translation": "a53959e4037e",
+  "parts": {
+   "front matter: title": "eef2d877db33",
+   "front matter: summary": "95ab49dc498f",
+   "whats-new": "db6300024bd0"
+  }
+ },
+ "release-5-4-3": {
+  "source": "0610e4c32832",
+  "translation": "1f21e41ecc30",
+  "parts": {
+   "front matter: title": "4d81e06cc57c",
+   "front matter: summary": "ff843817b115",
+   "whats-new": "9f166fc74672"
+  }
+ },
+ "release-5-4-4": {
+  "source": "7c672ca16d54",
+  "translation": "a48f0dcb5695",
+  "parts": {
+   "front matter: title": "060240225477",
+   "front matter: summary": "759dc4a0cdd3",
+   "whats-new": "24988db0f98d",
+   "good-to-know": "3ed754797684"
+  }
+ },
+ "release-5-4-5": {
+  "source": "c5c6bc9f0bb2",
+  "translation": "0c7d19f0fbc3",
+  "parts": {
+   "front matter: title": "8964e4d0a155",
+   "front matter: summary": "3abc248ee252",
+   "whats-new": "d7e00e0dfa3c",
+   "good-to-know": "862afed21642"
+  }
+ },
+ "release-5-4-6": {
+  "source": "970bd86f5122",
+  "translation": "18646acf5874",
+  "parts": {
+   "front matter: title": "f3fda87ad7bd",
+   "front matter: summary": "9af3c39b76cd",
+   "whats-new": "eec4fede74a8",
+   "notes": "8ca8a78c51f2"
+  }
+ },
+ "release-5-4-7": {
+  "source": "452dd58e64cc",
+  "translation": "95bd6727582e",
+  "parts": {
+   "front matter: title": "beb415cebab8",
+   "front matter: summary": "ee7275d3b439",
+   "whats-new": "b55794ee7dc3"
+  }
+ },
+ "release-5-4-8": {
+  "source": "b9fa340bfff5",
+  "translation": "2e8a5bac2ffa",
+  "parts": {
+   "front matter: title": "d4305df9f2e8",
+   "front matter: summary": "8265c35d7854",
+   "whats-new": "6dd4ff5c9178"
+  }
+ },
+ "release-5-4-9": {
+  "source": "6f2330e4564c",
+  "translation": "14bf6ee68f9e",
+  "parts": {
+   "front matter: title": "173d823d2175",
+   "front matter: summary": "24bc5774a259",
+   "whats-new": "cd23f8e801c4"
+  }
+ },
+ "release-5-5-0": {
+  "source": "86ac4ab2ce1f",
+  "translation": "687eff86729d",
+  "parts": {
+   "front matter: title": "145750b9e71e",
+   "front matter: summary": "94521a757f27",
+   "whats-new": "dc939c7aad0d"
+  }
+ },
+ "release-5-5-1": {
+  "source": "7a0d29e67b52",
+  "translation": "901605ccbe09",
+  "parts": {
+   "front matter: title": "9c8c0e60a7cf",
+   "front matter: summary": "e932799ecd75",
+   "whats-new": "fd655c40e48a"
+  }
+ },
+ "release-5-5-2": {
+  "source": "70d625f184f7",
+  "translation": "4e9ee26b167f",
+  "parts": {
+   "front matter: title": "ff4c5a03906b",
+   "front matter: summary": "d2096ad422ce",
+   "whats-new": "2d57a0958d5b"
+  }
+ },
+ "release-5-5-3": {
+  "source": "cf6cbe96439e",
+  "translation": "5ebc3e8e9688",
+  "parts": {
+   "front matter: title": "29215251216c",
+   "front matter: summary": "2d9c78f7b4c5",
+   "whats-new": "c5aa66610d9e"
+  }
+ },
+ "release-5-5-4": {
+  "source": "06c2a6c6d227",
+  "translation": "0a5180488d5c",
+  "parts": {
+   "front matter: title": "684bc5848d75",
+   "front matter: summary": "b32017c286f0",
+   "whats-new": "4e569a5d5279"
+  }
+ },
+ "release-5-5-5": {
+  "source": "945dce088fd6",
+  "translation": "43d2fa73c389",
+  "parts": {
+   "front matter: title": "cbee31781859",
+   "front matter: summary": "ea93c89634b7",
+   "whats-new": "0e4daef720e0",
+   "self-hosting": "c43fac9a0b16"
+  }
+ },
+ "release-5-5-6": {
+  "source": "a551b418343b",
+  "translation": "34d8caa60648",
+  "parts": {
+   "front matter: title": "acb39989498e",
+   "front matter: summary": "9772c3097f77",
+   "whats-new": "258032593343",
+   "self-hosting": "7d855fd38c31"
+  }
+ },
+ "release-5-5-7": {
+  "source": "436a9c15c165",
+  "translation": "08a960512931",
+  "parts": {
+   "front matter: title": "b2072e8a8948",
+   "front matter: summary": "91767a4b3bb2",
+   "whats-new": "fac45c11b1f6",
+   "self-hosting": "9f68fe98176a"
+  }
+ },
+ "release-5-5-8": {
+  "source": "450fbd9fa7e1",
+  "translation": "aa0fbe929f4b",
+  "parts": {
+   "front matter: title": "aaa3c8795904",
+   "front matter: summary": "8143522aee36",
+   "whats-new": "d730cd0696ad",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-5-9": {
+  "source": "bf943bc5ce17",
+  "translation": "88d9836a45ba",
+  "parts": {
+   "front matter: title": "3e38cc36ea8b",
+   "front matter: summary": "ab44f7108239",
+   "whats-new": "cd5d2823c8b4",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-6-0": {
+  "source": "b0da6f080099",
+  "translation": "21e662f0754b",
+  "parts": {
+   "front matter: title": "6c3d6e90c1db",
+   "front matter: summary": "674147218350",
+   "whats-new": "7e2828e5b13d",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-6-1": {
+  "source": "52e3e5e96640",
+  "translation": "62a3d49e0813",
+  "parts": {
+   "front matter: title": "a4dd3632cd36",
+   "front matter: summary": "e70473a839b8",
+   "whats-new": "31a70ecaa95d",
+   "self-hosting": "035cd55b0bba"
+  }
+ },
+ "release-5-6-2": {
+  "source": "77d3eb5d51c8",
+  "translation": "00c24c33ec17",
+  "parts": {
+   "front matter: title": "5166f1266edf",
+   "front matter: summary": "b8ada9419c7d",
+   "whats-new": "30aaaec91c08",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-6-3": {
+  "source": "2dedbc73532c",
+  "translation": "2df251184df2",
+  "parts": {
+   "front matter: title": "8271567cf896",
+   "front matter: summary": "b8a2edc5d52f",
+   "whats-new": "39c6ae12367d",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-6-4": {
+  "source": "ce3b28eb8d84",
+  "translation": "c9aa0059c018",
+  "parts": {
+   "front matter: title": "d7b756a77f33",
+   "front matter: summary": "89eb3d79c9de",
+   "whats-new": "0e58bccb6a46",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-6-5": {
+  "source": "de4b600083c0",
+  "translation": "89f7377ad205",
+  "parts": {
+   "front matter: title": "9e68d6859221",
+   "front matter: summary": "bcd22f6db394",
+   "whats-new": "4e878c52d7cc",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-6-6": {
+  "source": "d789507ec46c",
+  "translation": "0f19c4fe234b",
+  "parts": {
+   "front matter: title": "e0183a9a7a1c",
+   "front matter: summary": "cb49ead2c351",
+   "whats-new": "29c7a21e7a0b",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-6-7": {
+  "source": "a82454de28b2",
+  "translation": "18da3d09d860",
+  "parts": {
+   "front matter: title": "1288b52df71f",
+   "front matter: summary": "5a201232c24e",
+   "whats-new": "d405a8b1d84f",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-6-8": {
+  "source": "df15ae37d12e",
+  "translation": "2a4d68625de6",
+  "parts": {
+   "front matter: title": "6123428b59ce",
+   "front matter: summary": "b145a9782058",
+   "whats-new": "e9d2e3eb66c1"
+  }
+ },
+ "release-5-6-9": {
+  "source": "b2f937c37466",
+  "translation": "f48e2adaeca6",
+  "parts": {
+   "front matter: title": "d2687c8c633c",
+   "front matter: summary": "b8221d765542",
+   "whats-new": "26f4121c6e12",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-10": {
+  "source": "74942b98fb40",
+  "translation": "c28b50d1a622",
+  "parts": {
+   "front matter: title": "893bbfd0a6b5",
+   "front matter: summary": "7517ce773e01",
+   "whats-new": "09c17c3b4986",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-11": {
+  "source": "41ce18b51f56",
+  "translation": "1b7d2205d5be",
+  "parts": {
+   "front matter: title": "9a949d580a9b",
+   "front matter: summary": "fa2ae08bc84a",
+   "whats-new": "7cc93d5fa2e0",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-12": {
+  "source": "9152ece5f144",
+  "translation": "622267459d5c",
+  "parts": {
+   "front matter: title": "8f6ee5d0aec2",
+   "front matter: summary": "df8e239c1b0b",
+   "whats-new": "03fa9c5279ea",
+   "good-to-know": "66798090ee67"
+  }
+ },
+ "release-5-7-13": {
+  "source": "5488f29850fc",
+  "translation": "dc8840e9747d",
+  "parts": {
+   "front matter: title": "9f63ccc84e8e",
+   "front matter: summary": "fa952c4764fa",
+   "whats-new": "0a5cdaf0d539",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-14": {
+  "source": "7fb3e3e54ef8",
+  "translation": "e798c32b96d5",
+  "parts": {
+   "front matter: title": "48bb19e21855",
+   "front matter: summary": "c3a1e50e2337",
+   "whats-new": "91e1255130bb",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-16": {
+  "source": "3a7ee07988b1",
+  "translation": "3d0dfc7db756",
+  "parts": {
+   "front matter: title": "44cd30be2093",
+   "front matter: summary": "41f65e12c2a7",
+   "whats-new": "76e9de982937",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-17": {
+  "source": "dcf7a7e1614f",
+  "translation": "c1ae6f056d89",
+  "parts": {
+   "front matter: title": "c5b7adaa8dab",
+   "front matter: summary": "12bb85c837be",
+   "whats-new": "fd0d5bb80874",
+   "self-hosting": "065d9d019520"
+  }
+ },
+ "release-5-7-18": {
+  "source": "11aa7da42433",
+  "translation": "618fc74ab9c4",
+  "parts": {
+   "front matter: title": "498e7b1ec6ef",
+   "front matter: summary": "0e14e9ae64a3",
+   "whats-new": "39c5fd5e980e",
+   "self-hosting": "3a4d95d72ae1"
+  }
+ },
+ "release-5-7-19": {
+  "source": "8b9d7afc43bd",
+  "translation": "50030ffa8792",
+  "parts": {
+   "front matter: title": "583ad1752ead",
+   "front matter: summary": "05ca33f97f36",
+   "whats-new": "f19a36b27cf5",
+   "good-to-know": "c22c744371a2"
+  }
+ },
+ "release-5-7-2": {
+  "source": "f3a76ecae479",
+  "translation": "50fdb8916a8b",
+  "parts": {
+   "front matter: title": "7bee08085cd3",
+   "front matter: summary": "eddb10911c99",
+   "whats-new": "a7245449bab1",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-20": {
+  "source": "21e085816ff8",
+  "translation": "7399d2c3660e",
+  "parts": {
+   "front matter: title": "82b8d2855b30",
+   "front matter: summary": "2302f4a3eb6f",
+   "whats-new": "5699836519c9",
+   "good-to-know": "50b1eec4fc5c"
+  }
+ },
+ "release-5-7-21": {
+  "source": "8d34d718e3fe",
+  "translation": "d0b5cb0de22c",
+  "parts": {
+   "front matter: title": "bd08a73049a3",
+   "front matter: summary": "998c40125228",
+   "whats-new": "d09f07b7656c",
+   "self-hosting": "065d9d019520"
+  }
+ },
+ "release-5-7-22": {
+  "source": "952627866653",
+  "translation": "91fac9f5723a",
+  "parts": {
+   "front matter: title": "54f1fd290388",
+   "front matter: summary": "4ce54b27a6c2",
+   "whats-new": "95ab9d9a4223",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-23": {
+  "source": "bd082816baa9",
+  "translation": "441f2adb3985",
+  "parts": {
+   "front matter: title": "f71baadacef0",
+   "front matter: summary": "b823c240e067",
+   "whats-new": "73290036fc6a",
+   "self-hosting": "e88017f53c7f"
+  }
+ },
+ "release-5-7-24": {
+  "source": "db3c78100992",
+  "translation": "bef9484ddf57",
+  "parts": {
+   "front matter: title": "5cd258938bfd",
+   "front matter: summary": "5cfbb38f3d86",
+   "whats-new": "e599d9672ee5",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-25": {
+  "source": "8b752ad5983f",
+  "translation": "7e7da63f6b2d",
+  "parts": {
+   "front matter: title": "0d00d085ea29",
+   "front matter: summary": "fdcbc2581d6e",
+   "whats-new": "c5b37203a359",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-26": {
+  "source": "6637ccc9b409",
+  "translation": "9dc4531302e4",
+  "parts": {
+   "front matter: title": "d4585d8a911e",
+   "front matter: summary": "f8438370ea3a",
+   "whats-fixed": "078a93ff6eea",
+   "self-hosting": "3f2c21918d1e"
+  }
+ },
+ "release-5-7-27": {
+  "source": "02327a270c5a",
+  "translation": "c1b466ef84f6",
+  "parts": {
+   "front matter: title": "ea24131ad539",
+   "front matter: summary": "b62fc943ac44",
+   "whats-new": "e9d54c057419",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-4": {
+  "source": "38047b99273e",
+  "translation": "2626b4fd8436",
+  "parts": {
+   "front matter: title": "949e26bbec4b",
+   "front matter: summary": "c6c203f6fd43",
+   "whats-new": "1610f0e8a8bf"
+  }
+ },
+ "release-5-7-5": {
+  "source": "c4808b5656e9",
+  "translation": "6e395f71f31f",
+  "parts": {
+   "front matter: title": "782a98d61e0a",
+   "front matter: summary": "c43e7cf32a66",
+   "whats-new": "edef554dc947",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-6": {
+  "source": "50f12cf14d9b",
+  "translation": "8a584d46b46c",
+  "parts": {
+   "front matter: title": "9c0294398f23",
+   "front matter: summary": "7a14bdb1de24",
+   "whats-new": "339336aa552a",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-7": {
+  "source": "01f8fbb1d09c",
+  "translation": "91798b8c9df8",
+  "parts": {
+   "front matter: title": "7d64b678f60a",
+   "front matter: summary": "3e6a8c971f88",
+   "whats-new": "2dbafc7e5f0a"
+  }
+ },
+ "release-5-7-8": {
+  "source": "7c887947c58e",
+  "translation": "382f46fb24ff",
+  "parts": {
+   "front matter: title": "74526f9b7909",
+   "front matter: summary": "45ff095d90ef",
+   "whats-new": "d1bf2b209466",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-9": {
+  "source": "68cfcc434dfb",
+  "translation": "1ead6a93b3cf",
+  "parts": {
+   "front matter: title": "0e120230a97f",
+   "front matter: summary": "f36ce552b6db",
+   "whats-new": "339f49e47f86",
+   "self-hosting": "aa66725c6606"
+  }
+ },
+ "release-5-7-28": {
+  "source": "102dda084b80",
+  "translation": "bcc583166c6e",
+  "parts": {
+   "front matter: title": "a21bca792773",
+   "front matter: summary": "4556624d7032",
+   "whats-new": "697e7642e8c3",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-29": {
+  "source": "289dd4f2512e",
+  "translation": "f6b52831ebb9",
+  "parts": {
+   "front matter: title": "eff1bec4c098",
+   "front matter: summary": "2d1fa867a982",
+   "whats-new": "b03d5ba0464c",
+   "fixes": "a51ae6c5a95a",
+   "self-hosting": "2b8d4ac25774"
+  }
+ },
+ "release-5-7-30": {
+  "source": "e422780f7511",
+  "translation": "4b1d0db81f1c",
+  "parts": {
+   "front matter: title": "a4a9cc333fc5",
+   "front matter: summary": "cbc1ae4ecb56",
+   "fixes": "fbb934f2ddbe",
+   "self-hosting": "5dfab62b65a0"
+  }
+ },
+ "release-5-7-31": {
+  "source": "3fda0e019490",
+  "translation": "d67474d8eedd",
+  "parts": {
+   "front matter: title": "f6559cbd719b",
+   "front matter: summary": "8c70ce54b636",
+   "improvements": "6483888b8e47",
+   "self-hosting": "ec232802fda9"
+  }
+ },
+ "release-5-7-32": {
+  "source": "43d0567a6a21",
+  "translation": "64448ece779f",
+  "parts": {
+   "front matter: title": "0c48d4f95d60",
+   "front matter: summary": "be563f348c37",
+   "fixes": "703dd67d293c",
+   "self-hosting": "ec232802fda9"
+  }
+ },
+ "release-5-7-34": {
+  "source": "08015f8926ac",
+  "translation": "196260fdcf26",
+  "parts": {
+   "front matter: title": "245a6d96fd2d",
+   "front matter: summary": "aacc1e0738d2",
+   "fixes": "2ed9350d1a7f",
+   "self-hosting": "9df1dcfd140a"
+  }
+ },
+ "release-5-7-35": {
+  "source": "ad8810e2e2b5",
+  "translation": "ac6ee8ca063c",
+  "parts": {
+   "front matter: title": "90d7a0f5b47e",
+   "front matter: summary": "1f6711aa5295",
+   "whats-new": "cd6a4a43a531",
+   "self-hosting": "fd115ebfc6e9"
+  }
+ },
+ "release-5-7-36": {
+  "source": "877bc2d5ff85",
+  "translation": "13af970a31f2",
+  "parts": {
+   "front matter: title": "d758b58fca36",
+   "front matter: summary": "840b7b1dce61",
+   "fixes": "fc38f3ca1bcd",
+   "self-hosting": "ec232802fda9"
+  }
+ },
+ "release-5-7-37": {
+  "source": "d32abf7c4733",
+  "translation": "5cec56abf063",
+  "parts": {
+   "front matter: title": "43f553110fd2",
+   "front matter: summary": "7e97cef4bd30",
+   "improvements": "f78b31854c02",
+   "self-hosting": "ec232802fda9"
+  }
+ },
+ "release-5-7-38": {
+  "source": "f2cb3ccdeb52",
+  "translation": "8e1a149e2d11",
+  "parts": {
+   "front matter: title": "57bdcda923b4",
+   "front matter: summary": "946ee0037684",
+   "improvements": "91a408236be5",
+   "self-hosting": "ec232802fda9"
+  }
+ },
+ "release-5-8-0": {
+  "source": "805f43c99642",
+  "translation": "ae3a54ab26ef",
+  "parts": {
+   "front matter: title": "e5ade52aeec4",
+   "front matter: summary": "29dab3930ec8",
+   "whats-new": "5e83ac80e44b",
+   "good-to-know": "07b7d6b9a189"
+  }
+ },
+ "release-5-10-0": {
+  "source": "6966c01eee0d",
+  "translation": "0e31ae2af0de",
+  "parts": {
+   "front matter: title": "0d3bf1a6cf6a",
+   "front matter: summary": "a41270f33106",
+   "whats-new": "228b838a97e1",
+   "fixed": "5725c6f4801e",
+   "good-to-know": "fe0e9e0e9671"
+  }
+ },
+ "release-5-10-1": {
+  "source": "370558249188",
+  "translation": "5114a3a71440",
+  "parts": {
+   "front matter: title": "1cd56804d821",
+   "front matter: summary": "3234af6e226f",
+   "what-was-fixed": "73e23781009e"
+  }
+ },
+ "release-5-11-0": {
+  "source": "203b7c9b67cb",
+  "translation": "427519ee01c1",
+  "parts": {
+   "front matter: title": "00c406a55d0b",
+   "front matter: summary": "9f424d2a1c92",
+   "whats-new": "2d92b2d0676d",
+   "fixed": "2c2b41f8cbe7",
+   "good-to-know": "928f0c8dfbbe"
+  }
+ },
+ "release-5-11-1": {
+  "source": "c31630d90645",
+  "translation": "a37ba385bc51",
+  "parts": {
+   "front matter: title": "a54145a058f6",
+   "front matter: summary": "684df69487c7",
+   "fixed": "f768223fb766"
+  }
+ },
+ "release-5-11-2": {
+  "source": "256a0792d20a",
+  "translation": "7df557dc5cde",
+  "parts": {
+   "front matter: title": "d80975f1e45b",
+   "front matter: summary": "34601da2c6c9",
+   "whats-new": "6edf120e895a"
+  }
+ },
+ "release-5-11-3": {
+  "source": "2f429e4e9ab9",
+  "translation": "7b0f1f193dd0",
+  "parts": {
+   "front matter: title": "d80975f1e45b",
+   "front matter: summary": "34601da2c6c9",
+   "whats-new": "bc6e350d6871"
+  }
+ },
+ "release-5-12-0": {
+  "source": "a7d18f50fa10",
+  "translation": "d1436c612628",
+  "parts": {
+   "front matter: title": "b1b1d62e9eb5",
+   "front matter: summary": "32c2045864b3",
+   "whats-new": "d38e76e906bd",
+   "good-to-know": "b9384ddda6fe"
+  }
+ },
+ "release-5-12-2": {
+  "source": "da1031eedf19",
+  "translation": "42cb50df04ab",
+  "parts": {
+   "front matter: title": "c9f00c757dc9",
+   "front matter: summary": "74458a5cbf25",
+   "whats-fixed": "22af8a486fa6"
+  }
+ },
+ "release-5-8-1": {
+  "source": "c3da092f52c8",
+  "translation": "29e21dea98db",
+  "parts": {
+   "front matter: title": "c3c6985210e1",
+   "front matter: summary": "43398dcd796a",
+   "improvements": "1cb22344ec55",
+   "documentation": "6f733c375f70",
+   "self-hosting": "758a45c920a1"
+  }
+ },
+ "release-5-8-2": {
+  "source": "b9736d5e560f",
+  "translation": "ad8a83c9aa80",
+  "parts": {
+   "front matter: title": "e8a5c464a225",
+   "front matter: summary": "dc5ef5936a59",
+   "whats-new": "469dd34c2583"
+  }
+ },
+ "release-5-9-0": {
+  "source": "93cb22ab28bb",
+  "translation": "c98a80c6f1f0",
+  "parts": {
+   "front matter: title": "fe9421958643",
+   "front matter: summary": "b8ad756d67e9",
+   "whats-new": "80152b04afe9",
+   "privacy-and-consent": "ac7784b96b56",
+   "fixes": "e27c3062f595"
+  }
+ },
+ "release-5-9-1": {
+  "source": "025d76ef3a2d",
+  "translation": "0b69e29d263f",
+  "parts": {
+   "front matter: title": "9a549e5598e4",
+   "front matter: summary": "1e5cde4aba02",
+   "whats-new": "48f60ddbd03e"
+  }
+ },
+ "release-5-9-2": {
+  "source": "25c986721439",
+  "translation": "b59701c86c14",
+  "parts": {
+   "front matter: title": "ded75969a5b1",
+   "front matter: summary": "c9c5664088af",
+   "whats-new": "5dff8cbc8730"
+  }
+ },
+ "release-5-12-10": {
+  "source": "4a47dc6b994a",
+  "translation": "f0a3e558e506",
+  "parts": {
+   "front matter: title": "e494e08bcd07",
+   "front matter: summary": "36dafdb0d544",
+   "whats-fixed": "bdabff746bfb",
+   "what-you-may-notice": "e13e4a4f3641"
+  }
+ },
+ "release-5-12-11": {
+  "source": "84ec3645de33",
+  "translation": "a1eb8e3be830",
+  "parts": {
+   "front matter: title": "2c7673371c8d",
+   "front matter: summary": "e24e848445b2",
+   "whats-fixed": "7892108d0bd7"
+  }
+ },
+ "release-5-12-12": {
+  "source": "15464702786c",
+  "translation": "326fe9d727af",
+  "parts": {
+   "front matter: title": "365a7065851f",
+   "front matter: summary": "17971de8e44a",
+   "whats-fixed": "ecb86b4c0448"
+  }
+ },
+ "release-5-12-13": {
+  "source": "b50f4410830f",
+  "translation": "07341fdd7423",
+  "parts": {
+   "front matter: title": "4dffb8151e63",
+   "front matter: summary": "3a78c98bef86",
+   "whats-fixed": "7b004a9c54f5"
+  }
+ },
+ "release-5-12-15": {
+  "source": "427852895c70",
+  "translation": "2ad44f9a1147",
+  "parts": {
+   "front matter: title": "e19be020b6b3",
+   "front matter: summary": "a51882eee2db",
+   "whats-fixed": "6a0570d97f28"
+  }
+ },
+ "release-5-12-16": {
+  "source": "d056946d4b73",
+  "translation": "e241e2c8258b",
+  "parts": {
+   "front matter: title": "5d8e5239075f",
+   "front matter: summary": "0f82a9de9e11",
+   "whats-fixed": "e167df1694ab",
+   "what-you-may-notice": "cb64edc7f1c0"
+  }
+ },
+ "release-5-12-17": {
+  "source": "164186b5ec0f",
+  "translation": "0b37806cff21",
+  "parts": {
+   "front matter: title": "f2962fcf69b8",
+   "front matter: summary": "2123642b50ee",
+   "whats-fixed": "d25c2f6d8dec"
+  }
+ },
+ "release-5-12-18": {
+  "source": "51c5a8b28d5f",
+  "translation": "c132e4f1d04a",
+  "parts": {
+   "front matter: title": "1bf15758b4f5",
+   "front matter: summary": "ddc16a42cdfb",
+   "whats-fixed": "ed2669f8c639"
+  }
+ },
+ "release-5-12-19": {
+  "source": "42751fe73bcd",
+  "translation": "3eb5b6437716",
+  "parts": {
+   "front matter: title": "8a18eaba930e",
+   "front matter: summary": "b9a2e78e9129",
+   "whats-fixed": "f47faf361d05"
+  }
+ },
+ "release-5-12-20": {
+  "source": "46ea5a69f775",
+  "translation": "908435ed011b",
+  "parts": {
+   "front matter: title": "bb2ec99a0eb2",
+   "front matter: summary": "6274d6ac92b8",
+   "whats-new": "959b52531d21"
+  }
+ },
+ "release-5-12-21": {
+  "source": "bee5cb099a74",
+  "translation": "c4a340c47ead",
+  "parts": {
+   "front matter: title": "845bc007d26a",
+   "front matter: summary": "f86971d38b85",
+   "whats-fixed": "5baaba250a32"
+  }
+ },
+ "release-5-12-22": {
+  "source": "e487b4610da6",
+  "translation": "4636cdaba146",
+  "parts": {
+   "front matter: title": "1253371a6ca2",
+   "front matter: summary": "cb24d8aae02c",
+   "#start": "dc5b1f0ba85a"
+  }
+ },
+ "release-5-12-3": {
+  "source": "8c4d2fd078cb",
+  "translation": "193a4d012cef",
+  "parts": {
+   "front matter: title": "df6c0c1b779c",
+   "front matter: summary": "70d5148e1151",
+   "whats-fixed": "5cfc9b871c39",
+   "for-self-hosted-installations": "c2264a857704"
+  }
+ },
+ "release-5-12-5": {
+  "source": "c02d7fc40f9b",
+  "translation": "3bc1961370ff",
+  "parts": {
+   "front matter: title": "4f2b92da32b0",
+   "front matter: summary": "8dc9b315901a",
+   "whats-new": "e2e18b3392b8",
+   "whats-fixed": "3154a6dbe479"
+  }
+ },
+ "release-5-12-6": {
+  "source": "097bc40ca206",
+  "translation": "bc41c3daf19b",
+  "parts": {
+   "front matter: title": "4ffbc647e4c1",
+   "front matter: summary": "dd10c271e6ba",
+   "whats-fixed": "3cc8b2bf29e5",
+   "for-self-hosted-installations": "ab83fcbec4cd"
+  }
+ },
+ "release-5-12-7": {
+  "source": "9188139d9dc3",
+  "translation": "a37fad180b59",
+  "parts": {
+   "front matter: title": "e865ee4726be",
+   "front matter: summary": "f9492df0a871",
+   "whats-fixed": "92508df8837a",
+   "for-self-hosted-installations": "80f1b189bb69"
+  }
+ },
+ "release-5-12-8": {
+  "source": "7be84d46b7da",
+  "translation": "57fa17916b86",
+  "parts": {
+   "front matter: title": "af26cdf015af",
+   "front matter: summary": "2bdc9c0b8a66",
+   "whats-fixed": "7b32c79aa486",
+   "for-self-hosted-installations": "ab83fcbec4cd"
+  }
+ },
+ "release-5-12-9": {
+  "source": "6bf09e2c8d77",
+  "translation": "2e5344b639ca",
+  "parts": {
+   "front matter: title": "959c597a14ae",
+   "front matter: summary": "37d5666a3e3b",
+   "whats-fixed": "910b0b1fcb23",
+   "for-self-hosted-installations": "4cd65fef6c5e"
+  }
+ },
+ "release-5-12-23": {
+  "source": "c682d33fe9fb",
+  "translation": "26762cc0e8ce",
+  "parts": {
+   "front matter: title": "7fc2169f5615",
+   "front matter: summary": "da2e5bedd444",
+   "#start": "027d1c9f0762"
+  }
+ },
+ "release-5-12-24": {
+  "source": "5baca28dcd71",
+  "translation": "db4628f3f8ff",
+  "parts": {
+   "front matter: title": "67902d656529",
+   "front matter: summary": "c69a7b6f3315",
+   "#start": "e2a9c3005c07"
+  }
+ },
+ "release-5-12-25": {
+  "source": "3c8c3a7f710f",
+  "translation": "225506f8ccf3",
+  "parts": {
+   "front matter: title": "86b03173faf5",
+   "front matter: summary": "2a7dfef3924a",
+   "#start": "e138b5bd3db0"
+  }
+ },
+ "release-5-12-26": {
+  "source": "86782fba77c0",
+  "translation": "09beff42f9e9",
+  "parts": {
+   "front matter: title": "b9ecc2e03021",
+   "front matter: summary": "afb10286dc09",
+   "#start": "f74c7039d9a8"
+  }
+ },
+ "release-5-12-27": {
+  "source": "5a64cec9e1a8",
+  "translation": "e214d444e9dd",
+  "parts": {
+   "front matter: title": "8c8f01dbac7e",
+   "front matter: summary": "a83ec3feef17",
+   "#start": "9616c80e854e"
+  }
+ },
+ "release-5-12-28": {
+  "source": "49a061950b73",
+  "translation": "b5749a7af793",
+  "parts": {
+   "front matter: title": "4030a57fc64a",
+   "front matter: summary": "d9844dd5df9c",
+   "#start": "13cda8a272c4"
+  }
+ },
+ "release-5-12-29": {
+  "source": "6a4fbda18dba",
+  "translation": "1165fc0cb51c",
+  "parts": {
+   "front matter: title": "6555a8e1af70",
+   "front matter: summary": "d3c55206c0f3",
+   "#start": "2feb1b405855"
+  }
+ },
+ "release-5-12-30": {
+  "source": "b948205bfc42",
+  "translation": "4da42904237b",
+  "parts": {
+   "front matter: title": "b2fd96f755db",
+   "front matter: summary": "d49279880401",
+   "#start": "674bf4eedd0d"
+  }
+ },
+ "release-5-12-31": {
+  "source": "56c2b08a9bb7",
+  "translation": "000f0b89d06e",
+  "parts": {
+   "front matter: title": "e2f0e3449f6c",
+   "front matter: summary": "0d35c333376f",
+   "#start": "e2328853653c"
+  }
+ },
+ "release-5-12-32": {
+  "source": "1bda14ee53e5",
+  "translation": "89d21627150f",
+  "parts": {
+   "front matter: title": "f17fc7fcb1bd",
+   "front matter: summary": "07bb5c7e9e76",
+   "#start": "44acf12115e5"
+  }
+ },
+ "release-5-12-33": {
+  "source": "106076228669",
+  "translation": "6822b4f72ce2",
+  "parts": {
+   "front matter: title": "e94fe14f52ed",
+   "front matter: summary": "97ec67773355",
+   "channel-access-rules-for-broadcast-and-presence": "c32260fb67a5",
+   "faster-user-list-in-the-admin-console": "2d630c90375f",
+   "storage-quota-is-checked-again-when-a-resumable-upload-completes": "950575aadaca"
+  }
+ },
+ "release-5-12-34": {
+  "source": "3a88e3f13e37",
+  "translation": "e34ae1771063",
+  "parts": {
+   "front matter: title": "56db949f95d2",
+   "front matter: summary": "b756870b4851",
+   "project-pages-on-phones": "327b3f44c87f",
+   "options-menu-for-entities": "e76ccd5bef1c"
+  }
+ },
+ "release-5-12-35": {
+  "source": "752433c0d8f3",
+  "translation": "dea2954d9b12",
+  "parts": {
+   "front matter: title": "2b2bb4370b2e",
+   "front matter: summary": "049c81f60d84",
+   "resumable-uploads-under-load": "3ed97b206c08",
+   "smaller-fixes": "4e0beb7ec9fb"
+  }
+ },
+ "release-5-12-36": {
+  "source": "889fc2548ff6",
+  "translation": "23c6129a95ef",
+  "parts": {
+   "front matter: title": "4713b8ebffd7",
+   "front matter: summary": "255ee313835a",
+   "#start": "d15b448fa1fd"
+  }
+ },
+ "release-5-12-37": {
+  "source": "f861f52f734f",
+  "translation": "da88e069a1b9",
+  "parts": {
+   "front matter: title": "4b196a5a62a9",
+   "front matter: summary": "ac60fa69a80c",
+   "#start": "2d345a4fdffb"
+  }
+ },
+ "release-5-12-38": {
+  "source": "f0d31ca74d93",
+  "translation": "2428968f3dd9",
+  "parts": {
+   "front matter: title": "6d474d9ca85c",
+   "front matter: summary": "0a01b441f09a",
+   "#start": "a84ead70f3d4"
+  }
+ },
+ "release-5-12-39": {
+  "source": "a1631c9a32f6",
+  "translation": "bf4de143109c",
+  "parts": {
+   "front matter: title": "0f5f9d2a4641",
+   "front matter: summary": "9ba745f2c539",
+   "#start": "27195d800eb9"
+  }
+ },
+ "release-5-12-40": {
+  "source": "a227585c416f",
+  "translation": "6d9cc6787b9d",
+  "parts": {
+   "front matter: title": "d040ef82965f",
+   "front matter: summary": "0db2aba48355",
+   "#start": "e13a48e28fd1"
+  }
+ },
+ "release-5-12-41": {
+  "source": "f5ecf3f68bc2",
+  "translation": "946dd081f3d8",
+  "parts": {
+   "front matter: title": "88009396352f",
+   "front matter: summary": "ff9d1fcd69c5",
+   "#start": "03ad96251e69"
+  }
+ },
+ "release-5-12-42": {
+  "source": "4c22b6984c66",
+  "translation": "a1d2d4fdba1e",
+  "parts": {
+   "front matter: title": "bf656ab4285e",
+   "front matter: summary": "e25a1db0dd6a",
+   "#start": "1563bb91021e"
+  }
+ },
+ "release-5-12-43": {
+  "source": "c0d777a9d2a9",
+  "translation": "fcf1f39a075b",
+  "parts": {
+   "front matter: title": "76868b326276",
+   "front matter: summary": "9975572cc9b6",
+   "#start": "04b70c3eec92"
+  }
+ },
+ "release-5-12-44": {
+  "source": "dc176e6d0f46",
+  "translation": "cd3850615d96",
+  "parts": {
+   "front matter: title": "808b4d023e82",
+   "front matter: summary": "365327cc7a23",
+   "#start": "77e30d8faa12"
+  }
+ },
+ "release-5-12-45": {
+  "source": "aba6f158d0cb",
+  "translation": "d9e3baa2a2d9",
+  "parts": {
+   "front matter: title": "e4eba41b85c0",
+   "front matter: summary": "6870edbd57a6",
+   "#start": "73c3eeedef16"
+  }
+ },
+ "release-5-12-46": {
+  "source": "01f5d7228b98",
+  "translation": "a5a10b51842e",
+  "parts": {
+   "front matter: title": "6a783a743ff8",
+   "front matter: summary": "3989c63cb844",
+   "#start": "837d61dfd26f"
+  }
+ },
+ "release-5-12-47": {
+  "source": "4626cf8e51a9",
+  "translation": "07b15fe88e81",
+  "parts": {
+   "front matter: title": "2f6828378b10",
+   "front matter: summary": "cbe11eabf03e",
+   "#start": "c7387707e8da"
+  }
+ },
+ "release-5-12-48": {
+  "source": "1ef6e9dcda6e",
+  "translation": "76afe3a2bbbe",
+  "parts": {
+   "front matter: title": "0153432789bc",
+   "front matter: summary": "9f743d277b39",
+   "#start": "9e2c74120453"
+  }
+ },
+ "release-5-12-49": {
+  "source": "1487864dda4b",
+  "translation": "5c0a7bbc5404",
+  "parts": {
+   "front matter: title": "71c98692d526",
+   "front matter: summary": "b4dbca6d2926",
+   "#start": "047dcf53c5eb"
+  }
+ },
+ "release-5-12-50": {
+  "source": "2308407f2773",
+  "translation": "42b21839b912",
+  "parts": {
+   "front matter: title": "0d73afea088f",
+   "front matter: summary": "6e4e3ba30f08",
+   "#start": "acdcb3c77882"
+  }
+ },
+ "release-5-12-51": {
+  "source": "e43d9e45167d",
+  "translation": "734b79abbc85",
+  "parts": {
+   "front matter: title": "3f1eaa2166c5",
+   "front matter: summary": "3bdc151e4339",
+   "#start": "250df95d34cf"
+  }
+ },
+ "release-5-12-52": {
+  "source": "f0f881f5eecd",
+  "translation": "e63645cd93c7",
+  "parts": {
+   "front matter: title": "660365654d8c",
+   "front matter: summary": "1e225ec3f1f9",
+   "#start": "089d02e8cf0a"
+  }
+ },
+ "release-5-12-53": {
+  "source": "4273adb1f38a",
+  "translation": "f091a96f1669",
+  "parts": {
+   "front matter: title": "86e65f8d2707",
+   "front matter: summary": "18682baefd1d",
+   "#start": "c989b23c6ff4"
+  }
+ },
+ "release-5-12-54": {
+  "source": "b12d90ea9b63",
+  "translation": "88ebba06a64d",
+  "parts": {
+   "front matter: title": "b21b9547c7b0",
+   "front matter: summary": "5a11c6b3d9f7",
+   "#start": "23e99022e165"
+  }
+ },
+ "release-5-12-55": {
+  "source": "baad7993459b",
+  "translation": "d01c22606e04",
+  "parts": {
+   "front matter: title": "2036207092ae",
+   "front matter: summary": "b6c0ce2ff83d",
+   "#start": "c54e09e666bf"
+  }
+ },
+ "release-5-12-56": {
+  "source": "3bde49318ec1",
+  "translation": "94cb48d74e2b",
+  "parts": {
+   "front matter: title": "4776f1320d76",
+   "front matter: summary": "218a2a467820",
+   "#start": "7036c644dc39"
+  }
+ },
+ "release-5-12-57": {
+  "source": "e0031f7e4e23",
+  "translation": "ec56a25694b9",
+  "parts": {
+   "front matter: title": "784f0f37f26c",
+   "front matter: summary": "e157b1191603",
+   "#start": "b947344bd68d"
+  }
+ },
+ "release-5-12-58": {
+  "source": "6282028fc8b5",
+  "translation": "1e63ada3eb53",
+  "parts": {
+   "front matter: title": "45d13c6db804",
+   "front matter: summary": "239ef64cb3df",
+   "#start": "5a6ccbddf813"
+  }
+ },
+ "release-5-12-59": {
+  "source": "f01220d51715",
+  "translation": "21b3d5c5882b",
+  "parts": {
+   "front matter: title": "1becb7c1f76b",
+   "front matter: summary": "53516b057b2b",
+   "#start": "779f5374ee5b"
+  }
+ },
+ "release-5-12-60": {
+  "source": "7896fa68149e",
+  "translation": "1c25808c4f8f",
+  "parts": {
+   "front matter: title": "55ed7723f6cd",
+   "front matter: summary": "03b8ffc3c2e9",
+   "#start": "41087eef461f"
+  }
+ },
+ "release-5-12-61": {
+  "source": "230e55940b70",
+  "translation": "13ae950f6a04",
+  "parts": {
+   "front matter: title": "5ce7e2864e6e",
+   "front matter: summary": "416ed561df9d",
+   "#start": "07ccc763dec2"
+  }
+ },
+ "release-5-12-62": {
+  "source": "93a571b4482a",
+  "translation": "8b3b2a8264d6",
+  "parts": {
+   "front matter: title": "9fd0d397d82a",
+   "front matter: summary": "a9906710f3fd",
+   "#start": "e3525ddd12cb"
+  }
+ },
+ "release-5-12-63": {
+  "source": "ffbde27faff7",
+  "translation": "307e6e4e9e8c",
+  "parts": {
+   "front matter: title": "19ec24d5b70d",
+   "front matter: summary": "19ed43ceef93",
+   "#start": "9811b71463d9"
+  }
+ },
+ "release-5-12-64": {
+  "source": "00fc4791a99d",
+  "translation": "4b91ac10072b",
+  "parts": {
+   "front matter: title": "247117323e86",
+   "front matter: summary": "46900011171a",
+   "#start": "8c73356a4aa9"
+  }
+ },
+ "release-5-12-65": {
+  "source": "6a6e20ddaacd",
+  "translation": "e0492e782a79",
+  "parts": {
+   "front matter: title": "bab191d1aec7",
+   "front matter: summary": "4ce80ef5dc51",
+   "#start": "d71b6f4f4c8a"
+  }
+ },
+ "release-5-13-0": {
+  "source": "3857d72a79c7",
+  "translation": "c2ec28de4788",
+  "parts": {
+   "front matter: title": "c777ecdeabf3",
+   "front matter: summary": "7d88acb693ee",
+   "#start": "d259ba22b470"
+  }
+ },
+ "release-5-13-1": {
+  "source": "bbfecdb7e929",
+  "translation": "5e081fff864e",
+  "parts": {
+   "front matter: title": "d464f94e2265",
+   "front matter: summary": "2805906b0784",
+   "#start": "7f77bff2e0c1"
+  }
+ },
+ "release-5-13-10": {
+  "source": "fa9764bafca6",
+  "translation": "bcdcc2b72e5c",
+  "parts": {
+   "front matter: title": "21adc5242b8e",
+   "front matter: summary": "18d29d2cd4b6",
+   "#start": "b83bb1734b7f"
+  }
+ },
+ "release-5-13-11": {
+  "source": "ff7a098319eb",
+  "translation": "43f1d090947a",
+  "parts": {
+   "front matter: title": "ef1cf994d1d5",
+   "front matter: summary": "e5c33e06e449",
+   "#start": "775c658919c0"
+  }
+ },
+ "release-5-13-12": {
+  "source": "9795c5a7d230",
+  "translation": "0785c95de5f5",
+  "parts": {
+   "front matter: title": "08ba247d25e1",
+   "front matter: summary": "230f47d77ebf",
+   "#start": "0ae57bbc5350"
+  }
+ },
+ "release-5-13-13": {
+  "source": "83d52663c89f",
+  "translation": "d9a2195b8b31",
+  "parts": {
+   "front matter: title": "2e7e5b34354d",
+   "front matter: summary": "ba75814c8958",
+   "#start": "661cc87c6616"
+  }
+ },
+ "release-5-13-14": {
+  "source": "04211e000e09",
+  "translation": "769e2d3f45bb",
+  "parts": {
+   "front matter: title": "81dee572d513",
+   "front matter: summary": "947936732912",
+   "#start": "9c04a12a59f8"
+  }
+ },
+ "release-5-13-15": {
+  "source": "06a7aa9d01bd",
+  "translation": "bcbd2a9af660",
+  "parts": {
+   "front matter: title": "aeb58f2efe7c",
+   "front matter: summary": "c935ba6cea0f",
+   "#start": "ad8cc91a64b6"
+  }
+ },
+ "release-5-13-16": {
+  "source": "11dc8fefcd49",
+  "translation": "9366ce7bac31",
+  "parts": {
+   "front matter: title": "7d4785a0b0e6",
+   "front matter: summary": "5b3328ab6660",
+   "#start": "7336ab60785f"
+  }
+ },
+ "release-5-13-17": {
+  "source": "297caeca8744",
+  "translation": "e23fbdc5481d",
+  "parts": {
+   "front matter: title": "8fdf26b24db4",
+   "front matter: summary": "2cbc099a93c7",
+   "#start": "b469cf9e1d6f"
+  }
+ },
+ "release-5-13-18": {
+  "source": "5699cc081124",
+  "translation": "266e18315179",
+  "parts": {
+   "front matter: title": "d0eb3dbc8a50",
+   "front matter: summary": "b4388a5d2371",
+   "#start": "c2dc52963722"
+  }
+ },
+ "release-5-13-2": {
+  "source": "160bc8788894",
+  "translation": "c4180de97ce1",
+  "parts": {
+   "front matter: title": "b6957d698691",
+   "front matter: summary": "49d8cc6f81bf",
+   "#start": "b7ed1c164a61"
+  }
+ },
+ "release-5-13-3": {
+  "source": "e5232affe339",
+  "translation": "2230987d5b52",
+  "parts": {
+   "front matter: title": "e20b8c411d50",
+   "front matter: summary": "e8de085308bd",
+   "#start": "c377d1898044"
+  }
+ },
+ "release-5-13-4": {
+  "source": "d6ceb9c68b0f",
+  "translation": "d0072f37e198",
+  "parts": {
+   "front matter: title": "c3777dd2c213",
+   "front matter: summary": "a58b1d1da1d1",
+   "#start": "16cf5eafc120"
+  }
+ },
+ "release-5-13-5": {
+  "source": "52dec9b7c12c",
+  "translation": "26f705521a09",
+  "parts": {
+   "front matter: title": "3969b65ae9e9",
+   "front matter: summary": "2a4e53ce4b3f",
+   "#start": "7f87f68ab9ef"
+  }
+ },
+ "release-5-13-6": {
+  "source": "6ebd3e87b568",
+  "translation": "73cca336a511",
+  "parts": {
+   "front matter: title": "340488b40f21",
+   "front matter: summary": "d043d01b70d8",
+   "#start": "24ef9e15fb45"
+  }
+ },
+ "release-5-13-7": {
+  "source": "b3a031108220",
+  "translation": "85503011a667",
+  "parts": {
+   "front matter: title": "49dc2408da25",
+   "front matter: summary": "4d5fba722f62",
+   "#start": "43f53fa59f90"
+  }
+ },
+ "release-5-13-8": {
+  "source": "b7552d6de121",
+  "translation": "d0631e167012",
+  "parts": {
+   "front matter: title": "498596e16b79",
+   "front matter: summary": "e5ca3cd187c8",
+   "#start": "de22dbed05a6"
+  }
+ },
+ "release-5-13-9": {
+  "source": "2964531cde9a",
+  "translation": "961629a721b6",
+  "parts": {
+   "front matter: title": "30ab12ae6bbe",
+   "front matter: summary": "181c6cc36c60",
+   "#start": "10c95e65d542"
+  }
+ },
+ "release-5-13-19": {
+  "source": "ea39469ff7ac",
+  "translation": "c75ab46bfbcd",
+  "parts": {
+   "front matter: title": "298fafbfc7f7",
+   "front matter: summary": "c38db2f3935a",
+   "#start": "de9743673dd5"
+  }
+ },
+ "release-5-13-20": {
+  "source": "382909f4bec4",
+  "translation": "26c4938a33d3",
+  "parts": {
+   "front matter: title": "a276bd18cb4e",
+   "front matter: summary": "fdaac1c92d00",
+   "#start": "62a8a07df428"
+  }
+ },
+ "release-5-13-21": {
+  "source": "8234a62acc1b",
+  "translation": "656d45915861",
+  "parts": {
+   "front matter: title": "e34cf34555ff",
+   "front matter: summary": "10a1c8db43a6",
+   "#start": "ea1604f59960"
+  }
+ },
+ "release-5-13-22": {
+  "source": "02f62da01a90",
+  "translation": "327aba657865",
+  "parts": {
+   "front matter: title": "50ed645ab264",
+   "front matter: summary": "9062bb634e94",
+   "#start": "41f7a8e29cf8"
+  }
+ },
+ "release-5-13-23": {
+  "source": "78880ca4cc4d",
+  "translation": "f000c94094b1",
+  "parts": {
+   "front matter: title": "1d286068fb50",
+   "front matter: summary": "427a7c7cca19",
+   "#start": "1ff547dc4e9b"
+  }
+ },
+ "release-5-13-24": {
+  "source": "aca059a59e8f",
+  "translation": "5da6cb795d04",
+  "parts": {
+   "front matter: title": "6e73215480b2",
+   "front matter: summary": "bf42d10bd16f",
+   "#start": "0dab9761b7ba"
+  }
+ },
+ "release-5-13-25": {
+  "source": "c04d829981f5",
+  "translation": "72a1a158192e",
+  "parts": {
+   "front matter: title": "10f81398cfc1",
+   "front matter: summary": "cbb4f558f8f0",
+   "#start": "7f25615a7a77"
+  }
+ },
+ "release-5-14-0": {
+  "source": "59ebcfce2681",
+  "translation": "e678bbc65b96",
+  "parts": {
+   "front matter: title": "f635c31cb19c",
+   "front matter: summary": "1f5dfa367dd2",
+   "#start": "ea177270289b"
+  }
+ },
+ "release-5-15-0": {
+  "source": "476a2dad6749",
+  "translation": "1ea077a0c0cd",
+  "parts": {
+   "front matter: title": "7deccc63a1c2",
+   "front matter: summary": "e7d101ced4f9",
+   "#start": "361b76091965"
+  }
+ },
+ "release-5-15-1": {
+  "source": "25b4ecaa2cf6",
+  "translation": "de321c4cc3a7",
+  "parts": {
+   "front matter: title": "1d26c53e7fdd",
+   "front matter: summary": "63fb108cf4ed",
+   "#start": "76f6891f6943"
+  }
+ },
+ "release-5-15-2": {
+  "source": "a65bdf11ab25",
+  "translation": "5ff75b4d9734",
+  "parts": {
+   "front matter: title": "83414472e665",
+   "front matter: summary": "aa7640895102",
+   "#start": "16bce995d296"
+  }
+ },
+ "release-5-16-0": {
+  "source": "5eb303225532",
+  "translation": "ef1012988f37",
+  "parts": {
+   "front matter: title": "448a3dfa0b16",
+   "front matter: summary": "10ac40bcb1dc",
+   "#start": "9e1bece02222"
+  }
+ },
+ "release-5-18-0": {
+  "source": "0f7917fd2658",
+  "translation": "bc4c0f6a0b32",
+  "parts": {
+   "front matter: title": "4a2ad05977ea",
+   "front matter: summary": "96ece48588d5",
+   "faster-dashboard": "3eb729dc18dc",
+   "documentation": "c69dd0ba5831"
+  }
+ },
  "release-5-16-1": {
   "source": "35a85b812ba2",
   "translation": "2069a2119018",
@@ -557,6 +4688,15 @@
    "front matter: title": "8819f99549f1",
    "front matter: summary": "bdc115a81f64",
    "fixed": "834d7529bfac"
+  }
+ },
+ "release-5-27-8": {
+  "source": "ca34f2ae8376",
+  "translation": "9af965f081bf",
+  "parts": {
+   "front matter: title": "edb2fdc7f5f5",
+   "front matter: summary": "acdaef6077f3",
+   "whats-new": "bbec06c8cde8"
   }
  }
 }

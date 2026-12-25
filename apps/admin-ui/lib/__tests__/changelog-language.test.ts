@@ -23,13 +23,13 @@ describe('changelog in another language', () => {
     expect(english.every((e) => e.lang === undefined)).toBe(true);
   });
 
-  it('shows a translated entry with its words and an older one in English', () => {
+  it('shows a translated entry with its words, the oldest one too', () => {
     const entry = getChangelogEntry(SLUG, 'tr');
     expect(entry).toMatchObject({ lang: 'tr', slug: SLUG, date: '2026-12-23', version: 'v05.23.00' });
     expect(entry?.title).not.toBe(getChangelogEntry(SLUG)?.title);
     expect(entry?.body).toContain('## Yeni');
-    const old = english.find((e) => e.date < '2026-12-23')!;
-    expect(getChangelogEntry(old.slug, 'tr')).toEqual({ ...old, lang: 'en' });
+    const oldest = english.at(-1)!;
+    expect(getChangelogEntry(oldest.slug, 'tr')).toMatchObject({ lang: 'tr', date: oldest.date });
   });
 
   it('answers an unknown language in English and never reads outside its folder', () => {

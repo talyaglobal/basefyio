@@ -17,8 +17,8 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const REGISTRY = readJson(path.join(REPO, 'packages/i18n/data/locales.json'));
 const LOCALES = REGISTRY.locales.map((l) => l.code).filter((l) => l !== 'en');
 
-/** Changelog entries are translated from this day on (owner, 2026-12-23); older ones stay English. Every blog post is translated. */
-export const TRANSLATED_FROM = '2026-12-23';
+/** Every changelog entry is translated (owner, 2026-12-25; before that only entries from 2026-12-23 on). */
+export const TRANSLATED_FROM = '2000-01-01';
 
 const SITE = 'apps/website/content/i18n';
 const CHANGELOG = 'apps/admin-ui/content/changelog-i18n';
