@@ -47,6 +47,7 @@
     "checkFailed": "Could not check",
     "noBackup": "No backup yet",
     "lastImport": "Last import",
+    "lastMigration": "Last migration",
     "integrations": "Integrations",
     "noneLinked": "None linked",
     "snapshot": "Data snapshot",

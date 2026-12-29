@@ -2663,9 +2663,20 @@ export class ProjectsService implements OnApplicationBootstrap {
       select: { createdAt: true },
     });
 
+    // The Overview "Last migration" card: the newest of an import and a migration file applied
+    // from the connected repository, so the card leads to the migration history.
+    const lastRepoMigration = await this.prisma.projectRepoMigration.findFirst({
+      where: { projectId: id },
+      orderBy: { appliedAt: 'desc' },
+      select: { appliedAt: true },
+    });
+    const migrationTimes = [lastImport?.createdAt, lastRepoMigration?.appliedAt].filter((d): d is Date => !!d);
+    const lastMigrationAt = migrationTimes.length ? new Date(Math.max(...migrationTimes.map((d) => d.getTime()))) : null;
+
     return {
       ...safe,
       lastImportAt: lastImport?.createdAt ?? null,
+      lastMigrationAt,
       canManage,
       canAdminister,
       provisioning: settingUp ? publicProvisioning(project) : null,

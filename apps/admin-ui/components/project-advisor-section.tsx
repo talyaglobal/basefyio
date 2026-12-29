@@ -281,11 +281,11 @@ export function ProjectAdvisorSection({
         <StatusTile
           icon={History}
           tone="info"
-          label={t('tiles.lastImport')}
-          href={`${base}/connect`}
+          label={t('tiles.lastMigration')}
+          href={integrationsPath}
           value={
-            importLog?.completedAt || project.lastImportAt
-              ? formatDateTime((importLog?.completedAt ?? project.lastImportAt)!)
+            importLog?.completedAt || project.lastMigrationAt || project.lastImportAt
+              ? formatDateTime((importLog?.completedAt ?? project.lastMigrationAt ?? project.lastImportAt)!)
               : '—'
           }
         />
