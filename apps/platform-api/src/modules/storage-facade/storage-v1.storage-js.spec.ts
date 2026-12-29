@@ -1278,6 +1278,25 @@ describe('rls mode', () => {
     expect(catalogStub.upsertBucket).not.toHaveBeenCalled();
   });
 
+  it('a file uploaded to a public bucket is readable at its public URL, and the bucket stays public (#640)', async () => {
+    // A catalog that remembers \'public\', with the real write rules: ensure keeps a row, upsert overwrites it.
+    const rows = new Map([['public-docs', { public: true }]]);
+    const catalog = catalogStub as any;
+    const before = [catalog.getBucketIfAvailable, catalog.ensureBucket, catalog.upsertBucket].map((m) => m.getMockImplementation());
+    catalog.getBucketIfAvailable.mockImplementation(async (_p: string, name: string) => rows.get(name) ?? null);
+    catalog.ensureBucket.mockImplementation(async (_p: string, name: string) => void (rows.has(name) || rows.set(name, { public: false })));
+    catalog.upsertBucket.mockImplementation(async (_p: string, b: { name: string; public: boolean }) => void rows.set(b.name, { public: b.public }));
+    try {
+      expect((await service().from('public-docs').upload('readable.txt', 'hello')).error).toBeNull();
+      const res = await fetch(anon().from('public-docs').getPublicUrl('readable.txt').data.publicUrl);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe('hello');
+      expect(rows.get('public-docs')).toEqual({ public: true });
+    } finally {
+      [catalog.getBucketIfAvailable, catalog.ensureBucket, catalog.upsertBucket].forEach((m, i) => m.mockImplementation(before[i]));
+    }
+  });
+
   it('the policies judge a bucket under its own name, however the request spells it', async () => {
     await service().from('docs').upload('own/a.txt', 'x');
     // As in the real store, both spellings lead to the same files.
