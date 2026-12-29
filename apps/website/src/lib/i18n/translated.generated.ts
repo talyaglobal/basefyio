@@ -514,6 +514,7 @@ export const TRANSLATED: Record<string, Record<string, string[]>> = {
     "release-5-27-6": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
     "release-5-27-7": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
     "release-5-27-8": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
+    "release-5-27-10": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
     "release-5-27-9": ["tr","es","pt-BR","fr","de","ru","zh-Hans","ja","ko","hi","id"],
   },
   "compare": {
