@@ -749,7 +749,7 @@ describe('TenantEmbeddingService search filter and input checks', () => {
     poolQuery.mockResolvedValue({ rows: [], rowCount: 1 });
     const id = '3f1c2b9e-8a7d-4c1e-9f00-1234567890ab';
     expect(await service().deleteByIds('p1', [id])).toBe(1);
-    expect(poolQuery.mock.calls[0][1]).toEqual([[id]]);
+    expect(poolQuery.mock.calls[poolQuery.mock.calls.length - 1][1]).toEqual([[id]]);
   });
 });
 

@@ -1,3 +1,4 @@
+import { embeddingPolicySql } from './embedding-rls';
 import {
   Injectable,
   Logger,
@@ -258,6 +259,7 @@ type ProjectRow = {
 export class TenantEmbeddingService {
   private readonly logger = new Logger(TenantEmbeddingService.name);
   private bootstrapSqlCache: string | null = null;
+  private readonly policiesEnsured = new Set<string>();
   private readonly storeDimensionsCache = new Map<string, { dims: number; at: number }>();
 
   constructor(
@@ -281,6 +283,9 @@ export class TenantEmbeddingService {
     const project = await this.getProject(projectId);
 
     if (project.pgvectorEnabled) {
+      // Already enabled: re-running the enable (dashboard or CLI) repairs the row-level security
+      // policies of projects whose tables came up with RLS on and no policy (#embeddings-rls).
+      await this.ensureEmbeddingPolicies(project);
       this.logger.log(`pgvector already enabled for project ${projectId}`);
       return;
     }
@@ -289,6 +294,7 @@ export class TenantEmbeddingService {
     try {
       const sql = this.loadBootstrapSql();
       await adminPool.query(sql);
+      await adminPool.query(embeddingPolicySql(project.dbUser));
 
       await this.prisma.project.update({
         where: { id: projectId },
@@ -1159,6 +1165,12 @@ export class TenantEmbeddingService {
         `pgvector is not enabled for this project. Enable it first via the admin API.${hint}`,
       );
     }
+    // First use of a project in this process: make sure the platform's RLS policy exists on the two tables
+    // (they can come up with row-level security on and no policy; see embedding-rls.ts). Remembered only
+    // after it ran, so a failed attempt is tried again on the next request.
+    if (!this.policiesEnsured.has(project.id)) {
+      if (await this.ensureEmbeddingPolicies(project)) this.policiesEnsured.add(project.id);
+    }
     const resolved = this.resolveProvider(project);
     return { project, resolved };
   }
@@ -1254,6 +1266,28 @@ export class TenantEmbeddingService {
       data: { embeddingReembedState: state as unknown as Prisma.InputJsonValue },
     });
     return state;
+  }
+
+  /**
+   * Adds the platform's row-level security policy to the two embedding tables (idempotent, inert while
+   * RLS is off). Returns true when the statement ran; a failure is logged and returns false so a caller
+   * that is already handling another error is not masked.
+   */
+  async ensureEmbeddingPolicies(project: { id: string; dbName: string; dbUser: string }): Promise<boolean> {
+    const adminPool = this.adminPoolForProjectDb(project.dbName);
+    try {
+      await adminPool.query(embeddingPolicySql(project.dbUser));
+      return true;
+    } catch (err: any) {
+      this.logger.error(`Embedding policy repair failed for project ${project.id}: ${err.message}`);
+      return false;
+    } finally {
+      try {
+        await adminPool.end();
+      } catch {
+        // closing a pool that is already gone is not worth an error
+      }
+    }
   }
 
   /**
