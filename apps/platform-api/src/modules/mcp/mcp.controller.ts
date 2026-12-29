@@ -26,6 +26,8 @@ export class McpController {
       if (err instanceof HttpException && err.getStatus() === 401) {
         res.setHeader('WWW-Authenticate', 'Bearer realm="basefyio"');
       }
+      // A refusal before any tool runs leaves a trace too, so "MCP does not work" can be answered from the audit log.
+      this.mcp.recordRejection(err, req.headers.authorization, token);
       throw err;
     }
 

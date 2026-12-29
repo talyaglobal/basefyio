@@ -7,7 +7,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -108,6 +108,44 @@ export class McpService {
       );
     }
     return token;
+  }
+
+  private readonly rejectionSeen = new Map<string, number>();
+
+  /**
+   * Leaves an audit row for a request refused before any tool ran (bad, revoked or scope-less token, rate limit,
+   * token check unavailable). Never the token itself: only a short hash. One row per cause and token per minute, so
+   * a client retrying in a loop cannot flood the table. A failure to write never changes the answer.
+   */
+  recordRejection(err: unknown, header: string | undefined, token?: VerifiedToken): void {
+    try {
+      const status = err instanceof HttpException ? err.getStatus() : 500;
+      const reason =
+        status === 401 ? 'unauthorized' : status === 403 ? 'forbidden' : status === 429 ? 'rate_limited' : status === 503 ? 'unavailable' : 'error';
+      const bearer = typeof header === 'string' && /^bearer /i.test(header) ? header.slice(7).trim() : '';
+      const who = token?.id ?? (bearer ? createHash('sha256').update(bearer).digest('hex').slice(0, 10) : 'none');
+      const key = `${reason}:${who}`;
+      const now = Date.now();
+      if ((this.rejectionSeen.get(key) ?? 0) > now - 60_000) return;
+      if (this.rejectionSeen.size > 2000) this.rejectionSeen.clear();
+      this.rejectionSeen.set(key, now);
+      this.prisma.auditLog
+        .create({
+          data: {
+            traceId: randomUUID(),
+            actorUserId: token?.userId ?? 'anonymous',
+            actorRole: 'API_TOKEN',
+            action: 'mcp.rejected',
+            resourceType: 'mcp',
+            severity: status === 401 || status === 403 || status === 429 ? 'LOW' : 'MEDIUM',
+            success: false,
+            metadataJson: { reason, status, tokenId: token?.id ?? null, tokenHash: token ? null : who },
+          },
+        })
+        .catch((e: any) => this.logger.warn(`MCP rejection row not written: ${e?.message ?? e}`));
+    } catch (e: any) {
+      this.logger.warn(`MCP rejection not recorded: ${e?.message ?? e}`);
+    }
   }
 
   /** Per-token request budget. Redis being down does not take the server down. */

@@ -220,6 +220,23 @@ describe('MCP: the token is verified on every request', () => {
     await expect(svc.authenticate('Bearer bf_pat_live')).rejects.toThrow(/Invalid, revoked or expired/);
   });
 
+  it('leaves an audit row for a refused request, without the token, once per minute', async () => {
+    const { svc, prisma } = harness([], row({ status: 'revoked' }));
+    const err = await svc.authenticate('Bearer bf_pat_revoked-SECRET').catch((e) => e);
+    svc.recordRejection(err, 'Bearer bf_pat_revoked-SECRET');
+    svc.recordRejection(err, 'Bearer bf_pat_revoked-SECRET');
+    const calls = (prisma as any).auditLog.create.mock.calls;
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0].data).toMatchObject({ action: 'mcp.rejected', success: false, metadataJson: { reason: 'unauthorized', status: 401 } });
+    expect(JSON.stringify(calls)).not.toContain('SECRET');
+  });
+
+  it('a failing audit write never changes the answer', () => {
+    const { svc, prisma } = harness([], row());
+    (prisma as any).auditLog.create.mockRejectedValue(new Error('db down'));
+    expect(() => svc.recordRejection(new UnauthorizedException('x'), undefined)).not.toThrow();
+  });
+
   it('denies a revoked token', async () => {
     const { svc } = harness([], row({ status: 'revoked' }));
     await expect(svc.authenticate('Bearer bf_pat_revoked')).rejects.toBeInstanceOf(UnauthorizedException);
