@@ -47,6 +47,7 @@
     "checkFailed": "Tidak dapat memeriksa",
     "noBackup": "Belum ada backup",
     "lastImport": "Impor terakhir",
+    "lastMigration": "Migrasi terakhir",
     "integrations": "Integrasi",
     "noneLinked": "Belum ada tautan",
     "snapshot": "Snapshot data",

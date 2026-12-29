@@ -47,6 +47,7 @@
     "checkFailed": "Не удалось проверить",
     "noBackup": "Бэкапов пока нет",
     "lastImport": "Последний импорт",
+    "lastMigration": "Последняя миграция",
     "integrations": "Интеграции",
     "noneLinked": "Нет привязок",
     "snapshot": "Снимок данных",

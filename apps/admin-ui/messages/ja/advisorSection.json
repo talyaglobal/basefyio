@@ -47,6 +47,7 @@
     "checkFailed": "確認できませんでした",
     "noBackup": "バックアップはまだありません",
     "lastImport": "最終インポート",
+    "lastMigration": "最後のマイグレーション",
     "integrations": "連携",
     "noneLinked": "未連携",
     "snapshot": "データのスナップショット",

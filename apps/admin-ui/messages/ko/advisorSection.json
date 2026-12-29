@@ -47,6 +47,7 @@
     "checkFailed": "확인할 수 없음",
     "noBackup": "아직 백업 없음",
     "lastImport": "마지막 가져오기",
+    "lastMigration": "마지막 마이그레이션",
     "integrations": "연동",
     "noneLinked": "연결된 항목 없음",
     "snapshot": "데이터 스냅샷",

@@ -47,6 +47,7 @@
     "checkFailed": "Kontrol edilemedi",
     "noBackup": "Henüz yedek yok",
     "lastImport": "Son içe aktarma",
+    "lastMigration": "Son migration",
     "integrations": "Entegrasyonlar",
     "noneLinked": "Bağlı olan yok",
     "snapshot": "Veri özeti",

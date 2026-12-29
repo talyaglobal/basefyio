@@ -47,6 +47,7 @@
     "checkFailed": "Vérification impossible",
     "noBackup": "Aucune sauvegarde",
     "lastImport": "Dernier import",
+    "lastMigration": "Dernière migration",
     "integrations": "Intégrations",
     "noneLinked": "Aucune liée",
     "snapshot": "Aperçu des données",

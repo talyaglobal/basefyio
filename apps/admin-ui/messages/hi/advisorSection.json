@@ -47,6 +47,7 @@
     "checkFailed": "जाँच नहीं हो सकी",
     "noBackup": "अभी कोई बैकअप नहीं",
     "lastImport": "आखिरी इम्पोर्ट",
+    "lastMigration": "आखिरी माइग्रेशन",
     "integrations": "इंटीग्रेशन",
     "noneLinked": "कोई लिंक नहीं",
     "snapshot": "डेटा स्नैपशॉट",

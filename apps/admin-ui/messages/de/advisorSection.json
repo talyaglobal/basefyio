@@ -47,6 +47,7 @@
     "checkFailed": "Prüfung nicht möglich",
     "noBackup": "Noch kein Backup",
     "lastImport": "Letzter Import",
+    "lastMigration": "Letzte Migration",
     "integrations": "Integrationen",
     "noneLinked": "Keine verknüpft",
     "snapshot": "Datenstand",

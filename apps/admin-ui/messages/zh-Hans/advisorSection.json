@@ -47,6 +47,7 @@
     "checkFailed": "无法检查",
     "noBackup": "尚无备份",
     "lastImport": "上次导入",
+    "lastMigration": "最近一次迁移",
     "integrations": "集成",
     "noneLinked": "未关联",
     "snapshot": "数据快照",
