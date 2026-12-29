@@ -92,6 +92,7 @@ describe('ProjectsService.findOne', () => {
       project: { findFirst: jest.fn().mockResolvedValue(project) },
       teamMember: { findUnique: jest.fn().mockResolvedValue({ role: 'OWNER' }) },
       projectActivityLog: { findFirst: jest.fn().mockResolvedValue(null) },
+      projectRepoMigration: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     const svc = Object.create(ProjectsService.prototype) as any;
     Object.assign(svc, { prisma, config });

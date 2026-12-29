@@ -80,6 +80,7 @@ describe('mobile home and projects', () => {
       teamRolePermission: { findUnique: jest.fn(async () => ({ canViewBilling: false })) },
       user: { findUnique: jest.fn(async () => ({ id: 'known' })), findMany: jest.fn(async () => []) },
       projectActivityLog: { findFirst: jest.fn(async () => ({ createdAt: at })) },
+      projectRepoMigration: { findFirst: jest.fn(async () => null) },
       notification: {
         groupBy: jest.fn(async () => [
           { type: 'project.purge_warning', _count: { _all: 2 } },

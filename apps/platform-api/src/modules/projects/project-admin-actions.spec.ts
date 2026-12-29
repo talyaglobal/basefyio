@@ -146,6 +146,7 @@ describe('project administrator actions (#634, #635)', () => {
       const svc = buildProjects(role);
       svc.prisma.project.findFirst = jest.fn(async () => ({ ...ROW, status: 'ACTIVE' }));
       svc.prisma.projectActivityLog = { findFirst: jest.fn(async () => null) };
+      svc.prisma.projectRepoMigration = { findFirst: jest.fn(async () => null) };
       svc.config = { get: () => undefined };
       return (await svc.findOne('p1', userId)).canAdminister;
     }
