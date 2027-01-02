@@ -52,6 +52,7 @@ import { writeTargetOf } from './sql-write-target';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { coded } from '../../common/errors/coded';
+import { DATA_API_DISABLED } from '../../common/guards/data-api.guard';
 
 /**
  * The application_name a dashboard run carries while it runs (#41), so
@@ -333,6 +334,15 @@ export class SqlService implements OnModuleDestroy {
 
     if (!project) {
       throw new NotFoundException(coded('PROJECT_NOT_FOUND', 'Project not found'));
+    }
+
+    // A project that turned its Data API off closes raw SQL to API keys too, the
+    // same 403 the REST API (DataApiGuard) and realtime answer (#315): otherwise
+    // a public anon key could still SELECT through this endpoint after the owner
+    // believed the data surface was shut. A dashboard team member (JWT, no rls)
+    // keeps the SQL editor regardless, since they administer the project.
+    if (opts?.rls && project.dataApiEnabled === false) {
+      throw new ForbiddenException(coded('DATA_API_DISABLED', DATA_API_DISABLED));
     }
 
     if (userId) {

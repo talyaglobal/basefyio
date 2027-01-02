@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { DATA_API_DISABLED } from '../../common/guards/data-api.guard';
 
 // SqlService imports ProjectsService only for its type and DI token. Loading
 // the real module here would drag in the Keycloak admin client (ESM), which
@@ -531,5 +532,37 @@ describe('SqlService.execute — public-key containment switch', () => {
     const { svc, prisma } = build();
     await svc.execute('p1', 'SELECT 1', undefined, { rls: { role: 'anon' } });
     expect(prisma.sqlAuditLog.create.mock.calls[0][0].data.userId).toBe('sdk:anon');
+  });
+});
+
+describe("SqlService.execute — a project's Data API off closes raw SQL to keys (#315)", () => {
+  const build = (dataApiEnabled?: boolean | null) => {
+    const client = { query: jest.fn(async () => ({ rows: [], fields: [], rowCount: 0 })), release: jest.fn(), on: jest.fn(), removeListener: jest.fn() };
+    const prisma: any = {
+      project: { findFirst: jest.fn().mockResolvedValue({ id: 'p1', teamId: 't1', dbHost: 'h', dbPort: 5432, dbUser: 'u', dbPassword: 's', dbName: 'db', dataApiEnabled }) },
+      teamMember: { findUnique: jest.fn().mockResolvedValue({ id: 'm1' }) },
+      sqlAuditLog: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
+    };
+    const svc = new SqlService(prisma, {} as any, { append: jest.fn().mockResolvedValue(undefined) } as any, { enqueueJob: jest.fn() } as any, { ensureRlsBootstrap: jest.fn() } as any);
+    (svc as any).getPool = () => ({ connect: async () => client });
+    return { svc, prisma, client };
+  };
+
+  it.each(['anon', 'authenticated', 'service_role'] as const)('refuses an API-key (%s) call with 403 DATA_API_DISABLED, before any statement runs', async (role) => {
+    const { svc, client } = build(false);
+    const err = await svc.execute('p1', 'SELECT 1', undefined, { rls: { role } }).catch((e) => e);
+    expect(err).toBeInstanceOf(ForbiddenException);
+    expect(err.getResponse()).toMatchObject({ code: 'DATA_API_DISABLED', message: DATA_API_DISABLED });
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+  it('still lets a dashboard team member (JWT, no rls) use the SQL editor when the Data API is off', async () => {
+    const { svc } = build(false);
+    await expect(svc.execute('p1', 'SELECT 1', 'u1')).resolves.toBeDefined();
+  });
+
+  it.each([true, null, undefined])('lets an API-key call through when dataApiEnabled is %s', async (flag) => {
+    const { svc } = build(flag as boolean | null);
+    await expect(svc.execute('p1', 'SELECT 1', undefined, { rls: { role: 'anon' } })).resolves.toBeDefined();
   });
 });
